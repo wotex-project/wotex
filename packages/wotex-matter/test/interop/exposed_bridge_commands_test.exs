@@ -18,85 +18,84 @@ defmodule Wotex.Matter.ExposedBridgeCommandsInteropTest do
     {:ok, owner} = SoftwareExposedBridge.start_link(parent: self(), fixture: fixture, root: root)
     on_exit(fn -> if Process.alive?(owner), do: GenServer.stop(owner) end)
 
-    try do
-      pair(fixture, root, 780_001)
+    pair(fixture, root, 780_001)
 
-      {without_key, _} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""])
-      assert without_key =~ "status: 126"
-      provision_groups(fixture, root)
+    {without_key, _} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""])
+    assert without_key =~ "status: 126"
+    provision_groups(fixture, root)
 
-      assert {:ok, :applied} =
-               SoftwareExposedBridge.call(
-                 owner,
-                 {:observe,
-                  %{thing: <<0, 1>>, endpoint: 3, reachable: true, on_off: false, temperature: nil}}
-               )
+    assert {:ok, :applied} =
+             SoftwareExposedBridge.call(
+               owner,
+               {:observe,
+                %{thing: <<0, 1>>, endpoint: 3, reachable: true, on_off: false, temperature: nil}}
+             )
 
-      extension = ~s([{"clusterID":6,"attributeValueList":[{"attributeID":0,"valueUnsigned8":1}]}])
+    extension = ~s([{"clusterID":6,"attributeValueList":[{"attributeID":0,"valueUnsigned8":1}]}])
 
-      cases = [
-        {4, 0, ["groups", "add-group", "7", ""], ["groupID: 7"]},
-        {3, 0, ["identify", "identify", "30"], []},
-        {4, 5, ["groups", "add-group-if-identifying", "8", ""], []},
-        {4, 1, ["groups", "view-group", "7"], ["groupID: 7"]},
-        {4, 2, ["groups", "get-group-membership", "[7,8]"], ["groupList: 2 entries"]},
-        {6, 1, ["onoff", "on"], []},
-        {6, 0, ["onoff", "off"], []},
-        {6, 2, ["onoff", "toggle"], []},
-        {6, 64, ["onoff", "off-with-effect", "0", "0"], []},
-        {6, 65, ["onoff", "on-with-recall-global-scene"], []},
-        {6, 66, ["onoff", "on-with-timed-off", "0", "300", "20"], []},
-        {98, 0, ["scenesmanagement", "add-scene", "7", "1", "0", "", extension],
-         ["groupID: 7", "sceneID: 1"]},
-        {98, 1, ["scenesmanagement", "view-scene", "7", "1"],
-         ["groupID: 7", "sceneID: 1", "ValueUnsigned8: 1"]},
-        {98, 4, ["scenesmanagement", "store-scene", "7", "2"], ["sceneID: 2"]},
-        {98, 1, ["scenesmanagement", "view-scene", "7", "2"], ["sceneID: 2", "ValueUnsigned8: 0"]},
-        {98, 5, ["scenesmanagement", "recall-scene", "7", "1"], []},
-        {98, 6, ["scenesmanagement", "get-scene-membership", "7"],
-         ["groupID: 7", "sceneList: 2 entries"]},
-        {98, 64, ["scenesmanagement", "copy-scene", "0", "7", "1", "7", "3"],
-         ["sceneIdentifierFrom: 1"]},
-        {98, 1, ["scenesmanagement", "view-scene", "7", "3"], ["sceneID: 3", "ValueUnsigned8: 1"]},
-        {98, 2, ["scenesmanagement", "remove-scene", "7", "3"], ["sceneID: 3"]},
-        {98, 3, ["scenesmanagement", "remove-all-scenes", "7"], ["groupID: 7"]},
-        {98, 6, ["scenesmanagement", "get-scene-membership", "7"], ["sceneList: 0 entries"]},
-        {4, 3, ["groups", "remove-group", "7"], ["groupID: 7"]},
-        {4, 4, ["groups", "remove-all-groups"], []},
-        {4, 2, ["groups", "get-group-membership", "[]"], ["groupList: 0 entries"]},
-        {3, 64, ["identify", "trigger-effect", "0", "0"], []},
-        {3, 0, ["identify", "identify", "0"], []}
-      ]
+    cases = [
+      {4, 0, ["groups", "add-group", "7", ""], ["groupID: 7"]},
+      {3, 0, ["identify", "identify", "30"], []},
+      {4, 5, ["groups", "add-group-if-identifying", "8", ""], []},
+      {4, 1, ["groups", "view-group", "7"], ["groupID: 7"]},
+      {4, 2, ["groups", "get-group-membership", "[7,8]"], ["groupList: 2 entries"]},
+      {6, 1, ["onoff", "on"], []},
+      {6, 0, ["onoff", "off"], []},
+      {6, 2, ["onoff", "toggle"], []},
+      {6, 64, ["onoff", "off-with-effect", "0", "0"], []},
+      {6, 65, ["onoff", "on-with-recall-global-scene"], []},
+      {6, 66, ["onoff", "on-with-timed-off", "0", "300", "20"], []},
+      {98, 0, ["scenesmanagement", "add-scene", "7", "1", "0", "", extension],
+       ["groupID: 7", "sceneID: 1"]},
+      {98, 1, ["scenesmanagement", "view-scene", "7", "1"],
+       ["groupID: 7", "sceneID: 1", "ValueUnsigned8: 1"]},
+      {98, 4, ["scenesmanagement", "store-scene", "7", "2"], ["sceneID: 2"]},
+      {98, 1, ["scenesmanagement", "view-scene", "7", "2"], ["sceneID: 2", "ValueUnsigned8: 0"]},
+      {98, 5, ["scenesmanagement", "recall-scene", "7", "1"], []},
+      {98, 6, ["scenesmanagement", "get-scene-membership", "7"],
+       ["groupID: 7", "sceneList: 2 entries"]},
+      {98, 64, ["scenesmanagement", "copy-scene", "0", "7", "1", "7", "3"],
+       ["sceneIdentifierFrom: 1"]},
+      {98, 1, ["scenesmanagement", "view-scene", "7", "3"], ["sceneID: 3", "ValueUnsigned8: 1"]},
+      {98, 2, ["scenesmanagement", "remove-scene", "7", "3"], ["sceneID: 3"]},
+      {98, 3, ["scenesmanagement", "remove-all-scenes", "7"], ["groupID: 7"]},
+      {98, 6, ["scenesmanagement", "get-scene-membership", "7"], ["sceneList: 0 entries"]},
+      {4, 3, ["groups", "remove-group", "7"], ["groupID: 7"]},
+      {4, 4, ["groups", "remove-all-groups"], []},
+      {4, 2, ["groups", "get-group-membership", "[]"], ["groupList: 0 entries"]},
+      {3, 64, ["identify", "trigger-effect", "0", "0"], []},
+      {3, 0, ["identify", "identify", "0"], []}
+    ]
 
-      seen =
-        for {cluster, member, arguments, fields} <- cases do
-          {output, request} = invoke(fixture, root, cluster, member, arguments)
-          for field <- fields, do: assert(output =~ field, output)
+    seen =
+      for {cluster, member, arguments, fields} <- cases do
+        {output, request} = invoke(fixture, root, cluster, member, arguments)
+        for field <- fields, do: assert(output =~ field, output)
 
-          if (cluster == 4 and member in [0, 1, 3]) or
-               (cluster == 98 and member in [0, 1, 2, 3, 4, 6, 64]) do
-            assert Regex.match?(~r/\bstatus: 0\b/, output), output
-          end
-
-          {request.path.cluster, request.path.member}
+        if (cluster == 4 and member in [0, 1, 3]) or
+             (cluster == 98 and member in [0, 1, 2, 3, 4, 6, 64]) do
+          assert Regex.match?(~r/\bstatus: 0\b/, output), output
         end
 
-      assert MapSet.size(MapSet.new(seen)) == 22
+        {request.path.cluster, request.path.member}
+      end
 
-      {output, status} =
-        SoftwareExposedBridge.peer(fixture, root, ["onoff", "read", "on-off", "780001", "3"])
+    assert MapSet.size(MapSet.new(seen)) == 22
 
-      assert status == 0, output
-      assert output =~ "OnOff: FALSE"
-      assert_receive {:bridge_policy, %{operation: :read}, _}, 1000
-      assert_receive {:bridge_handler, _, :readproperty, "value", _}, 1000
-      assert_receive {:bridge_approved, _, {:ok, :applied}}, 1000
+    {output, status} =
+      SoftwareExposedBridge.peer(fixture, root, ["onoff", "read", "on-off", "780001", "3"])
 
-      assert {:ok, %{pending: 0, observations: 0, probing: false}} =
-               SoftwareExposedBridge.call(owner, :status)
-    after
-      assert :ok = SoftwareExposedBridge.call(owner, :close)
-    end
+    assert status == 0, output
+    assert output =~ "OnOff: FALSE"
+    assert_receive {:bridge_policy, %{operation: :read}, _}, 1000
+    assert_receive {:bridge_handler, _, :readproperty, "value", _}, 1000
+    assert_receive {:bridge_approved, _, {:ok, :applied}}, 1000
+
+    assert {:ok, %{pending: 0, observations: 0, probing: false}} =
+             SoftwareExposedBridge.call(owner, :status)
+
+    refute_received {:bridge_lost, _, _, _}
+    assert :ok = SoftwareExposedBridge.call(owner, :close)
   end
 
   test "two authenticated fabrics isolate Groups, Scenes and consumer authorization" do
@@ -115,154 +114,153 @@ defmodule Wotex.Matter.ExposedBridgeCommandsInteropTest do
     on_exit(fn -> if Process.alive?(owner), do: GenServer.stop(owner) end)
     second = [fabric: 56, subject: 770_002, node: 780_002]
 
-    try do
-      pair(fixture, root, 780_001)
-      provision_groups(fixture, root)
-      {first, first_request} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""])
-      assert first =~ "status: 0"
+    pair(fixture, root, 780_001)
+    provision_groups(fixture, root)
+    {first, first_request} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""])
+    assert first =~ "status: 0"
 
-      {output, status} =
-        SoftwareExposedBridge.peer(fixture, root, [
-          "pairing",
-          "open-commissioning-window",
-          "780001",
-          "1",
-          "180",
-          "1000",
-          "3840"
-        ])
+    {output, status} =
+      SoftwareExposedBridge.peer(fixture, root, [
+        "pairing",
+        "open-commissioning-window",
+        "780001",
+        "1",
+        "180",
+        "1000",
+        "3840"
+      ])
 
-      assert status == 0, output
-      [_, code] = Regex.run(~r/Manual pairing code: \[([0-9]+)\]/, output)
+    assert status == 0, output
+    [_, code] = Regex.run(~r/Manual pairing code: \[([0-9]+)\]/, output)
 
-      {output, status} =
-        SoftwareExposedBridge.peer(
+    {output, status} =
+      SoftwareExposedBridge.peer(
+        fixture,
+        root,
+        ["pairing", "code", "780002", code],
+        second
+      )
+
+    assert status == 0, output
+    assert output =~ "Commissioning complete for node ID"
+    provision_groups(fixture, root, second)
+
+    {absent, second_request} =
+      invoke(fixture, root, 4, 1, ["groups", "view-group", "7"], second)
+
+    assert absent =~ "status: 139"
+    assert first_request.principal.fabric_index != second_request.principal.fabric_index
+
+    assert first_request.fabric_scope.root_public_key !=
+             second_request.fabric_scope.root_public_key
+
+    assert first_request.fabric_scope.noc_sha256 != second_request.fabric_scope.noc_sha256
+
+    for {options, group} <- [{second, 8}, {second, 7}] do
+      {output, _} =
+        invoke(
           fixture,
           root,
-          ["pairing", "code", "780002", code],
-          second
+          4,
+          0,
+          ["groups", "add-group", Integer.to_string(group), ""],
+          options
         )
 
-      assert status == 0, output
-      assert output =~ "Commissioning complete for node ID"
-      provision_groups(fixture, root, second)
-
-      {absent, second_request} =
-        invoke(fixture, root, 4, 1, ["groups", "view-group", "7"], second)
-
-      assert absent =~ "status: 139"
-      assert first_request.principal.fabric_index != second_request.principal.fabric_index
-
-      assert first_request.fabric_scope.root_public_key !=
-               second_request.fabric_scope.root_public_key
-
-      assert first_request.fabric_scope.noc_sha256 != second_request.fabric_scope.noc_sha256
-
-      for {options, group} <- [{second, 8}, {second, 7}] do
-        {output, _} =
-          invoke(
-            fixture,
-            root,
-            4,
-            0,
-            ["groups", "add-group", Integer.to_string(group), ""],
-            options
-          )
-
-        assert output =~ "status: 0"
-      end
-
-      {absent, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "8"])
-      assert absent =~ "status: 139"
-
-      {added, _} = add_scene(fixture, root, 1, [])
-      assert added =~ "status: 0"
-
-      {absent, _} =
-        invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"], second)
-
-      assert absent =~ "status: 139"
-      {added, _} = add_scene(fixture, root, 0, second)
-      assert added =~ "status: 0"
-
-      for {options, value} <- [{[], 1}, {second, 0}] do
-        {output, _} =
-          invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"], options)
-
-        assert output =~ "status: 0"
-        assert output =~ "ValueUnsigned8: #{value}"
-      end
-
-      {removed, _} = invoke(fixture, root, 4, 4, ["groups", "remove-all-groups"])
-      assert removed =~ "Sending cluster"
-      {absent, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "7"])
-      assert absent =~ "status: 139"
-
-      {absent, _} = invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"])
-      assert absent =~ "status: 133"
-
-      {retained, _} =
-        invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"], second)
-
-      assert retained =~ "status: 0"
-      assert retained =~ "ValueUnsigned8: 0"
-
-      assert :ok = SoftwareExposedBridge.call(owner, {:deny_fabric, 56})
-
-      {output, status} =
-        SoftwareExposedBridge.peer(
-          fixture,
-          root,
-          ["groups", "remove-group", "8", "780002", "3"],
-          second
-        )
-
-      assert status != 0
-      assert output =~ "0x7e"
-      assert_receive {:bridge_policy, denied, _}, 1000
-      assert denied.fabric_scope == second_request.fabric_scope
-      refute_receive {:bridge_handler, _, _, _, _}, 0
-      {allowed, _} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""])
-      assert allowed =~ "status: 0"
-
-      {absent, _} = invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"])
-      assert absent =~ "status: 139"
-
-      assert :ok = SoftwareExposedBridge.call(owner, {:allow_fabric, 56})
-      {retained, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "8"], second)
-      assert retained =~ "status: 0"
-
-      {output, status} =
-        SoftwareExposedBridge.peer(fixture, root, [
-          "operationalcredentials",
-          "remove-fabric",
-          Integer.to_string(second_request.principal.fabric_index),
-          "780001",
-          "0"
-        ])
-
-      assert status == 0, output
-      assert response(output) =~ "statusCode: 0"
-
-      {output, status} =
-        SoftwareExposedBridge.peer(
-          fixture,
-          root,
-          ["groups", "view-group", "8", "780002", "3", "--timeout", "2"],
-          second
-        )
-
-      assert status != 0, output
-      refute_receive {:bridge_policy, _, _}, 0
-      refute_receive {:bridge_handler, _, _, _, _}, 0
-      {retained, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "7"])
-      assert retained =~ "status: 0"
-
-      assert {:ok, %{pending: 0, observations: 0, probing: false}} =
-               SoftwareExposedBridge.call(owner, :status)
-    after
-      assert :ok = SoftwareExposedBridge.call(owner, :close)
+      assert output =~ "status: 0"
     end
+
+    {absent, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "8"])
+    assert absent =~ "status: 139"
+
+    {added, _} = add_scene(fixture, root, 1, [])
+    assert added =~ "status: 0"
+
+    {absent, _} =
+      invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"], second)
+
+    assert absent =~ "status: 139"
+    {added, _} = add_scene(fixture, root, 0, second)
+    assert added =~ "status: 0"
+
+    for {options, value} <- [{[], 1}, {second, 0}] do
+      {output, _} =
+        invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"], options)
+
+      assert output =~ "status: 0"
+      assert output =~ "ValueUnsigned8: #{value}"
+    end
+
+    {removed, _} = invoke(fixture, root, 4, 4, ["groups", "remove-all-groups"])
+    assert removed =~ "Sending cluster"
+    {absent, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "7"])
+    assert absent =~ "status: 139"
+
+    {absent, _} = invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"])
+    assert absent =~ "status: 133"
+
+    {retained, _} =
+      invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"], second)
+
+    assert retained =~ "status: 0"
+    assert retained =~ "ValueUnsigned8: 0"
+
+    assert :ok = SoftwareExposedBridge.call(owner, {:deny_fabric, 56})
+
+    {output, status} =
+      SoftwareExposedBridge.peer(
+        fixture,
+        root,
+        ["groups", "remove-group", "8", "780002", "3"],
+        second
+      )
+
+    assert status != 0
+    assert output =~ "0x7e"
+    assert_receive {:bridge_policy, denied, _}, 1000
+    assert denied.fabric_scope == second_request.fabric_scope
+    refute_receive {:bridge_handler, _, _, _, _}, 0
+    {allowed, _} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""])
+    assert allowed =~ "status: 0"
+
+    {absent, _} = invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"])
+    assert absent =~ "status: 139"
+
+    assert :ok = SoftwareExposedBridge.call(owner, {:allow_fabric, 56})
+    {retained, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "8"], second)
+    assert retained =~ "status: 0"
+
+    {output, status} =
+      SoftwareExposedBridge.peer(fixture, root, [
+        "operationalcredentials",
+        "remove-fabric",
+        Integer.to_string(second_request.principal.fabric_index),
+        "780001",
+        "0"
+      ])
+
+    assert status == 0, output
+    assert response(output) =~ "statusCode: 0"
+
+    {output, status} =
+      SoftwareExposedBridge.peer(
+        fixture,
+        root,
+        ["groups", "view-group", "8", "780002", "3", "--timeout", "2"],
+        second
+      )
+
+    assert status != 0, output
+    refute_receive {:bridge_policy, _, _}, 0
+    refute_receive {:bridge_handler, _, _, _, _}, 0
+    {retained, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "7"])
+    assert retained =~ "status: 0"
+
+    assert {:ok, %{pending: 0, observations: 0, probing: false}} =
+             SoftwareExposedBridge.call(owner, :status)
+
+    refute_received {:bridge_lost, _, _, _}
+    assert :ok = SoftwareExposedBridge.call(owner, :close)
   end
 
   defp fixture do

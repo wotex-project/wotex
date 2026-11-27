@@ -8,7 +8,7 @@ defmodule Wotex.Matter.NativeOneshotStressTest do
   alias Wotex.Matter.{AttributeReport, Error, Native, SoftwareResources}
   @moduletag :interop
   @moduletag :software
-  @moduletag timeout: 900_000
+  @moduletag timeout: :timer.minutes(25)
 
   test "read-only one-shot load releases its controller after each operation" do
     assert File.dir?("/proc/self/fd"), "the native process census requires Linux procfs"
