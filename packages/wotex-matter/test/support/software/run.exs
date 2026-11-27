@@ -131,6 +131,7 @@ defmodule Wotex.Matter.SoftwareRun do
 
         receipt
       after
+        retain_test_log(context)
         release_watcher(watcher)
       end
 
@@ -142,6 +143,20 @@ defmodule Wotex.Matter.SoftwareRun do
       "owned_containers_after_cleanup" => 0,
       "owned_networks_after_cleanup" => 0
     })
+  end
+
+  defp retain_test_log(context) do
+    SoftwareCommand.run(
+      "docker",
+      [
+        "cp",
+        context.name <> ":/run/fixtures/test.log",
+        Path.join(context.lane_directory, "test.log")
+      ],
+      cd: context.root,
+      timeout: 5_000,
+      log: Path.join(context.lane_directory, "test-log-copy.log")
+    )
   end
 
   defp start_container(context) do

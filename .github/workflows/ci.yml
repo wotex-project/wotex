@@ -503,7 +503,5 @@ jobs:
             ${{ runner.temp }}/software-${{ matrix.package }}/run-*/*/*.log
             ${{ runner.temp }}/software-${{ matrix.package }}/run-*/*/result.json
             ${{ runner.temp }}/software-${{ matrix.package }}/run-*/*/acceptance.json
-            ${{ runner.temp }}/software-${{ matrix.package }}/run-*/*/fixtures/test.log
-            ${{ runner.temp }}/software-${{ matrix.package }}/run-*/*/fixtures/acceptance.json
             ${{ runner.temp }}/software-${{ matrix.package }}/*.log
             ${{ runner.temp }}/software-${{ matrix.package }}/*.json

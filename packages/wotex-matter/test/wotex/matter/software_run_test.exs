@@ -34,7 +34,7 @@ defmodule Wotex.Matter.SoftwareRunTest do
 
   test "a failed lane cannot pass and cleanup removes only its generated container and network",
        context do
-    docker(context.root, "exit 23")
+    docker(context.root, acceptance(context.source, :command_failed))
     unrelated = Path.join(context.root, "wotex-matter-run-0000000000000000")
     File.write!(unrelated, "unrelated")
     File.write!(unrelated <> ".network", "unrelated")
@@ -46,6 +46,8 @@ defmodule Wotex.Matter.SoftwareRunTest do
     assert File.read!(unrelated) == "unrelated"
     [result] = Path.wildcard(Path.join(context.workspace, "run-*/software-result.json"))
     assert SoftwareManifest.read(result)["status"] == "failed"
+    test_log = Path.join([Path.dirname(result), "current", "test.log"])
+    assert File.read!(test_log) == "retained failed test output"
     assert File.read!(unrelated <> ".network") == "unrelated"
 
     assert Enum.sort(Path.wildcard(Path.join(context.root, "wotex-matter-run-*"))) == [
@@ -192,14 +194,25 @@ defmodule Wotex.Matter.SoftwareRunTest do
     version = if mode == :wrong_version, do: "elixir=0.0.0", else: ":"
 
     write =
-      if mode == :absent,
-        do: "exit 0",
-        else: """
-        directory=$(cat "$root/$name")
-        mkdir "$directory/fixtures"
-        #{version}
-        printf '{"status":"#{status}","source_sha256":"#{digest}","elixir":"%s","otp":"%s"}\\n' "$elixir" "$otp" > "$directory/fixtures/acceptance.json"
-        """
+      case mode do
+        :absent ->
+          "exit 0"
+
+        :command_failed ->
+          """
+          mkdir "$directory/fixtures"
+          printf '%s' 'retained failed test output' > "$directory/fixtures/test.log"
+          exit 23
+          """
+
+        _ ->
+          """
+          directory=$(cat "$root/$name")
+          mkdir "$directory/fixtures"
+          #{version}
+          printf '{"status":"#{status}","source_sha256":"#{digest}","elixir":"%s","otp":"%s"}\\n' "$elixir" "$otp" > "$directory/fixtures/acceptance.json"
+          """
+      end
 
     """
     shift
@@ -279,8 +292,11 @@ defmodule Wotex.Matter.SoftwareRunTest do
       cp)
         name=${2%%:*}
         directory=$(cat "$root/$name")
-        test "${2#*:}" = "/run/fixtures/acceptance.json" || exit 33
-        /bin/cp "$directory/fixtures/acceptance.json" "$3"
+        case "${2#*:}" in
+          /run/fixtures/acceptance.json|/run/fixtures/test.log)
+            /bin/cp "$directory/fixtures/${2##*/}" "$3" ;;
+          *) exit 33 ;;
+        esac
         ;;
       rm)
         /bin/rm -- "$root/$3"
