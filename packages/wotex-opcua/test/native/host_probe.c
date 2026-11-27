@@ -473,10 +473,11 @@ int main(int argc, char **argv) {
     struct timespec clock;
     if (clock_gettime(CLOCK_MONOTONIC, &clock)) return 45;
     char ready[256];
-    int count = snprintf(ready, sizeof(ready),
-        "{\"version\":1,\"event\":\"ready\",\"backend\":\"open62541\","
-        "\"revision\":\"d1173ccc31560ffc60c29e24ce8adb19f8c3c686\",\"clock_ms\":%lld}\n",
-        (long long)clock.tv_sec * 1000 + clock.tv_nsec / 1000000);
+    int count =
+        snprintf(ready, sizeof(ready),
+                 "{\"version\":1,\"event\":\"ready\",\"backend\":\"open62541\","
+                 "\"revision\":\"ad6f0f2272e25ef3e13ea526645fa7971606c901\",\"clock_ms\":%lld}\n",
+                 (long long)clock.tv_sec * 1000 + clock.tv_nsec / 1000000);
     if (count <= 0 || (size_t)count >= sizeof(ready)) return 46;
     if (!strcmp(mode, "invalid")) {
         if (write_all(STDOUT_FILENO, "{bad}\n", 6)) return 47;

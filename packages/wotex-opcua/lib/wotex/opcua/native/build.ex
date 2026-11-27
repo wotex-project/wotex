@@ -62,7 +62,8 @@ defmodule Wotex.OPCUA.Native.Build do
     output/bin/wotex_opcua_secure_peer output/share/licenses/yyjson/LICENSE) ++
                Enum.map(
                  ~w(ua_client.c ua_client_connect.c ua_client_internal.h),
-                 &("sources/open62541/open62541-1.5.7/src/client/" <> &1)
+                 &("sources/open62541/open62541-ad6f0f2272e25ef3e13ea526645fa7971606c901/src/client/" <>
+                     &1)
                ) ++
                Enum.map(
                  ~w(openssl open62541 openssl_configure openssl_compile openssl_install

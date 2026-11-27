@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, VecDeque};
 
-use chrono::TimeDelta;
 use opcua_nodes::{Event, ParsedEventFilter, TypeTree};
+use time::Duration as SignedDuration;
 use tracing::{error, warn};
 
 use super::MonitoredItemHandle;
@@ -31,6 +31,8 @@ impl From<EventFieldList> for Notification {
     }
 }
 
+const MAX_SAMPLING_INTERVAL: SignedDuration = SignedDuration::milliseconds(i64::MAX);
+
 fn parse_sampling_interval(int: f64) -> SamplingInterval {
     match int {
         ..0.0 => SamplingInterval::Subscription,
@@ -38,13 +40,13 @@ fn parse_sampling_interval(int: f64) -> SamplingInterval {
         _ => {
             if !int.is_finite() {
                 warn!("Invalid sampling interval {}, using maximum", int);
-                return SamplingInterval::NonZero(TimeDelta::MAX);
+                return SamplingInterval::NonZero(MAX_SAMPLING_INTERVAL);
             }
             let raw = int * 1000.0;
             SamplingInterval::NonZero(if raw > i64::MAX as f64 {
-                TimeDelta::MAX
+                MAX_SAMPLING_INTERVAL
             } else {
-                TimeDelta::microseconds(raw as i64)
+                SignedDuration::microseconds(raw as i64)
             })
         }
     }
@@ -312,7 +314,7 @@ pub struct MonitoredItem {
 pub(super) enum SamplingInterval {
     Subscription,
     Zero,
-    NonZero(TimeDelta),
+    NonZero(SignedDuration),
 }
 
 impl MonitoredItem {
@@ -411,7 +413,7 @@ impl MonitoredItem {
             return true;
         };
 
-        let elapsed = new.as_chrono().signed_duration_since(old.as_chrono());
+        let elapsed = *new - *old;
 
         match self.sampling_interval {
             SamplingInterval::Subscription => {
@@ -531,8 +533,8 @@ impl MonitoredItem {
                 .as_ref()
                 .and_then(|dv| dv.source_timestamp)
                 .unwrap_or(*now)
-                .as_chrono()
-                .checked_add_signed(self.sampling_interval_as_time_delta())
+                .as_utc()
+                .checked_add(self.sampling_interval_as_time_delta())
                 .map(|v| v.into());
 
             self.sample_skipped_data_value = Some(value);
@@ -699,18 +701,17 @@ impl MonitoredItem {
         match &self.sampling_interval {
             SamplingInterval::Subscription => -1.0,
             SamplingInterval::Zero => 0.0,
-            SamplingInterval::NonZero(time_delta) => time_delta
-                .num_microseconds()
+            SamplingInterval::NonZero(time_delta) => i64::try_from(time_delta.whole_microseconds())
                 .map(|v| v as f64 / 1000.0)
-                .unwrap_or(time_delta.num_milliseconds() as f64),
+                .unwrap_or(time_delta.whole_milliseconds() as f64),
         }
     }
 
-    /// Get the sampling interval as a `TimeDelta`.
-    pub fn sampling_interval_as_time_delta(&self) -> TimeDelta {
+    /// Get the sampling interval as a `SignedDuration`.
+    pub fn sampling_interval_as_time_delta(&self) -> SignedDuration {
         match &self.sampling_interval {
-            SamplingInterval::Subscription => TimeDelta::zero(),
-            SamplingInterval::Zero => TimeDelta::zero(),
+            SamplingInterval::Subscription => SignedDuration::ZERO,
+            SamplingInterval::Zero => SignedDuration::ZERO,
             SamplingInterval::NonZero(time_delta) => *time_delta,
         }
     }
@@ -748,7 +749,7 @@ impl MonitoredItem {
 
 #[cfg(test)]
 pub(super) mod tests {
-    use chrono::{Duration, TimeDelta, Utc};
+    use time::{Duration, OffsetDateTime};
 
     use crate::{
         node_manager::ParsedReadValueId,
@@ -917,7 +918,7 @@ pub(super) mod tests {
 
     #[test]
     fn monitored_item_filter() {
-        let start = Utc::now();
+        let start = OffsetDateTime::now_utc();
         let mut item = new_monitored_item(
             1,
             ReadValueId {
@@ -931,17 +932,14 @@ pub(super) mod tests {
                 // Abs compare
                 deadband: Deadband::Absolute(0.9),
             }),
-            SamplingInterval::NonZero(TimeDelta::milliseconds(100)),
+            SamplingInterval::NonZero(SignedDuration::milliseconds(100)),
             true,
             Some(DataValue::new_at(1.0, start.into())),
         );
 
         // Not within sampling interval
         assert!(item.notify_data_value(
-            DataValue::new_at(
-                2.0,
-                (start + Duration::try_milliseconds(50).unwrap()).into()
-            ),
+            DataValue::new_at(2.0, (start + Duration::milliseconds(50)).into()),
             &start.into(),
             false
         ));
@@ -949,48 +947,33 @@ pub(super) mod tests {
         assert!(item.sample_skipped_data_value.is_some());
         // In deadband
         assert!(!item.notify_data_value(
-            DataValue::new_at(
-                1.5,
-                (start + Duration::try_milliseconds(100).unwrap()).into()
-            ),
+            DataValue::new_at(1.5, (start + Duration::milliseconds(100)).into()),
             &start.into(),
             false
         ));
         // Sampling is disabled, don't notify anything.
         item.set_monitoring_mode(MonitoringMode::Disabled);
         assert!(!item.notify_data_value(
-            DataValue::new_at(
-                3.0,
-                (start + Duration::try_milliseconds(250).unwrap()).into()
-            ),
+            DataValue::new_at(3.0, (start + Duration::milliseconds(250)).into()),
             &start.into(),
             false
         ));
         item.set_monitoring_mode(MonitoringMode::Reporting);
         // Ok
         assert!(item.notify_data_value(
-            DataValue::new_at(
-                2.0,
-                (start + Duration::try_milliseconds(100).unwrap()).into()
-            ),
+            DataValue::new_at(2.0, (start + Duration::milliseconds(100)).into()),
             &start.into(),
             false
         ));
         // Now in deadband
         assert!(!item.notify_data_value(
-            DataValue::new_at(
-                2.5,
-                (start + Duration::try_milliseconds(200).unwrap()).into()
-            ),
+            DataValue::new_at(2.5, (start + Duration::milliseconds(200)).into()),
             &start.into(),
             false
         ));
         // And outside deadband
         assert!(item.notify_data_value(
-            DataValue::new_at(
-                3.0,
-                (start + Duration::try_milliseconds(250).unwrap()).into()
-            ),
+            DataValue::new_at(3.0, (start + Duration::milliseconds(250)).into()),
             &start.into(),
             false
         ));
@@ -999,7 +982,7 @@ pub(super) mod tests {
 
     #[test]
     fn monitored_item_overflow() {
-        let start = Utc::now();
+        let start = OffsetDateTime::now_utc();
         let mut item = new_monitored_item(
             1,
             ReadValueId {
@@ -1009,7 +992,7 @@ pub(super) mod tests {
             },
             MonitoringMode::Reporting,
             FilterType::None,
-            SamplingInterval::NonZero(TimeDelta::milliseconds(100)),
+            SamplingInterval::NonZero(SignedDuration::milliseconds(100)),
             true,
             Some(DataValue::new_at(0, start.into())),
         );
@@ -1019,7 +1002,7 @@ pub(super) mod tests {
             assert!(item.notify_data_value(
                 DataValue::new_at(
                     i as i32 + 1,
-                    (start + Duration::try_milliseconds(100 * i + 100).unwrap()).into(),
+                    (start + Duration::milliseconds(100 * i + 100)).into(),
                 ),
                 &now,
                 false
@@ -1028,7 +1011,7 @@ pub(super) mod tests {
         assert_eq!(item.notification_queue.len(), 5);
 
         assert!(item.notify_data_value(
-            DataValue::new_at(5, (start + Duration::try_milliseconds(600).unwrap()).into(),),
+            DataValue::new_at(5, (start + Duration::milliseconds(600)).into(),),
             &now,
             false
         ));
@@ -1055,7 +1038,7 @@ pub(super) mod tests {
 
     #[test]
     fn monitored_item_delayed_sample() {
-        let start = Utc::now();
+        let start = OffsetDateTime::now_utc();
         let mut item = new_monitored_item(
             1,
             ReadValueId {
@@ -1065,11 +1048,11 @@ pub(super) mod tests {
             },
             MonitoringMode::Reporting,
             FilterType::None,
-            SamplingInterval::NonZero(TimeDelta::milliseconds(100)),
+            SamplingInterval::NonZero(SignedDuration::milliseconds(100)),
             true,
             Some(DataValue::new_at(0, start.into())),
         );
-        let t = start + TimeDelta::milliseconds(50);
+        let t = start + SignedDuration::milliseconds(50);
         // Skipped due to sampling interval
         assert!(item.notify_data_value(DataValue::new_at(1, t.into()), &t.into(), false));
         assert_eq!(item.notification_queue.len(), 1);
@@ -1078,32 +1061,32 @@ pub(super) mod tests {
         // Now, trigger a new notification after 100 milliseconds, we should delete the skipped value
         // and send the new value, since its timestamp is not after the next sample.
         // This is to avoid cases where we indefinitely delay notifications.
-        let t = start + TimeDelta::milliseconds(100);
+        let t = start + SignedDuration::milliseconds(100);
         assert!(item.notify_data_value(DataValue::new_at(2, t.into()), &start.into(), false));
         assert!(item.sample_skipped_data_value.is_none());
         assert_eq!(item.notification_queue.len(), 2);
         item.notification_queue.drain(..);
 
         // Again, skip a value due to sampling interval
-        let t = start + TimeDelta::milliseconds(150);
+        let t = start + SignedDuration::milliseconds(150);
         assert!(item.notify_data_value(DataValue::new_at(3, t.into()), &t.into(), false));
         assert_eq!(item.notification_queue.len(), 0);
         assert!(item.sample_skipped_data_value.is_some());
 
         // This time, enqueue a new value far enough in the future that there is "room" for the skipped value.
-        let t = start + TimeDelta::milliseconds(300);
+        let t = start + SignedDuration::milliseconds(300);
         assert!(item.notify_data_value(DataValue::new_at(4, t.into()), &t.into(), false));
         assert!(item.sample_skipped_data_value.is_none());
         assert_eq!(item.notification_queue.len(), 2);
 
         item.notification_queue.drain(..);
         // A skipped value should also be enqueued on tick.
-        let t = start + TimeDelta::milliseconds(350);
+        let t = start + SignedDuration::milliseconds(350);
         assert!(item.notify_data_value(DataValue::new_at(5, t.into()), &t.into(), false));
         assert!(item.sample_skipped_data_value.is_some());
         assert_eq!(item.notification_queue.len(), 0);
 
-        let t = start + TimeDelta::milliseconds(400);
+        let t = start + SignedDuration::milliseconds(400);
         // If we tick the item, we should get the skipped value.
         assert!(item.maybe_enqueue_skipped_value(&t.into()));
         assert_eq!(item.notification_queue.len(), 1);

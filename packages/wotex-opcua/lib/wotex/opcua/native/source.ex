@@ -16,7 +16,7 @@ defmodule Wotex.OPCUA.Native.Source do
 
       iex> {:ok, source} = Wotex.OPCUA.Native.Source.fetch(:open62541)
       iex> {source.name, source.version, source.root}
-      {"open62541", "1.5.7", "open62541-1.5.7"}
+      {"open62541", "1.5.10", "open62541-ad6f0f2272e25ef3e13ea526645fa7971606c901"}
       iex> Wotex.OPCUA.Native.Source.fetch(:ambient)
       {:error, :unsupported_native_source}
   """
@@ -27,7 +27,10 @@ defmodule Wotex.OPCUA.Native.Source do
   @digest Base.encode16(:crypto.hash(:sha256, @bytes), case: :lower)
   @sources Jason.decode!(@bytes)["sources"]
   @names %{open62541: "open62541", openssl: "openssl"}
-  @roots %{open62541: "open62541-1.5.7", openssl: "openssl-openssl-3.5.9"}
+  @roots %{
+    open62541: "open62541-ad6f0f2272e25ef3e13ea526645fa7971606c901",
+    openssl: "openssl-ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb"
+  }
 
   @typedoc "An exact reviewed archive and its one permitted extraction root."
   @type t :: %{

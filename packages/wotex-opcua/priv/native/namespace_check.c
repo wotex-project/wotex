@@ -9,7 +9,32 @@
 
 #define CHECK(condition) do { if(!(condition)) return __LINE__; } while(0)
 
+static int check_wire_name(void) {
+    UA_UInt16 indexes[] = {0, 1, 3, 2};
+    UA_NamespaceMapping mapping = {.local2remote = indexes,
+                                   .local2remoteSize = 4,
+                                   .remote2local = indexes,
+                                   .remote2localSize = 4};
+    UA_EncodeBinaryOptions encode = {.namespaceMapping = &mapping};
+    UA_DecodeBinaryOptions decode = {.namespaceMapping = &mapping};
+    UA_QualifiedName name = UA_QUALIFIEDNAME(UA_UINT16_MAX, "Name");
+    UA_QualifiedName result;
+    UA_QualifiedName_init(&result);
+    UA_Byte bytes[10];
+    UA_ByteString wire = {sizeof(bytes), bytes};
+    const UA_DataType *type = &UA_TYPES[UA_TYPES_QUALIFIEDNAME];
+    CHECK(UA_encodeBinary(&name, type, &wire, &encode) == UA_STATUSCODE_GOOD);
+    CHECK(wire.length == sizeof(bytes) && bytes[0] == 0xff && bytes[1] == 0xff);
+    CHECK(UA_decodeBinary(&wire, &result, type, &decode) == UA_STATUSCODE_GOOD);
+    bool matches = UA_QualifiedName_equal(&name, &result);
+    UA_QualifiedName_clear(&result);
+    CHECK(matches);
+    return 0;
+}
+
 static int run(void) {
+    int wire_failure = check_wire_name();
+    if (wire_failure) return wire_failure;
     static WopSession session;
     WopService service;
     wop_session_service(&session, &service);

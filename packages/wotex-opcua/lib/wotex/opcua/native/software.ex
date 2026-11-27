@@ -429,7 +429,7 @@ defmodule Wotex.OPCUA.Native.Software do
       "-DWOTEX_SANITIZERS=ON",
       "-DWOTEX_SDK_PREFIX=" <> Path.join(native, "sdk-prefix"),
       "-DWOTEX_SDK_SOURCE=" <>
-        Path.join(native, "sources/open62541/open62541-1.5.7"),
+        Path.join(native, "sources/open62541/open62541-ad6f0f2272e25ef3e13ea526645fa7971606c901"),
       "-DWOTEX_SDK_BUILD=" <> Path.join(native, "sdk-build"),
       "-DWOTEX_OPENSSL_PREFIX=" <> Path.join(native, "openssl-prefix")
     ]
@@ -494,6 +494,7 @@ defmodule Wotex.OPCUA.Native.Software do
     steps = [
       {"rust_fetch", ["fetch", "--locked"], [cd: project, env: env]},
       {"rust_build", ["build", "--locked", "--release", "--offline"], [cd: project, env: env]},
+      {"rust_test", ["test", "--locked", "--release", "--offline"], [cd: project, env: env]},
       {"rust_version", ["--version"], [cd: project, env: env]}
     ]
 

@@ -5,7 +5,6 @@ mod subscription;
 
 use std::{hash::Hash, sync::Arc, time::Instant};
 
-use chrono::Utc;
 use hashbrown::{Equivalent, HashMap};
 pub use monitored_item::{CreateMonitoredItem, MonitoredItem};
 use opcua_core::{trace_read_lock, trace_write_lock, ResponseMessage};
@@ -13,6 +12,7 @@ use opcua_nodes::{Event, TypeTree};
 pub use session_subscriptions::SessionSubscriptions;
 use subscription::TickReason;
 pub use subscription::{MonitoredItemHandle, Subscription, SubscriptionState};
+use time::OffsetDateTime;
 use tracing::error;
 
 pub use notify::{
@@ -25,7 +25,7 @@ use opcua_core::sync::{Mutex, RwLock};
 use opcua_types::{
     node_id::{IdentifierRef, NodeIdRef},
     AttributeId, CreateSubscriptionRequest, CreateSubscriptionResponse, DataEncoding, DataValue,
-    DateTimeUtc, MessageSecurityMode, ModifySubscriptionRequest, ModifySubscriptionResponse,
+    MessageSecurityMode, ModifySubscriptionRequest, ModifySubscriptionResponse,
     MonitoredItemCreateResult, MonitoredItemModifyRequest, MonitoringMode, NodeId,
     NotificationMessage, NumericRange, PublishRequest, RepublishRequest, RepublishResponse,
     ResponseHeader, SetPublishingModeRequest, SetPublishingModeResponse, StatusCode,
@@ -196,7 +196,7 @@ impl SubscriptionCache {
         let mut expired_subscriptions = Vec::new();
         let mut items_to_delete = Vec::new();
         {
-            let now = Utc::now();
+            let now = OffsetDateTime::now_utc();
             let now_instant = Instant::now();
             let lck = trace_read_lock!(self.inner);
             for (session_id, sub) in lck.session_subscriptions.iter() {
@@ -376,7 +376,7 @@ impl SubscriptionCache {
     pub(crate) fn enqueue_publish_request(
         &self,
         session_id: u32,
-        now: &DateTimeUtc,
+        now: &OffsetDateTime,
         now_instant: Instant,
         request: PendingPublish,
     ) -> Result<(), StatusCode> {

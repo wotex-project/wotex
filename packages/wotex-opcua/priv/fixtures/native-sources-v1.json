@@ -6,56 +6,56 @@
   "sources": [
     {
       "name": "open62541",
-      "version": "1.5.7",
-      "commit": "d1173ccc31560ffc60c29e24ce8adb19f8c3c686",
-      "url": "https://codeload.github.com/open62541/open62541/tar.gz/refs/tags/v1.5.7",
-      "sha256": "a4018b052c93fedb55f00558a85869b86f3bb2293184d322e33f2666c497eaeb"
+      "version": "1.5.10",
+      "commit": "ad6f0f2272e25ef3e13ea526645fa7971606c901",
+      "url": "https://codeload.github.com/open62541/open62541/tar.gz/ad6f0f2272e25ef3e13ea526645fa7971606c901",
+      "sha256": "e6a74c8c302e090f4606e7544d97d2d186fccc19cf26c419b2338ad0339413e2"
     },
     {
       "name": "openssl",
-      "version": "3.5.9",
-      "commit": "45e844fa2a14ec92d146bd8f5778ac130b6625fb",
-      "url": "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.9",
-      "sha256": "796831ec533bf41998eaaee9d632d921b8a69f57394fa4086ff01a941113d26d"
+      "version": "3.5.10-dev",
+      "commit": "ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb",
+      "url": "https://codeload.github.com/openssl/openssl/tar.gz/ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb",
+      "sha256": "8ab76393ea37c5d06f428bea8802377a3df17ef4d44102568a2d1c3e71dc86c2"
     }
   ],
   "sdk_patches": [
     {
-      "id": "open62541-secure-discovery-v2",
+      "id": "open62541-secure-discovery-v3",
       "path": "patch-sdk.cmake",
-      "sha256": "89ea5c1ca137a7afb8e6fc25a2fa3387c05950ef0b3cead118df80685b3f69ee",
+      "sha256": "5675b09fa678b8f1b0d7637e26c94f3899002ad6867b46aec02946296f63d857",
       "purpose": "Preserve the received revisedSessionTimeout and expose it while a Session is active; start pinned endpoint discovery on the requested secure channel, reject endpoint URL/certificate substitution and ambiguous user-token policies; add dormant deterministic subscription fault fields used only by the C fixture peer.",
       "modified_source_license": "MPL-2.0",
       "files": [
         {
           "path": "src/client/ua_client_internal.h",
-          "before_sha256": "b41edefd4e90dc2ae4c8265d95202be46f9a9affa8188e69d89035153a855ce4",
-          "after_sha256": "360760149f43bf24707faea6f2f9afe1e247071cafc31c9608073246b85e80db"
+          "before_sha256": "dc5e01513f452080e7e50430cfdbb679b88a4c19116a74aceed56c92c8b234b7",
+          "after_sha256": "517f1d7c70e92716d99b88b5c9bd37269ad1256897934b053a5f376d4864e9d1"
         },
         {
           "path": "src/client/ua_client_connect.c",
-          "before_sha256": "c31c533e0fce8bfdde514aef8312a3fea4b20a01cd08f72a2596dc9abc170b7f",
-          "after_sha256": "c3cac74ba63c067c193a3379add50638cdedb149924f2c930eb8177ddd5d1172"
+          "before_sha256": "b2753bd28bd449fd2414d012a7bf1944db2df43265d8490cdbafe1e1eb7189ab",
+          "after_sha256": "976e4570e928d054f7b9d4cc7fdd4674709b03b81c011cc4bf707acc1ad29d44"
         },
         {
           "path": "src/client/ua_client.c",
-          "before_sha256": "0e7b362d2b99a153704ed96127414cffc17f5a9fdce21b92edead01a5d597202",
-          "after_sha256": "9962d2c60ec5e4df050e6b068db54e759d88b32de9feefb5b6d66a207922aa05"
+          "before_sha256": "f55b0e6d712888eaae9c123b7ba542e0435ca97c826bcefeb12b9349cca94099",
+          "after_sha256": "67c57cb5bc79b7f0af88818912e70cc50c8729a395939cf76d31b41f6757fd01"
         },
         {
           "path": "src/server/ua_server_internal.h",
-          "before_sha256": "1d2c93164231f9444c062d74534f18f7c0b48cf77479c1cfa572d49b62d99ff1",
-          "after_sha256": "e59e55a63c85e044e60bb1202fa0fe15c0f2952900c8f15c92ada12e841eb080"
+          "before_sha256": "2847701a1db3554ec0dfda307a178e3c3de7c18c18e447d53c62c7f1a5edd67c",
+          "after_sha256": "626d3007584f8770ff5685763822ce78595257e55146ba28ec4f53c00cd4c2ec"
         },
         {
           "path": "src/server/ua_subscription.c",
-          "before_sha256": "28834708e94f2fd1c6f35a21f2738bc312aba16674857c1590da7204e0e8dfa7",
-          "after_sha256": "880375fb2cb853fb6ffe82ad9766e4a71a490c684093cf61452e613f75d72b61"
+          "before_sha256": "cf4948b01f6fe49b6041953dd096e644c696b2c62e18863589b59c09e493b158",
+          "after_sha256": "e8491a7a0f4c109e6e26c1f6947a7f3e2a00e13d6e8e8a239f9d57719a78dee1"
         },
         {
           "path": "src/server/ua_services_subscription.c",
-          "before_sha256": "b0d6e8bc39bd6cac154e1be5f834a6ede134e6d1fe107e135580b439de9f294c",
-          "after_sha256": "76ffcfddf3b6ddee65d3804364a1c9b94923c98e6cd2561dd254cb28ac6bc218"
+          "before_sha256": "e9065777be0e2d33b0ecb0c6e0f19b20899b7701c2385f88ebfd8081f836d96f",
+          "after_sha256": "f4d6a0d2b2b4f5bc4097557c6523cba30fc4b8572ea18263d0b79a46f4039550"
         }
       ]
     }

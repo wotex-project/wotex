@@ -1,7 +1,7 @@
 # Native typed value codec
 
 The C value codec converts the WOP.04/WOP.05 typed value subset between the
-package's JSON interprocess representation and open62541 1.5.7 structures.
+package's JSON interprocess representation and open62541 1.5.10 structures.
 Its functions perform no network operation and create no client or Session.
 Native request admission, secure services, receive-side SDK decoder limits and
 callback ownership remain separate implementation requirements.

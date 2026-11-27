@@ -1,7 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
 use async_trait::async_trait;
-use chrono::Offset;
 use hashbrown::HashMap;
 
 use crate::{
@@ -421,11 +420,11 @@ impl CoreNodeManagerImpl {
                 context.info.service_level.load(std::sync::atomic::Ordering::Relaxed).into()
             }
             VariableId::Server_LocalTime => {
-                let offset = chrono::Local::now().offset().fix().local_minus_utc() / 60;
+                let offset = time::UtcOffset::current_local_offset().unwrap_or(time::UtcOffset::UTC).whole_minutes();
                 ExtensionObject::from_message(TimeZoneDataType {
-                    offset: offset.try_into().ok()?,
-                    // TODO: Figure out how to set this. Chrono does not provide a way to
-                    // tell whether daylight savings is in effect for the local time zone.
+                    offset,
+                    // TODO: The offset alone does not say whether daylight saving
+                    // time is in effect for the local time zone.
                     daylight_saving_in_offset: false,
                 }).into()
             }

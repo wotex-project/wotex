@@ -19,14 +19,14 @@
 #include <time.h>
 #include <unistd.h>
 
-#if UA_OPEN62541_VER_MAJOR != 1 || UA_OPEN62541_VER_MINOR != 5 || UA_OPEN62541_VER_PATCH != 7
-#error "The native source requires open62541 1.5.7"
+#if UA_OPEN62541_VER_MAJOR != 1 || UA_OPEN62541_VER_MINOR != 5 || UA_OPEN62541_VER_PATCH != 10
+#error "The native source requires open62541 1.5.10"
 #endif
-#if OPENSSL_VERSION_NUMBER != 0x30500090L
-#error "The native source requires OpenSSL 3.5.9"
+#if OPENSSL_VERSION_NUMBER != 0x305000a0L
+#error "The native source requires OpenSSL 3.5.10-dev"
 #endif
 
-#define WOTEX_SDK_REVISION "d1173ccc31560ffc60c29e24ce8adb19f8c3c686"
+#define WOTEX_SDK_REVISION "ad6f0f2272e25ef3e13ea526645fa7971606c901"
 
 static int64_t monotonic_ms(void) {
     struct timespec now;

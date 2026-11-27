@@ -19,11 +19,11 @@ The exact [source manifest](../../../../packages/wotex-opcua/priv/fixtures/nativ
 observed SHA-256 for downloaded source archives. Source hashes prove byte
 identity, not successful compilation. WOP.07 defines all required build lanes.
 
-- [open62541 1.5.7 client](https://github.com/open62541/open62541/blob/d1173ccc31560ffc60c29e24ce8adb19f8c3c686/include/open62541/client.h): explicit lifecycle, noReconnect/noNewSession and client-local namespace mapping.
-- [Typed asynchronous service API](https://github.com/open62541/open62541/blob/d1173ccc31560ffc60c29e24ce8adb19f8c3c686/include/open62541/client_highlevel_async.h): request ID/response callbacks and cancellation primitives. WOP uses bounded asynchronous services; synchronous Cancel does not satisfy the event-loop budget.
-- [Native types](https://github.com/open62541/open62541/blob/d1173ccc31560ffc60c29e24ce8adb19f8c3c686/include/open62541/types.h): signed integer UA_DateTime and complete UA_DataValue/UA_Variant fields. Native IPC retains 100 ns ticks.
-- [Build options](https://github.com/open62541/open62541/blob/d1173ccc31560ffc60c29e24ce8adb19f8c3c686/CMakeLists.txt): explicit OpenSSL backend, subscriptions and reduced namespace generation.
-- [OpenSSL 3.5.9](https://github.com/openssl/openssl/tree/45e844fa2a14ec92d146bd8f5778ac130b6625fb): pinned cryptographic implementation. Its [release notes](https://openssl-library.org/news/openssl-3.5-notes/) identify the security maintenance release; dependency audit remains mandatory for every evidence cohort.
+- [open62541 1.5.10 client](https://github.com/open62541/open62541/blob/ad6f0f2272e25ef3e13ea526645fa7971606c901/include/open62541/client.h): explicit lifecycle, noReconnect/noNewSession and client-local namespace mapping.
+- [Typed asynchronous service API](https://github.com/open62541/open62541/blob/ad6f0f2272e25ef3e13ea526645fa7971606c901/include/open62541/client_highlevel_async.h): request ID/response callbacks and cancellation primitives. WOP uses bounded asynchronous services; synchronous Cancel does not satisfy the event-loop budget.
+- [Native types](https://github.com/open62541/open62541/blob/ad6f0f2272e25ef3e13ea526645fa7971606c901/include/open62541/types.h): signed integer UA_DateTime and complete UA_DataValue/UA_Variant fields. Native IPC retains 100 ns ticks.
+- [Build options](https://github.com/open62541/open62541/blob/ad6f0f2272e25ef3e13ea526645fa7971606c901/CMakeLists.txt): explicit OpenSSL backend, subscriptions and reduced namespace generation.
+- [OpenSSL 3.5.10-dev](https://github.com/openssl/openssl/tree/ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb): pinned cryptographic implementation from the OpenSSL 3.5 maintenance branch. Each evidence cohort audits the selected commit.
 - [Erlang Ports](https://www.erlang.org/doc/system/c_port.html): external executable ownership. Correct native EOF handling is required for executable termination; a Port alone is not descendant containment.
 
 ## Reuse assessment
@@ -68,9 +68,11 @@ therefore same-stack evidence, not independent interoperability.
 [async-opcua 0.19.0](https://github.com/FreeOpcUa/async-opcua/tree/9ad28fc011002398f2e8a95696a50408a14531d9)
 supplies the current independent Rust peer for Browse continuation, Cancel and
 the nine positive three-policy/three-token service workflows. The exact graph
-is fixed in `Cargo.lock`; the locally patched `async-opcua-server` and
-`async-opcua-nodes` crates retain their
-MPL-2.0 declarations and upstream VCS identity. The package has no Python
+is fixed in `Cargo.lock`. The local async-opcua crates retain their MPL-2.0
+notices and upstream VCS identity. Core, crypto, server and types use
+[time 0.3.55](https://docs.rs/time/0.3.55/time/) for UTC timestamps and signed
+durations. The generated namespace retains its Unix microsecond constructor.
+The package has no Python
 runtime or peer asset; Python remains only in required upstream generation and
 isolated audit tooling. Existing pure fixture bytes verified with asyncua are
 source cross-checks, not proof of an implemented Wotex codec or native session.

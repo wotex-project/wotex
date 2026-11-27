@@ -12,22 +12,22 @@
   "sources": {
     "first_party": ["priv/native", "priv/fixtures/native-sources-v1.json", "lib/wotex/opcua/native", "lib/mix/tasks/wotex.opcua.native.build.ex"],
     "upstream": [
-      {"name": "open62541", "url": "https://codeload.github.com/open62541/open62541/tar.gz/refs/tags/v1.5.7", "revision": "1.5.7", "sha256": "a4018b052c93fedb55f00558a85869b86f3bb2293184d322e33f2666c497eaeb"},
-      {"name": "openssl", "url": "https://codeload.github.com/openssl/openssl/tar.gz/refs/tags/openssl-3.5.9", "revision": "3.5.9", "sha256": "796831ec533bf41998eaaee9d632d921b8a69f57394fa4086ff01a941113d26d"},
+      {"name": "open62541", "url": "https://codeload.github.com/open62541/open62541/tar.gz/ad6f0f2272e25ef3e13ea526645fa7971606c901", "revision": "ad6f0f2272e25ef3e13ea526645fa7971606c901", "sha256": "e6a74c8c302e090f4606e7544d97d2d186fccc19cf26c419b2338ad0339413e2"},
+      {"name": "openssl", "url": "https://codeload.github.com/openssl/openssl/tar.gz/ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb", "revision": "ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb", "sha256": "8ab76393ea37c5d06f428bea8802377a3df17ef4d44102568a2d1c3e71dc86c2"},
       {"name": "yyjson", "url": "https://codeload.github.com/ibireme/yyjson/tar.gz/refs/tags/0.12.0", "revision": "0.12.0", "sha256": "b16246f617b2a136c78d73e5e2647c6f1de1313e46678062985bdcf1f40bb75d"}
     ]
   },
   "patches": [
-    {"id": "open62541-secure-discovery-v2", "path": "priv/native/patch-sdk.cmake", "sha256": "89ea5c1ca137a7afb8e6fc25a2fa3387c05950ef0b3cead118df80685b3f69ee"}
+    {"id": "open62541-secure-discovery-v3", "path": "priv/native/patch-sdk.cmake", "sha256": "5675b09fa678b8f1b0d7637e26c94f3899002ad6867b46aec02946296f63d857"}
   ],
-  "toolchain": {"inputs": ["priv/fixtures/native-sources-v1.json", "priv/native/CMakeLists.txt"], "requirements": {"c": "c11", "cmake": "3.20-or-newer", "openssl": "3.5.9-static"}, "container_digest": null},
+  "toolchain": {"inputs": ["priv/fixtures/native-sources-v1.json", "priv/native/CMakeLists.txt"], "requirements": {"c": "c11", "cmake": "3.20-or-newer", "openssl": "3.5.10-dev-static"}, "container_digest": null},
   "build": {"task": "wotex.opcua.native.build", "options": {"build_type": "rel-with-deb-info", "shared_libraries": false}, "features": ["encryption", "json-encoding", "method-calls", "subscriptions"]},
   "qualification": {"task": "wotex.native.test", "options": {"suite": "open62541"}, "features": ["ctest", "interop", "sanitizers"]},
   "outputs": [
     {"path": "output/bin/wotex_opcua_native", "kind": "file", "mode": 493, "required": true},
     {"path": "output/bin/wotex_opcua_custody", "kind": "file", "mode": 493, "required": true}
   ],
-  "compatibility": {"ipc": "wotex-opcua-json-lines-v1", "open62541": "1.5.7", "openssl": "3.5.9"},
+  "compatibility": {"ipc": "wotex-opcua-json-lines-v1", "open62541": "1.5.10", "openssl": "3.5.10-dev"},
   "external_libraries": ["libc"],
   "legal": ["LICENSE", "NOTICE", "priv/native/vendor/yyjson/LICENSE"],
   "native_inputs": [],

@@ -288,7 +288,13 @@ defmodule Wotex.OPCUA.Native.BuildTest do
     assert {:error, :build_manifest_mismatch} = Build.run(workspace)
     assert File.read!(log) == "tampered-evidence"
     File.write!(log, bytes)
-    patched = Path.join(workspace, "sources/open62541/open62541-1.5.7/src/client/ua_client.c")
+
+    patched =
+      Path.join(
+        workspace,
+        "sources/open62541/open62541-ad6f0f2272e25ef3e13ea526645fa7971606c901/src/client/ua_client.c"
+      )
+
     patched_bytes = File.read!(patched)
     File.write!(patched, "altered-patched-source")
     assert {:error, :build_manifest_mismatch} = Build.run(workspace)
@@ -354,7 +360,9 @@ defmodule Wotex.OPCUA.Native.BuildTest do
     assert {:ok, _} = Command.run(guardian, step)
 
     for name <- names do
-      path = "sources/open62541/open62541-1.5.7/src/client/" <> name
+      path =
+        "sources/open62541/open62541-ad6f0f2272e25ef3e13ea526645fa7971606c901/src/client/" <> name
+
       assert {:ok, hash} = Workspace.digest(Path.join([root, "src/client", name]))
       assert hash == receipt["artifacts"][path]
     end

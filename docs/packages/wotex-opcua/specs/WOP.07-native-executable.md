@@ -366,13 +366,11 @@ Rust peer pass persistent and one-shot paths, the complete policy/token matrix
 and the compatibility projection.
 
 The source authority is [native-sources-v1.json](../../../../packages/wotex-opcua/priv/fixtures/native-sources-v1.json).
-open62541 1.5.7 is commit `d1173ccc31560ffc60c29e24ce8adb19f8c3c686`;
-OpenSSL 3.5.9 is commit `45e844fa2a14ec92d146bd8f5778ac130b6625fb`,
-with codeload tag archive SHA-256
-`796831ec533bf41998eaaee9d632d921b8a69f57394fa4086ff01a941113d26d`.
-This security maintenance cohort replaces 3.5.8 without changing the admitted
-services or credential policy. Historical 3.5.8 executable, peer and platform
-receipts retain their original identity; they do not qualify the new build.
+The open62541 1.5.10 source includes the upstream security fix at
+`ad6f0f2272e25ef3e13ea526645fa7971606c901`. OpenSSL 3.5.10-dev is pinned to the
+maintenance-branch commit `ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb`.
+The manifest pins the SHA-256 of both commit archives. Existing build and
+qualification receipts apply to their original source commits.
 The Rust software peer lock must contain no yanked dependency; the selected
 `yoke-derive` maintenance revision is 0.8.4. Source admission, recipe and live
 advisory checks establish this refresh; fresh SDK/peer builds are milestone
@@ -390,17 +388,19 @@ outside the workspace and unexpected roots fail. Native assets have separate
 source, toolchain/options and executable digests. Build identity includes any
 reviewed SDK patch; patches require exact source assertions and regression tests.
 
-The source manifest admits `open62541-secure-discovery-v2`, implemented by
-`priv/native/patch-sdk.cmake`. Upstream 1.5.7 discards `revisedSessionTimeout`
+The source manifest admits `open62541-secure-discovery-v3`, implemented by
+`priv/native/patch-sdk.cmake`. Upstream 1.5.10 discards `revisedSessionTimeout`
 after CreateSession. This patch retains that exact Double and exposes the
 `0:revisedSessionTimeout` connection attribute only while the Session is active;
 cleanup clears it. The patch also keeps initial discovery on a caller-pinned
 SignAndEncrypt channel and rejects URL/certificate substitution and ambiguous
 matching token policies before CreateSession. It does not validate the revision
 or activate a native owner. The adapter still must enforce X03's finite
-positive configured bound before reporting successful open. Every original and
-patched file SHA-256 is fixed before any mutation. The build receipt includes
-all three modified SDK files and the bounded patch log. A C-only isolated
+positive configured bound before reporting successful open. The binary
+QualifiedName codec retains the exact wire index for browse names and typed
+values. NodeId and ExpandedNodeId use the SDK's namespace mapping. Every
+original and patched file SHA-256 is fixed before mutation. The build receipt
+includes every modified SDK file and the bounded patch log. A C-only isolated
 loopback regression verifies actual revised values and cleanup using Security
 None; it cannot establish any S03 secure channel claim. The upstream MPL-2.0
 notices remain intact and apply to the modified SDK files.
@@ -469,7 +469,7 @@ OPENSSL_ROOT_DIR=<workspace OpenSSL prefix>
 ```
 
 The pinned SDK gates its client source files on UA_ENABLE_DISCOVERY in
-[CMakeLists.txt](https://github.com/open62541/open62541/blob/d1173ccc31560ffc60c29e24ce8adb19f8c3c686/CMakeLists.txt#L944).
+[CMakeLists.txt](https://github.com/open62541/open62541/blob/ad6f0f2272e25ef3e13ea526645fa7971606c901/CMakeLists.txt#L944).
 That build option enables client symbols; multicast remains disabled and no
 automatic discovery operation is admitted. Explicit method-service support is
 required for Call. The build clears ambient compiler/linker/include/pkg-config
@@ -519,7 +519,7 @@ Its source and MIT notice identities are part of the native source manifest.
 Parser syntax acceptance alone does not admit an operation or allocate SDK values.
 
 Ready is exactly `{version: 1, event: "ready", backend: "open62541",
-revision: "d1173ccc31560ffc60c29e24ce8adb19f8c3c686", clock_ms: native_monotonic_ms}`.
+revision: "ad6f0f2272e25ef3e13ea526645fa7971606c901", clock_ms: native_monotonic_ms}`.
 The caller verifies both executable digests before spawning the guardian and
 verifies the SDK revision before network admission. The guardian forwards the SDK
 stream and owns the SDK process group under WOP-X07. `clock_ms` is an integer in 0..2^63-1. Generation is a BEAM-owner allocated integer in 1..2^64-1,
@@ -846,7 +846,7 @@ inputs include SDK/OpenSSL source and shim/patch hashes, not just Mix.lock. Each
 audit is a recorded lane whose failure fails the run. The Rust peer lock also
 runs through `cargo audit`; its sole exception is RUSTSEC-2023-0071 under the
 advisory's local-only workaround because the disposable fixture binds only
-loopback. Any other RustSec vulnerability fails the lane.
+loopback. Any other RustSec finding fails the lane.
 `Wotex.OPCUA.Native.Software` implements both tasks
 (`mix wotex.opcua.software.build` and `mix wotex.opcua.software.run`, with the
 package aliases above) for a source checkout. Build runs the native workspace
@@ -855,9 +855,10 @@ ASan/UBSan tree from that workspace's prefixes, and installs
 `test/interop/audit-requirements.lock` (pip-audit and its dependencies) into a
 separate audit environment with `--require-hashes --no-deps`. It builds the
 second independent peer from `test/interop/rust_peer` on the async-opcua 0.19.0
-Rust stack. Cargo fetches the exact lock into the workspace, then performs an
-offline release build with warnings denied. The two patched upstream crates are
-vendored, and the manifest records every project and patch digest, the Cargo
+Rust stack. Its local core, crypto, server and types crates use `time` for UTC
+timestamps and signed durations. Cargo fetches the exact lock into the workspace,
+then performs an offline release build and runs the timestamp tests with warnings
+denied. The manifest records every project and patch digest, the Cargo
 version, the audit lock and installed audit distributions, and seven executable
 digests. Run re-verifies that manifest and the peer project. It starts the C
 peer and then the Rust peer, which reuses the C peer's CA, CRL and server certificate,

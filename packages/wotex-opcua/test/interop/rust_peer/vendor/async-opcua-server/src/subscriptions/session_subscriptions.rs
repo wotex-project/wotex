@@ -3,6 +3,7 @@ use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
+use time::OffsetDateTime;
 
 use super::{
     monitored_item::MonitoredItem,
@@ -21,12 +22,11 @@ use crate::{
 use opcua_core::sync::RwLock;
 use opcua_types::{
     AttributeId, CreateSubscriptionRequest, CreateSubscriptionResponse, DataChangeNotification,
-    DataValue, DateTime, DateTimeUtc, ExtensionObject, ModifySubscriptionRequest,
-    ModifySubscriptionResponse, MonitoredItemCreateResult, MonitoredItemModifyRequest,
-    MonitoredItemModifyResult, MonitoringMode, NodeId, NotificationMessage, PublishRequest,
-    PublishResponse, RepublishRequest, RepublishResponse, ResponseHeader, ServiceFault,
-    SetPublishingModeRequest, SetPublishingModeResponse, StatusChangeNotification, StatusCode,
-    TimestampsToReturn,
+    DataValue, DateTime, ExtensionObject, ModifySubscriptionRequest, ModifySubscriptionResponse,
+    MonitoredItemCreateResult, MonitoredItemModifyRequest, MonitoredItemModifyResult,
+    MonitoringMode, NodeId, NotificationMessage, PublishRequest, PublishResponse, RepublishRequest,
+    RepublishResponse, ResponseHeader, ServiceFault, SetPublishingModeRequest,
+    SetPublishingModeResponse, StatusChangeNotification, StatusCode, TimestampsToReturn,
 };
 
 /// Subscriptions belonging to a single session. Note that they are technically _owned_ by
@@ -116,8 +116,7 @@ impl SessionSubscriptions {
                         notification.sequence_number = previous.sequence_number;
                     }
                     "oversized_gap" => {
-                        notification.sequence_number =
-                            previous.sequence_number.saturating_add(102);
+                        notification.sequence_number = previous.sequence_number.saturating_add(102);
                     }
                     _ => unreachable!(),
                 }
@@ -659,7 +658,7 @@ impl SessionSubscriptions {
 
     pub(crate) fn enqueue_publish_request(
         &mut self,
-        now: &DateTimeUtc,
+        now: &OffsetDateTime,
         now_instant: Instant,
         mut request: PendingPublish,
     ) {
@@ -689,7 +688,7 @@ impl SessionSubscriptions {
 
     pub(crate) fn tick(
         &mut self,
-        now: &DateTimeUtc,
+        now: &OffsetDateTime,
         now_instant: Instant,
         tick_reason: TickReason,
     ) -> Vec<MonitoredItemRef> {
@@ -784,10 +783,7 @@ impl SessionSubscriptions {
             let is_last = idx == num_responses - 1;
             let max_retransmission_queue_len = self.max_publish_requests() * 2;
 
-            self.apply_fixture_publish_fault(
-                &mut notification,
-                &mut publish_request.ack_results,
-            );
+            self.apply_fixture_publish_fault(&mut notification, &mut publish_request.ack_results);
 
             Self::enqueue_retransmission_notification(
                 &mut self.retransmission_queue,

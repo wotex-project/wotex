@@ -12,7 +12,10 @@ defmodule Wotex.OPCUA.Native.SourceTest do
     manifest = Jason.decode!(bytes)
     assert Source.manifest_digest() == Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
 
-    for {name, root} <- [open62541: "open62541-1.5.7", openssl: "openssl-openssl-3.5.9"] do
+    for {name, root} <- [
+          open62541: "open62541-ad6f0f2272e25ef3e13ea526645fa7971606c901",
+          openssl: "openssl-ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb"
+        ] do
       {:ok, source} = Source.fetch(name)
       recorded = Enum.find(manifest["sources"], &(&1["name"] == Atom.to_string(name)))
       assert source.root == root

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Applied only to the verified open62541 1.5.7 source in an owned build workspace.
+# Applied only to the verified open62541 1.5.10 source in an owned build workspace.
 # Keep upstream MPL-2.0 notices, export the received Session revision through
 # the existing connection-attribute API and add dormant counters used only by
 # the separately built secure test peer.
@@ -9,15 +9,16 @@ endif()
 
 set(files src/client/ua_client_internal.h src/client/ua_client_connect.c src/client/ua_client.c
   src/server/ua_server_internal.h src/server/ua_subscription.c
-  src/server/ua_services_subscription.c)
+  src/server/ua_services_subscription.c src/ua_types_encoding_binary.c)
 set(expected
-  b41edefd4e90dc2ae4c8265d95202be46f9a9affa8188e69d89035153a855ce4
-  c31c533e0fce8bfdde514aef8312a3fea4b20a01cd08f72a2596dc9abc170b7f
-  0e7b362d2b99a153704ed96127414cffc17f5a9fdce21b92edead01a5d597202
-  1d2c93164231f9444c062d74534f18f7c0b48cf77479c1cfa572d49b62d99ff1
-  28834708e94f2fd1c6f35a21f2738bc312aba16674857c1590da7204e0e8dfa7
-  b0d6e8bc39bd6cac154e1be5f834a6ede134e6d1fe107e135580b439de9f294c)
-foreach(index RANGE 0 5)
+  dc5e01513f452080e7e50430cfdbb679b88a4c19116a74aceed56c92c8b234b7
+  b2753bd28bd449fd2414d012a7bf1944db2df43265d8490cdbafe1e1eb7189ab
+  f55b0e6d712888eaae9c123b7ba542e0435ca97c826bcefeb12b9349cca94099
+  2847701a1db3554ec0dfda307a178e3c3de7c18c18e447d53c62c7f1a5edd67c
+  cf4948b01f6fe49b6041953dd096e644c696b2c62e18863589b59c09e493b158
+  e9065777be0e2d33b0ecb0c6e0f19b20899b7701c2385f88ebfd8081f836d96f
+  fc5315403cb6884599e3c621b6ea8cf072b4a8da17b7f964a7e60812299729a9)
+foreach(index RANGE 0 6)
   list(GET files ${index} name)
   list(GET expected ${index} digest)
   set(path "${WOTEX_SDK_SOURCE}/${name}")
@@ -97,25 +98,38 @@ string(REPLACE
   "    ++server->wotexPeerRepublished;\n\n    /* Reset the lifetime counter */\n    Subscription_resetLifetime(sub);\n\n    /* Update the subscription statistics */\n#ifdef UA_ENABLE_DIAGNOSTICS\n    sub->republishRequestCount++;"
   source_5 "${source_5}")
 
+# QualifiedName fields carry wire indexes. Keep the 1.5.7 binary behavior so
+# the newer SDK cannot project an out-of-table name onto a different index.
+# The NodeId and ExpandedNodeId namespace mapping still runs.
+string(REPLACE
+  "    UA_UInt16 nsIndex = src->namespaceIndex;\n    if(ctx->opts.namespaceMapping)\n        nsIndex = UA_NamespaceMapping_local2Remote(ctx->opts.namespaceMapping, nsIndex);\n    status ret = ENCODE_DIRECT(&nsIndex, UInt16);"
+  "    status ret = ENCODE_DIRECT(&src->namespaceIndex, UInt16);"
+  source_6 "${source_6}")
+string(REPLACE
+  "    status ret = DECODE_DIRECT(&dst->namespaceIndex, UInt16);\n    if(ctx->opts.namespaceMapping)\n        dst->namespaceIndex = UA_NamespaceMapping_remote2Local(\n            ctx->opts.namespaceMapping, dst->namespaceIndex);"
+  "    status ret = DECODE_DIRECT(&dst->namespaceIndex, UInt16);"
+  source_6 "${source_6}")
+
 # Every input has been checked before any source is changed. Failed builds never
 # get a completion receipt; build reuse verifies every patched artifact.
 set(patched
-  360760149f43bf24707faea6f2f9afe1e247071cafc31c9608073246b85e80db
-  c3cac74ba63c067c193a3379add50638cdedb149924f2c930eb8177ddd5d1172
-  9962d2c60ec5e4df050e6b068db54e759d88b32de9feefb5b6d66a207922aa05
-  e59e55a63c85e044e60bb1202fa0fe15c0f2952900c8f15c92ada12e841eb080
-  880375fb2cb853fb6ffe82ad9766e4a71a490c684093cf61452e613f75d72b61
-  76ffcfddf3b6ddee65d3804364a1c9b94923c98e6cd2561dd254cb28ac6bc218)
-foreach(index RANGE 0 5)
+  517f1d7c70e92716d99b88b5c9bd37269ad1256897934b053a5f376d4864e9d1
+  976e4570e928d054f7b9d4cc7fdd4674709b03b81c011cc4bf707acc1ad29d44
+  67c57cb5bc79b7f0af88818912e70cc50c8729a395939cf76d31b41f6757fd01
+  626d3007584f8770ff5685763822ce78595257e55146ba28ec4f53c00cd4c2ec
+  e8491a7a0f4c109e6e26c1f6947a7f3e2a00e13d6e8e8a239f9d57719a78dee1
+  f4d6a0d2b2b4f5bc4097557c6523cba30fc4b8572ea18263d0b79a46f4039550
+  929549fbdf1813e14d5cff36ae67af6e77a353e6cca8d9f34a5a5b7b24ec68d3)
+foreach(index RANGE 0 6)
   list(GET patched ${index} expected_output)
   string(SHA256 actual_output "${source_${index}}")
   if(NOT actual_output STREQUAL expected_output)
     message(FATAL_ERROR "Reviewed SDK patch output mismatch")
   endif()
 endforeach()
-foreach(index RANGE 0 5)
+foreach(index RANGE 0 6)
   list(GET files ${index} name)
   file(WRITE "${WOTEX_SDK_SOURCE}/${name}" "${source_${index}}")
   string(SHA256 digest "${source_${index}}")
-  message(STATUS "Session revision and secure discovery patch: ${name} ${digest}")
+  message(STATUS "Reviewed SDK patch: ${name} ${digest}")
 endforeach()

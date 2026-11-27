@@ -1,8 +1,8 @@
 use std::{sync::Arc, time::Instant};
 
-use chrono::Utc;
 use opcua_core::{Message, RequestMessage, ResponseMessage};
 use parking_lot::RwLock;
+use time::OffsetDateTime;
 use tokio::task::JoinHandle;
 use tracing::{debug, warn};
 
@@ -491,7 +491,7 @@ impl MessageHandler {
     }
 
     fn publish(&self, request: Box<PublishRequest>, data: RequestData) -> HandleMessageResult {
-        let now = Utc::now();
+        let now = OffsetDateTime::now_utc();
         let now_instant = Instant::now();
         let (send, recv) = tokio::sync::oneshot::channel();
         let timeout = request.request_header.timeout_hint;

@@ -8,19 +8,16 @@ use std::{
     time::Duration,
 };
 
-use opcua::{
-    crypto::SecurityPolicy,
-    nodes::{MethodBuilder, ObjectBuilder, VariableBuilder},
-    server::{
-        diagnostics::NamespaceMetadata,
-        node_manager::memory::{simple_node_manager, SimpleNodeManager},
-        Limits, ServerBuilder, ServerUserToken, ANONYMOUS_USER_TOKEN_ID,
-    },
-    types::{
-        type_loader::ByteStringBody, Array, ByteString, DataTypeId, DateTime, ExtensionObject,
-        Guid, MessageSecurityMode, NodeId, ObjectId, ObjectTypeId, StatusCode, Variant,
-        VariantScalarTypeId,
-    },
+use opcua_crypto::SecurityPolicy;
+use opcua_nodes::{MethodBuilder, ObjectBuilder, VariableBuilder};
+use opcua_server::{
+    diagnostics::NamespaceMetadata,
+    node_manager::memory::{simple_node_manager, SimpleNodeManager},
+    Limits, ServerBuilder, ServerHandle, ServerUserToken, ANONYMOUS_USER_TOKEN_ID,
+};
+use opcua_types::{
+    type_loader::ByteStringBody, Array, ByteString, DataTypeId, DateTime, ExtensionObject, Guid,
+    MessageSecurityMode, NodeId, ObjectId, ObjectTypeId, StatusCode, Variant, VariantScalarTypeId,
 };
 use tokio::io::AsyncReadExt;
 
@@ -797,7 +794,7 @@ fn copy(source: PathBuf, destination: PathBuf) -> Result<(), String> {
 
 fn populate(
     manager: &SimpleNodeManager,
-    handle: &opcua::server::ServerHandle,
+    handle: &ServerHandle,
     namespace: u16,
     children: u32,
 ) -> Result<(), String> {
@@ -1624,4 +1621,29 @@ fn publish_result(
         format!("{{\"application_requests\":{application_requests}}}"),
     )
     .map_err(|error| format!("cannot write Rust peer result: {error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use opcua_types::{DateTime, DateTimeUtc};
+
+    #[test]
+    fn signed_ticks_keep_their_exact_value_before_wire_clamping() {
+        for ticks in [i64::MIN, -1, 0, 1, 10_000_001, i64::MAX - 1] {
+            assert_eq!(DateTime::from(ticks).ticks(), ticks);
+        }
+        assert_eq!(DateTime::from(-1).checked_ticks(), 0);
+        assert_eq!(DateTime::from(i64::MAX - 1).checked_ticks(), i64::MAX);
+    }
+
+    #[test]
+    fn timestamp_text_and_generated_namespace_keep_their_precision() {
+        let date: DateTime = "1601-01-01T01:00:00.0000003+01:00".parse().unwrap();
+        assert_eq!(date.ticks(), 3);
+        assert_eq!(date.to_string(), "1601-01-01T00:00:00.000000300+00:00");
+        assert_eq!(date.to_rfc3339(), "1601-01-01T00:00:00.000Z");
+
+        let unix = DateTime::from(DateTimeUtc::from_timestamp_micros(1).unwrap());
+        assert_eq!(unix.to_string(), "1970-01-01T00:00:00.000001+00:00");
+    }
 }

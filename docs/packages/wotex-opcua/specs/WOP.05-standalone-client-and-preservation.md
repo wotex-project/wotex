@@ -357,7 +357,7 @@ Reference fields and same-Session continuation/release behavior derive from
 those service contracts. The numeric caps, consuming local handle, deadline
 policy and conservative Session-close fallback are library choices.
 
-The pinned [open62541 client service API](https://github.com/open62541/open62541/blob/d1173ccc31560ffc60c29e24ce8adb19f8c3c686/include/open62541/client_highlevel_async.h)
+The pinned [open62541 client service API](https://github.com/open62541/open62541/blob/ad6f0f2272e25ef3e13ea526645fa7971606c901/include/open62541/client_highlevel_async.h)
 provides typed asynchronous service calls. WOP.07 specifies the bounded owner
 around those calls and the required same-stack and independent peer lanes.
 Pure encoding follows OPC 10000-6 1.05.07

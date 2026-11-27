@@ -2,10 +2,11 @@ use std::{
     collections::{HashMap, HashSet, VecDeque},
     time::{Duration, Instant},
 };
+use time::OffsetDateTime;
 
 use opcua_core::handle::Handle;
 use opcua_nodes::{Event, TypeTree};
-use opcua_types::{DataValue, DateTime, DateTimeUtc, NotificationMessage, StatusCode};
+use opcua_types::{DataValue, DateTime, NotificationMessage, StatusCode};
 use tracing::{debug, trace, warn};
 
 use super::monitored_item::{MonitoredItem, Notification};
@@ -465,7 +466,7 @@ impl Subscription {
 
     pub(super) fn tick(
         &mut self,
-        now: &DateTimeUtc,
+        now: &OffsetDateTime,
         now_instant: Instant,
         tick_reason: TickReason,
         publishing_req_queued: bool,
@@ -557,7 +558,7 @@ impl Subscription {
 
     fn handle_triggers(
         &mut self,
-        now: &DateTimeUtc,
+        now: &OffsetDateTime,
         triggers: Vec<(u32, u32)>,
         notifications: &mut Vec<Notification>,
         messages: &mut Vec<NotificationMessage>,
@@ -588,7 +589,7 @@ impl Subscription {
     fn make_notification_message(
         next_sequence_number: u32,
         notifications: Vec<Notification>,
-        now: &DateTimeUtc,
+        now: &OffsetDateTime,
     ) -> NotificationMessage {
         let mut data_change_notifications = Vec::new();
         let mut event_notifications = Vec::new();
@@ -611,7 +612,7 @@ impl Subscription {
     #[allow(clippy::too_many_arguments)]
     fn tick_monitored_item(
         monitored_item: &mut MonitoredItem,
-        now: &DateTimeUtc,
+        now: &OffsetDateTime,
         resend_data: bool,
         max_notifications: usize,
         triggers: &mut Vec<(u32, u32)>,
@@ -652,7 +653,7 @@ impl Subscription {
 
     fn tick_monitored_items(
         &mut self,
-        now: &DateTimeUtc,
+        now: &OffsetDateTime,
         resend_data: bool,
     ) -> Vec<NotificationMessage> {
         let mut notifications = Vec::new();
@@ -789,7 +790,7 @@ impl Subscription {
 mod tests {
     use std::time::{Duration, Instant};
 
-    use chrono::{TimeDelta, Utc};
+    use time::Duration as SignedDuration;
 
     use crate::{
         subscriptions::monitored_item::{
@@ -799,8 +800,8 @@ mod tests {
     };
     use opcua_types::{
         match_extension_object_owned, AttributeId, DataChangeNotification, DataValue, DateTime,
-        DateTimeUtc, EventNotificationList, MonitoringMode, NodeId, NotificationMessage,
-        ReadValueId, StatusChangeNotification, StatusCode, Variant,
+        EventNotificationList, MonitoringMode, NodeId, NotificationMessage, ReadValueId,
+        StatusChangeNotification, StatusCode, Variant,
     };
 
     use super::{Subscription, TickReason};
@@ -826,9 +827,9 @@ mod tests {
         res
     }
 
-    fn offset(time: DateTimeUtc, time_inst: Instant, ms: u64) -> (DateTimeUtc, Instant) {
+    fn offset(time: OffsetDateTime, time_inst: Instant, ms: u64) -> (OffsetDateTime, Instant) {
         (
-            time + chrono::Duration::try_milliseconds(ms as i64).unwrap(),
+            time + SignedDuration::milliseconds(ms as i64),
             time_inst + Duration::from_millis(ms),
         )
     }
@@ -837,7 +838,7 @@ mod tests {
     fn tick() {
         let mut sub = Subscription::new(1, true, Duration::from_millis(100), 100, 20, 1, 100, 1000);
         let start = Instant::now();
-        let start_dt = Utc::now();
+        let start_dt = OffsetDateTime::now_utc();
 
         sub.last_time_publishing_interval_elapsed = start;
 
@@ -864,7 +865,7 @@ mod tests {
                 },
                 MonitoringMode::Reporting,
                 FilterType::None,
-                SamplingInterval::NonZero(TimeDelta::milliseconds(100)),
+                SamplingInterval::NonZero(SignedDuration::milliseconds(100)),
                 false,
                 Some(DataValue::new_now(123)),
             ),
@@ -898,7 +899,7 @@ mod tests {
             &1,
             DataValue::new_at(
                 321,
-                DateTime::from(start_dt + chrono::Duration::try_milliseconds(300).unwrap()),
+                DateTime::from(start_dt + SignedDuration::milliseconds(300)),
             ),
             &DateTime::now(),
         );
@@ -973,7 +974,7 @@ mod tests {
     fn monitored_item_triggers() {
         let mut sub = Subscription::new(1, true, Duration::from_millis(100), 100, 20, 1, 100, 1000);
         let start = Instant::now();
-        let start_dt = Utc::now();
+        let start_dt = OffsetDateTime::now_utc();
 
         sub.last_time_publishing_interval_elapsed = start;
         for i in 0..4 {
@@ -994,7 +995,7 @@ mod tests {
                         MonitoringMode::Sampling
                     },
                     FilterType::None,
-                    SamplingInterval::NonZero(TimeDelta::milliseconds(100)),
+                    SamplingInterval::NonZero(SignedDuration::milliseconds(100)),
                     false,
                     Some(DataValue::new_at(0, start_dt.into())),
                 ),

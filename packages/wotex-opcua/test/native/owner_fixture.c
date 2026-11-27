@@ -317,9 +317,9 @@ int main(void) {
         fixture_close, fixture_report, NULL
     };
     static WopOwner owner;
-    if(!wop_owner_init(&owner, &service, fixture_clock, NULL) ||
-       !wop_owner_ready(&owner, "d1173ccc31560ffc60c29e24ce8adb19f8c3c686", monotonic_ms()) ||
-       wop_output_flush(&owner.output, STDOUT_FILENO) != WOP_OUTPUT_OK)
+    if (!wop_owner_init(&owner, &service, fixture_clock, NULL) ||
+        !wop_owner_ready(&owner, "ad6f0f2272e25ef3e13ea526645fa7971606c901", monotonic_ms()) ||
+        wop_output_flush(&owner.output, STDOUT_FILENO) != WOP_OUTPUT_OK)
         return 70;
     owner.output_descriptor = STDOUT_FILENO;
     int status = 70;

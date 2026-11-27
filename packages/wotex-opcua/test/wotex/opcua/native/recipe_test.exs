@@ -21,7 +21,7 @@ defmodule Wotex.OPCUA.Native.RecipeTest do
     assert Enum.at(steps, 3).id == :sdk_patch
 
     assert Enum.at(steps, 3).args == [
-             "-DWOTEX_SDK_SOURCE=/isolated/workspace/sources/open62541/open62541-1.5.7",
+             "-DWOTEX_SDK_SOURCE=/isolated/workspace/sources/open62541/open62541-ad6f0f2272e25ef3e13ea526645fa7971606c901",
              "-P",
              "/package/native/patch-sdk.cmake"
            ]
@@ -94,7 +94,9 @@ defmodule Wotex.OPCUA.Native.RecipeTest do
     {:ok, [configure | _]} =
       Recipe.new("/work with spaces", "/package/native", @tools, {:linux, :x86_64})
 
-    assert hd(configure.args) == "/work with spaces/sources/openssl/openssl-openssl-3.5.9/Configure"
+    assert hd(configure.args) ==
+             "/work with spaces/sources/openssl/openssl-ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb/Configure"
+
     assert "--prefix=/work with spaces/openssl-prefix" in configure.args
   end
 end

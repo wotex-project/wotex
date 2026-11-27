@@ -463,7 +463,7 @@ impl ServerConfig {
     /// Decoding options given by this config.
     pub fn decoding_options(&self) -> DecodingOptions {
         DecodingOptions {
-            client_offset: chrono::Duration::zero(),
+            client_offset: time::Duration::ZERO,
             max_message_size: self.limits.max_message_size,
             max_chunk_count: self.limits.max_chunk_count,
             max_string_length: self.limits.max_string_length,

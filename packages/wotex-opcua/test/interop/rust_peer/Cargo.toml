@@ -10,10 +10,16 @@ members = ["vendor/serde_yaml"]
 resolver = "2"
 
 [dependencies]
-async-opcua = { version = "=0.19.0", features = ["server"] }
+async-opcua-crypto = "=0.19.0"
+async-opcua-nodes = "=0.19.0"
+async-opcua-server = "=0.19.0"
+async-opcua-types = "=0.19.0"
 tokio = { version = "1", features = ["io-std", "io-util", "macros", "net", "rt-multi-thread", "time"] }
 
 [patch.crates-io]
+async-opcua-core = { path = "vendor/async-opcua-core" }
+async-opcua-crypto = { path = "vendor/async-opcua-crypto" }
+async-opcua-types = { path = "vendor/async-opcua-types" }
 serde_yaml = { path = "vendor/serde_yaml" }
 async-opcua-nodes = { path = "vendor/async-opcua-nodes" }
 async-opcua-server = { path = "vendor/async-opcua-server" }
