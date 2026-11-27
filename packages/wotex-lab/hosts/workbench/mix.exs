@@ -59,11 +59,11 @@ defmodule WotexLabWorkbench.MixProject do
       {:telemetry_metrics, "~> 1.1"},
       {:prom_ex, "~> 1.12.0"},
       {:beamlens, "== 0.3.1"},
-      {:phoenix, "~> 1.8.13"},
+      {:phoenix, "~> 1.8.17"},
       phoenix_assets_dependency(),
       doc_shell_dependency(),
       {:phoenix_html, "~> 4.4"},
-      {:phoenix_live_view, "~> 1.2.11"},
+      {:phoenix_live_view, "~> 1.2.14"},
       {:phoenix_pubsub, "~> 2.1"},
       {:phoenix_storybook, "== 1.5.0", only: [:dev, :test]},
       {:bandit, "~> 1.14.1"},
@@ -72,7 +72,7 @@ defmodule WotexLabWorkbench.MixProject do
       {:testcontainers, "== 2.4.0", only: :test, runtime: false},
       # Testcontainers 2.4 still requests Hackney 1.x; use the qualified fixed
       # client cohort also selected by the Lab's independent device suite.
-      {:hackney, "== 4.9.1", only: :test, runtime: false, override: true},
+      {:hackney, "== 4.12.4", only: :test, runtime: false, override: true},
       {:lazy_html, "~> 0.1.13", only: :test},
       {:phoenix_test_playwright, "== 0.19.0", only: :test, runtime: false},
       {:playwright_ex, "== 0.15.0", only: :test, runtime: false},

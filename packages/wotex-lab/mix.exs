@@ -3,13 +3,6 @@ defmodule WotexLab.MixProject do
 
   @version "0.1.0"
 
-  # Dated, scoped acknowledgements are justified in
-  # docs/packages/wotex-lab/provenance/standards-and-dependencies.md and protected by regression
-  # tests where the affected code is reachable. Renew them whenever the lock or
-  # advisory records change.
-  @acknowledged_advisories [
-    "EEF-CVE-2026-43966"
-  ]
   @source_url "https://github.com/wotex-project/wotex"
   @docs "../../docs/packages/wotex-lab"
 
@@ -29,7 +22,6 @@ defmodule WotexLab.MixProject do
       package: package(),
       docs: docs(),
       test_coverage: [tool: ExCoveralls],
-      hex: [ignore_advisories: @acknowledged_advisories],
       dialyzer: [
         plt_file: {:no_warn, "priv/plts/dialyxir.plt"},
         plt_add_apps: [:mix, :ex_unit, :doc_shell]
@@ -67,8 +59,8 @@ defmodule WotexLab.MixProject do
       {:bandit, "~> 1.14.1", only: :test},
       {:testcontainers, "== 2.4.0", only: :test, runtime: false},
       # Testcontainers 2.4 pins Hackney 1.x; Tesla supports the patched 4.x API.
-      {:hackney, "== 4.9.1", only: :test, runtime: false, override: true},
-      {:plug, "~> 1.18", optional: true},
+      {:hackney, "== 4.12.4", only: :test, runtime: false, override: true},
+      {:plug, "~> 1.20 and >= 1.20.4", optional: true},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:benchee, "~> 1.5", only: :dev, runtime: false},
       {:benchee_markdown, "~> 0.3.4", only: :dev, runtime: false},
