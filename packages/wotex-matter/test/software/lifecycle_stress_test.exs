@@ -220,13 +220,15 @@ defmodule Wotex.Matter.NativeLifecycleStressTest do
       {:os_pid, child} = Port.info(port, :os_pid)
 
       try do
-        function.(session, child, probe)
-      after
+        result = function.(session, child, probe)
         assert :ok = Matter.disconnect(session)
         assert_receive {:DOWN, ^monitor, :process, ^owner, :normal}, 1000
         assert child_stopped?(child, 100)
         assert :ets.info(session.handle.admission) == :undefined
         SoftwareResources.final!(probe)
+        result
+      after
+        if Process.alive?(owner), do: Matter.disconnect(session)
       end
     end)
   end
