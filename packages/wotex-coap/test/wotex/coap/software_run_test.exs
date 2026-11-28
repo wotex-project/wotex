@@ -160,11 +160,9 @@ defmodule Wotex.CoAP.SoftwareRunTest do
   } do
     marker = Path.join(root, "bin/peer-marker")
     File.mkdir_p!(Path.dirname(marker))
-    File.write!(marker, "")
+    File.ln_s!("/bin/sleep", marker)
 
-    # The trailing no-op keeps the shell from replacing itself with sleep, so
-    # its argument vector keeps naming the marker file.
-    peer = Port.open({:spawn_executable, "/bin/sh"}, args: ["-c", "sleep 30; :", marker])
+    peer = Port.open({:spawn_executable, marker}, args: ["30"])
     {:os_pid, os_pid} = Port.info(peer, :os_pid)
 
     on_exit(fn ->
