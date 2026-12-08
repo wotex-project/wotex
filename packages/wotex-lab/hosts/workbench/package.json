@@ -20,7 +20,7 @@
     "lint:style": "node --experimental-strip-types tools/lint/check.ts"
   },
   "dependencies": {
-    "@xyflow/svelte": "1.7.0",
+    "@xyflow/svelte": "2.0.3",
     "svelte": "5.57.2"
   },
   "devDependencies": {

@@ -173,8 +173,8 @@ importers:
   .:
     dependencies:
       '@xyflow/svelte':
-        specifier: 1.7.0
-        version: 1.7.0(svelte@5.57.2)
+        specifier: 2.0.3
+        version: 2.0.3(svelte@5.57.2)
       svelte:
         specifier: 5.57.2
         version: 5.57.2
@@ -989,13 +989,15 @@ packages:
   '@webcontainer/env@1.1.1':
     resolution: {integrity: sha512-6aN99yL695Hi9SuIk1oC88l9o0gmxL1nGWWQ/kNy81HigJ0FoaoTXpytCj6ItzgyCEwA9kF1wixsTuv5cjsgng==}
 
-  '@xyflow/svelte@1.7.0':
-    resolution: {integrity: sha512-Q80coEUlaf/x20dMtTZYd5VinJrkqr8H5sS2zp7rFS6RmHF8JB5akV6Qy5mvIb23tWfHPS3hMovbbzN6u/4ppw==}
+  '@xyflow/svelte@2.0.3':
+    resolution: {integrity: sha512-W5hMPWsvw40YYXd66si+2i7B/G1KTj733mw+rxno0l2nD5PPA5sXXwK2IzGhj0u4SfrUNR/gPF2avNAT4EqP0g==}
+    engines: {node: '>=20'}
     peerDependencies:
       svelte: ^5.25.0
 
-  '@xyflow/system@0.0.83':
-    resolution: {integrity: sha512-a//eDjez3WZF47aaPTfVUDD0OINOq+WVwBZCRTqG+m0a5euX8EwlJ4jMY1Wxz0Ocj4xOeekJ70V22Pq0ll8RJw==}
+  '@xyflow/system@1.0.1':
+    resolution: {integrity: sha512-0vMyv9EbnV9lNe15USaIbBxJVuLF2awbzZNT+foIOd59Mpc2rw04oaozoms1TaSetTa376aHl7mJ/YNKqIoqJA==}
+    engines: {node: '>=20'}
 
   acorn@8.18.0:
     resolution: {integrity: sha512-lGq+9yr1/GuAWaVYIHRjvvySG5/4VfKIvC8EWxStPdcDh/Ka7FG3twP6v4d5BkravUilhIAsG4Qj83t02LWUPQ==}
@@ -2096,13 +2098,13 @@ snapshots:
 
   '@webcontainer/env@1.1.1': {}
 
-  '@xyflow/svelte@1.7.0(svelte@5.57.2)':
+  '@xyflow/svelte@2.0.3(svelte@5.57.2)':
     dependencies:
       '@svelte-put/shortcut': 4.2.0(svelte@5.57.2)
-      '@xyflow/system': 0.0.83
+      '@xyflow/system': 1.0.1
       svelte: 5.57.2
 
-  '@xyflow/system@0.0.83':
+  '@xyflow/system@1.0.1':
     dependencies:
       '@types/d3-drag': 3.0.7
       '@types/d3-interpolate': 3.0.4
