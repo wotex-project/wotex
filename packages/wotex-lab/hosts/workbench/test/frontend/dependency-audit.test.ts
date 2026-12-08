@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
 import test from "node:test"
 
-const patched = {
+const advisory = {
   github_advisory_id: "GHSA-gcqx-w48m-w2h4",
   module_name: "deepmerge",
   findings: [{ version: "4.3.1" }],
@@ -19,8 +19,7 @@ const report = (advisories: object[], count = advisories.length) => ({
 const check = (body: object, status: number) => {
   const directory = mkdtempSync(join(tmpdir(), "wotex-dependency-audit-"))
   try {
-    // Only the registry port is replaced. Execute the actual installed-byte
-    // checks and merger regressions before it evaluates this synthetic reply.
+    // Replace the registry response while running the actual audit checker.
     writeFileSync(
       join(directory, "pnpm"),
       '#!/bin/sh\nprintf \'%s\' "$WOTEX_TEST_AUDIT_REPORT"\nexit "$WOTEX_TEST_AUDIT_STATUS"\n',
@@ -44,24 +43,18 @@ const check = (body: object, status: number) => {
   }
 }
 
-test("the dependency checker accepts a clean report or the byte-verified patched finding", () => {
-  for (const [body, status] of [
-    [report([]), 0],
-    [report([patched]), 1],
-  ] as const) {
-    const result = check(body, status)
-    assert.equal(result.status, 0, result.stdout + result.stderr)
-  }
+test("the dependency checker accepts a clean report", () => {
+  const result = check(report([]), 0)
+  assert.equal(result.status, 0, result.stdout + result.stderr)
 })
 
-test("the dependency checker refuses new advisories, other versions and registry failures", () => {
-  const unknown = { ...patched, github_advisory_id: "GHSA-new-advisory", severity: "critical" }
+test("the dependency checker refuses all advisories and registry failures", () => {
   for (const [body, status] of [
-    [report([patched, unknown]), 1],
-    [report([{ ...patched, findings: [{ version: "4.3.2" }] }]), 1],
-    [report([{ ...patched, module_name: "another-package" }]), 1],
-    [report([patched], 2), 1],
+    [report([advisory]), 1],
+    [report([advisory]), 0],
+    [report([], 1), 0],
     [{ error: { code: "REGISTRY_UNAVAILABLE" } }, 1],
+    [report([]), 1],
     [report([]), 2],
   ] as const) {
     const result = check(body, status)
