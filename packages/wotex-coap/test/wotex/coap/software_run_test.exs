@@ -162,7 +162,12 @@ defmodule Wotex.CoAP.SoftwareRunTest do
     File.mkdir_p!(Path.dirname(marker))
     File.ln_s!("/bin/sleep", marker)
 
-    peer = Port.open({:spawn_executable, marker}, args: ["30"])
+    peer =
+      Port.open({:spawn_executable, "/bin/sh"}, [
+        :binary,
+        args: ["-c", "printf 'ready\\n'; exec \"$0\" 30", marker]
+      ])
+
     {:os_pid, os_pid} = Port.info(peer, :os_pid)
 
     on_exit(fn ->
@@ -172,6 +177,7 @@ defmodule Wotex.CoAP.SoftwareRunTest do
       )
     end)
 
+    assert_receive {^peer, {:data, "ready\n"}}, 2_000
     assert {:ok, 1} = Run.processes_naming(marker, 0)
 
     Verifier.result({:ok, %{manifest: manifest(), reused: true}})

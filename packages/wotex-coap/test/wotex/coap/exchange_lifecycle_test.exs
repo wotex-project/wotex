@@ -582,14 +582,16 @@ defmodule Wotex.CoAP.ExchangeLifecycleTest do
   end
 
   defp resources(session) do
+    monitor = Process.monitor(session.pid)
     state = :sys.get_state(session.pid)
+    adapter_monitor = Process.monitor(state.handle.pid)
     adapter = :sys.get_state(state.handle.pid)
 
     %{
       pid: session.pid,
-      monitor: Process.monitor(session.pid),
+      monitor: monitor,
       adapter: state.handle.pid,
-      adapter_monitor: Process.monitor(state.handle.pid),
+      adapter_monitor: adapter_monitor,
       socket: adapter.socket,
       timers: [
         state.startup_timer
