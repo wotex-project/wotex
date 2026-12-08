@@ -1,8 +1,11 @@
-Remove the Elixir 1.20 diagnostic without changing the reachable branches.
+Retain the reachable branch, including network normalization and the host warning.
 
 --- a/lib/container.ex
 +++ b/lib/container.ex
-@@ -261,11 +261,7 @@
+@@ -258,16 +258,12 @@
+       )
+     end
+
      %__MODULE__{config | network_mode: mode}
    end
 
@@ -14,3 +17,5 @@ Remove the Elixir 1.20 diagnostic without changing the reachable branches.
    Sets the Docker network for the container to join.
 
    Containers on the same network can communicate with each other using their
+   hostnames. Use `with_hostname/2` to set a custom hostname for the container.
+   """

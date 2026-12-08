@@ -1,0 +1,20 @@
+Pin sizes computed before matching, as required by Elixir 1.20.
+
+--- a/lib/makeup/lexers/eex_lexer/splicer.ex
++++ b/lib/makeup/lexers/eex_lexer/splicer.ex
+@@ -93,14 +93,14 @@
+         {[token | toks], remainder}
+
+       tok_size > size ->
+         {ttype, meta, bin} = token
+         # Split the token into two
+         # - split the binaries
+-        <<bin1::bytes-size(size), bin2::bytes>> = bin
++        <<bin1::bytes-size(^size), bin2::bytes>> = bin
+         # - create two new tokens
+         tok1 = {ttype, meta, bin1}
+         tok2 = {ttype, meta, bin2}
+
+         remainder = [tok2 | tokens]
+
+         {[tok1], remainder}
