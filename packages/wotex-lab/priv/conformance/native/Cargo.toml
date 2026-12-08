@@ -8,7 +8,7 @@ publish = false
 description = "Explicit external resource supervisor for WoTEx Lab conformance"
 
 [dependencies]
-libc = "=0.2.189"
+libc = "=0.2.191"
 serde_json = { version = "=1.0.157", optional = true }
 
 [features]
