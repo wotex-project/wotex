@@ -105,6 +105,7 @@ jobs:
           # The renderer's archive requirement does not admit that release yet.
           mix deps.unlock doc_shell phoenix_assets
           mix deps.get --check-locked
+          elixir "$GITHUB_WORKSPACE/tooling/patch-quality-deps.exs"
 
       - name: Install the Lab component catalogue
         working-directory: packages/wotex-lab/hosts/workbench
@@ -119,6 +120,7 @@ jobs:
           PHOENIX_ASSETS_CANDIDATE: ${{ github.workspace }}/.candidates/phoenix-assets
         run: |
           mix deps.get --check-locked
+          elixir "$GITHUB_WORKSPACE/tooling/patch-quality-deps.exs"
           pnpm exec playwright install --with-deps chromium
           pnpm run build
           pnpm run check:browser:documentation

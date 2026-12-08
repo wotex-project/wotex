@@ -1,0 +1,19 @@
+Resolve the optional Cowboy adapter at runtime where the selected adapter is used.
+
+--- a/lib/prom_ex.ex
++++ b/lib/prom_ex.ex
+@@ -553,12 +553,12 @@
+     plug_definition = {PromEx.MetricsServer.Plug, plug_opts}
+
+     spec =
+-      Plug.Cowboy.child_spec(
++      apply(Plug.Cowboy, :child_spec, [[
+         ref: process_name,
+         scheme: scheme,
+         plug: plug_definition,
+         options: [{:port, port}, {:transport_options, transport_options} | cowboy_opts]
+-      )
++      ]])
+
+     Logger.info(
+       "PromEx is starting a standalone metrics server on port #{inspect(port)} over #{Atom.to_string(scheme)}"

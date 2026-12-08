@@ -49,7 +49,7 @@ defmodule WotexLab.MixProject do
       wotex_dependency(:wotex_modbus, "wotex-modbus", only: :test),
       wotex_dependency(:wotex_continuum, "wotex-continuum", optional: true),
       {:nx, "~> 0.13.1"},
-      {:explorer, "~> 0.12.0", optional: true},
+      {:explorer, "~> 0.13.0", optional: true},
       {:axon, "~> 0.8.1", optional: true},
       {:exla, "~> 0.13.1", optional: true},
       {:telemetry, "~> 1.3"},

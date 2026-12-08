@@ -1,0 +1,82 @@
+Keep the unknown-trend result of the released implementation, whose historical queue placeholder always returns an empty map.
+
+--- a/lib/beamlens/skill/ports.ex
++++ b/lib/beamlens/skill/ports.ex
+@@ -372,18 +372,13 @@
+   end
+
+   def queue_growth(minutes_back) when is_number(minutes_back) do
+-    window_ms = minutes_back * 60_000
+-
+     current_queues =
+       Port.list()
+       |> Enum.map(&port_with_queue/1)
+       |> Enum.reject(&is_nil/1)
+       |> Map.new(fn port -> {port.id, port.queue_size} end)
+
+-    oldest_queues =
+-      get_historical_queues(window_ms)
+-
+-    analyze_growth(current_queues, oldest_queues)
++    analyze_growth(current_queues)
+   end
+
+   def suspended_processes do
+@@ -456,11 +451,7 @@
+     end
+   end
+
+-  defp get_historical_queues(_window_ms) do
+-    %{}
+-  end
+-
+-  defp analyze_growth(current_queues, oldest_queues) when map_size(oldest_queues) == 0 do
++  defp analyze_growth(current_queues) do
+     current_port_list =
+       current_queues
+       |> Enum.map(fn {id, queue_size} ->
+@@ -473,44 +464,6 @@
+       end)
+
+     %{growing_ports: current_port_list, current_queues: current_queues}
+-  end
+-
+-  defp analyze_growth(current_queues, oldest_queues) do
+-    _now_ms = System.system_time(:millisecond)
+-    window_sec = 300
+-
+-    growing_ports =
+-      current_queues
+-      |> Enum.map(fn {id, current_queue} ->
+-        oldest_queue = Map.get(oldest_queues, id, current_queue)
+-
+-        growth_bytes = current_queue - oldest_queue
+-        growth_rate = growth_bytes / window_sec
+-
+-        trend =
+-          cond do
+-            growth_rate > 1024 ->
+-              :growing
+-
+-            growth_rate < -1024 ->
+-              :shrinking
+-
+-            true ->
+-              :stable
+-          end
+-
+-        %{
+-          id: id,
+-          current_queue: current_queue,
+-          oldest_queue: oldest_queue,
+-          growth_bytes: growth_bytes,
+-          growth_rate_bytes_per_sec: growth_rate,
+-          trend: trend
+-        }
+-      end)
+-      |> Enum.filter(fn port -> port.trend == :growing end)
+-
+-    %{growing_ports: growing_ports, current_queues: current_queues}
+   end
+
+   defp extract_pid_from_event(event) do

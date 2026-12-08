@@ -13,9 +13,7 @@
     # The build path is absolute: Elixir 1.18 hands MIX_BUILD_PATH unexpanded
     # to rebar3, which runs in the dependency's directory.
     {:optional_deps,
-     command:
-       "mix do compile --no-optional-deps --warnings-as-errors + " <>
-         "run --no-compile --no-deps-check bin/check_optional_deps.exs",
+     command: "elixir bin/check_optional_deps.exs",
      env: %{
        "MIX_ENV" => "docs",
        "MIX_BUILD_PATH" => Path.expand("_build/no_optional_deps", __DIR__)

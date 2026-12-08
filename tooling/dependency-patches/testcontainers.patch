@@ -1,0 +1,16 @@
+Remove the Elixir 1.20 diagnostic without changing the reachable branches.
+
+--- a/lib/container.ex
++++ b/lib/container.ex
+@@ -261,11 +261,7 @@
+     %__MODULE__{config | network_mode: mode}
+   end
+
+-  def with_network_mode(%__MODULE__{} = config, mode) when is_binary(mode) do
+-    %__MODULE__{config | network_mode: mode}
+-  end
+-
+   @doc """
+   Sets the Docker network for the container to join.
+
+   Containers on the same network can communicate with each other using their

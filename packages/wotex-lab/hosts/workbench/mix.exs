@@ -54,7 +54,7 @@ defmodule WotexLabWorkbench.MixProject do
       wotex_dependency(:wotex_modbus, "wotex-modbus"),
       {:ex_maude, "== 0.5.0"},
       {:nx, "~> 0.13.1"},
-      {:explorer, "~> 0.12.0"},
+      {:explorer, "~> 0.13.0"},
       {:telemetry, "~> 1.3"},
       {:telemetry_metrics, "~> 1.1"},
       {:prom_ex, "~> 1.12.0"},

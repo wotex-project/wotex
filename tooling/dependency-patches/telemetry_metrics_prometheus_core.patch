@@ -1,0 +1,24 @@
+Remove the Elixir 1.20 diagnostic without changing the reachable branches.
+
+--- a/lib/core.ex
++++ b/lib/core.ex
+@@ -145,8 +145,6 @@
+   alias Telemetry.Metrics
+   alias TelemetryMetricsPrometheus.Core.{Aggregator, Exporter, Registry}
+
+-  require Logger
+-
+   @type metrics :: [Metrics.t()]
+
+   @type prometheus_option ::
+--- a/lib/core/registry.ex
++++ b/lib/core/registry.ex
+@@ -84,7 +84,7 @@
+     buckets
+   end
+
+-  def validate_distribution_buckets!({first..last, step} = buckets) when is_integer(step) do
++  def validate_distribution_buckets!({first..last//_, step} = buckets) when is_integer(step) do
+     if first >= last do
+       raise ArgumentError, "expected buckets range to be ascending, got #{inspect(buckets)}"
+     end

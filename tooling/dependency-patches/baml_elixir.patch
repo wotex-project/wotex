@@ -1,0 +1,12 @@
+Remove the Elixir 1.20 diagnostic without changing the reachable branches.
+
+--- a/lib/baml_elixir/client.ex
++++ b/lib/baml_elixir/client.ex
+@@ -428,7 +428,6 @@
+         case value do
+           v when is_atom(v) -> v
+           v when is_integer(v) -> v
+-          v when is_boolean(v) -> v
+         end
+
+       {:union, types} ->

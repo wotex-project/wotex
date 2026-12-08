@@ -1,14 +1,32 @@
 # Exercises Lab as a consumer without any optional dependency sees it (WLB.08:
 # every module behind an optional seam is compiled only when its package is
-# loaded). The `optional_deps` gate step compiles Lab into its own build path
-# without the optional dependencies, with warnings as errors, and then runs
-# this file in that build:
+# loaded). Compile into an isolated build path before exercising the seams:
 #
-#     MIX_ENV=docs MIX_BUILD_PATH="$PWD/_build/no_optional_deps" mix do \
-#       compile --no-optional-deps --warnings-as-errors + \
-#       run --no-compile --no-deps-check bin/check_optional_deps.exs
-#
-# In any other build the optional dependencies are present and it fails.
+#     MIX_ENV=docs MIX_BUILD_PATH="$PWD/_build/no_optional_deps" \
+#       elixir bin/check_optional_deps.exs
+
+:ok = Mix.start()
+
+if Mix.env() != :docs or is_nil(System.get_env("MIX_BUILD_PATH")) do
+  Mix.raise("The optional-dependency check requires MIX_ENV=docs and an isolated MIX_BUILD_PATH")
+end
+
+{optional, required} =
+  Mix.Project.in_project(:wotex_lab, ".", fn _ ->
+    Enum.split_with(Mix.Project.config()[:deps], fn dependency ->
+      options = elem(dependency, tuple_size(dependency) - 1)
+      Keyword.keyword?(options) and options[:optional]
+    end)
+  end)
+
+# Elixir 1.20 reads the full cached dependency graph for signature inference,
+# even with --no-optional-deps. Give Mix the same graph as a minimal consumer.
+Mix.Project.in_project(:wotex_lab, ".", [deps: required], fn _ ->
+  case Mix.Task.run("compile", ["--no-optional-deps", "--warnings-as-errors"]) do
+    {:error, _} -> System.halt(1)
+    _ -> Mix.Task.run("app.start", ["--no-compile", "--no-deps-check"])
+  end
+end)
 
 ExUnit.start(autorun: false)
 
@@ -23,6 +41,7 @@ defmodule Wotex.Lab.Check.OptionalDepsTest do
   alias Wotex.Lab.Metrics.ReqSink
   alias Wotex.Lab.Otlp.GreptimeSink
 
+  @optional_apps Enum.map(optional, &elem(&1, 0))
   @token "optional-deps-write-token-0123456789"
 
   # Every Lab module compiled only when an optional package is loaded.
@@ -52,15 +71,9 @@ defmodule Wotex.Lab.Check.OptionalDepsTest do
   ]
 
   test "no optional dependency and no module behind its seam is loaded" do
-    optional =
-      for dependency <- Mix.Project.config()[:deps],
-          opts = elem(dependency, tuple_size(dependency) - 1),
-          Keyword.keyword?(opts) and opts[:optional],
-          do: elem(dependency, 0)
+    assert :req in @optional_apps and :plug in @optional_apps and :wotex_runtime in @optional_apps
 
-    assert :req in optional and :plug in optional and :wotex_runtime in optional
-
-    for app <- optional do
+    for app <- @optional_apps do
       assert :code.lib_dir(app) == {:error, :bad_name}, "#{app} is on the code path"
     end
 

@@ -1,0 +1,38 @@
+Remove the Elixir 1.20 diagnostic without changing the reachable branches.
+
+--- a/lib/puck/hooks.ex
++++ b/lib/puck/hooks.ex
+@@ -175,7 +175,6 @@
+     normalize(client_hooks) ++ normalize(call_hooks)
+   end
+
+-  defp normalize(nil), do: []
+   defp normalize(hooks) when is_list(hooks), do: hooks
+   defp normalize(hook) when is_atom(hook), do: [hook]
+ end
+--- a/lib/puck/eval/collector.ex
++++ b/lib/puck/eval/collector.ex
+@@ -285,14 +285,11 @@
+     System.convert_time_unit(duration, :native, :millisecond)
+   end
+
+-  defp extract_output(nil), do: nil
+   defp extract_output(response), do: response.content
+
+   defp extract_stream_output(chunks) do
+     Enum.map_join(chunks, "", fn %{chunk: chunk} -> chunk[:content] || "" end)
+   end
+-
+-  defp extract_tokens(nil), do: %{input: 0, output: 0, total: 0}
+
+   defp extract_tokens(response) do
+     usage = response.usage || %{}
+@@ -304,8 +301,6 @@
+     }
+   end
+
+-  defp extract_metadata(nil), do: %{}
+-
+   defp extract_metadata(response) do
+     response.metadata || %{}
+   end

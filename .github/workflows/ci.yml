@@ -94,7 +94,9 @@ jobs:
           elixir-version: ${{ fromJSON(needs.manifest.outputs.toolchains).current.elixir }}
           otp-version: ${{ fromJSON(needs.manifest.outputs.toolchains).current.otp }}
       - name: Workspace dependencies
-        run: mix deps.get --check-locked
+        run: |
+          mix deps.get --check-locked
+          elixir tooling/patch-quality-deps.exs
       - name: Compile workspace tooling
         run: mix compile --warnings-as-errors
       - name: Select packages
@@ -152,7 +154,9 @@ jobs:
             deps
             _build
           key: workspace-${{ fromJSON(needs.manifest.outputs.toolchains).current.elixir }}-${{ hashFiles('mix.lock') }}
-      - run: mix deps.get --check-locked
+      - run: |
+          mix deps.get --check-locked
+          elixir tooling/patch-quality-deps.exs
       - run: mix compile --warnings-as-errors
       - run: mix format --check-formatted
       - run: mix credo --strict
@@ -296,7 +300,21 @@ jobs:
         run: command -v yq >/dev/null || brew install yq
       - name: Dependencies
         working-directory: packages/${{ matrix.package }}
-        run: mix deps.get --check-locked
+        run: |
+          mix deps.get --check-locked
+          elixir "$GITHUB_WORKSPACE/tooling/patch-quality-deps.exs"
+      - name: Lab host dependencies
+        if: matrix.package == 'wotex-lab' && matrix.lane == 'current'
+        working-directory: packages/wotex-lab
+        run: |
+          for host in hosts/workbench hosts/nerves; do
+            (
+              cd "$host"
+              export MIX_ENV=test MIX_TARGET=host
+              mix deps.get --check-locked
+              elixir "$GITHUB_WORKSPACE/tooling/patch-quality-deps.exs"
+            )
+          done
       - name: Prepare Lab build environments
         if: matrix.package == 'wotex-lab'
         working-directory: packages/${{ matrix.package }}
@@ -394,10 +412,14 @@ jobs:
           otp-version: ${{ fromJSON(needs.manifest.outputs.toolchains).current.otp }}
       - name: Native toolchain
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build pkg-config libssl-dev libexpat1-dev libglib2.0-dev libmnl-dev
-      - run: mix deps.get --check-locked
+      - run: |
+          mix deps.get --check-locked
+          elixir tooling/patch-quality-deps.exs
       - name: Package dependencies
         working-directory: packages/${{ matrix.package }}
-        run: mix deps.get --check-locked
+        run: |
+          mix deps.get --check-locked
+          elixir "$GITHUB_WORKSPACE/tooling/patch-quality-deps.exs"
       - name: Prepare Thread application client
         if: matrix.package == 'wotex-thread'
         working-directory: packages/wotex-coap

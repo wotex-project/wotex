@@ -1,0 +1,23 @@
+Use the same optional ADBC split as the eager backend. The fallback keeps its original exception.
+
+--- a/lib/explorer/polars_backend/lazy_frame.ex
++++ b/lib/explorer/polars_backend/lazy_frame.ex
+@@ -94,10 +94,14 @@
+   # IO
+
+   @impl true
+-  def from_query(conn, query, params) do
+-    with {:ok, df} <- Eager.from_query(conn, query, params) do
+-      {:ok, Eager.lazy(df)}
+-    end
++  if Code.ensure_loaded?(Adbc) do
++    def from_query(conn, query, params) do
++      with {:ok, df} <- Eager.from_query(conn, query, params) do
++        {:ok, Eager.lazy(df)}
++      end
++    end
++  else
++    def from_query(conn, query, params), do: Eager.from_query(conn, query, params)
+   end
+
+   @impl true

@@ -14,6 +14,7 @@ defmodule WotexWorkspace.MixProject do
       deps: deps(),
       aliases: aliases(),
       elixirc_options: [warnings_as_errors: true],
+      test_ignore_filters: [~r{^test/support/}],
       test_coverage: [ignore_modules: [~r/^Mix\.Tasks\./]]
     ]
   end
