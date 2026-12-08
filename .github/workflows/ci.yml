@@ -42,7 +42,7 @@ jobs:
       native: ${{ steps.read.outputs.native }}
       rust: ${{ steps.read.outputs.rust }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             tooling/packages.yaml
@@ -85,7 +85,7 @@ jobs:
       native: ${{ steps.select.outputs.native }}
       any_native: ${{ steps.select.outputs.any_native }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
@@ -141,7 +141,7 @@ jobs:
     needs: [manifest, affected]
     if: github.event_name != 'schedule'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
@@ -250,7 +250,7 @@ jobs:
       # Runtime tests can also build native SDK workspaces.
       WOTEX_NATIVE_CACHE: ~/.cache/wotex-native
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
@@ -405,7 +405,7 @@ jobs:
     env:
       WOTEX_PATH_DEPS: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
           elixir-version: ${{ fromJSON(needs.manifest.outputs.toolchains).current.elixir }}
