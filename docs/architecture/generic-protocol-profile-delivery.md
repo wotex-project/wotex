@@ -1,6 +1,6 @@
 # Generic protocol, profile-reader and streaming delivery
 
-Version: 1.1.0. Updated: 2026-10-16. Status: accepted build order.
+Version: 1.1.1. Updated: 2026-12-13. Status: accepted build order.
 Implementation: bounded WPF reader/compiler/authoring APIs are implemented;
 stream mechanisms and wider consumer/installed qualification remain planned.
 The owning catalogues retain exact implementation and software-evidence scope.
@@ -38,6 +38,39 @@ admission stays narrow until the new consumer join passes. Focused mechanism
 checks accompany each stage; full changed-package/native gates run at stable
 milestones. Benchmarks require an explicit workload/invocation, not guessed
 throughput from the number of supported profiles.
+
+## Checking the same measurement across GP3 and GP4
+
+The [EdgeX 4.0 device profile](https://docs.edgexfoundry.org/4.0/microservices/core/metadata/details/DeviceProfile/)
+puts ordered transforms such as scale and offset in the SDK. A consumer that
+supplies engineering values to a profile expecting raw counts can therefore
+produce plausible readings in the right unit at the wrong magnitude. The
+[interpreter](../../packages/wotex-profiles/lib/wotex/profiles/interpreter.ex)
+checks the declared basis and applies the selected conversion. A value within
+both ranges cannot by itself reveal an upstream conversion.
+
+The [reader comparison](../packages/wotex-profiles/provenance/compilation-2026-10.md)
+and [two extracted consumers](../packages/wotex-routines/provenance/external-input-execution-2026-10.md)
+already exercise bounded software paths. Reuse those cases for their recorded
+inputs. The open question is which values an installed adapter actually supplies.
+
+For GP3, record the installed adapter's output domain for each channel. Use
+an independent peer with a non-identity conversion, a sentinel and a second
+channel already in engineering units. For example, 40 counts at scale 2 and
+offset 3 gives 83. The second channel reporting 83 directly must also give 83.
+A result of 169 exposes double conversion. Check source and receipt times,
+quality and unit alongside the value. A raw sentinel must stay invalid even
+if the arithmetic would produce an ordinary reading. Resolve ambiguous
+adapter semantics before accepting the binding.
+
+For GP4, repeat from installed archives in the second host. Compare the
+inert proposals against the peer's expected values before applying the
+[separate routine mapping](../packages/wotex-routines/specs/WRO.05-external-profile-inputs.md).
+Keep a valid reader result for an unsupported routine dimension visible as
+such. After a capture epoch change, replaying the old report against the new
+projection must fail as stale. Record selected channel count and work against
+the declared limits. The installed comparison stays open until both
+hosts agree on the same measurement and the refusal cases.
 
 ## Language and dependency allocation
 
