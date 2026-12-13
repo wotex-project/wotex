@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.21.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.22.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.22 moves identity and Workbench design acceptance to
+[FigCraft files](brand-and-lab-design.md#figcraft-handoff). Check local
+library updates on copies, preserve overrides and test recovery away from
+the source directory. Earlier native reviews remain scoped to their captures.
 
 The default Lab runs against simulated devices over real local transports.
 Physical-device qualification is an optional deployment claim, not unfinished
@@ -142,7 +147,7 @@ every environment or historical artifact has been requalified.
 | C07, C08, C10–C12 | Evidence/containment, cookbooks/graph, artifact builders, compatibility inputs, metrics/history and optional investigations | Catalogue evidence remains partial; historical manifests do not establish new source/artifact or hosted adoption. Release/API decisions remain with the maintainer. |
 | C13 | Backend-owned rooms, Things, experiments, metrics, pins, captures and evidence; frontend units, static/live catalogues and Elixir browser journeys | Complete accessibility and the full environment/browser matrix remain qualification work. The independent Modbus peer backs explicit room selection, Property reads, approved dispatch/readback, failure and isolation browser journeys. |
 | C14 | Documentation collections, API member projection, search and static/hosted builders | The accepted compact reader depends on a maintainer-published renderer seam; candidate-source results do not close published adoption. |
-| C15–C16 | Editable brand and Lab design files, native Specs, shared themes and independently restored native captures | Final brand review, complete native component/state coverage and remaining lifecycle, keyboard and responsive/theme Play acceptance remain open in the design contract. |
+| C15–C16 | Editable brand and Lab design files, editable briefs, shared themes and linked local components | Final brand review, complete native component/state coverage and remaining lifecycle, keyboard and responsive/theme playback remain open in the design contract. |
 
 The Workbench additionally requires backend-owned Mix seed definitions,
 deterministic generated data checks and an empty initial browser with no
@@ -194,7 +199,7 @@ remains the generic asset and DocShell-renderer substrate.
 
 Version 1.8 adds the missing WoTEx brand identity and Lab page/flow design
 deliverables, C15 and C16. The [design contract](brand-and-lab-design.md)
-defines their Figma files, source owners and acceptance. Initial editable drafts
+defines their working files, source owners and acceptance. Initial editable drafts
 are available; they do not change package APIs or satisfy complete native design,
 prototype, final identity or recovery acceptance.
 
@@ -217,7 +222,7 @@ prototype, final identity or recovery acceptance.
 | WLB-C13 | WLB-C03; WLB-C07; WLB-C12; WLB.11 | Neutral base theme and explicit Phoenix LiveView workbench with bounded Svelte islands | Lab-owned tokens/components, typed island transport, HEEx fallbacks, bounded enhanced charts, static Storybook, real LiveView catalogue, dashboard exports, no-LLM flow, lifecycle/keyboard/theme/reconnect/security browser suite and clone-free host artifact |
 | WLB-C14 | WLB-C08; WLB-C10; WLB-C13; WLB.12; DSH.01; PHA.01 | Unified built-in and static ecosystem documentation | All allowlisted packages and documentation sources emit isolated corpora; routes/links/search resolve; LiveView/static semantics and Lab design-system digests match; docs and static Storybook compose collision-free; offline archive, browser/accessibility and fail-closed workflow-source vectors pass |
 | WLB-C15 | WLB-C13; WLB.11 | Separate editable WoTEx brand identity file and asset handoff | Selected default/inverse artwork, approved rules, colours/type/voice/layout, destination artwork and exports, source/rights mapping, visual review and independent native archive restore; design contract complete |
-| WLB-C16 | WLB-C13; WLB-C14; WLB-C15; WLB.11 | Editable Lab foundations, pages/states and goal-based Figma flows | All six page families and required task-container/theme states; source-aligned native components, adjacent briefs, real prototype connections, executed Play including back/cancel/approval/expiry/reconnect, source comparison and independent native restore; design contract complete |
+| WLB-C16 | WLB-C13; WLB-C14; WLB-C15; WLB.11 | Editable Lab foundations, pages/states and goal-based FigCraft flows | All six page families and required task-container/theme states; source-aligned native components, adjacent briefs, real prototype connections, exercised hotspots including back/cancel/approval/expiry/reconnect, source comparison and independent native restore; design contract complete |
 
 WLB-C01, descriptor/Nx example source and C13's base tokens form the foundation deliverable.
 The catalogue records their status; prose or a source-only test cannot imply

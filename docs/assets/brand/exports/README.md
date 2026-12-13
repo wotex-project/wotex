@@ -11,11 +11,13 @@ The SVG exports below are native Figma representations, not byte copies of that
 source. Keep the [asset notice](../NOTICE) with them.
 
 The additional [supplied Carbon fold variants](../supplied/README.md) preserve
-the maintainer's neutral light/dark gradients. Their native Figma adoption
-remains open; the exports below retain their original source frames.
+the maintainer's neutral light/dark gradients. Check those supplied variants
+against the current FigCraft guide before adopting them. This table preserves
+the earlier Figma source frame IDs as provenance for the exact exported files.
 
-The [native identity Spec](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=20-219)
-owns usage, clear space, sizes, color, typography, voice and imagery. The
+Open `WoTEx Brand.figcraft` for current editable artwork. See
+`00 Brand guidelines` for the marks, applications and reproduction studies,
+and `01 Artwork library` for shared vectors. The
 [brand design plan](../../../packages/wotex-lab/plans/brand-and-lab-design.md)
 owns acceptance. Repository source baseline:
 `ac35db6860c2b648296ca5d44558407b2d10dedf`, package `packages/wotex-lab`.
@@ -40,19 +42,19 @@ No repository setting, application manifest or deployment was changed.
 
 ## Files and source frames
 
-| File | Bounds | Bytes | SHA-256 | Source |
+| File | Bounds | Bytes | SHA-256 | Original node |
 | --- | --- | --- | --- | --- |
-| [wotex-mark-default.svg](wotex-mark-default.svg) | 1077 × 765 | 3272 | `fd9aafdab34554b4ffd11764125a796718c2adb6c87ad9c8ba93f1d953026769` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=19-350) |
-| [wotex-mark-dark.svg](wotex-mark-dark.svg) | 1077 × 765 | 3272 | `aeb52cd1b79f3a23a54955fc57823146edc087bc052502553d24c25a1de49b37` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=19-363) |
-| [wotex-mark-monochrome.svg](wotex-mark-monochrome.svg) | 1077 × 765 | 1897 | `68dc14e7d46c5c1124dc6846097770ed65ad6ade2049a4a5a9cd89240f331b25` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=19-376) |
-| [wotex-favicon-32.png](wotex-favicon-32.png) | 32 × 32 | 648 | `02e30234b928254298177f9b7f248f60354c495d1a64033a6b7c15612e9953e4` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=19-389) |
-| [wotex-app-192.png](wotex-app-192.png) | 192 × 192 | 8661 | `9646e93e58689687084dd7ffb4ed878e8a56f323619a6fb2535c77f77279d542` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=19-402) |
-| [wotex-app-512.png](wotex-app-512.png) | 512 × 512 | 40746 | `0b5d3f374299357756108ff8cada724af346f57b6c0ea1d37a3cdcd382f5aaae` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=19-415) |
-| [wotex-repository-social.png](wotex-repository-social.png) | 1280 × 640 | 66788 | `0ccfd1247394f57d56b2cbae56a747e66eafb49a66f5a6025487ca822e0e913b` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=19-428) |
-| [wotex-social-card.png](wotex-social-card.png) | 1200 × 630 | 59860 | `950afdf1e2ac056a0dc9c599d25bffc33f7dc401be8754bfafa1411a53ac9c18` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=19-441) |
-| [wotex-favicon-dark-32.png](wotex-favicon-dark-32.png) | 32 × 32 | 588 | `ceb1ad7e6cbd4ab8af4db391df76893c43d9fc66ef375373abe8769144f0996f` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=25-219) |
-| [wotex-app-dark-192.png](wotex-app-dark-192.png) | 192 × 192 | 8630 | `0b1e59cb3dadd86249dc613e999ac3305a4c1f5f4e4e93a1890bb5f82bbc95a2` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=25-232) |
-| [wotex-app-dark-512.png](wotex-app-dark-512.png) | 512 × 512 | 39523 | `5311ec000b01e1eabb0793e694e3c0c8a9d6182d2962c7ab696035db9cec7a9d` | [Native frame](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0/WoTEx-Brand?node-id=25-245) |
+| [wotex-mark-default.svg](wotex-mark-default.svg) | 1077 × 765 | 3272 | `fd9aafdab34554b4ffd11764125a796718c2adb6c87ad9c8ba93f1d953026769` | `19:350` |
+| [wotex-mark-dark.svg](wotex-mark-dark.svg) | 1077 × 765 | 3272 | `aeb52cd1b79f3a23a54955fc57823146edc087bc052502553d24c25a1de49b37` | `19:363` |
+| [wotex-mark-monochrome.svg](wotex-mark-monochrome.svg) | 1077 × 765 | 1897 | `68dc14e7d46c5c1124dc6846097770ed65ad6ade2049a4a5a9cd89240f331b25` | `19:376` |
+| [wotex-favicon-32.png](wotex-favicon-32.png) | 32 × 32 | 648 | `02e30234b928254298177f9b7f248f60354c495d1a64033a6b7c15612e9953e4` | `19:389` |
+| [wotex-app-192.png](wotex-app-192.png) | 192 × 192 | 8661 | `9646e93e58689687084dd7ffb4ed878e8a56f323619a6fb2535c77f77279d542` | `19:402` |
+| [wotex-app-512.png](wotex-app-512.png) | 512 × 512 | 40746 | `0b5d3f374299357756108ff8cada724af346f57b6c0ea1d37a3cdcd382f5aaae` | `19:415` |
+| [wotex-repository-social.png](wotex-repository-social.png) | 1280 × 640 | 66788 | `0ccfd1247394f57d56b2cbae56a747e66eafb49a66f5a6025487ca822e0e913b` | `19:428` |
+| [wotex-social-card.png](wotex-social-card.png) | 1200 × 630 | 59860 | `950afdf1e2ac056a0dc9c599d25bffc33f7dc401be8754bfafa1411a53ac9c18` | `19:441` |
+| [wotex-favicon-dark-32.png](wotex-favicon-dark-32.png) | 32 × 32 | 588 | `ceb1ad7e6cbd4ab8af4db391df76893c43d9fc66ef375373abe8769144f0996f` | `25:219` |
+| [wotex-app-dark-192.png](wotex-app-dark-192.png) | 192 × 192 | 8630 | `0b1e59cb3dadd86249dc613e999ac3305a4c1f5f4e4e93a1890bb5f82bbc95a2` | `25:232` |
+| [wotex-app-dark-512.png](wotex-app-dark-512.png) | 512 × 512 | 39523 | `5311ec000b01e1eabb0793e694e3c0c8a9d6182d2962c7ab696035db9cec7a9d` | `25:245` |
 
 ## Export checks
 

@@ -1,7 +1,12 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.34.0. Contract: accepted. Implementation status:
+Specification version: 0.34.1. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.34.1 moves the editable identity and Workbench handoff to local
+FigCraft files. Consumers verify shared controls, override preservation and
+recovery in copies. Earlier playback and restore evidence retains its original
+scope. Browser behavior, packaging and Action authority are unchanged.
 
 Version 0.34 folds the Phoenix Storybook live catalogue into the Workbench
 Phoenix application. Development and test use one endpoint, PubSub, session,
@@ -190,7 +195,7 @@ patches. Concurrent initial snapshots mount one component; destruction during
 chunk loading cannot mount a late component. Direct lifecycle tests cover
 these boundaries without a browser timing delay.
 Wire schemas, backend ownership and Action authority are unchanged. Wider
-qualification and native Figma acceptance remain separate.
+qualification and native FigCraft acceptance remain separate.
 
 Version 0.29 adds the static Storybook build to the Workbench gate and its
 rendered catalogue to the Elixir browser suite. Every published story is
@@ -203,7 +208,7 @@ The current Lab CI lane installs Chromium explicitly and runs all Elixir
 browser journeys after the source gate. This adds verification obligations;
 island schemas, backend state, Action authority and production dependencies
 are unchanged. Automated scans do not establish WCAG certification, complete
-native Figma acceptance or published renderer adoption.
+native FigCraft acceptance or published renderer adoption.
 
 The frontend gate also audits the complete pnpm lock at every advisory
 severity. Storybook and its framework/addon move together to 10.6.2, Vite to
@@ -289,7 +294,7 @@ remains available without the Svelte canvas; the keyboard shortcut is scoped
 to the Workbench and leaves documentation search alone. This adds no island
 wire fields or operations. Client-owned layout-profile markers survive the initial
 LiveView mount and later patches without requiring another viewport resize.
-Complete accessibility and native Figma alignment
+Complete accessibility and native FigCraft alignment
 remain separate acceptance work.
 
 Version 0.23 adds captured Run result pins alongside the existing room-history
@@ -680,10 +685,11 @@ context.
 
 ## Editable identity, pages and flows
 
-Deliver a separate WoTEx brand identity file and a Lab Workbench file in Figma.
+Deliver separate `WoTEx Brand.figcraft` and `WoTEx Lab.figcraft` files.
 The [design contract](../plans/brand-and-lab-design.md) owns their inventory,
-native links, source authority and acceptance. Brand guidelines include selected
-artwork, colours, typography, voice, layout, applications and an asset handoff.
+source authority, local library, review and recovery requirements. Brand
+guidelines include selected artwork, colours, typography, voice, layout,
+applications and an asset handoff.
 Proposed artwork and rules remain distinguishable from approved identity.
 
 The Workbench file contains shared native foundations/components, canonical
@@ -696,9 +702,9 @@ completion does not prove a physical effect.
 
 Keep source identities and hashes outside visible product flows. Preserve
 native IDs and designer-owned proposals during reconciliation. Inspect editable
-layers, variables, component links and representative renders; execute the
-named journeys in native Play. Retain native archives and independently verify
-restoration before claiming recoverable handoff. Static presence, source tests
+layers, variables, component links and representative renders. Exercise the
+named journeys through their FigCraft hotspots. Retain native archives and
+verify restoration independently before claiming a recoverable handoff. Static presence, source tests
 and a wired reaction graph do not establish native interaction acceptance.
 
 ## Component and chart contract

@@ -1,6 +1,6 @@
 # WoTEx brand and Lab design contract
 
-Plan version: 1.12.0. Contract: accepted. Design status: under revision.
+Plan version: 1.13.0. Contract: accepted. Design status: under revision.
 Owners: WoTEx family identity and WLB.11. Package path: `packages/wotex-lab`.
 
 The programme includes a separate editable WoTEx brand identity file and an
@@ -11,22 +11,73 @@ WLB-C15 and WLB-C16 in the
 [Lab completion contract](wotex-lab-completion.md)
 own their acceptance. No package API or frontend framework changes here.
 
-## Current source and recovery review
+## FigCraft handoff
+
+The private handoff contains separate local files. Open `wotex/index.html`
+to find a saved plate or board by name. Edit a working copy of its
+`.figcraft` source. Keep originals, checks and exports outside the package.
+
+| File | Where to start | What to compare |
+| --- | --- | --- |
+| `WoTEx Brand.figcraft` | `00 Brand guidelines` | Identity, construction, colour, applications, production and paired studies |
+| `WoTEx Brand.figcraft` | `01 Artwork library` | The supplied folded-W master in `00 Identity`, reusable artwork in `03 Artwork library` and earlier studies |
+| `WoTEx Lab.figcraft` | `00 Start` | The editable `Spec / Canvas workbench journeys` brief and the brand reference |
+| `WoTEx Lab.figcraft` | `05 Canvas journeys — proposal` and `06 Find answers — proposal` | Named starts, alternatives, return paths and prototype state |
+| `WoTEx Lab.figcraft` | `07 Compact system` | Component families, variable modes, control geometry and links to the Workbench source |
+
+The remaining Lab pages preserve earlier studies. The brand guide
+consolidates material that earlier deliveries spread across several pages.
+Keep the original archives and the source identities of earlier reviews.
+The older identity Spec and its page references describe that edition.
+Use the [asset handoff](https://github.com/wotex-project/wotex/blob/main/docs/assets/brand/exports/README.md)
+for the recorded artwork and compare against supplied originals before
+accepting a new export.
+
+### Share controls locally
+
+The Workbench file provides the local Compact library. Its contents cover
+the shared controls, icons, artwork and variable collections needed by the
+design consumer. Resolve Svelte examples from the Workbench
+`hosts/workbench/assets` directory. Match the component, variant, label and
+actual wrapper contract before adopting an example. The example alone
+cannot establish interaction or accessibility behavior.
+
+Keep the relative folder layout when copying a library and its consumers.
+Work with one writer per file. Save proposed changes to a new copy. Keep
+the library's existing selection explicit when making a local revision and
+check the proposed updates in a disposable consumer before accepting them.
+An unresolved library, unexpected update, missing destination or drift in
+a designer override stops the handoff. Compare shared definitions, modes,
+text, bounds, original links and renders. Preserve fixed widths and the board
+control's 12-pixel padding on both sides. Retain unused spacing references
+as source metadata on layers without auto layout.
+
+Save a named milestone with its source revision, digest and mapping. Reopen
+the file and its linked consumer from another private directory. Compare
+the intended boards, links and exports and exercise the named starts in
+FigCraft, including cancellation and recovery. Record each result separately.
+The original design service is unnecessary for this procedure. This local
+library grants no authority to publish or share files.
+
+## Source and recovery review, October 2026
+
+The following observations apply only to the recorded Figma captures.
+The FigCraft handoff needs its own recovery and playback evidence.
 
 The 2026-10-24 reconciliation uses committed source
 `7aa1ce9aeaac359e62d9eba80c6bcd67610b81f0`, package `packages/wotex-lab`.
-The current native journey Spec separates implemented behavior, executed
+The original native journey Spec separates implemented behavior, executed
 software checks and fixed prototype transitions. It replaces superseded
 execution diaries with the current 22-source documentation cohort, member-level
 API projection and explicit renderer-candidate/publication boundary. The
 identity Spec now agrees with the shared board control's equal 12-pixel padding.
 Neither edit changes application CSS or promotes historical package evidence.
 
-Current inspection found 25 compact component families with 135 variants,
+Inspection of that edition found 25 compact component families with 135 variants,
 29 documentation fixtures and 155 visible journey-page frames: 26 storyboards,
 two theme specimens, four reusable staging examples, an icon-master strip,
 a submenu study and 121 standalone task targets. The earlier counts below
-describe their historical editions. Current canvas and artwork-library
+describe their historical editions. Canvas and artwork-library
 inspection found no image-filled UI or artwork nodes. Inter and JetBrains Mono
 remain the intended native UI/code families; the application retains its system
 fallbacks. The original eight pages and shared theme modes are preserved.
@@ -99,10 +150,10 @@ file retains those historical studies alongside the selected supplied mark.
 
 ## Design files and source authority
 
-| File | Purpose | Current draft |
-| --- | --- | --- |
-| [WoTEx — Brand Identity](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0) | Family identity, guidelines and communication assets | Eight pages: Identity, Applications, Supplied studies, Artwork library and four preserved Archive pages. Includes the native usage Spec, eight-colour overview, twenty-one supplied application plates, thirty supplied study plates and thirty-two shared vector artwork masters. |
-| [WoTEx Lab — Workbench](https://www.figma.com/design/SudxgeebiNEu33PPIHO229) | Lab system, prior references and proposed canvas journeys | Eight pages; sixty prior screen/state references, twenty-six canvas snapshots plus two theme reviews, twenty-nine documentation fixtures, seventy-seven current standalone targets, a compact component library and a current journey Spec on Start. Superseded page families are marked Archive. Current component and Play coverage are described in the canvas proposal. |
+The [FigCraft handoff](#figcraft-handoff) identifies the working files.
+Earlier review records below retain their original scope. An old source
+node number identifies an observation in that file's history. Use the
+current page and board names to find the corresponding design.
 
 The initial edition was authored from repository commit
 `b99ebe4bd121a2d071ab427502a247e3d8d3c8ad` and the source owners below.
@@ -148,33 +199,36 @@ WLB-C15 requires the following delivered and reviewed contents:
 
 The maintainer selected the supplied folded-W mark on 2026-10-21. Its exact
 [SVG source](https://github.com/wotex-project/wotex/blob/e7fdfa4a078f28908f2394120a5c2b8701c9013d/docs/assets/brand/wotex-logo-light.svg) is retained with its
-[asset notice](https://github.com/wotex-project/wotex/blob/e7fdfa4a078f28908f2394120a5c2b8701c9013d/docs/assets/brand/NOTICE); the native
-[selected master](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=13-15)
+[asset notice](https://github.com/wotex-project/wotex/blob/e7fdfa4a078f28908f2394120a5c2b8701c9013d/docs/assets/brand/NOTICE); the master
+`WoTEx / Supplied logo / Light` on `01 Artwork library`
 preserves editable vectors and gradients. Use it without a surrounding tile or
 box. The new Lab proposal takes its grayscale family from this artwork.
 Earlier signatures, W tiles and blue/beige applications are historical studies.
-The native [identity Spec](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=20-219)
-now defines casing, permitted backgrounds, proposed sizes and clear space,
-typography, voice, imagery and misuse. Product chrome uses the standalone mark;
-no additional wordmark lockup is selected. The original mark remains unchanged.
+The earlier identity Spec (source `20:219`) recorded casing, permitted
+backgrounds, proposed sizes and clear space, typography, voice, imagery and
+misuse. Product chrome uses the standalone mark without a wordmark lockup. The original mark remains unchanged.
 
 The earlier Lab library edition added theme-aware instances of that default mark,
 a derived treatment for dark surfaces and a solid monochrome treatment. The
 derived artwork preserves the geometry; the dark treatment changes only its
 two darkest gradient stops. These treatments are design proposals, not approval
-of a replacement identity. The brand file now has matching native treatments
+of a replacement identity. That brand edition included matching native treatments
 and a linked review sheet. The [asset handoff](https://github.com/wotex-project/wotex/blob/main/docs/assets/brand/exports/README.md)
 contains three transparent SVGs, light/dark favicon and application PNG pairs,
 and two social cards, with native source frames, hashes and destination sizes.
 SVG path/viewBox checks and PNG integrity, transparency and crop checks passed;
 light/dark icon pairs have identical alpha geometry. Native archive recovery
-remained unverified at that edition; the current captures above now have
-independent restore evidence. These artwork checks do not
+remained unverified for that edition. Later restore evidence covers only
+the October captures listed above. These artwork checks do not
 qualify browser installation or change application CSS. The supplied delivery
 below is now authoritative for its default Light/Dark artwork; the earlier
 derived dark treatment remains a proposal.
 
 ## Supplied identity programme
+
+The page names in this section belong to the October delivery. The current
+[guide and artwork library](#figcraft-handoff) preserve the design work in
+separate sections.
 
 The maintainer's complete supplied delivery extends the selected folded-W
 identity with eight colour, eight grayscale, eight flat, five construction and
@@ -185,18 +239,18 @@ SVGs have SHA-256
 The earlier selected master is preserved; no inferred dark recolouring replaces
 the supplied default.
 
-The [Identity overview](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=43-252)
+The Identity overview (source `43:252`)
 shows Carbon, Electric, Violet, Scarlet, Lagoon, Arctic, Solar and Spectrum,
 each on Light and Dark surfaces. Sixteen instances reuse eight colour masters.
 Product chrome continues to use the selected grayscale direction; having a
 communication palette does not turn those colours into UI accents.
 
-The [Applications page](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=34-252)
+The Applications page (source `34:252`)
 contains twenty-one supplied guideline plates. The
-[Supplied studies page](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=34-253)
+Supplied studies page (source `34:253`)
 contains all thirty paired studies. They retain editable Inter text and native
 vectors. Sixty artwork examples link to the
-[Artwork library](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=37-252),
+Artwork library (source `37:252`),
 whose five component sets contain thirty-two unique masters. Byte-identical
 Light/Dark sources share a master; different flat-carbon and solid-ink
 treatments retain separate surface variants. Source-relative names and hashes
@@ -209,12 +263,12 @@ Dark versions of entire product flows. Lab journeys continue to use shared
 Light/Dark/Contrast variables, with two representative theme review frames.
 A fresh native archive of the expanded brand file was saved and its ZIP
 integrity checked. Independent restoration of its artwork, variables, type and
-component links remained unverified then; the current recovery review above
+component links remained unverified then; the October recovery review above
 qualifies its exact native capture.
 
 ## Lab pages, states and flows
 
-The current [compact library](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=96-52)
+The `07 Compact system` page
 adds seventeen core control/container families with eighty-four variants,
 Light/Dark/Contrast semantic modes, seven Inter text roles, JetBrains Mono for
 code and linked instance reviews. Sixteen connection and metrics storyboards
@@ -238,11 +292,10 @@ search, clipboard or contents-scroll behavior.
 These checks describe native design fixtures, not
 implemented host behavior.
 
-Descriptions and interaction rules now live in the native
-[Canvas workbench journeys Spec](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=119-4210).
-Its content was read through the managed Spec API, edited surgically and read
-back after verification. The previous journey, layout and Start prose boards
-are hidden; product frames retain task facts and controls.
+The `Spec / Canvas workbench journeys` frame on `00 Start` holds editable
+descriptions and interaction rules. The source archive retains the earlier
+Spec. Keep the guidance outside product frames and check its links when a
+target moves.
 
 The existing source exposes the six functional families below. WLB-C16 retains
 their behavior and state coverage; the new proposal examines how those tasks
@@ -274,10 +327,10 @@ Maintain named task-flow pages backed by the canonical references:
    data-destination disclosure. Ordinary operation remains complete without AI.
 
 Each flow needs a concise adjacent brief with actor, goal, entry conditions,
-ordinary outcome, alternatives, recovery and source links. Prefer native Figma
-Specs when supported. Keep related prototype destinations on the same page,
-with named starts and real back/cancel/recovery connections. A connected graph
-is preparation; execute the named journeys in native Play before acceptance.
+ordinary outcome, alternatives, recovery and source links. Use editable
+briefs outside the screen bounds. Keep related destinations on the same
+page, with named starts and working Back, Cancel and recovery paths.
+Exercise each journey through its actual hotspots in FigCraft.
 
 Cover compact, medium and expanded task containers using WLB.11's boundaries:
 below 600, 600–839 and at least 840 pixels. Preserve subject/revision, drafts,
@@ -295,7 +348,7 @@ StatusBadge (four) and Field (four), with instance labels and token bindings.
 This is a deliberately bounded projection, not the complete source component
 catalogue. It contains illustrative data, not captured runtime results.
 
-The [smart-room flow](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=5-6)
+The `Explore the smart room. / Expanded (1280)` flow
 has experiment, running, result, approval, dispatch, cancellation, reconnect and
 expiry references, plus medium/compact studies. Its three named prototype
 starts are wired. The Things, Metrics, Evidence and Documentation references
@@ -315,7 +368,7 @@ bringing the file to thirty-six. Panel, Primary navigation and Documentation
 header are reusable native components; existing Button, Field and StatusBadge
 families and the forty-one variables/six text styles are retained.
 
-The [inspection journey](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=6-2)
+The `Inspect one Thing. / Expanded (1280)` flow
 connects an explicit Property read, bounded room telemetry, saved panel
 definitions, a separate dataset-freeze action, dashboard export and the signed
 session report. Unavailable-read, absent-measurement and denied-session paths
@@ -325,7 +378,7 @@ instance-level panel definitions. A denied session returns to the empty-room
 boundary rather than another room's evidence. The ordinary journey uses one
 theme; the Panel review retains Light, Dark and Contrast specimens.
 
-The [documentation journey](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=6-132)
+The `Documentation / Expanded (1280)` flow
 connects a fixed search fixture, results and article reading. Its optional
 owned-run branch shows the selected provider destination and bounded
 sent/withheld content before Ask, then cancellation or illustrative findings
@@ -334,11 +387,12 @@ states preserve ordinary reading. No provider was contacted and no real export
 was downloaded during prototype checks. Export checkpoints and the timed
 answer are design fixtures, not new browser routes or executed host results.
 
-Native Specs sit beside the
-[run/approval/recovery](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=21-32),
-[inspection](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=16-7)
-and [documentation](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=22-251)
-flows. Their content was read back through the native Spec API. Each names the
+The earlier flow pages retain three editable briefs in FigCraft,
+`Spec / Run, approve and recover without replay`,
+`Spec / Inspect, save and export session evidence`
+and `Spec / Read documentation and optionally investigate a selected run`
+from the archived Specs. The original review checked those Specs through
+the native API. Each names the
 actor, goal, entry conditions, ordinary journey, alternatives, recovery,
 acceptance and source permalinks. They preserve the remaining coverage and
 authority limits rather than treating a connected graph as runtime evidence.
@@ -372,7 +426,7 @@ experiment variants; ParameterField composes the existing Field with its label
 and type/bounds help. No variables, text styles, package APIs, routes or backend
 selections change.
 
-The [experiment entry](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=39-32)
+The `Numerical workbench / No room / Expanded (1280)` frame
 shows all three admitted forms before any numerical result: one thermal,
 six window-anomaly and four smart-room controls, with their source defaults and
 bounds. Browsing starts no room. An explicit room-start action starts no
@@ -381,7 +435,7 @@ Long forms use native vertical scrolling rather than dropping controls.
 The catalogue continues into the existing smart-room proposal/approval flow
 and new thermal/anomaly pending, result and selected-evidence references.
 
-The [thermal result](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=39-350)
+The `Inspect the thermal result. / Expanded (1280)` frame
 puts backend, shape/dtype, units, masks and quality before the encoded values.
 The two Kelvin observations, Celsius values and inert 22.0 Cel target follow
 the checked-in source example. The anomaly window and score are hand-authored
@@ -439,10 +493,10 @@ exercised these existing references in native Play:
 
 | Start | Executed journey and observed outcome |
 | --- | --- |
-| [Medium thermal result](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=39-376) | The 720-pixel result opened its selected evidence and explicit report checkpoint, then returned through the evidence to the result. Each retained `thermal-design-01`; dtype, dimensions, Cel units, values, masks, quality and the inert proposal remained visible. |
-| [Unavailable backend](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=39-457) | The refusal named the selected binary backend and prohibited implicit fallback. Back returned to the ready catalogue without entering a running or result state. |
-| [Denied session](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=39-518) | New session returned to the no-room catalogue, with explicit startup and no previous room or run. |
-| [Failed room startup](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=39-537) | Explicit retry reached the ready catalogue; Return to catalogue reached the no-room state. Neither entered an experiment. |
+| `Inspect the thermal result. / Medium (720)` | The 720-pixel result opened its selected evidence and explicit report checkpoint, then returned through the evidence to the result. Each retained `thermal-design-01`; dtype, dimensions, Cel units, values, masks, quality and the inert proposal remained visible. |
+| `The selected backend is unavailable. / Expanded (1280)` | The refusal named the selected binary backend and prohibited implicit fallback. Back returned to the ready catalogue without entering a running or result state. |
+| `This session is unavailable. / Expanded (1280)` | New session returned to the no-room catalogue, with explicit startup and no previous room or run. |
+| `The disposable room could not start. / Expanded (1280)` | Explicit retry reached the ready catalogue; Return to catalogue reached the no-room state. Neither entered an experiment. |
 
 The denied-session and failed-start navigation instances now say
 “Session unavailable / No room access” and “No ready room / Startup failed”,
@@ -482,10 +536,9 @@ recognition, co-branding, print preparation, destination adoption and native
 archive/restore acceptance remain required.
 
 The full component catalogue, all page/state/profile combinations, remaining
-native Play journeys, final brand acceptance and channel artwork remain
-acceptance obligations. Native archive recovery is now qualified for the
-exact captures in the current review above.
-The current files have not been published as libraries, and folder placement
-or collaborator access has not been qualified. Design completion and browser
-implementation evidence must be recorded separately. Historical WLB.11 evidence
+FigCraft prototype journeys, final brand acceptance and channel artwork remain
+acceptance obligations. The October recovery checks apply to their exact
+captures. Check the current files independently, including local library
+resolution. No hosted publication or collaborator access is established.
+Record design completion and browser implementation evidence separately. Historical WLB.11 evidence
 manifests remain unchanged; they do not prove this new design edition.

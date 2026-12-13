@@ -23,4 +23,4 @@ The [previously selected logo](../wotex-logo-light.svg) and
 [native Figma exports](../exports/README.md) retain their existing identities.
 These supplied treatments still need reconciliation with the native brand
 components and their theme bindings. Their presence here does not establish a
-completed Figma import. See the [asset notice](../NOTICE).
+reviewed FigCraft adoption. See the [asset notice](../NOTICE).

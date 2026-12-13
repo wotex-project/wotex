@@ -9,24 +9,25 @@ change the Lab UI or establish completion of WLB-C15.
 Subsequent selection: on 2026-10-21 the maintainer supplied and selected a
 different folded-W mark. Its exact [source](https://github.com/wotex-project/wotex/blob/e7fdfa4a078f28908f2394120a5c2b8701c9013d/docs/assets/brand/wotex-logo-light.svg)
 has SHA-256 `db6988632bafbc369ccf12cbb939a0b097886b424d8135d7e6a5cd4fbc19bc9c`;
-the [native master](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=13-15)
-is on the selected-mark page. The exports and checks below record the prior
-drafts only. Their identities and hashes are preserved as history.
+the original master was source node `13:15`. Find its current counterpart
+in the [FigCraft artwork library](../plans/brand-and-lab-design.md#figcraft-handoff).
+The exports and checks below record the prior drafts only. Their identities
+and hashes are preserved as history.
 
 ## Native sources and treatments
 
-The editable source is
-[WoTEx — Brand Identity](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0).
-It retains the original 192 px typographic study and adds three component
+The following source IDs refer to the October edition of WoTEx Brand
+Identity in Figma. That edition retained the 192 px typographic study and
+added three component
 families: Signature treatments (nine variants), Letter W tile (three) and
 Repository preview (two). Masters remain outside the review frames; the
 reviews use linked instances, native text and auto-layout.
 
-The [artwork review](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=5-50)
+The artwork review (source `5:50`)
 shows Name, Descriptor and Lab lockups in Ink, Inverse and Black. The
-[usage review](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=6-26)
+usage review (source `6:26`)
 shows protected space, proposed digital minimum widths and icon specimens.
-The [channel review](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=7-19)
+The channel review (source `7:19`)
 shows the repository preview treatments. Both carry the source README's
 experimental status.
 

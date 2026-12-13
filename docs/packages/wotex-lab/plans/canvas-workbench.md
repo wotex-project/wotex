@@ -1,6 +1,6 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.21.1. Status: iterative design review. Implementation: persistent
+Plan version: 0.22.0. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
 
@@ -30,7 +30,7 @@ behavior and [WLB.12](../specs/WLB.12-unified-documentation.md) owns documentati
 ## Product model and workspace
 
 The 2026-10-24 [design reconciliation](brand-and-lab-design.md) records the
-current native inventory, concise source-bound journey Spec, corrected
+then-current inventory, source-bound journey Spec, corrected
 Actuator counter/receipt flow and independently restored native captures.
 Historical prototype reviews below retain their original scope. Native Play
 does not replace the Elixir browser, simulator or artifact acceptance lanes.
@@ -112,14 +112,14 @@ gradients, with no tile, border or added caption. Earlier blue/beige treatments
 are historical studies. Light, Dark and Contrast now share semantic bindings
 for the board control, surfaces, text, selected tools and borders. The grid
 changes its foreground roles while retaining its spacing and opacity. Linked
-[Dark workbench](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=269-6775)
-and [Contrast experiment](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=269-6992)
+`Theme · Dark workbench`
+and `Theme · Contrast experiment`
 compositions cover topology, a pin and contextual inspectors. Representative
 theme journeys passed native Play; failure-state and responsive qualification
 remains.
 
-The separate [identity Spec](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0?node-id=20-219)
-documents the selected mark and derived dark/monochrome treatments. The
+The [brand guide](brand-and-lab-design.md#figcraft-handoff) covers the selected
+mark and its applications. The
 [export handoff](https://github.com/wotex-project/wotex/blob/main/docs/assets/brand/exports/README.md) includes native-source
 SVG, favicon, application and social artwork with dimensions and hashes.
 These design assets do not change the current browser implementation.
@@ -359,26 +359,25 @@ ring deliberately excludes Thing IDs. A Thing context menu must not pretend
 that host metrics are scoped to that device. The topology projection, source
 capabilities and any new observation subscription require their owning contracts.
 
-## Figma review and delivery order
+## FigCraft review and delivery order
 
-Keep the existing [Lab file](https://www.figma.com/design/SudxgeebiNEu33PPIHO229)
-and separate [brand file](https://www.figma.com/design/R5PCVQOfoJV6rrsJ6ZTSv0).
-Preserve prior draft identities and mark their visual direction superseded for
-the current review. The maintainer-supplied
-[logo source](https://github.com/wotex-project/wotex/blob/e7fdfa4a078f28908f2394120a5c2b8701c9013d/docs/assets/brand/wotex-logo-light.svg) now owns the mark;
-the earlier W tile and typographic treatments remain historical studies.
+Keep the separate [Lab and brand files](brand-and-lab-design.md#figcraft-handoff).
+Work from the existing canvas journeys and retain earlier studies with their
+original identities. The maintainer-supplied
+[logo source](https://github.com/wotex-project/wotex/blob/e7fdfa4a078f28908f2394120a5c2b8701c9013d/docs/assets/brand/wotex-logo-light.svg)
+owns the mark. Earlier W tiles and typographic treatments remain studies.
 Review small-size recognition and any future lockup separately.
 
-1. Create a new canvas-journey proposal page with ten expanded states: four
+1. Maintain the ten expanded states on the canvas page. They cover four
    connect/inspect, four ask/compose and two configure/result. Use one stable
    illustrative system and shared compact controls. Give each journey its actor,
-   goal, entry, outcome and recovery in a native Figma Spec. Do not render
+   goal, entry, outcome and recovery in the editable brief on Start. Do not render
    descriptions or implementation notes as text boards in the product canvas.
-2. Create a separate documentation journey page for search, results, article
+2. Keep a separate documentation journey page for search, results, article
    reading and return to workbench. Preserve the separate reading shell.
-3. Connect the ordinary, close/back and cancellation paths in native Prototype
-   and exercise them in Play. A right-click mockup alone does not prove a
-   working context menu; exercise its ellipsis/keyboard entry as well.
+3. Connect the ordinary, close/back and cancellation paths in FigCraft
+   and exercise them in the prototype player. Check the context menu through
+   its ellipsis and keyboard entry as well as right-click.
 4. Review a real-size composition together before promoting the proposal to
    implementation. Then add compact/medium, themes, unavailable/denied/stale,
    expiry/reconnect and keyboard variants to the selected direction. Retain
@@ -390,21 +389,21 @@ Review small-size recognition and any future lockup separately.
    remaining component and recovery coverage. No application implementation is
    authorized merely by this proposed document.
 
-Figma agent or Make may accelerate exploration with illustrative data. Native
-editable Design layers remain the handoff. A runnable experiment, a connected
-prototype and an executed host journey are separate deliverables and must be
-reported separately. No purchase, publication or provider smoke is part of this
-design pass.
+Use editable layers and synthetic examples. Verify a prototype through its
+actual hotspots. Report experiments, prototype playback and host journeys
+separately. This review does not authorize purchases, publication or live
+provider requests.
 
 ## Authored proposal and bounded review
 
-The 2026-10-21 review uses these pages in the existing editable Design file:
+The pages below locate the 2026-10-21 review in the FigCraft file. Play
+results in this section refer to the original Figma sessions.
 
 | Page | Authored journey states |
 | --- | --- |
-| [Canvas journeys — proposal](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=61-2) | Start a sample room, connected Things, Thing context menu, Thing inspector; Ask, admitted metric result, pinned chart, pin/layout actions; experiment configuration and result/Action review |
-| [Find answers — proposal](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=61-212) | Guides, API, packages, search/scopes, empty/error/missing states, responsive representatives and theme specimens |
-| [Compact system](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=96-52) | Seventeen core control/container families, semantic colour modes, eight text styles and linked instance reviews |
+| `05 Canvas journeys — proposal` | Start a sample room, connected Things, Thing context menu, Thing inspector; Ask, admitted metric result, pinned chart, pin/layout actions; experiment configuration and result/Action review |
+| `06 Find answers — proposal` | Guides, API, packages, search/scopes, empty/error/missing states, responsive representatives and theme specimens |
+| `07 Compact system` | Seventeen core control/container families, semantic colour modes, eight text styles and linked instance reviews |
 
 The initial edition contains fourteen expanded 1440 × 900 compositions with
 illustrative data, editable text/vector layers and existing Button/Field
@@ -437,15 +436,15 @@ The compact library contains fifty variants across Button, Icon button, Field,
 Tab item, Menu item, Status, Tool rail, Board control and Menu surface. It uses
 semantic aliases in Light, Dark and Contrast, six named Inter styles and exact
 Lucide vector masters. The supplied logo remains unboxed vector artwork.
-Linked [control](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=97-1650)
-and [three-mode](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=97-2096)
+Linked `Compact — control review · 1280×900`
+and `Compact — Light · Dark · Contrast`
 reviews were inspected. These native controls do not establish parity with the
 host's current CSS or complete responsive accessibility coverage.
 
 The next edition adds Thing node, Process node, Metric pin, Inspector shell,
 Dialog shell and Field group families. Together with the core controls, these
 provide fifteen families and sixty-five variants. A linked
-[container review](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=106-1424)
+`Compact — linked container review · 1440×1000`
 was inspected. State-specific properties retain stale timestamps, paused or
 missing metric data and invalid-field errors; a shared default must not relabel
 those variants as current. The gapped chart remains editable vector artwork.
@@ -461,10 +460,10 @@ metrics state inventory:
 
 | States | Additional task coverage |
 | --- | --- |
-| A5–A8 | Board menu, Add submenu, [Thing Description import](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=111-3866) and retained invalid input |
+| A5–A8 | Board menu, Add submenu, `A7 — Import Thing Description` and retained invalid input |
 | A9–A12 | Searchable Thing list, stale observation, unavailable per-Thing measurements and read-only Thermostat configuration |
-| B5–B8 | [Build query](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=111-5011), query/source detail, unavailable Ask provider and absent measurements |
-| B9–B12 | Save layout, saved entry, [restored cached board](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=111-6203) and paused pin; B4 retains pin actions |
+| B5–B8 | `B5 — Build query`, query/source detail, unavailable Ask provider and absent measurements |
+| B9–B12 | Save layout, saved entry, `B11 — Restored cached workbench` and paused pin; B4 retains pin actions |
 
 The proposal now has twenty-six canvas snapshots and twenty-nine documentation
 fixtures: twenty-six content/layout compositions, two theme specimens and a
@@ -491,9 +490,9 @@ The latest native edition adds:
   Hidden prototype variables retain pin title/visibility, paused state and layout
   status. Saving changes the illustrative layout status; durable storage,
   arbitrary text editing and arrangement are not implemented by this prototype.
-- Separate [Thermal](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=199-5139),
-  [Window anomaly](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=199-5253)
-  and [Smart room](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=199-5026)
+- Separate `Overlay · Thermal experiment`,
+  `Overlay · Anomaly experiment`
+  and `Overlay · Smart room experiment`
   tasks, with result, Sources, Run details and report compositions. Count 513
   shows the anomaly error while retaining its other five fields and disabling
   Run. Its result now shows the executed sample's score, observed temperature
@@ -577,10 +576,9 @@ certification. Search-result dividers are straight; controls and floating
 shells retain the shared 4-pixel radius.
 
 The final compact workbench/result, anomaly form, Ask, import and query builder
-renders were visually reviewed. The native
-[journey Spec](https://www.figma.com/design/SudxgeebiNEu33PPIHO229?node-id=119-4210)
-is now the Start-page entry. Managed access was restored, its content was read,
-updated with surgical edits and read back. Superseded page families are marked
+renders were visually reviewed. The earlier journey Spec was read back
+after editing. Its editable counterpart is `Spec / Canvas workbench journeys`
+on Start. Earlier page families are marked
 Archive, and the old Start, journey and layout prose boards are hidden.
 
 Separately from Play, the pure `Wotex.Lab.Examples.WindowAnomaly.run/1` example
@@ -590,7 +588,7 @@ observed masks and eight good-quality codes. The scalar score was
 `0.03721809387207031`, below threshold; the persistence prediction was
 `18.14862823486328` Cel at 32 seconds. These source-derived values now populate
 the fixed anomaly preview. This validates that sample, not general numerical
-acceptance, backend equivalence or runtime execution from the Figma control.
+acceptance, backend equivalence or runtime execution from a prototype control.
 
 General text input, right-click/keyboard equivalence, drag/resize, durable
 layout restoration, all seven alternatives, expiry/denial semantics, real
@@ -641,9 +639,8 @@ Primary documentation inspected on 2026-10-21:
   search conventions; the selected Lab implementation remains Pagefind.
 - [BeamLens 0.3.1](https://beamlens.hexdocs.pm/readme.html): optional configured
   runtime investigation; the Lab's own bounded skill determines actual access.
-- [Figma agent](https://help.figma.com/hc/en-us/articles/37998629035799-Work-with-the-Figma-agent-in-design-files)
-  and [Figma Make](https://www.figma.com/solutions/ai-design-generator/): native
-  design exploration and executable studies have different output contracts.
+- [FigCraft CLI](https://github.com/storytold/figcraft/blob/v0.20.0/docs/cli.md)
+  for local inspection, saved-file checks and export.
 
 Private reference-project inspection stays in ignored local research notes.
 No reference project's source, data, private names or assets are imported.

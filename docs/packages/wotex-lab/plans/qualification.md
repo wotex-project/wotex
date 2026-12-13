@@ -65,7 +65,7 @@ backend journeys, state/focus/reconnect behavior, responsive profiles and
 server fallbacks. The Storybook suite renders every emitted story in light
 and dark themes and requires no accessibility-addon violations. These scans
 and Chromium journeys are source evidence, not WCAG certification, a
-cross-browser qualification or native Figma acceptance. The explicitly selected
+cross-browser qualification or FigCraft prototype acceptance. The explicitly selected
 Modbus browser cohort starts its own independent Testcontainers peer and checks
 configured room selection, actual Property reads, separate Action approval and
 register readback, peer loss, isolation and endpoint release. The separate

@@ -10,10 +10,9 @@ name into a claim of complete protocol support, interoperability or
 certification. Each protocol section states its current boundary and links to
 the package specification and completion plan.
 
-The [brand and Lab design contract](packages/wotex-lab/plans/brand-and-lab-design.md) adds separate
-editable Figma files for WoTEx identity and Lab pages/flows. It links the initial
-drafts and distinguishes them from final identity, complete native coverage,
-prototype acceptance and recovery evidence.
+Use the [FigCraft handoff](packages/wotex-lab/plans/brand-and-lab-design.md#figcraft-handoff)
+to locate the editable brand guide, Workbench flows and shared controls.
+The design contract keeps review, recovery and browser acceptance separate.
 
 ## Optional implementation delivery
 
