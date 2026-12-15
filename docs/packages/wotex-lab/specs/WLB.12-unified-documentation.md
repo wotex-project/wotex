@@ -1,7 +1,12 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.7.2. Contract: accepted. Implementation status:
+Specification version: 0.7.3. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.7.3 aligns hosted and static reading layouts. The browser test
+in `hosts/workbench/test/e2e/documentation_test.exs` checks the column, sidebar,
+keyboard focus and reflow in both readers. The renderer adoption gate remains
+open.
 
 Version 0.7.2 records the live catalogue as a development-only route in the
 Workbench Phoenix host. The public static Storybook and documentation artifact
@@ -39,8 +44,15 @@ renew historical publication, browser, accessibility or archive evidence.
 
 The compact reader composes public Phoenix Assets components within one
 Lab-owned shell for hosted and static output. It uses Lab semantic theme
-tokens, a 48-pixel header, the supplied unboxed logo, 28-pixel controls, quiet
-four-pixel corners and a flat inline search surface. Guides, API and package
+tokens, a 48-pixel header, the supplied unboxed logo, 28-pixel desktop header
+controls and four-pixel corners. At 840 pixels and above the 264-pixel
+navigation column uses 32-pixel rows. At narrower widths it becomes a drawer.
+The article and inline search share a centered column up to 45 rem wide.
+Below 1120 pixels the outline moves into the article. The query field and
+narrow phone header controls are 36 pixels high. Search focus uses the
+shared inset line. A single breadcrumb must not echo the page heading.
+
+Guides, API and package
 search scopes use the existing tag facet; each projected document receives
 exactly one namespaced `scope:` tag. Each of the seven supported search facets remains
 available when the admitted corpus supplies values. Surrounding

@@ -17,7 +17,7 @@ and hashes are preserved as history.
 ## Native sources and treatments
 
 The following source IDs refer to the October edition of WoTEx Brand
-Identity in Figma. That edition retained the 192 px typographic study and
+Identity. That edition retained the 192 px typographic study and
 added three component
 families: Signature treatments (nine variants), Letter W tile (three) and
 Repository preview (two). Masters remain outside the review frames; the
@@ -53,12 +53,12 @@ recognition review and a visible WoTEx label in its surrounding product.
 
 ## Export and validation evidence
 
-Twelve SVGs were exported through Figma's native SVG export with outlined
+The native exporter produced twelve SVGs with outlined
 text and sRGB colours. Their viewBoxes match the source dimensions. XML
 inspection found paths and no text, image, script, foreign-object, use or
 external-reference nodes. The native masters retain editable text.
 
-Eleven PNGs were exported through Figma's native PNG export with sRGB:
+The native exporter also produced eleven sRGB PNGs,
 three icon treatments at 16, 32 and 512 px, and two repository previews at
 1280 × 640. Python standard-library checks verified every PNG chunk CRC,
 decoded the filtered RGBA pixels, and checked dimensions, alpha ranges and
@@ -76,7 +76,7 @@ icon in the monochrome column was replaced with a black/white variant, then
 the corrected board was reviewed. The native boards contained no image fills,
 used Inter and had no text outside their containing frame bounds. The exported
 Navy preview, 32 px Navy icon and 16 px monochrome icon were also inspected as
-local PNGs. Standalone SVG rendering outside Figma, destination integration,
+local PNGs. Standalone SVG rendering outside the original editor, destination integration,
 font-build capture, a native archive and an independent restore were not run.
 
 ## Asset identities
@@ -88,7 +88,7 @@ The files below are exact draft exports. Changing a native source requires a
 fresh export and renewed comparison; these hashes do not qualify later edits.
 Artwork and font attribution appear in the
 [asset notice](https://github.com/wotex-project/wotex/blob/42f3fc5a48a5ad56760abb3c689c5c488375dd35/docs/assets/brand/draft/NOTICE). The upstream font licence
-is a reference; it does not identify Figma's unexposed font build. No font
+is a reference; it does not identify the font build used by the original editor. No font
 software, imported photograph or third-party brand artwork was bundled.
 
 | Asset | Native node | Dimensions | SHA-256 |

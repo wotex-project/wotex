@@ -1,7 +1,14 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.34.1. Contract: accepted. Implementation status:
+Specification version: 0.34.2. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.34.2 aligns the host and component catalogue on a two-pixel focus
+line. Fields draw it inside the border. Other controls leave two pixels
+between the edge and the focus line. A Workbench field uses the same four-pixel
+gap above and below its control. Persistent labels occupy a 12/16 text line,
+with help on a separate, left-aligned 11/16 line. The reader scales independently
+under [WLB.12](WLB.12-unified-documentation.md).
 
 Version 0.34.1 moves the editable identity and Workbench handoff to local
 FigCraft files. Consumers verify shared controls, override preservation and

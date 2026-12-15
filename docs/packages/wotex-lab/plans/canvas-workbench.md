@@ -1,6 +1,6 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.22.0. Status: iterative design review. Implementation: persistent
+Plan version: 0.23.0. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
 
@@ -10,7 +10,7 @@ holds Things, their typed connections and user-pinned results. Compact floating
 tools and contextual inspectors support the current journey. Documentation has
 its own conventional reading layout and global search.
 
-This direction replaces the previous sidebar-led Figma drafts. WLB.11 version
+This direction replaces the previous sidebar-led drafts. WLB.11 version
 0.16 accepts the grayscale geometry and bounded Thing-graph contract. Its first
 source now opens a full-viewport Svelte Flow canvas at `/`. Experiments, runs,
 metrics and selected-run evidence patch the same LiveView and open contextual
@@ -313,8 +313,9 @@ macros, callbacks and types; it does not repeat their full prose or add every
 member to the global sidebar. Member pages link back to the module and retain
 the workbench return destination. Hosted and static readers use the same pages
 and search records.
-The header search is a compact 320 × 28 control. Navigation uses 28-pixel rows
-within a roughly 216-pixel sidebar. Search results integrate into the article
+The desktop search trigger is 320 × 28. The open query and phone header controls
+are 36 pixels high. Navigation uses 32-pixel rows in a 264-pixel sidebar.
+The reader centers a 45 rem column between navigation and the page outline. Search results integrate into the article
 column with hairline separators, concise snippets and a pale selected row.
 Use flat surfaces without drop shadows, an outer modal card or nested result
 cards. Product footers do not name DocShell, Pagefind or draft status.
@@ -397,7 +398,7 @@ provider requests.
 ## Authored proposal and bounded review
 
 The pages below locate the 2026-10-21 review in the FigCraft file. Play
-results in this section refer to the original Figma sessions.
+results in this section refer to the original review sessions.
 
 | Page | Authored journey states |
 | --- | --- |
@@ -422,8 +423,8 @@ instance. The result and pin preserve the missing sample as a gap and show
 units, range and observation time. This does not qualify real telemetry.
 
 The compact grayscale revision retains all fourteen root frame identities.
-Eleven canvas compositions now use the graph-paper pattern, represented in
-Figma by three combined editable vector paths per background. The supplied
+Eleven canvas compositions now use the graph-paper pattern, represented in the
+original file by three combined editable vector paths per background. The supplied
 unboxed mark, two compact menu surfaces, 14/16-pixel Lucide icons, left-aligned
 menu rows and shortened task labels replace the earlier treatment. D1–D3 use
 the flat 48-pixel documentation header and integrated content; implementation

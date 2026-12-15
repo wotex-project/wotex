@@ -20,7 +20,7 @@ clipping references. They contain no raster images, text, scripts, event
 handlers, filters, animation or external resource references.
 
 The [previously selected logo](../wotex-logo-light.svg) and
-[native Figma exports](../exports/README.md) retain their existing identities.
+[earlier native exports](../exports/README.md) retain their existing identities.
 These supplied treatments still need reconciliation with the native brand
 components and their theme bindings. Their presence here does not establish a
 reviewed FigCraft adoption. See the [asset notice](../NOTICE).

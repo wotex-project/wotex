@@ -1,19 +1,18 @@
 # Selected WoTEx identity exports
 
-These artwork files come from the selected native Figma identity page. The
+These artwork files come from the selected identity page in the October edition. The
 maintainer selected the supplied default mark. Dark and monochrome treatments,
 minimum sizes and application layouts are design proposals for review.
 
 The [original SVG](../wotex-logo-light.svg) remains byte-for-byte unchanged;
 its SHA-256 is
 `db6988632bafbc369ccf12cbb939a0b097886b424d8135d7e6a5cd4fbc19bc9c`.
-The SVG exports below are native Figma representations, not byte copies of that
-source. Keep the [asset notice](../NOTICE) with them.
+The SVG exports below are renderings of that source. Their bytes differ from the original. Keep the [asset notice](../NOTICE) with them.
 
 The additional [supplied Carbon fold variants](../supplied/README.md) preserve
 the maintainer's neutral light/dark gradients. Check those supplied variants
 against the current FigCraft guide before adopting them. This table preserves
-the earlier Figma source frame IDs as provenance for the exact exported files.
+the earlier source frame IDs as provenance for the exact exported files.
 
 Open `WoTEx Brand.figcraft` for current editable artwork. See
 `00 Brand guidelines` for the marks, applications and reproduction studies,

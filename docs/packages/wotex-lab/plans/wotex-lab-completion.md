@@ -1,7 +1,16 @@
 # Wotex Lab completion contract
 
-Plan version: 1.22.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.23.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+For WLB-C16 open `Browse tasks` in the Lab file and compare the selected
+width with `wotex/Review/index.html`. The workspace flows use disposable rooms.
+Check a reading, a metric pin, all three experiment results, Action cancellation
+and a missing run. In the reader, follow search to a function, clear an empty
+result and check the API and package indexes. The sample corpus exercises the
+reader templates. Full package collection, published renderer adoption and
+live device qualification remain separate. Use `Checks/Journey index.json`
+to match a screen to its source route and native frame.
 
 Version 1.22 moves identity and Workbench design acceptance to
 [FigCraft files](brand-and-lab-design.md#figcraft-handoff). Check local

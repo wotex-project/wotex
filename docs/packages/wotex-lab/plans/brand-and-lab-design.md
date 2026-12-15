@@ -1,6 +1,6 @@
 # WoTEx brand and Lab design contract
 
-Plan version: 1.13.0. Contract: accepted. Design status: under revision.
+Plan version: 1.14.0. Contract: accepted. Design status: under revision.
 Owners: WoTEx family identity and WLB.11. Package path: `packages/wotex-lab`.
 
 The programme includes a separate editable WoTEx brand identity file and an
@@ -21,6 +21,7 @@ to find a saved plate or board by name. Edit a working copy of its
 | --- | --- | --- |
 | `WoTEx Brand.figcraft` | `00 Brand guidelines` | Identity, construction, colour, applications, production and paired studies |
 | `WoTEx Brand.figcraft` | `01 Artwork library` | The supplied folded-W master in `00 Identity`, reusable artwork in `03 Artwork library` and earlier studies |
+| `WoTEx Lab.figcraft` | `Browse tasks` | Choose an editable Workbench, experiment, reader or reference flow. Open a desktop, tablet or phone frame. |
 | `WoTEx Lab.figcraft` | `00 Start` | The editable `Spec / Canvas workbench journeys` brief and the brand reference |
 | `WoTEx Lab.figcraft` | `05 Canvas journeys — proposal` and `06 Find answers — proposal` | Named starts, alternatives, return paths and prototype state |
 | `WoTEx Lab.figcraft` | `07 Compact system` | Component families, variable modes, control geometry and links to the Workbench source |
@@ -61,7 +62,7 @@ library grants no authority to publish or share files.
 
 ## Source and recovery review, October 2026
 
-The following observations apply only to the recorded Figma captures.
+The following observations apply only to the original captures.
 The FigCraft handoff needs its own recovery and playback evidence.
 
 The 2026-10-24 reconciliation uses committed source
@@ -131,8 +132,8 @@ inspectors replace the previous page-led composition in this design review.
 Documentation retains a separate, flat reading layout with a 48-pixel header.
 The latest visual direction uses the supplied logo's cool grays, 14/16-pixel
 icons, compact rows and at most two persistent workbench menu surfaces. Sections
-and controls share 4-pixel corners; single-line buttons and fields are 28 pixels
-high. Subtle shadows separate floating canvas elements, while documentation
+and controls share 4-pixel corners; single-line Workbench buttons and fields are 28 pixels
+high. The reader uses larger targets for the open query and phone header. Subtle shadows separate floating canvas elements, while documentation
 stays flat. The board switcher is 38 pixels high with content-sized width and
 equal 12-pixel side padding. Primary numeric readings, including their units,
 share a 24/28-pixel medium text role and baseline in Thing cards, Property
