@@ -115,6 +115,40 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     :ok
   end
 
+  test "the reader keeps one centered column and an inset search outline", %{
+    conn: conn,
+    origins: origins
+  } do
+    for {_, origin} <- origins do
+      command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 1440, height: 900}})
+      conn = visit(conn, origin <> "/docs/start/")
+
+      assert value(conn, """
+             (() => {
+               const bounds = selector => document.querySelector(selector).getBoundingClientRect()
+               const main = bounds('#doc-main')
+               const article = bounds('.doc-reader-content')
+               const rail = bounds('.doc-sidebar')
+               return rail.width >= 256 && article.width <= 720 &&
+                 Math.abs(article.left - main.left - (main.right - article.right)) < 1
+             })()
+             """)
+
+      conn
+      |> press("body", "Control+k")
+      |> assert_has(@input <> ":focus")
+
+      assert value(conn, """
+             (() => {
+               const input = document.activeElement
+               const style = getComputedStyle(input)
+               return style.outlineWidth === '2px' && style.outlineOffset === '-2px' &&
+                 input.getBoundingClientRect().height >= 36
+             })()
+             """)
+    end
+  end
+
   test "hosted and static readers share content and load Pagefind only after keyboard search",
        context do
     session_count = Sessions.count()
