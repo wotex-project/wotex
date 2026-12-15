@@ -41,19 +41,22 @@ No repository setting, application manifest or deployment was changed.
 
 ## Files and source frames
 
+The PNG sizes and checksums below describe the repository copies after
+removing the exporter name. The compressed image data is unchanged.
+
 | File | Bounds | Bytes | SHA-256 | Original node |
 | --- | --- | --- | --- | --- |
 | [wotex-mark-default.svg](wotex-mark-default.svg) | 1077 × 765 | 3272 | `fd9aafdab34554b4ffd11764125a796718c2adb6c87ad9c8ba93f1d953026769` | `19:350` |
 | [wotex-mark-dark.svg](wotex-mark-dark.svg) | 1077 × 765 | 3272 | `aeb52cd1b79f3a23a54955fc57823146edc087bc052502553d24c25a1de49b37` | `19:363` |
 | [wotex-mark-monochrome.svg](wotex-mark-monochrome.svg) | 1077 × 765 | 1897 | `68dc14e7d46c5c1124dc6846097770ed65ad6ade2049a4a5a9cd89240f331b25` | `19:376` |
-| [wotex-favicon-32.png](wotex-favicon-32.png) | 32 × 32 | 648 | `02e30234b928254298177f9b7f248f60354c495d1a64033a6b7c15612e9953e4` | `19:389` |
-| [wotex-app-192.png](wotex-app-192.png) | 192 × 192 | 8661 | `9646e93e58689687084dd7ffb4ed878e8a56f323619a6fb2535c77f77279d542` | `19:402` |
-| [wotex-app-512.png](wotex-app-512.png) | 512 × 512 | 40746 | `0b5d3f374299357756108ff8cada724af346f57b6c0ea1d37a3cdcd382f5aaae` | `19:415` |
-| [wotex-repository-social.png](wotex-repository-social.png) | 1280 × 640 | 66788 | `0ccfd1247394f57d56b2cbae56a747e66eafb49a66f5a6025487ca822e0e913b` | `19:428` |
-| [wotex-social-card.png](wotex-social-card.png) | 1200 × 630 | 59860 | `950afdf1e2ac056a0dc9c599d25bffc33f7dc401be8754bfafa1411a53ac9c18` | `19:441` |
-| [wotex-favicon-dark-32.png](wotex-favicon-dark-32.png) | 32 × 32 | 588 | `ceb1ad7e6cbd4ab8af4db391df76893c43d9fc66ef375373abe8769144f0996f` | `25:219` |
-| [wotex-app-dark-192.png](wotex-app-dark-192.png) | 192 × 192 | 8630 | `0b1e59cb3dadd86249dc613e999ac3305a4c1f5f4e4e93a1890bb5f82bbc95a2` | `25:232` |
-| [wotex-app-dark-512.png](wotex-app-dark-512.png) | 512 × 512 | 39523 | `5311ec000b01e1eabb0793e694e3c0c8a9d6182d2962c7ab696035db9cec7a9d` | `25:245` |
+| [wotex-favicon-32.png](wotex-favicon-32.png) | 32 × 32 | 622 | `9097e199238a4fff2b36cd62a368a5a815c4668eb040a0f7ad0207786538219b` | `19:389` |
+| [wotex-app-192.png](wotex-app-192.png) | 192 × 192 | 8635 | `3d2d0b7b489d2306d50f5a702546cca221ff3b07bdeb2b2054332253d56c8dcd` | `19:402` |
+| [wotex-app-512.png](wotex-app-512.png) | 512 × 512 | 40720 | `0ae0afe52d13f29563254439287902fac802e91ae972bed420b6f2b1edf5d997` | `19:415` |
+| [wotex-repository-social.png](wotex-repository-social.png) | 1280 × 640 | 66762 | `d6b3476689a3e93c85df0211d78e63fa66c13677056bee9a60e5e12a0566b682` | `19:428` |
+| [wotex-social-card.png](wotex-social-card.png) | 1200 × 630 | 59834 | `c9cadb978cf554c8eddaf0dcaa25d5480dfbda91bd8d0278b7bdb6aa31532e3b` | `19:441` |
+| [wotex-favicon-dark-32.png](wotex-favicon-dark-32.png) | 32 × 32 | 562 | `fdbe23ed3f407b3ab61e06788cf3ddb9e26cec2fb3bf0c3e0b1b27c4935c3ba4` | `25:219` |
+| [wotex-app-dark-192.png](wotex-app-dark-192.png) | 192 × 192 | 8604 | `ae4a305a574f2813722640195a6be2486a9485e5ea482937837fd6a5dc93e8a1` | `25:232` |
+| [wotex-app-dark-512.png](wotex-app-dark-512.png) | 512 × 512 | 39497 | `2eeeda6784e54053e0812ada47bdb43bca6c99daf3f6c136a953b748254bc66e` | `25:245` |
 
 ## Export checks
 

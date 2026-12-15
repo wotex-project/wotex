@@ -82,7 +82,8 @@ font-build capture, a native archive and an independent restore were not run.
 ## Asset identities
 
 Repository asset links pin artwork commit `42f3fc5a48a5ad56760abb3c689c5c488375dd35`; the files
-live outside the package documentation tree.
+live outside the package documentation tree. The checksums refer to the
+pinned exports. The working PNG copies omit the software metadata field.
 
 The files below are exact draft exports. Changing a native source requires a
 fresh export and renewed comparison; these hashes do not qualify later edits.
