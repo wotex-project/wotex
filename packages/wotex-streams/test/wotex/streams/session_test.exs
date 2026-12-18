@@ -57,6 +57,19 @@ defmodule Wotex.Streams.SessionTest do
     pid
   end
 
+  test "a later first sequence cannot resolve custody or consume sequence one" do
+    pid = session()
+    assert {:error, %{"code" => "invalid_input"}} = Session.control(pid, request(2, "open"))
+    refute_received {:port, _, _, _}
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    assert_receive {:port, :prepare, _, _}
+    assert_receive {:port, :open, _, _}
+    assert {:ok, _} = Session.control(pid, request(3, "start"))
+    assert {:error, %{"code" => "original_retired"}} = Session.control(pid, request(2, "open"))
+    assert_receive {:port, "start", _, _}
+    refute_received {:port, _, _, _}
+  end
+
   test "vector originals, high watermark, renewal without dispatch and exact close" do
     pid = session()
     refute_received {:port, _, _, _}
@@ -384,9 +397,16 @@ defmodule Wotex.Streams.SessionTest do
     opts = options()
     [track] = opts.descriptor["tracks"]
     [stream] = opts.initial_status["streams"]
-    d = Map.put(opts.descriptor, "tracks", [track, Map.put(track, "id", @next)])
+    large_track = Map.put(track, "maximum_frame_bytes", 128)
+    d = Map.put(opts.descriptor, "tracks", [large_track, Map.put(track, "id", @next)])
     initial = Map.put(opts.initial_status, "streams", [stream, Map.put(stream, "stream_id", @next)])
-    limits = Map.put(opts.limits, "max_total_queue_bytes", 6)
+
+    limits = %{
+      opts.limits
+      | "max_frame_bytes" => 128,
+        "max_stream_queue_bytes" => 128,
+        "max_total_queue_bytes" => 130
+    }
 
     pid =
       active(%{
@@ -397,10 +417,14 @@ defmodule Wotex.Streams.SessionTest do
           limits: limits
       })
 
-    slice = binary_part(:binary.copy("a", 1024), 1, 4)
+    # Small heap binaries can be copied by the VM when sliced. Start with
+    # a real reference into a larger packet on both supported OTP lanes.
+    slice = binary_part(:binary.copy("a", 4096), 1, 128)
+    assert :binary.referenced_byte_size(slice) == 4096
     assert :ok = Session.ingest(pid, Map.put(@frame, "payload", slice))
     assert_receive {:wotex_frame, ^pid, token, first}
-    assert :binary.referenced_byte_size(first["payload"]) == 4
+    assert first["payload"] == slice
+    assert :binary.referenced_byte_size(first["payload"]) == 128
     second = Map.put(@frame, "stream_id", @next)
     assert {:error, %{"code" => "capacity"}} = Session.ingest(pid, second)
     assert :ok = Session.release(pid, token)

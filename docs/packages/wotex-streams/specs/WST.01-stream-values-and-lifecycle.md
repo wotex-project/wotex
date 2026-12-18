@@ -1,6 +1,6 @@
 # WST.01 — Neutral stream values, ports and delivery lifecycle
 
-Version: 0.2.0. Updated: 2026-12-18. Status: accepted target.
+Version: 0.2.1. Updated: 2026-12-18. Status: accepted target.
 Implementation: partial. The package catalogue lists the executable cases.
 
 ## Scope and ownership
@@ -156,7 +156,9 @@ its current source guard; early packets are bounded/discarded as the profile
 declares, never exposed as an unauthorized captured stream.
 
 **WST01-04 — Originals and authority.** Consumer-owned request sequences start
-at one and strictly increase per session epoch. Retain at most max_retained_originals
+at one and strictly increase per session epoch. A first sequence greater
+than one returns invalid_input before guard or binding dispatch and leaves
+sequence one available. Later sequences may skip numbers. Retain at most max_retained_originals
 including pending controls and one accepted high watermark. Identical retained
 original returns its current/terminal outcome without a second control; changed
 payload conflicts. An unseen sequence ≤watermark is original_retired, never new

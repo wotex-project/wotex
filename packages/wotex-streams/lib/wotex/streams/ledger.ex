@@ -13,6 +13,9 @@ defmodule Wotex.Streams.Ledger do
       original["expected_session_epoch"] != state.status["session_epoch"] ->
         Schema.error("stale_epoch")
 
+      state.watermark == 0 and sequence != 1 ->
+        Schema.error("invalid_input")
+
       Map.has_key?(state.records, sequence) ->
         case state.records[sequence] do
           {^original, outcome} -> {:retained, outcome}

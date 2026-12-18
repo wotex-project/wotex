@@ -95,6 +95,9 @@ defmodule Wotex.Streams.Check.Archive do
       alias Wotex.Streams.{Control, Descriptor, Frame, Limits, Status}
 
       test "a passive archive consumer can validate the complete sample" do
+        beam = Wotex.Streams |> :code.which() |> List.to_string() |> Path.expand()
+        assert String.starts_with?(beam, Path.expand("_build") <> "/")
+        refute Code.ensure_loaded?(ExCoveralls)
         assert Application.load(:wotex_streams) in [:ok, {:error, {:already_loaded, :wotex_streams}}]
         assert Application.spec(:wotex_streams, :mod) in [nil, [], :undefined]
         path = Application.app_dir(:wotex_streams, "priv/vectors/session.json")
@@ -123,8 +126,12 @@ defmodule Wotex.Streams.Check.Archive do
     unless status == 0, do: raise("#{command} #{Enum.join(arguments, " ")} failed")
   end
 
-  defp release_env,
-    do: [{"WOTEX_PATH_DEPS", nil}, {"MIX_ENV", "test"}, {"MIX_PATH", nil}, {"ERL_LIBS", nil}]
+  defp release_env do
+    scrub =
+      ~w(WOTEX_PATH_DEPS MIX_PATH ERL_LIBS MIX_BUILD_PATH MIX_BUILD_ROOT MIX_DEPS_PATH MIX_EXS MIX_TARGET)
+
+    [{"MIX_ENV", "test"} | Enum.map(scrub, &{&1, nil})]
+  end
 
   defp digest(path) do
     :sha256 |> :crypto.hash(File.read!(path)) |> Base.encode16(case: :lower)
