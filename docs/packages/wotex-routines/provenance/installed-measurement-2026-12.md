@@ -4,7 +4,7 @@ On 2026-12-18 both applications built by
 `mix pkg wotex-routines run --no-start bin/check_archive.exs --measurement-consumers`
 passed one test each on Elixir 1.20.2 and Erlang/OTP 29.0.4. The source
 was `packages/wotex-routines` at repository commit
-`6f2da7162c25f56f8f9d7a0e484fe5b2ff6ab957` with the sibling archives below.
+`7492a410abbec06df1f76a86a050c830dfb6fec9` with the sibling archives below.
 The archive check compared the extracted source against that checkout.
 
 ## What reached the reader
@@ -49,7 +49,7 @@ consumer locks.
 | `wotex-runtime` | `70b8d64576bce7f1b994161047d1c59dcb6e4f608e545233895ed7f5c987af9a` | `44cabc12618120eb03e6b8306dfb93b8293a21d168fecd119af6bf6fc96a2e41` |
 | `wotex-profiles` | `1dce1dfcba98ab9fa157391cc1ab3946edc1e6f55524e99fb28b6c8b2936ff28` | `c268405a90172993a5438e1555866faecb3458c3332861897575bfd12570811e` |
 | `wotex-modbus` | `de9b0aaed44d9e6c718719495aada370d65e6a1d34f15a056ddba57edccfbeab` | `f0d057b664755329c58f06df3df46c4c178b314c40e1d3fba677ec1d17de6219` |
-| `wotex-routines` | `8d16d4cccf5f7c2e4260bd0b13d97fdf171b6c95cb52bbd80116fd13e55758cf` | `f1b4cbefa208d63a808bf822215a04a237895bf87c792b690fee1a398c31ae8e` |
+| `wotex-routines` | `50015ed4ac27aa3f47eb792c7130a78077efd9c9d2c4953a865cfb54cf95b369` | `f1b4cbefa208d63a808bf822215a04a237895bf87c792b690fee1a398c31ae8e` |
 
 | Routines input | SHA-256 |
 | --- | --- |
