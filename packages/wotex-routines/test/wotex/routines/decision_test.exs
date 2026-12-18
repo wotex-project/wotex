@@ -433,20 +433,8 @@ defmodule Wotex.Routines.DecisionTest do
     assert length(collection.data["proposals"]) == 1024
     decision = DecisionFixtures.decision(c, collection)
 
-    dispositions =
-      Map.new(
-        collection.data["proposals"],
-        &{&1["step_original"], %{"constraint" => "allowed", "override" => "none"}}
-      )
-
-    arbitration = DecisionReference.decide(collection.data, dispositions, 16)
-
-    context = %{
-      "input" => input,
-      "dispositions" => dispositions,
-      "batch_limit" => 16,
-      "arbitration" => arbitration
-    }
+    context = reference_cut(collection.data)
+    arbitration = context["arbitration"]
 
     assert {:ok, checked} = check(c, decision, context)
     assert length(checked["arbitration"]["selected"]) == 16
@@ -460,6 +448,59 @@ defmodule Wotex.Routines.DecisionTest do
 
     assert {:error, %Error{code: :pending_work_bound}} =
              proof(fn -> Decision.new(over, narrow, c.limits) end)
+  end
+
+  test "a full retained cut rechecks every reserved original even after all claims are rehashed" do
+    c = ContinuationFixtures.fixture()
+    first = DecisionFixtures.collection(c, capacity_input(c))
+    input = reserve_each_member(first)
+    retained = DecisionFixtures.collection(c, input)
+    assert retained.data["proposals"] === first.data["proposals"]
+    assert Enum.all?(retained.data["transitions"], &(&1["result"]["proposals"] == []))
+
+    decision = DecisionFixtures.decision(c, retained)
+    context = reference_cut(retained.data)
+    assert {:ok, checked} = check(c, decision, context)
+    states = checked["proposal_states"]
+    assert Enum.frequencies_by(states, & &1["status"]) == %{"reserved" => 64, "proposed" => 960}
+    assert checked["arbitration"] === context["arbitration"]
+    selected = checked["arbitration"]["selected"]
+    assert length(selected) == 16
+
+    for group <- selected do
+      digest = hd(group)["program_digest"]
+      originals = Enum.filter(first.data["proposals"], &(&1["program_digest"] == digest))
+      assert length(originals) == 16
+      assert group === originals
+    end
+
+    # Drop a reserved contributor, recomputing both digests, the complete
+    # disposition map and arbitration. Only the retained history exposes it.
+    selected_originals = Enum.map(List.last(selected), & &1["step_original"])
+
+    [reserved] =
+      Enum.filter(
+        states,
+        &(&1["status"] == "reserved" and &1["step_original"] in selected_originals)
+      )
+
+    missing = &(&1["step_original"] == reserved["step_original"])
+
+    incomplete =
+      retained.data
+      |> Map.update!("proposals", &Enum.reject(&1, missing))
+      |> Map.update!("proposal_states", &Enum.reject(&1, missing))
+      |> rehash("collection_digest", c)
+
+    assert length(incomplete["proposals"]) == 1023
+
+    false_claim =
+      decision.data
+      |> Map.put("collection", incomplete)
+      |> rehash("decision_digest", c)
+
+    assert {:error, %Error{code: :invalid_collection_decision}} =
+             check(c, false_claim, reference_cut(incomplete))
   end
 
   test "coherence, aggregate active runs and hidden nil continuation cannot be rehashed away" do
@@ -524,6 +565,41 @@ defmodule Wotex.Routines.DecisionTest do
       assert {:error, %Error{code: :limit_or_json_error}} =
                invoke(bounded_fixture(exact - 1, operation, false), operation)
     end
+  end
+
+  defp reserve_each_member(first) do
+    originals = Enum.group_by(first.data["proposals"], & &1["program_digest"])
+
+    update_in(DecisionFixtures.retained(first), ["entries"], fn entries ->
+      Enum.map(entries, fn entry ->
+        [proposal | _] = Map.fetch!(originals, entry["program"]["ir_digest"])
+
+        event =
+          Map.merge(entry["event"], %{
+            "kind" => "admission",
+            "outcome" => "held",
+            "path" => proposal["path"],
+            "ref" => "held:#{entry["program"]["ir_digest"]}"
+          })
+
+        %{entry | "event" => event}
+      end)
+    end)
+  end
+
+  defp reference_cut(data) do
+    dispositions =
+      Map.new(
+        data["proposals"],
+        &{&1["step_original"], %{"constraint" => "allowed", "override" => "none"}}
+      )
+
+    %{
+      "input" => data["input"],
+      "dispositions" => dispositions,
+      "batch_limit" => 16,
+      "arbitration" => DecisionReference.decide(data, dispositions, 16)
+    }
   end
 
   defp capacity_input(c) do
