@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.26.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.27.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.27 uses the locked renderer packages for distribution by default.
+Verify byte-preserving staging, rejection of partial source pairs and the
+scope of explicit replacements. Renew the production SBOM and release
+evidence through the separate Workbench archive check.
 
 Version 1.26 pins Phoenix Assets 2.0.1 and DocShell 1.0.0 in the Workbench.
 Exercise the hosted and static reader with both published dependencies.

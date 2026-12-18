@@ -327,7 +327,10 @@ or Nerves toolchain: the lanes below are excluded unless their switch is set,
 and the rpi4 firmware build stays with the Nerves host's README.
 
 The explicit Workbench archive lane (`bin/check_workbench_archive.exs`)
-checks the deterministic CycloneDX 1.7 production SBOM at
+uses the locked DocShell and Phoenix Assets archives by default. To qualify
+local renderer sources, supply both `--doc-shell-source` and
+`--phoenix-assets-source` with paths to their Mix projects. A single override
+fails before staging. The gate checks the deterministic CycloneDX 1.7 production SBOM at
 `priv/provenance/workbench-bom.cdx.json`. The full gate's API-surface check
 records Lab exports, behaviours, struct keys, typespecs and documentation
 identities in `priv/provenance/wotex-lab-api.json`; drift requires explicit
@@ -414,16 +417,14 @@ OCI runtime, hosted or hardware evidence.
 The builder writes only to a new absolute directory. Its default mode creates
 the closed Hex, npm and reference-host source cohort. Release mode also builds
 the clone-free Workbench release and the combined static documentation and
-Storybook archive. It requires explicit local sources for both renderer
-candidates and every documentation repository, then runs the collector
-offline.
+Storybook archive. Supply the organisation documentation checkout for
+offline collection. The optional renderer source pair works as in the
+Workbench archive check.
 
 ```sh
 mix run --no-start bin/build_artifacts.exs \
   --output /absolute/new/candidates \
   --workbench-release \
-  --phoenix-assets-source /absolute/phoenix-assets \
-  --doc-shell-source /absolute/doc-shell \
   --organisation-source /absolute/wotex-profile
 
 mix run --no-start bin/check_distribution.exs \

@@ -6,12 +6,13 @@
 Code.require_file("support/work_directory.exs", __DIR__)
 Code.require_file("support/archive_repository.exs", __DIR__)
 Code.require_file("support/release_review.exs", __DIR__)
+Code.require_file("support/renderer_sources.exs", __DIR__)
 Code.require_file("support/child_environment.exs", __DIR__)
 
 defmodule Wotex.Lab.Check.WorkbenchArchive do
   @moduledoc false
 
-  alias Wotex.Lab.Check.{ArchiveRepository, ChildEnvironment, ReleaseReview}
+  alias Wotex.Lab.Check.{ArchiveRepository, ChildEnvironment, ReleaseReview, RendererSources}
   alias Wotex.Lab.Evidence.{Digest, Record}
 
   @packages [
@@ -38,6 +39,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
              hosts/workbench/package.json hosts/workbench/pnpm-lock.yaml
              bin/check_workbench_archive.exs bin/support/archive_repository.exs
              bin/support/child_environment.exs bin/support/release_review.exs
+             bin/support/renderer_sources.exs
              bin/support/work_directory.exs priv/provenance/workbench-bom.cdx.json
              priv/provenance/wotex-lab-api.json
              priv/provenance/wotex-lab-compatibility.json)
@@ -52,9 +54,12 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     File.mkdir!(tarballs)
     started = System.monotonic_time()
 
-    local =
-      ArchiveRepository.build_archives!(root, @packages, tarballs) ++
-        candidate_archives(candidates, tarballs)
+    overrides =
+      for {app, source} <- candidates do
+        ArchiveRepository.build_archive!(app, source, tarballs)
+      end
+
+    local = ArchiveRepository.build_archives!(root, @packages, tarballs) ++ overrides
 
     local_names = MapSet.new(local, & &1.name)
 
@@ -68,7 +73,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     admitted = local ++ public
     native = admit_native_artifacts(work, host_source)
     documentation = build_documentation_fixture!(work, host_source, candidates)
-    source_archive = build_source_archive(work, host_source, documentation, local)
+    source_archive = build_source_archive(work, host_source, documentation, overrides)
     consumer = extract_source_archive(work, source_archive)
     registry = ArchiveRepository.build_registry!(work, tarballs)
     {httpd, port} = ArchiveRepository.serve!(work, registry)
@@ -78,7 +83,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
 
       env = [
         {"RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH", Path.join(work, "native_cache")}
-        | ArchiveRepository.environment(work, port, bin)
+        | RendererSources.environment([]) ++ ArchiveRepository.environment(work, port, bin)
       ]
 
       run!(consumer, env, ["deps.get", "--only", "prod"], "Workbench dependency resolution")
@@ -117,21 +122,6 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     end
   end
 
-  defp candidate_archives(candidates, tarballs) do
-    [
-      ArchiveRepository.build_archive!(
-        :doc_shell,
-        candidates.doc_shell,
-        tarballs
-      ),
-      ArchiveRepository.build_archive!(
-        :phoenix_assets,
-        candidates.phoenix_assets,
-        tarballs
-      )
-    ]
-  end
-
   defp build_documentation_fixture!(work, host_source, candidates) do
     destination = Path.join(work, "documentation-fixture")
     pagefind = Path.join(host_source, "node_modules/.bin/pagefind")
@@ -139,9 +129,8 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
 
     environment = [
       {"MIX_ENV", "test"},
-      {"WOTEX_PATH_DEPS", "1"},
-      {"PHOENIX_ASSETS_CANDIDATE", candidates.phoenix_assets},
-      {"DOC_SHELL_CANDIDATE", candidates.doc_shell}
+      {"WOTEX_PATH_DEPS", "1"}
+      | RendererSources.environment(candidates) ++ ChildEnvironment.scrubbed()
     ]
 
     {log, status} =
@@ -194,7 +183,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
       {:error, reason, path} -> abort("copying #{path} into the release failed: #{reason}")
     end
 
-    prepare_candidate_dependencies(stage, candidates)
+    :ok = RendererSources.stage!(stage, candidates)
 
     {output, status} =
       System.cmd("tar", ["-cf", archive, "-C", stage, "."],
@@ -235,55 +224,6 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     end)
 
     consumer
-  end
-
-  defp prepare_candidate_dependencies(consumer, candidates) do
-    versions =
-      candidates
-      |> Enum.filter(&(&1.name in ["doc_shell", "phoenix_assets"]))
-      |> Map.new(&{&1.name, &1.version})
-
-    project = Path.join(consumer, "mix.exs")
-    quoted = Code.string_to_quoted!(File.read!(project))
-
-    {quoted, changed} =
-      Macro.prewalk(quoted, MapSet.new(), fn
-        {name, requirement}, changed
-        when name in [:doc_shell, :phoenix_assets] and is_binary(requirement) ->
-          version = Map.fetch!(versions, Atom.to_string(name))
-          {{name, "== " <> version}, MapSet.put(changed, name)}
-
-        node, changed ->
-          {node, changed}
-      end)
-
-    changed == MapSet.new([:doc_shell, :phoenix_assets]) ||
-      abort("Workbench candidate source omitted its renderer requirements")
-
-    source =
-      quoted
-      |> Macro.to_string()
-      |> Code.format_string!()
-      |> IO.iodata_to_binary()
-
-    File.write!(project, source)
-
-    path = Path.join(consumer, "mix.lock")
-
-    lock =
-      path
-      |> ArchiveRepository.read_lock!()
-      |> Map.drop([:doc_shell, :phoenix_assets])
-
-    File.write!(
-      path,
-      inspect(lock,
-        pretty: true,
-        limit: :infinity,
-        printable_limit: :infinity,
-        width: 120
-      ) <> "\n"
-    )
   end
 
   defp admit_native_artifacts(work, host_source) do
@@ -487,10 +427,11 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
 
     (rest == [] and invalid == []) || abort("invalid Workbench archive arguments")
 
-    candidates = %{
-      phoenix_assets: candidate!(options, :phoenix_assets_source),
-      doc_shell: candidate!(options, :doc_shell_source)
-    }
+    candidates =
+      case RendererSources.select(options) do
+        {:ok, sources} -> sources
+        {:error, reason} -> abort(reason)
+      end
 
     {output_path!(Keyword.get(options, :output)), candidates}
   end
@@ -505,24 +446,6 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     File.mkdir!(path)
     File.chmod!(path, 0o700)
     Path.expand(path)
-  end
-
-  defp candidate!(options, key) do
-    case Keyword.get(options, key) do
-      path when is_binary(path) ->
-        path = Path.expand(path)
-        File.dir?(path) || abort("--#{option_name(key)} is not a directory: #{path}")
-        path
-
-      _ ->
-        abort("--#{option_name(key)} is required")
-    end
-  end
-
-  defp option_name(key) do
-    key
-    |> Atom.to_string()
-    |> String.replace("_", "-")
   end
 
   defp export_artifacts(nil, _, _), do: []

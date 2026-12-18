@@ -19,7 +19,7 @@ defmodule Wotex.Lab.Check.ReferenceInputs do
                bin/support/oci_runtime.exs
                bin/support/archive_repository.exs bin/support/child_environment.exs
                bin/support/compatibility_review.exs
-               bin/support/distribution.exs
+               bin/support/distribution.exs bin/support/renderer_sources.exs
                bin/support/reference_inputs.exs bin/support/reference_runner.exs
                bin/support/source_archive.exs
                bin/support/reference_summary.exs

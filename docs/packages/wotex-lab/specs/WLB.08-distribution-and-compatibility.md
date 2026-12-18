@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.9.17. Contract: accepted. Source status: the workspace
+Specification version: 0.9.18. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,15 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.9.18 makes the Workbench lock the default renderer input to both
+archive staging and the local distribution builder. Staging preserves the
+project and lock bytes. An explicit pair of DocShell and Phoenix Assets
+sources replaces only their own requirements and pins in the staged copy.
+Reject incomplete pairs before building archives. Clear inherited renderer
+paths when using the lock and when installing the extracted artifact.
+The production SBOM and release smoke checks still require an archive run
+against the selected inputs.
 
 Version 0.9.17 adds `wotex_streams` to the required distribution. The builder
 and validator use the same ordered set of twenty-one Hex archives. Together

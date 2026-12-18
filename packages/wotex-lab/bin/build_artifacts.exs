@@ -4,8 +4,8 @@
 #
 #   mix run --no-start bin/build_artifacts.exs --output /absolute/new/directory
 #
-# Release mode additionally requires --phoenix-assets-source,
-# --doc-shell-source and --organisation-source.
+# Release mode also requires --organisation-source. Supply both renderer
+# source options only to qualify an explicit local pair.
 #
 
 Code.require_file("support/archive_repository.exs", __DIR__)
@@ -13,6 +13,7 @@ Code.require_file("support/child_environment.exs", __DIR__)
 Code.require_file("support/distribution.exs", __DIR__)
 Code.require_file("support/reference_inputs.exs", __DIR__)
 Code.require_file("support/source_archive.exs", __DIR__)
+Code.require_file("support/renderer_sources.exs", __DIR__)
 
 defmodule Wotex.Lab.BuildArtifacts do
   @moduledoc false
@@ -22,6 +23,7 @@ defmodule Wotex.Lab.BuildArtifacts do
     ChildEnvironment,
     Distribution,
     ReferenceInputs,
+    RendererSources,
     SourceArchive
   }
 
@@ -103,11 +105,13 @@ defmodule Wotex.Lab.BuildArtifacts do
 
     candidates =
       if release? do
-        %{
-          phoenix_assets: required_directory!(options, :phoenix_assets_source),
-          doc_shell: required_directory!(options, :doc_shell_source),
-          organisation: required_directory!(options, :organisation_source)
-        }
+        case RendererSources.select(options) do
+          {:ok, sources} ->
+            %{renderer: sources, organisation: required_directory!(options, :organisation_source)}
+
+          {:error, reason} ->
+            abort(reason)
+        end
       else
         %{}
       end
@@ -159,14 +163,14 @@ defmodule Wotex.Lab.BuildArtifacts do
              "--no-start",
              "bin/check_workbench_archive.exs",
              "--output",
-             release,
-             "--phoenix-assets-source",
-             candidates.phoenix_assets,
-             "--doc-shell-source",
-             candidates.doc_shell
+             release
+             | RendererSources.arguments(candidates.renderer)
            ],
            cd: root,
-           env: [{"WOTEX_PATH_DEPS", "1"} | ChildEnvironment.scrubbed()],
+           env: [
+             {"WOTEX_PATH_DEPS", "1"}
+             | RendererSources.environment([]) ++ ChildEnvironment.scrubbed()
+           ],
            stderr_to_stdout: true
          ) do
       {_, 0} -> :ok
@@ -195,8 +199,6 @@ defmodule Wotex.Lab.BuildArtifacts do
       "--repository-override",
       "https://github.com/wotex-project/.github=#{candidates.organisation}",
       "--offline",
-      "--phoenix-assets-source",
-      candidates.phoenix_assets,
       "--pagefind-executable",
       Path.join(host, "node_modules/.bin/pagefind"),
       "--storybook-source",
@@ -211,9 +213,8 @@ defmodule Wotex.Lab.BuildArtifacts do
 
     env = [
       {"MIX_ENV", "test"},
-      {"WOTEX_PATH_DEPS", "1"},
-      {"PHOENIX_ASSETS_CANDIDATE", candidates.phoenix_assets},
-      {"DOC_SHELL_CANDIDATE", candidates.doc_shell}
+      {"WOTEX_PATH_DEPS", "1"}
+      | RendererSources.environment(candidates.renderer) ++ ChildEnvironment.scrubbed()
     ]
 
     run!("mix", args, host, "static documentation build", env)
