@@ -1,6 +1,6 @@
 # Verified transitions and time-stable decisions v1
 
-Version: 0.1.12. Updated: 2026-12-18. Status: accepted target; implementation partial.
+Version: 0.1.13. Updated: 2026-12-18. Status: accepted target; implementation partial.
 Owner: WRO.02 retained transitions/complete collection; WRO.03 time correspondence;
 WRO.04 independent validation scope.
 Implementation: public direct-transition and complete-decision APIs, canonical
@@ -595,3 +595,20 @@ The runner's stale twelve-case expectation is corrected and enforced by an
 ordinary Elixir subprocess regression. All 312 package tests and fifteen owning
 checks pass. This tooling correction changes no runtime grammar or public seam;
 the complete combined verifier and maximal-work obligations remain open.
+
+## Time-cell traversal
+
+For VD-T10, exercise the same sixteen-effect parallel program in collections
+of one, sixteen and sixty-four members. Check both the first point and the
+next point with all proposals retained. The final set has 1,024 proposals.
+Its 64 programs each contain 21 nodes and one binding. Each populated Run
+has 21 step deadlines and two Run coordinates. The original, busy and
+result slots are each examined once. The initial point supplies only a
+result Run. The next point supplies both an original and a result.
+
+The component regression counts visits during cell derivation. Require one
+visit per member, binding, program node and populated step record, independent
+of elapsed domain width. In the retained case that gives 1,344 program nodes,
+2,688 step records and 2,944 cut submissions. Both cells span elapsed 20
+through 1,019 inclusive. This checks repeated traversal for this family.
+It gives no wall-clock bound and does not qualify every verifier stage.

@@ -125,6 +125,8 @@ defmodule Wotex.Routines.DecisionCorpus do
     first = suite("public Decision cases", 16)
     Code.require_file("test/wotex/routines/run_path_test.exs")
     paths = suite("exact compiled and retained paths", 4)
+    Code.require_file("test/wotex/routines/decision_work_test.exs")
+    work = suite("decision cell traversal counts", 1)
     schemas!()
     time_matrix = time_matrix(nil)
     bounds_matrix = bounds_matrix(nil)
@@ -142,7 +144,7 @@ defmodule Wotex.Routines.DecisionCorpus do
       label: "Complete decision relations with forward calls disabled during proof"
     )
 
-    first and paths and time_matrix and bounds_matrix and second and
+    first and paths and work and time_matrix and bounds_matrix and second and
       Map.new(counts) == %{collection: 70, arbitration: 7}
   end
 

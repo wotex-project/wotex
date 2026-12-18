@@ -1,6 +1,11 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.21. Updated: 2026-10-24. Status: accepted target; implementation partial.
+Version: 0.2.22. Updated: 2026-12-18. Status: accepted target; implementation partial.
+
+Version 0.2.22 adds [time-cell traversal checks](verified-decision-v1.md#time-cell-traversal)
+for fresh and retained complete decisions. They measure the number of records
+visited during cut extraction. The full verifier, arbitration and consumer
+execution have separate work bounds.
 
 ## Required outcomes
 

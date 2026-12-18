@@ -428,7 +428,7 @@ defmodule Wotex.Routines.DecisionTest do
 
   test "all 1024 pending contributors and a final supplied conflict precede batching" do
     c = ContinuationFixtures.fixture()
-    input = capacity_input(c)
+    input = DecisionFixtures.capacity_input(c, 64)
     collection = DecisionFixtures.collection(c, input)
     assert length(collection.data["proposals"]) == 1024
     decision = DecisionFixtures.decision(c, collection)
@@ -444,7 +444,7 @@ defmodule Wotex.Routines.DecisionTest do
 
     {:ok, narrow} = Profile.new(%{c.profile.data | "pending_work" => 1023})
     limited = %{c | profile: narrow}
-    over = DecisionFixtures.claimed(limited, capacity_input(limited))
+    over = DecisionFixtures.claimed(limited, DecisionFixtures.capacity_input(limited, 64))
 
     assert {:error, %Error{code: :pending_work_bound}} =
              proof(fn -> Decision.new(over, narrow, c.limits) end)
@@ -452,7 +452,7 @@ defmodule Wotex.Routines.DecisionTest do
 
   test "a full retained cut rechecks every reserved original even after all claims are rehashed" do
     c = ContinuationFixtures.fixture()
-    first = DecisionFixtures.collection(c, capacity_input(c))
+    first = DecisionFixtures.collection(c, DecisionFixtures.capacity_input(c, 64))
     input = reserve_each_member(first)
     retained = DecisionFixtures.collection(c, input)
     assert retained.data["proposals"] === first.data["proposals"]
@@ -600,35 +600,6 @@ defmodule Wotex.Routines.DecisionTest do
       "batch_limit" => 16,
       "arbitration" => DecisionReference.decide(data, dispositions, 16)
     }
-  end
-
-  defp capacity_input(c) do
-    members =
-      Enum.map(1..64, fn index ->
-        value = index == 64
-        domain = if value, do: "1", else: Integer.to_string(index)
-
-        parallel = %{
-          "id" => "all",
-          "kind" => "parallel",
-          "branches" =>
-            Enum.map(0..3, fn group ->
-              %{
-                "id" => "group:#{group}",
-                "kind" => "parallel",
-                "branches" =>
-                  Enum.map(0..3, &ContinuationFixtures.effect("effect:#{group}:#{&1}", value))
-              }
-            end)
-        }
-
-        [member] =
-          DecisionFixtures.members(c, [{"member:#{index}", value, domain}], %{"steps" => parallel})
-
-        member
-      end)
-
-    DecisionFixtures.input(c, members)
   end
 
   defp bounded_fixture(maximum, operation, measuring \\ true) do

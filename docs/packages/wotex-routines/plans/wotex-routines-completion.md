@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.40. Updated: 2026-12-18. Accepted programme; the basis is partially implemented.
+Version: 0.2.41. Updated: 2026-12-18. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -303,3 +303,10 @@ including the full retained cut, and a separate four-case path suite.
 Keep valid control cases for each branch and both Time grammars. Require
 structured refusals before lookup for a changed coordinate, including after
 the caller recomputes both outer digests.
+
+## Time-cell work
+
+The guarded decision corpus includes [the traversal check](../specs/verified-decision-v1.md#time-cell-traversal).
+Verify fresh and retained points at all three collection sizes. Count the
+program walk separately from the retained Run steps. Leave combined
+verifier work and consumer adoption open until their own checks run.

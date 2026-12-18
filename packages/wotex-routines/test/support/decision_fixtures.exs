@@ -72,6 +72,35 @@ defmodule Wotex.Routines.Test.DecisionFixtures do
     end)
   end
 
+  @spec capacity_input(map(), 1..64) :: map()
+  def capacity_input(c, count) when count in 1..64 do
+    members =
+      Enum.map(1..count, fn index ->
+        value = index == 64
+        domain = if value, do: "1", else: Integer.to_string(index)
+
+        parallel = %{
+          "id" => "all",
+          "kind" => "parallel",
+          "branches" =>
+            Enum.map(0..3, fn group ->
+              %{
+                "id" => "group:#{group}",
+                "kind" => "parallel",
+                "branches" => Enum.map(0..3, &F.effect("effect:#{group}:#{&1}", value))
+              }
+            end)
+        }
+
+        [member] =
+          members(c, [{"member:#{index}", value, domain}], %{"steps" => parallel})
+
+        member
+      end)
+
+    input(c, members)
+  end
+
   @spec collection(map(), map()) :: Collection.t()
   def collection(c, input) do
     {:ok, collection} = Collection.evaluate(input, c.profile, c.limits)
