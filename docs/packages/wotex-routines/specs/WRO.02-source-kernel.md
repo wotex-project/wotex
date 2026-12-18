@@ -1,6 +1,6 @@
 # WRO.02 — Bounded routine source and pure kernel
 
-Version: 0.2.31. Updated: 2026-10-24. Status: accepted target; implementation partial.
+Version: 0.2.32. Updated: 2026-12-18. Status: accepted target; implementation partial.
 
 ## Inputs, outputs and authority
 
@@ -321,7 +321,12 @@ First accepted stage receipts are retained. An exact duplicate keeps the slot;
 a different event at an occupied stage refuses without replacing history.
 
 Run construction regenerates all expected paths/originals from the complete
-Program. Missing, extra, duplicated or altered records refuse. It checks all
+Program. Missing, extra, duplicated or altered records refuse. Compare
+coordinates by exact type and value, including branches that execution never
+selected. A floating-point coordinate such as `0.0` cannot stand for `0`.
+Compiler regeneration returns `stale_or_forged_program` for altered IR.
+Both Run formats return `invalid_run_paths` for altered step identities before
+the kernel or verifier looks up any branch. Run validation checks all
 status/receipt/spend/time coherence and selected bounds before transition.
 Current input time cannot precede last_ms in the retained epoch; a changed
 epoch/generation expires unsent work. Started/handed-off steps retain evidence

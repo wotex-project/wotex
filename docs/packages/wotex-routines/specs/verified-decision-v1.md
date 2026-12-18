@@ -1,6 +1,6 @@
 # Verified transitions and time-stable decisions v1
 
-Version: 0.1.11. Updated: 2026-10-24. Status: accepted target; implementation partial.
+Version: 0.1.12. Updated: 2026-12-18. Status: accepted target; implementation partial.
 Owner: WRO.02 retained transitions/complete collection; WRO.03 time correspondence;
 WRO.04 independent validation scope.
 Implementation: public direct-transition and complete-decision APIs, canonical
@@ -10,15 +10,6 @@ baseline, thirteen resource faults and eight time faults per family. The broader
 combined native matrix and owning milestone remain open.
 The complete combined VD-T1–T14 matrix remains open; native and archive subsets
 below have executed evidence.
-
-<!-- Deferred input-validation issue, reproduced at b6bf165e (2026-10-24):
-Run.record/5 uses loose equality for regenerated path/original/kind identity.
-Integer-valued float step-path coordinates can pass Run validation. Conditional
-point claims then raise BadMapError for a selected path or accept a forged
-unused path; both Time grammars are affected. The code fix is intentionally
-deferred. Strict path identity and regression coverage at the Run, Kernel and
-Transition/Decision boundaries remain part of VD-T2's outstanding work.
--->
 
 ## Result and ownership
 
@@ -415,6 +406,20 @@ are caught through assertions with zero harness errors. The
 source/test identities and actual checks. These checks partially exercise
 VD-04/06. The later native and archive records below supply additional evidence;
 the complete VD-T1–T14 matrix remains open.
+
+## Exact conditional paths
+
+Under both Time grammars, verify each retained path against the regenerated
+integer vector before selecting a branch. This applies to original and busy
+history and to every claimed step, including an unused branch. Propagate
+the [kernel path refusal](WRO.02-source-kernel.md) unchanged through
+`Transition.verify/8` and all four Decision operations. Recomputing collection
+and decision digests cannot repair a mismatched coordinate.
+
+The cases in `test/wotex/routines/run_path_test.exs` exercise both choices
+of a conditional with two effects. They also check the original program's
+digest against altered IR. This covers the conditional path portion of VD-T2.
+The remaining field and combined-work obligations still apply.
 
 ## Implemented direct point verification
 

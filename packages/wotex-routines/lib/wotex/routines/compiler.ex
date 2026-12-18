@@ -86,7 +86,7 @@ defmodule Wotex.Routines.Compiler do
              ~w(format source context profile json_limits compiler_profile source_digest ir ir_digest)
            ),
          {:ok, rebuilt} <- compile(data["source"], context, profile, limits) do
-      if rebuilt.data == data, do: :ok, else: Error.refusal(:stale_or_forged_program)
+      if rebuilt.data === data, do: :ok, else: Error.refusal(:stale_or_forged_program)
     end
   end
 

@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.39. Updated: 2026-10-24. Accepted programme; the basis is partially implemented.
+Version: 0.2.40. Updated: 2026-12-18. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -293,3 +293,13 @@ The runner's stale twelve-case expectation is corrected and enforced by an
 ordinary Elixir subprocess regression. All 312 package tests and fifteen owning
 checks pass. This tooling correction changes no runtime grammar or public seam;
 the complete combined verifier and maximal-work obligations remain open.
+
+## Conditional path identity
+
+The [path checks](../specs/verified-decision-v1.md#exact-conditional-paths)
+require the same integer identities in regenerated programs, prior runs
+and point claims. The decision corpus checks sixteen public Decision cases,
+including the full retained cut, and a separate four-case path suite.
+Keep valid control cases for each branch and both Time grammars. Require
+structured refusals before lookup for a changed coordinate, including after
+the caller recomputes both outer digests.

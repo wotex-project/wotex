@@ -8,7 +8,8 @@ defmodule Wotex.Routines.Run do
   `Wotex.Routines.Run.to_map/4` repeats these checks before returning the
   complete retained representation.
 
-  Validation regenerates every expanded node's path and original, then checks
+  Validation regenerates every expanded node's path and original. Each path
+  coordinate must be an integer, including in an unselected branch. It then checks
   program/source/compiler identities, elapsed coordinates and deadlines,
   selected branches, sequence/join coherence, receipt stages and spent admission
   references. Missing or altered records cannot be repaired by updating only a
@@ -150,7 +151,7 @@ defmodule Wotex.Routines.Run do
   defp record(record, expected, node, run, program, limits) do
     with :ok <- Validation.fields(record, Map.keys(expected)),
          true <-
-           Map.take(record, ~w(path original kind)) == Map.take(expected, ~w(path original kind)),
+           Map.take(record, ~w(path original kind)) === Map.take(expected, ~w(path original kind)),
          :ok <- Validation.choice(record["status"], @step_statuses, "/steps/status"),
          :ok <- step_time(record, run, limits),
          :ok <- branch(record),
