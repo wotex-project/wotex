@@ -42,3 +42,17 @@ These are consumer qualification obligations. A catalogue listing, generated
 profile or portable artifact alone cannot open a device session. Require shared
 fixtures in two independent consumers before extracting further common policy.
 Keep instance credentials, schedules and the effect journal in each consumer.
+
+## Installed examples
+
+Run these checks from the repository root.
+
+| Command | What the consumer checks |
+| --- | --- |
+| `mix pkg wotex-routines run --no-start bin/check_archive.exs --measurement-consumers` | [Two pressure readers](../packages/wotex-routines/provenance/installed-measurement-2026-12.md) reject an unknown operator before loading their Modbus modules. The TCP reader checks the profile, closure and capture before reading. |
+| `mix pkg wotex-modbus run --no-start bin/check_archive.exs` | The [loopback peer](../../packages/wotex-modbus/bin/check_archive.exs) consumes a write and withholds its reply. The consumer stops retries and explicitly reads on a fresh connection. The [scripted decoder](../../packages/wotex-modbus/test/support/archive_owner.exs) checks denial at startup, revocation during a request and recovery under a newly admitted generation. |
+| `mix pkg wotex-streams run --no-start bin/check_archive.exs` | [Independent consumers](../packages/wotex-streams/provenance/installed-streams-2026-12.md) check offline packet delivery and a waveform sink that requires a fresh grant after owner loss. |
+
+A later register read cannot establish what happened to the unanswered
+write. The scripted driver supplies synthetic receipts. Native enforcement,
+device behavior and permission to activate still require separate evidence.

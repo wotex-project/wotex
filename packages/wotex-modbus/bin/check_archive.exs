@@ -76,6 +76,7 @@ defmodule Wotex.Modbus.Check.Archive do
       assert_register_codec!()
       assert_runtime_read!()
       assert_runtime_write!()
+      assert_lost_write_response!()
       assert_runtime_action!()
       assert_invalid_route!()
       IO.puts("candidate archive consumer exercised native and Runtime Modbus boundaries")
@@ -204,6 +205,71 @@ defmodule Wotex.Modbus.Check.Archive do
        }} = ConsumedThing.write_property(consumed, "reading", 42, context)
 
       :ok = Task.await(peer, 3000)
+    end
+
+    defp assert_lost_write_response! do
+      {:ok, listener} = :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}])
+
+      try do
+        {:ok, port} = :inet.port(listener)
+        consumed = consumed(:property, property_form(port))
+        {:ok, write} = Context.new(request_id: "unanswered-write")
+        {:ok, read} = Context.new(request_id: "explicit-read")
+
+        # Consume the entire write and withhold the acknowledgement. Half-close
+        # so the peer can detect a second request on the original connection.
+        first =
+          exchange(listener, fn socket ->
+            {:ok, <<_::16, 0::16, 6::16, 1, 6, 10::16, 42::16>>} =
+              :gen_tcp.recv(socket, 12, 2000)
+
+            :ok = :gen_tcp.shutdown(socket, :write)
+          end)
+
+        {:error, %Wotex.Runtime.Error{class: :permanent} = error} =
+          ConsumedThing.write_property(consumed, "reading", 42, write)
+
+        :stop =
+          Wotex.Runtime.Retry.decision(:writeproperty, error,
+            attempt: 1, max_attempts: 2, idempotent?: true
+          )
+
+        :ok = Task.await(first, 3000)
+        {:error, :timeout} = :gen_tcp.accept(listener, 0)
+
+        # A separate read may observe a different value. It cannot resolve the
+        # missing write receipt or justify issuing another write.
+        second =
+          exchange(listener, fn socket ->
+            {:ok, <<tx::16, 0::16, 6::16, 1, 3, 10::16, 1::16>>} =
+              :gen_tcp.recv(socket, 12, 2000)
+
+            :ok = :gen_tcp.send(socket, <<tx::16, 0::16, 5::16, 1, 3, 2, 17::16>>)
+          end)
+
+        {:ok, %Result{request_id: "explicit-read", operation: :readproperty, payload: [17]}} =
+          ConsumedThing.read_property(consumed, "reading", read)
+
+        :ok = Task.await(second, 3000)
+        {:error, :timeout} = :gen_tcp.accept(listener, 0)
+        IO.puts("installed Modbus peer observed one unanswered write and one explicit read")
+      after
+        :gen_tcp.close(listener)
+      end
+    end
+
+    defp exchange(listener, handler) do
+      Task.async(fn ->
+        {:ok, socket} = :gen_tcp.accept(listener, 2000)
+
+        try do
+          :ok = handler.(socket)
+          {:error, :closed} = :gen_tcp.recv(socket, 0, 2000)
+          :ok
+        after
+          :gen_tcp.close(socket)
+        end
+      end)
     end
 
     defp assert_runtime_action! do
