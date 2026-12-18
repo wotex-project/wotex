@@ -14,3 +14,6 @@ records implementation status separately.
 - Treat protocol acceptance, packet time, clock correlation and consumer
   rendering as separate observations. Keep recording, playback, processing,
   persistence and physical qualification in the consumer.
+- For the offline RTP profile, require the pinned receiver registration and
+  an admitted plaintext source. Do not feed live, encrypted or multiplexed
+  traffic to that reader. Supply the actual receipt time for each datagram.

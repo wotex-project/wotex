@@ -1,7 +1,12 @@
 # Protocol-stream completion contract
 
-Version: 0.2.0. Updated: 2026-12-18. Status: accepted target.
+Version: 0.3.0. Updated: 2026-12-18. Status: accepted target.
 Implementation: partial. See the [package catalogue](../specs/catalogue.yaml) for executable cases.
+
+The first packet profile is an offline receiver for one opaque RTP track.
+Exercise independent datagrams, sender reports, refusal paths and supervised
+delivery against the installed archive. Independent network peers, another
+consumer and processing evidence remain separate qualification steps.
 
 The optional producer supplies neutral stream delivery values/ports,
 not a complete audio/video/sensor-processing platform. Its registered package ships the closed grammar and a sample

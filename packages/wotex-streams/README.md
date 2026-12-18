@@ -47,3 +47,25 @@ buffer the receiver calls `Wotex.Streams.Session.release/2` with its exact
 token. The local profile reserves one call at a time and returns a capacity
 error on contention. A caller must reconcile an unknown handoff before
 issuing any new control.
+
+## Reading offline RTP packets
+
+`Wotex.Streams.RTP` accepts a single authorized, plain, offline media source.
+The producer separates RTP and RTCP and supplies a monotonic receipt for each
+packet. Use the registration from an independently approved build as the pin.
+The consumer retains the source mapping and any authorization policy.
+
+```elixir
+{:ok, config} = Wotex.Streams.RTP.install(pin, descriptor, limits, source)
+options = Map.merge(host_options, config)
+{:ok, pid} = Supervisor.start_child(supervisor, Wotex.Streams.Session.child_spec(options))
+{:ok, _} = Wotex.Streams.Session.control(pid, open)
+{:ok, _} = Wotex.Streams.Session.control(pid, start)
+{:ok, report} = Wotex.Streams.RTP.ingest(pid, :rtcp, compound, peer, epoch, receipt)
+{:ok, delivery} = Wotex.Streams.RTP.ingest(pid, :rtp, bytes, peer, epoch, next_receipt)
+```
+
+The example assumes the same process owns the session and supplies packets.
+The receiver must release the frame token. Use an explicit close original
+when done. The source clock and any RTCP correlation remain untrusted.
+Packet acceptance says nothing about a decoder, renderer or physical output.

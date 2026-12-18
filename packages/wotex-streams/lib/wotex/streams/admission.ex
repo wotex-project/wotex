@@ -15,7 +15,7 @@ defmodule Wotex.Streams.Admission do
          {:ok, _} <- Status.new(options.initial_status, options.descriptor, options.limits),
          true <- configuration?(options),
          true <- template?(options.initial_status) do
-      profile(options)
+      with :ok <- profile(options), do: Wotex.Streams.RTP.check(options)
     else
       _ -> Schema.error("invalid_input")
     end

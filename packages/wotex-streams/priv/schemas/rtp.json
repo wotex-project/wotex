@@ -1,0 +1,14 @@
+{
+  "id": "urn:wotex:streams:rtp:offline",
+  "version": "1.0.0",
+  "source": "RFC 3550 (July 2003), sections 5.1, 6.4.1, 6.5",
+  "roles": ["urn:wotex:streams:media"],
+  "directions": ["receive"],
+  "operations": ["close", "open", "renew", "start", "status"],
+  "parameter_schema": {"ssrc": "uint32", "peer": "binary[16]", "cname": "binary[1..64]"},
+  "format_contracts": [{"encoding": "opaque", "payload_type": 96, "fragments": 1}],
+  "security_contract": {"transport": "offline", "protection": "plain", "trust": "unknown"},
+  "timing_contract": {"rate": 48000, "max_sequence_step": 3000, "max_timestamp_step": 480000, "max_age_us": 250000, "report_ttl_us": 5000000},
+  "resource_contract": {"max_packet_bytes": 1200, "max_payload_bytes": 1188, "tracks": 1, "reports": 1, "reorder_window": 0},
+  "lifecycle_contract": {"retries": 0, "cleanup": "local", "remote_tail": "unknown", "session": "wotex.stream@1"}
+}

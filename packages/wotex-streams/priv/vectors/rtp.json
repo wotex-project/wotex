@@ -1,0 +1,19 @@
+{
+  "source": "Original field-by-field fixtures for RFC 3550 sections 5.1, 6.4.1 and 6.5. Network byte order. No encoder or captured media.",
+  "ssrc": 16909060,
+  "cname": "test",
+  "media": [
+    {"hex":"8060FFFEFFFFFFF00102030400FE", "sequence":"65534", "ticks":"4294967280", "marker":false, "payload":"00FE", "missing":0},
+    {"hex":"80E0FFFFFFFFFFFF01020304FF", "sequence":"65535", "ticks":"4294967295", "marker":true, "payload":"FF", "missing":0},
+    {"hex":"806000000000000001020304ABCD", "sequence":"65536", "ticks":"4294967296", "marker":false, "payload":"ABCD", "missing":0},
+    {"hex":"80600002000000600102030408", "sequence":"65538", "ticks":"4294967392", "marker":false, "payload":"08", "missing":1}
+  ],
+  "compound": "80C8000601020304000000018000000000000060000000040000000681CA0003010203040104746573740000",
+  "ntp": "6442450944",
+  "invalid": [
+    {"hex":"80610003000000700102030401","code":"unsupported_format"},
+    {"hex":"80600003000000700102030501","code":"stale_basis"},
+    {"hex":"90600003000000700102030401","code":"protocol_error"},
+    {"hex":"806000030000007001020304","code":"protocol_error"}
+  ]
+}

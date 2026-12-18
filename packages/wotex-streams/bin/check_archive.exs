@@ -81,6 +81,8 @@ defmodule Wotex.Streams.Check.Archive do
 
     File.write!(Path.join(consumer, "test/test_helper.exs"), "ExUnit.start()\n")
 
+    File.cp!("test/support/rtp_consumer.exs", Path.join(consumer, "test/rtp_test.exs"))
+
     File.write!(Path.join(consumer, "test/consumer_test.exs"), """
     defmodule WotexStreamsArchiveConsumerTest do
       @moduledoc false

@@ -448,8 +448,8 @@ packages:
         implementation_status: "partial"
         path: "docs/packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md"
       - id: "WST.02"
-        version: "0.1.0"
-        implementation_status: "planned"
+        version: "0.2.0"
+        implementation_status: "partial"
         path: "docs/packages/wotex-streams/specs/WST.02-protocol-profile-allocation.md"
   wotex-thread:
     app: "wotex_thread"

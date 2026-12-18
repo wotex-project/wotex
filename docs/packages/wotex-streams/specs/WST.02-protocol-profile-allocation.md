@@ -1,7 +1,7 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
-Version: 0.1.0. Updated: 2026-10-13. Status: accepted target.
-Implementation: planned. Evidence: missing.
+Version: 0.2.0. Updated: 2026-12-18. Status: accepted target.
+Implementation: partial. Packet vectors cover the selected offline receiver.
 
 ## Boundary and explicit entry
 
@@ -113,6 +113,59 @@ never route them to another protocol, decoder or default OS output silently.
 Loss/retransmission/reassembly and deadline rules preserve gap/unknown outcomes.
 WST.01 guard/ownership cleanup applies, with the exact protocol's remote tail
 and cancellation behavior. No unknown handoff becomes a second PLAY/start.
+
+## Selected receiver contract, version 1.0.0
+
+This additive profile accepts **offline, plain, opaque RTP** for one
+consumer-supplied media track. It implements a restricted packet reader
+using [RFC 3550 sections 5.1, 6.4.1 and 6.5](https://www.rfc-editor.org/rfc/rfc3550.html).
+It does not join an RTP network session or emit control traffic. No socket,
+discovery, SDP, negotiation, decryption, retransmission, decoding or rendering
+is implicit. An authorized producer supplies already demultiplexed datagrams.
+Reject live or protected ingress at the consumer boundary. Packet bytes alone
+cannot establish that admission decision.
+
+`Wotex.Streams.RTP.registration/0` binds the exact bytes of
+`priv/schemas/rtp.json` and `priv/vectors/rtp.json` and the installed reader
+implementation. The profile, implementation, parameters, format, trust, timing,
+resource, lifecycle and vector references each have a version and SHA-256.
+Compare the entire installed registration before open. The only parameter
+map has a 32-bit unsigned SSRC, a private 16-byte source handle and a
+1–64 byte CNAME. No parameter enters delivery or diagnostic output.
+Select one receive track with the registered role, opaque format, 48,000/1
+source clock, 1,188-byte ceiling and no additional required features.
+A changed binding, direction or format requires a fresh session.
+
+* Use network byte order. Each 13–1,200 byte RTP datagram starts with
+  `80` hex, one marker bit, payload type 96, 16-bit sequence, 32-bit
+  timestamp and 32-bit SSRC. One nonempty payload is one frame. The marker
+  is informational. Reject extensions, padding and contributing sources.
+* Extend sequence and timestamp from their first unsigned values. Accept
+  sequence deltas 1–3,000 and timestamp deltas 0–480,000 modulo their field
+  sizes. Reject duplicates and late packets without buffering, reject the
+  half range and larger forward jumps, and refuse unsigned 64-bit overflow.
+  A sequence gap counts every missing frame and sets discontinuity. Only
+  delivery against current credit advances the media baseline.
+* RTCP is one sender report with no report blocks followed by one SDES chunk
+  containing only the matching CNAME, END and zero alignment. Check both
+  word counts, both source identifiers, all padding and the peer handle.
+  Keep at most one report. Accept strictly increasing sender NTP values
+  within one era. Its RTP/NTP mapping expires after five seconds of local
+  monotonic time. Return protocol information with clock trust unknown.
+  Never set a trusted clock, physical-effect status or renderer result.
+* Require the selected producer, current stream and local clock epochs, and
+  an arrival sample at most 250 ms old and no later than the current clock.
+  Refuse a receipt older than the last accepted sample. Enforce the WST.01
+  guard, lease, deadlines, credit and exact originals. Open, start, status,
+  local renewal and close are the only controls. No automatic retry.
+  A mismatched peer, CNAME or SSRC cannot replace the admitted source.
+  Retire the local state at close or authority loss. Remote tail is unknown.
+
+The packet vectors were written from the RFC field layouts, independently
+of the decoder. They use synthetic SSRC `01020304`, CNAME `test`, rollover
+and a missing packet. These cases exercise WST02-T1 and the delivery side
+of WST02-T5. Live transport, interoperable peers and consumer processing
+remain outside that evidence.
 
 ## Acceptance and sources
 

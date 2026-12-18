@@ -24,6 +24,8 @@ defmodule Wotex.Streams.Session do
     Worker
   }
 
+  alias Wotex.Streams.RTP.{Packet, Receiver}
+
   @type reply :: :ok | {:ok, map()} | {:error, Wotex.Streams.error()}
 
   @doc "Returns a temporary child specification for one explicitly configured session."
@@ -101,6 +103,9 @@ defmodule Wotex.Streams.Session do
   end
 
   # A small slice must not retain an arbitrarily large packet in a receiver mailbox.
+  defp detach(:receive, {:packet, kind, packet, peer, epoch, receipt}),
+    do: {:packet, kind, :binary.copy(packet), :binary.copy(peer), epoch, receipt}
+
   defp detach(op, frame) when op in [:send, :receive],
     do: Map.update!(frame, "payload", &:binary.copy/1)
 
@@ -109,6 +114,7 @@ defmodule Wotex.Streams.Session do
   defp validate(_, :release, ref) when is_reference(ref), do: :ok
   defp validate(_, :release, _), do: Schema.error("invalid_input")
   defp validate(c, :control, value), do: validated(Control.new(value, c.limits))
+  defp validate(%{rtp: true} = c, :receive, value), do: Packet.validate(value, c.limits)
   defp validate(c, _, value), do: validated(Frame.new(value, c.descriptor, c.limits))
   defp validated({:ok, _}), do: :ok
   defp validated(error), do: error
@@ -130,7 +136,15 @@ defmodule Wotex.Streams.Session do
     |> Enum.each(&Process.monitor/1)
 
     table = :ets.new(__MODULE__, [:set, :public])
-    meta = %{roles: roles, limits: options.limits, descriptor: options.descriptor, table: table}
+
+    meta = %{
+      rtp: match?({Receiver, _}, options.binding),
+      roles: roles,
+      limits: options.limits,
+      descriptor: options.descriptor,
+      table: table
+    }
+
     Process.put(__MODULE__, meta)
     schedule(options)
 
@@ -192,6 +206,9 @@ defmodule Wotex.Streams.Session do
       error -> {:reply, error, state}
     end
   end
+
+  defp dispatch(%{meta: %{rtp: true}} = state, :receive, value, deadline),
+    do: Receiver.receive_packet(state, value, deadline)
 
   defp dispatch(state, op, frame, deadline) do
     case Delivery.admit(state, frame, op) do
