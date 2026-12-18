@@ -21,6 +21,7 @@ defmodule Wotex.Lab.Check.Distribution do
     {:wotex_continuum, "wotex-continuum"},
     {:wotex_profiles, "wotex-profiles"},
     {:wotex_routines, "wotex-routines"},
+    {:wotex_streams, "wotex-streams"},
     {:wotex_udp, "wotex-udp"},
     {:wotex_zigbee, "wotex-zigbee"},
     {:wotex_nx, "wotex-nx"},

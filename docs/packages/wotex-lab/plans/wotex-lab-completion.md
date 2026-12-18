@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.23.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.24.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.24 requires the Streams archive in the base artifact layout. Check
+the complete twenty-five-artifact set and repeat without Streams. The latter
+must fail before a candidate can be accepted.
 
 For WLB-C16 open `Browse tasks` in the Lab file and compare the selected
 width with `wotex/Review/index.html`. The workspace flows use disposable rooms.

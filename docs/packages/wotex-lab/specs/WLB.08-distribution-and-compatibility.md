@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.9.16. Contract: accepted. Source status: the workspace
+Specification version: 0.9.17. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,12 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.9.17 adds `wotex_streams` to the required distribution. The builder
+and validator use the same ordered set of twenty-one Hex archives. Together
+with the three source archives and the npm archive, the base layout contains
+twenty-five artifacts. Omitting Streams fails validation. The change adds no
+Lab runtime dependency and does not renew previous archive adoption evidence.
 
 Version 0.9.16 completes the Nerves source assembly inputs. Firmware targets
 require and start `nerves_bootstrap` 1.15.0; the ordinary host cohort neither
