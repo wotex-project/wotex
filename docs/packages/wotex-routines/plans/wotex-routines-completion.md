@@ -304,6 +304,10 @@ Keep valid control cases for each branch and both Time grammars. Require
 structured refusals before lookup for a changed coordinate, including after
 the caller recomputes both outer digests.
 
+The [installed decision checks](../provenance/decision-archives-2026-12.md)
+record both independent families and the isolated resource and time faults
+against the library containing the path fix.
+
 ## Time-cell work
 
 The guarded decision corpus includes [the traversal check](../specs/verified-decision-v1.md#time-cell-traversal).
