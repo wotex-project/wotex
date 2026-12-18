@@ -1,7 +1,7 @@
 defmodule Wotex.Streams.Check.Archive do
   @moduledoc """
   Builds the exact package archive, inspects its members, and exercises it
-  through an isolated Mix consumer with no live source path dependency.
+  through two isolated Mix consumers with no live source path dependency.
   """
 
   @prefix "wotex-streams-archive."
@@ -25,10 +25,14 @@ defmodule Wotex.Streams.Check.Archive do
       :ok =
         :erl_tar.extract({:binary, contents}, [:compressed, {:cwd, String.to_charlist(extracted)}])
 
-      consumer = Path.join(workspace, "consumer")
-      write_consumer!(consumer, extracted)
-      run!("mix", ["deps.get"], consumer, release_env())
-      run!("mix", ["test", "--warnings-as-errors"], consumer, release_env())
+      for name <- ~w(rtp waveform) do
+        consumer = Path.join(workspace, name)
+        write_consumer!(consumer, extracted, name)
+        run!("mix", ["deps.get"], consumer, release_env())
+        run!("mix", ["test", "--warnings-as-errors"], consumer, release_env())
+        IO.puts("#{name} consumer sha256=#{digest("test/support/#{name}_consumer.exs")}")
+      end
+
       IO.puts("wotex_streams archive sha256=#{digest(archive)}")
       :ok
     after
@@ -65,7 +69,7 @@ defmodule Wotex.Streams.Check.Archive do
     contents
   end
 
-  defp write_consumer!(consumer, extracted) do
+  defp write_consumer!(consumer, extracted, name) do
     File.mkdir_p!(Path.join(consumer, "test"))
 
     File.write!(Path.join(consumer, "mix.exs"), """
@@ -81,7 +85,7 @@ defmodule Wotex.Streams.Check.Archive do
 
     File.write!(Path.join(consumer, "test/test_helper.exs"), "ExUnit.start()\n")
 
-    File.cp!("test/support/rtp_consumer.exs", Path.join(consumer, "test/rtp_test.exs"))
+    File.cp!("test/support/#{name}_consumer.exs", Path.join(consumer, "test/#{name}_test.exs"))
 
     File.write!(Path.join(consumer, "test/consumer_test.exs"), """
     defmodule WotexStreamsArchiveConsumerTest do

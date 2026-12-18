@@ -1,0 +1,167 @@
+defmodule SampleConsumer.Sink do
+  @moduledoc false
+
+  @behaviour Wotex.Streams.Binding
+
+  @impl Wotex.Streams.Binding
+  def prepare(config, %{"direction" => "send"}, _), do: {:ok, config}
+
+  @impl Wotex.Streams.Binding
+  def open(config, _, _), do: {:ok, config}
+
+  @impl Wotex.Streams.Binding
+  def control({observer, mode}, original, context) do
+    send(observer, {:transition, context.session, original["operation"], self()})
+    if mode == :blocked, do: Process.sleep(:infinity)
+    {:ok, result(context, "reported")}
+  end
+
+  @impl Wotex.Streams.Binding
+  def send_frame({observer, _}, %{"payload" => <<value::signed-16>>}, context) do
+    send(observer, {:sample, context.session, value})
+    {:ok, 2}
+  end
+
+  def send_frame(_, _, _), do: {:error, %{"code" => "unsupported_format", "path" => []}}
+
+  @impl Wotex.Streams.Binding
+  def status(_, context), do: {:ok, context.status}
+
+  @impl Wotex.Streams.Binding
+  def close({observer, mode}, context) do
+    send(observer, {:release, context.session, context.local_only})
+
+    if mode == :blocked,
+      do: {:error, %{"code" => "cleanup_unconfirmed", "path" => []}},
+      else: {:ok, result(context, "closed")}
+  end
+
+  defp result(%{status: status, original: original}, disposition) do
+    %{
+      "session_id" => status["session_id"],
+      "session_epoch" => status["session_epoch"],
+      "request_id" => original["request_id"],
+      "request_sequence" => original["request_sequence"],
+      "disposition" => disposition,
+      "status" => status,
+      "error" => nil
+    }
+  end
+end
+
+defmodule SampleConsumerTest do
+  @moduledoc false
+
+  use ExUnit.Case
+
+  alias Wotex.Streams.Session
+
+  @example JSON.decode!(
+             File.read!(Application.app_dir(:wotex_streams, "priv/vectors/session.json"))
+           )
+  @clock @example["frame"]["received_at"]["clock_epoch"]
+  @format %{
+    "id" => "urn:example:signed-sample",
+    "version" => "1.0.0",
+    "sha256" =>
+      :crypto.hash(:sha256, "signed 16-bit big-endian sample") |> Base.encode16(case: :lower)
+  }
+  @profile %{
+    "id" => "urn:example:local-sink",
+    "version" => "1.0.0",
+    "sha256" => :crypto.hash(:sha256, "sample to local process") |> Base.encode16(case: :lower)
+  }
+
+  defp options(owner, mode) do
+    track = hd(@example["descriptor"]["tracks"])
+    stream = hd(@example["status"]["streams"])
+
+    descriptor = %{
+      @example["descriptor"]
+      | "direction" => "send",
+        "profile" => @profile,
+        "tracks" => [%{track | "format_ref" => @format, "maximum_frame_bytes" => 2}]
+    }
+
+    status = %{
+      @example["status"]
+      | "profile" => @profile,
+        "streams" => [%{stream | "format_ref" => @format}]
+    }
+
+    %{
+      owner: owner,
+      receiver: self(),
+      producer: self(),
+      restart: :temporary,
+      descriptor: descriptor,
+      initial_status: status,
+      limits: %{@example["limits"] | "guard_poll_ms" => 400},
+      binding: {SampleConsumer.Sink, {self(), mode}},
+      profile: %{descriptor: descriptor, flags: [], operations: ~w(close open start status)},
+      clock_epoch: @clock,
+      clock: fn -> {@clock, 0} end,
+      guard: fn _ -> {:ok, "one sink", 1_500_000} end,
+      lease_ms: 1000,
+      basis: "one sink",
+      next_epochs: fn _ -> :unsupported end
+    }
+  end
+
+  defp request(n, operation) do
+    %{
+      @example["control"]
+      | "request_id" => operation,
+        "request_sequence" => Integer.to_string(n),
+        "operation" => operation
+    }
+  end
+
+  test "a consumer-owned signed waveform port works without a media component" do
+    pid = start_supervised!(Session.child_spec(options(self(), :normal)))
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    assert {:ok, start} = Session.control(pid, request(2, "start"))
+    assert {:ok, ^start} = Session.control(pid, request(2, "start"))
+    assert_receive {:transition, ^pid, "start", _}
+    refute_received {:transition, ^pid, _, _}
+
+    frame = Map.put(@example["frame"], "payload", <<255, 254>>)
+    assert {:error, _} = Session.ingest(pid, frame)
+    assert :ok = Session.send_frame(pid, frame)
+    assert_receive {:sample, ^pid, -2}
+    assert {:error, %{"code" => "original_retired"}} = Session.send_frame(pid, frame)
+    refute_received {:sample, _, _}
+
+    assert {:ok, %{"status" => %{"streams" => [stream]}}} =
+             Session.control(pid, request(3, "status"))
+
+    assert stream["delivery"] == "local_acceptance"
+    assert stream["accepted_bytes"] == "2"
+    assert {:ok, _} = Session.control(pid, request(4, "close"))
+    assert_receive {:release, ^pid, true}
+  end
+
+  test "loss of the owner during start reaps the worker even when local cleanup fails" do
+    owner =
+      spawn(fn ->
+        receive do
+          {:begin, pid} ->
+            {:ok, _} = Session.control(pid, request(1, "open"))
+            Session.control(pid, request(2, "start"))
+        end
+      end)
+
+    on_exit(fn -> Process.exit(owner, :kill) end)
+    pid = start_supervised!(Session.child_spec(options(owner, :blocked)))
+    session = Process.monitor(pid)
+    send(owner, {:begin, pid})
+    assert_receive {:transition, ^pid, "start", worker}, 1000
+    pending = Process.monitor(worker)
+    Process.exit(owner, :kill)
+    assert_receive {:DOWN, ^pending, :process, ^worker, :killed}, 1000
+    assert_receive {:release, ^pid, true}, 1000
+    assert_receive {:DOWN, ^session, :process, ^pid, :normal}, 1000
+    refute_received {:transition, _, _, _}
+    refute_received {:sample, _, _}
+  end
+end
