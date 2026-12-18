@@ -2,7 +2,9 @@
 
 Version: 1.2.0. Updated: 2026-12-18. Status: accepted build order.
 Implementation: bounded WPF reader/compiler/authoring APIs are implemented;
-stream values are registered and further protocol qualification remains open.
+the [installed stream consumers](../packages/wotex-streams/provenance/installed-streams-2026-12.md)
+exercise local waveform delivery and an offline RTP receiver. Live protocol
+qualification remains open.
 The owning catalogues retain exact implementation and software-evidence scope.
 
 ## Outcome and prerequisites

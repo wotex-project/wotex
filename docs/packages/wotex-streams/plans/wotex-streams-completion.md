@@ -9,7 +9,10 @@ delivery against the installed archive. A second isolated application sends
 signed waveform samples through its own local port. Run both with
 `mix pkg wotex-streams run --no-start bin/check_archive.exs`. The two
 applications have independent build directories and share the inspected
-archive. Live peers and physical processing require separate evidence.
+archive. The [installed consumer evidence](../provenance/installed-streams-2026-12.md)
+records the minimum and current toolchains, exact inputs and release of
+the local waveform sink. Live peers and physical processing require
+separate evidence.
 
 The optional producer supplies neutral stream delivery values/ports,
 not a complete audio/video/sensor-processing platform. Its registered package ships the closed grammar and a sample
