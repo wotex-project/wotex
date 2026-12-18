@@ -45,22 +45,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Checkout released DocShell source for renderer qualification
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: futhr/doc_shell
-          ref: 493e7e9399e72095a8efa684b32da9aa08443df8 # v1.0.0
-          path: .candidates/doc_shell
-          persist-credentials: false
-
-      - name: Checkout Phoenix Assets candidate
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ghostshift-assembly/phoenix-assets
-          ref: f2ffc2400e887757c6ef08f44fd034b1e7fc9bb9
-          path: .candidates/phoenix-assets
-          persist-credentials: false
-
       - name: Install Erlang and Elixir
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
@@ -73,21 +57,7 @@ jobs:
           node-version: 24.13.0
           package-manager-cache: false
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
-        with:
-          version: 12.11.2
-          run_install: false
-
-      - name: Install the pinned Phoenix Assets frontend graph
-        working-directory: .candidates/phoenix-assets
-        run: pnpm install --frozen-lockfile
-
-      - name: Build the Phoenix Assets documentation browser assets
-        working-directory: .candidates/phoenix-assets
-        run: pnpm run build:doc-shell-assets
-
-      - name: Use the Workbench pnpm
+      - name: Install the Workbench pnpm
         uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
         with:
           version: 12.4.2
@@ -98,12 +68,7 @@ jobs:
         env:
           MIX_ENV: docs
           WOTEX_PATH_DEPS: "1"
-          DOC_SHELL_CANDIDATE: ${{ github.workspace }}/.candidates/doc_shell
-          PHOENIX_ASSETS_CANDIDATE: ${{ github.workspace }}/.candidates/phoenix-assets
         run: |
-          # This is source qualification of the renderer against DocShell 1.0.
-          # The renderer's archive requirement does not admit that release yet.
-          mix deps.unlock doc_shell phoenix_assets
           mix deps.get --check-locked
           elixir "$GITHUB_WORKSPACE/tooling/patch-quality-deps.exs"
 
@@ -116,8 +81,6 @@ jobs:
         env:
           MIX_ENV: test
           WOTEX_PATH_DEPS: "1"
-          DOC_SHELL_CANDIDATE: ${{ github.workspace }}/.candidates/doc_shell
-          PHOENIX_ASSETS_CANDIDATE: ${{ github.workspace }}/.candidates/phoenix-assets
         run: |
           mix deps.get --check-locked
           elixir "$GITHUB_WORKSPACE/tooling/patch-quality-deps.exs"
@@ -131,8 +94,6 @@ jobs:
         env:
           MIX_ENV: docs
           WOTEX_PATH_DEPS: "1"
-          DOC_SHELL_CANDIDATE: ${{ github.workspace }}/.candidates/doc_shell
-          PHOENIX_ASSETS_CANDIDATE: ${{ github.workspace }}/.candidates/phoenix-assets
           REQUESTED_PROFILE: ${{ inputs.profile }}
         run: |
           set -euo pipefail
@@ -157,7 +118,6 @@ jobs:
           mix wotex_lab.docs.build \
             --destination "$GITHUB_WORKSPACE/_site" \
             --repository "$GITHUB_WORKSPACE" \
-            --phoenix-assets-source "$PHOENIX_ASSETS_CANDIDATE" \
             --storybook-source "$GITHUB_WORKSPACE/packages/wotex-lab/hosts/workbench" \
             --base-path "$pages_prefix/docs/" \
             --canonical-origin "https://${GITHUB_REPOSITORY_OWNER}.github.io" \
