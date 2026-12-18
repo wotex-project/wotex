@@ -164,4 +164,84 @@ defmodule SampleConsumerTest do
     refute_received {:transition, _, _, _}
     refute_received {:sample, _, _}
   end
+
+  @tag capture_log: true
+  test "a killed session cannot release the consumer's exclusive sink or replay into its replacement" do
+    grants = :ets.new(:sink, [:set, :protected])
+    first = @example["status"]["session_epoch"]
+    next = String.duplicate("8", 32)
+    stream = String.duplicate("9", 32)
+    true = :ets.insert_new(grants, {:sink, first})
+    observer = self()
+
+    owner =
+      spawn(fn ->
+        receive do
+          {:begin, pid} ->
+            {:ok, _} = Session.control(pid, request(1, "open"))
+            send(observer, {:interrupted, Session.control(pid, request(2, "start"))})
+        end
+      end)
+
+    on_exit(fn -> Process.exit(owner, :kill) end)
+    old = options(owner, :blocked)
+    pid = start_supervised!(Session.child_spec(%{old | guard: guard(grants, first)}))
+    session = Process.monitor(pid)
+    send(owner, {:begin, pid})
+    assert_receive {:transition, ^pid, "start", worker}, 1000
+    pending = Process.monitor(worker)
+    Process.exit(pid, :kill)
+    assert_receive {:DOWN, ^session, :process, ^pid, :killed}, 1000
+    assert_receive {:DOWN, ^pending, :process, ^worker, :killed}, 1000
+    assert_receive {:interrupted, {:error, %{"code" => "source_lost"}}}, 1000
+    refute_received {:release, ^pid, _}
+    refute_received {:transition, _, _, _}
+
+    replacement =
+      options(self(), :normal)
+      |> Map.put(:guard, guard(grants, next))
+      |> put_in([:initial_status, "session_epoch"], next)
+      |> put_in([:initial_status, "streams", Access.at(0), "stream_epoch"], stream)
+
+    open = Map.put(request(1, "open"), "expected_session_epoch", next)
+    denied = start_supervised!(Session.child_spec(replacement))
+    assert {:error, %{"code" => "unauthorized"}} = Session.control(denied, open)
+    assert [{:sink, ^first}] = :ets.lookup(grants, :sink)
+    refute_received {:transition, _, _, _}
+
+    # This application owns a local sink with no external process or remote tail.
+    # Only its owner can replace the grant after observing both deaths.
+    true = :ets.delete_object(grants, {:sink, first})
+    true = :ets.insert_new(grants, {:sink, next})
+    fresh = start_supervised!(Session.child_spec(replacement))
+    assert {:error, %{"code" => "stale_epoch"}} = Session.control(fresh, request(1, "open"))
+    assert {:ok, _} = Session.control(fresh, open)
+    assert {:error, %{"code" => "stale_epoch"}} = Session.control(fresh, request(2, "start"))
+    refute_received {:transition, _, _, _}
+    start = Map.put(request(2, "start"), "expected_session_epoch", next)
+    assert {:ok, result} = Session.control(fresh, start)
+    assert {:ok, ^result} = Session.control(fresh, start)
+    assert_receive {:transition, ^fresh, "start", _}
+    refute_received {:transition, _, _, _}
+
+    stale = Map.put(@example["frame"], "payload", <<0, 3>>)
+    assert {:error, %{"code" => "stale_epoch"}} = Session.send_frame(fresh, stale)
+    refute_received {:sample, _, _}
+    assert :ok = Session.send_frame(fresh, Map.put(stale, "stream_epoch", stream))
+    assert_receive {:sample, ^fresh, 3}
+
+    assert {:ok, _} =
+             Session.control(fresh, Map.put(request(3, "close"), "expected_session_epoch", next))
+
+    assert_receive {:release, ^fresh, true}
+  end
+
+  defp guard(grants, epoch) do
+    fn _ ->
+      case :ets.lookup(grants, :sink) do
+        [{:sink, ^epoch}] -> {:ok, "one sink", 1_500_000}
+        _ -> :denied
+      end
+    end
+  end
 end
