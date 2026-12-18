@@ -1,0 +1,438 @@
+Code.require_file("../../support/peer.exs", __DIR__)
+
+defmodule Wotex.Streams.SessionTest do
+  @moduledoc false
+
+  use ExUnit.Case, async: true
+  alias Wotex.Streams.{Peer, Session}
+
+  @v JSON.decode!(File.read!("priv/vectors/session.json"))
+  @frame Map.put(@v["frame"], "payload", Base.decode16!(@v["payload_hex"]))
+  @clock @frame["received_at"]["clock_epoch"]
+  @next String.duplicate("7", 32)
+
+  defp options(handler \\ fn _, value -> value end) do
+    %{
+      owner: self(),
+      receiver: self(),
+      producer: self(),
+      restart: :temporary,
+      descriptor: @v["descriptor"],
+      limits: @v["limits"],
+      initial_status: @v["status"],
+      binding: {Peer, {self(), handler}},
+      basis: "installed",
+      lease_ms: 1000,
+      clock: fn -> {@clock, 0} end,
+      clock_epoch: @clock,
+      guard: fn _ -> {:ok, "installed", 2_000_000} end,
+      next_epochs: fn _ -> [@next] end,
+      profile: %{
+        descriptor: @v["descriptor"],
+        operations: ~w(close open pause resume start status stop),
+        flags: ~w(discontinuity)
+      }
+    }
+  end
+
+  defp request(seq, op) do
+    payload = if op == "renew", do: %{"lease_ms" => 2000}, else: %{}
+
+    Map.merge(@v["control"], %{
+      "operation" => op,
+      "request_sequence" => to_string(seq),
+      "request_id" => "request-#{seq}",
+      "payload" => payload
+    })
+  end
+
+  defp session(opts \\ options()) do
+    start_supervised!(Session.child_spec(opts))
+  end
+
+  defp active(opts \\ options()) do
+    pid = session(opts)
+    assert {:ok, %{"status" => %{"state" => "ready"}}} = Session.control(pid, request(1, "open"))
+    assert {:ok, %{"status" => %{"state" => "active"}}} = Session.control(pid, request(2, "start"))
+    pid
+  end
+
+  test "vector originals, high watermark, renewal without dispatch and exact close" do
+    pid = session()
+    refute_received {:port, _, _, _}
+
+    for [seq, op, outcome] <- @v["trace"] do
+      case Session.control(pid, request(seq, op)) do
+        {:ok, result} -> assert result["status"]["state"] == outcome
+        {:error, error} -> assert error["code"] == outcome
+      end
+    end
+
+    for op <- [:prepare, :open, "start", "pause", :close] do
+      assert_received {:port, ^op, _, _}
+    end
+
+    refute_received {:port, _, _, _}
+    assert {:error, %{"code" => "stale_epoch"}} = Session.control(pid, request(6, "start"))
+  end
+
+  test "early frames, unsupported operations, changed originals, stale epochs and wrong caller refuse" do
+    pid = session()
+    assert {:error, %{"code" => "unsupported_operation"}} = Session.ingest(pid, @frame)
+    assert {:error, _} = Session.control(pid, %{})
+    assert {:error, _} = Session.control(nil, request(1, "open"))
+    assert {:error, _} = Session.control(self(), request(1, "open"))
+    assert {:error, _} = Session.release(pid, "invalid")
+
+    assert {:error, %{"code" => "stale_epoch"}} =
+             Session.control(pid, Map.put(request(1, "open"), "expected_session_epoch", @next))
+
+    assert {:error, %{"code" => "deadline"}} =
+             Session.control(pid, Map.put(request(1, "open"), "deadline_us", "0"))
+
+    assert {:error, %{"code" => "request_conflict"}} =
+             Session.control(pid, Map.put(request(2, "open"), "request_id", "request-1"))
+
+    assert {:error, %{"code" => "unauthorized"}} =
+             Task.await(Task.async(fn -> Session.control(pid, request(2, "open")) end))
+
+    assert {:ok, _} = Session.control(pid, request(2, "open"))
+
+    assert {:error, %{"code" => "unsupported_operation"}} =
+             Session.control(pid, request(3, "resume"))
+
+    refute_received {:port, "resume", _, _}
+  end
+
+  test "the receiver releases exact credit, gaps and duplicate counts stay visible" do
+    pid = active()
+    assert :ok = Session.ingest(pid, @frame)
+    assert_receive {:wotex_frame, ^pid, first, @frame}
+    assert {:error, %{"code" => "original_retired"}} = Session.ingest(pid, @frame)
+    assert :ok = Session.ingest(pid, Map.put(@frame, "sequence", "10"))
+    assert_receive {:wotex_frame, ^pid, second, _}
+
+    assert {:error, %{"code" => "capacity"}} =
+             Session.ingest(pid, Map.put(@frame, "sequence", "11"))
+
+    assert {:error, %{"code" => "capacity"}} = Session.control(pid, request(3, "pause"))
+
+    assert {:ok, %{"status" => %{"streams" => [stream]}}} =
+             Session.control(pid, request(4, "status"))
+
+    assert stream["queued_bytes"] == 8
+    assert stream["accepted_bytes"] == "8"
+    assert stream["lost_frames"] == "2"
+    assert stream["continuity"] == "gap"
+    assert stream["duplicate_frames"] == "1"
+    assert :ok = Session.release(pid, first)
+    assert {:error, _} = Session.release(pid, first)
+    assert :ok = Session.release(pid, second)
+    assert {:ok, _} = Session.control(pid, request(5, "pause"))
+    assert {:ok, _} = Session.control(pid, request(6, "resume"))
+    assert {:error, %{"code" => "stale_epoch"}} = Session.ingest(pid, @frame)
+    assert :ok = Session.send_frame(pid, Map.put(@frame, "stream_epoch", @next))
+    assert_received {:port, :send, _, _}
+    assert {:error, %{"code" => "stale_epoch"}} = Session.control(pid, request(7, "stop"))
+    refute_received {:port, "stop", _, _}
+  end
+
+  test "the producer cannot change directions, clock, flags or stream budget" do
+    opts = options()
+    d = Map.put(opts.descriptor, "direction", "receive")
+    pid = active(%{opts | descriptor: d, profile: %{opts.profile | descriptor: d}})
+    assert {:error, %{"code" => "unsupported_operation"}} = Session.send_frame(pid, @frame)
+
+    assert {:error, %{"code" => "unsupported_format"}} =
+             Session.ingest(pid, Map.put(@frame, "flags", ["keyframe"]))
+
+    assert {:error, %{"code" => "clock_lost"}} =
+             Session.ingest(pid, put_in(@frame, ["received_at", "clock_epoch"], @next))
+
+    assert {:error, %{"code" => "capacity"}} =
+             Session.ingest(pid, Map.put(@frame, "payload", :binary.copy("a", 9)))
+
+    refute_received {:wotex_frame, _, _, _}
+    refute_received {:port, :send, _, _}
+  end
+
+  test "a guard must cover renewal and expiration cancels idle ingress" do
+    opts = options()
+    guard = fn _ -> {:ok, "installed", 1_999_999} end
+    pid = active(%{opts | guard: guard})
+    assert {:error, %{"code" => "unauthorized"}} = Session.control(pid, request(3, "renew"))
+    assert_receive {:port, :close, _, true}
+    refute_received {:port, "renew", _, _}
+    time = :atomics.new(1, [])
+    pid = active(%{opts | clock: fn -> {@clock, :atomics.get(time, 1)} end})
+    :atomics.put(time, 1, 1_000_000)
+    assert_receive {:wotex_stream_lost, ^pid, %{"code" => "unauthorized"}}, 500
+    assert_receive {:port, :close, _, true}
+  end
+
+  test "a changed clock, missing grant, stale profile and forged status fail before prepare" do
+    opts = options()
+
+    for bad <- [
+          nil,
+          %{opts | restart: :permanent},
+          put_in(opts, [:initial_status, "state"], "active"),
+          %{opts | profile: nil},
+          %{opts | binding: nil},
+          put_in(opts, [:profile, :flags], ["decoded"]),
+          put_in(opts, [:profile, :descriptor, "direction"], "receive")
+        ] do
+      assert {:error, _} = Session.start_link(bad)
+    end
+
+    for bad <- [%{opts | clock: fn -> {@next, 0} end}, %{opts | guard: fn _ -> :denied end}] do
+      assert {:error, _} = Session.control(session(bad), request(1, "open"))
+    end
+
+    refute_received {:port, _, _, _}
+  end
+
+  test "a blocked start is retired without replay on receiver loss" do
+    receiver = spawn(fn -> Process.sleep(:infinity) end)
+
+    opts =
+      options(fn
+        "start", _ ->
+          Process.exit(receiver, :kill)
+          Process.sleep(:infinity)
+
+        _, normal ->
+          normal
+      end)
+
+    pid = session(%{opts | receiver: receiver})
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    assert {:error, %{"code" => "source_lost"}} = Session.control(pid, request(2, "start"))
+    assert_received {:port, "start", worker, false}
+    assert_receive {:port, :close, _, true}
+    refute Process.alive?(worker)
+    refute_received {:port, "start", _, _}
+  end
+
+  test "exceptions, unknown output, short send, status substitution and timeout retire the local handle" do
+    for {op, action, code} <- [
+          {:open, fn -> raise "private" end, "protocol_error"},
+          {"start", fn -> Process.sleep(:infinity) end, "unknown_handoff"},
+          {:open, fn -> {:error, %{"code" => "source_lost", "path" => []}} end, "source_lost"},
+          {:prepare, fn -> {:error, "private"} end, "protocol_error"},
+          {:send, fn -> {:ok, 1} end, "protocol_error"},
+          {:status, fn -> {:ok, Map.put(@v["status"], "session_epoch", @next)} end,
+           "protocol_error"},
+          {:close, fn -> :invalid end, "cleanup_unconfirmed"}
+        ] do
+      opts =
+        options(fn
+          ^op, _ -> action.()
+          _, normal -> normal
+        end)
+
+      result =
+        case op do
+          :send ->
+            Session.send_frame(active(opts), @frame)
+
+          :status ->
+            Session.control(active(opts), request(3, "status"))
+
+          :close ->
+            Session.control(active(opts), request(3, "close"))
+
+          "start" ->
+            pid = session(opts)
+            {:ok, _} = Session.control(pid, request(1, "open"))
+            Session.control(pid, request(2, "start"))
+
+          _ ->
+            Session.control(session(opts), request(1, "open"))
+        end
+
+      assert {:error, %{"code" => ^code, "path" => []}} = result
+      refute inspect(result) =~ "private"
+    end
+  end
+
+  test "a second session remains usable after owner death and failed local release" do
+    pid = active()
+    owner = self()
+
+    opts =
+      options(fn
+        :close, _ -> {:ok, %{}}
+        _, reply -> reply
+      end)
+
+    child =
+      spawn(fn ->
+        receive do
+          {:open, other, original} ->
+            send(owner, Session.control(other, original))
+            Process.sleep(:infinity)
+        end
+      end)
+
+    other = session(%{opts | owner: child})
+    monitor = Process.monitor(other)
+    send(child, {:open, other, request(1, "open")})
+    assert_receive {:ok, %{"disposition" => "reported"}}
+    Process.exit(child, :kill)
+    assert_receive {:DOWN, ^monitor, :process, ^other, :normal}
+    assert_receive {:port, :close, _, true}
+    assert {:ok, _} = Session.control(pid, request(3, "status"))
+    assert {:ok, _} = Session.control(pid, request(4, "close"))
+    assert_receive {:port, :close, _, true}
+    refute_received {:port, :close, _, _}
+  end
+
+  test "closing before open, expired close and unsupported profile controls do no I/O" do
+    opts = put_in(options(), [:profile, :operations], ["close", "open"])
+    pid = session(opts)
+
+    assert {:error, %{"code" => "unsupported_operation"}} =
+             Session.control(pid, request(1, "start"))
+
+    assert {:error, %{"code" => "deadline"}} =
+             Session.control(pid, Map.put(request(2, "close"), "deadline_us", "0"))
+
+    assert {:ok, %{"disposition" => "closed"}} = Session.control(pid, request(3, "close"))
+    refute_received {:port, _, _, _}
+  end
+
+  test "a pending control holds the only admission slot and a malformed result retires it" do
+    owner = self()
+
+    opts =
+      options(fn
+        "start", {:ok, result} ->
+          receive do
+            :continue -> {:ok, Map.put(result, "request_sequence", "3")}
+          end
+
+        _, normal ->
+          normal
+      end)
+
+    producer =
+      spawn(fn ->
+        receive do
+          {:session, pid, frame} ->
+            worker =
+              receive do
+                {:port, "start", worker, false} -> worker
+              end
+
+            send(owner, {:ingress, Session.ingest(pid, frame)})
+            send(worker, :continue)
+            Process.sleep(:infinity)
+        end
+      end)
+
+    on_exit(fn -> Process.exit(producer, :kill) end)
+    opts = put_in(opts, [:limits, "guard_poll_ms"], 500)
+    {Peer, {_, handler}} = opts.binding
+    opts = %{opts | binding: {Peer, {producer, handler}}}
+    pid = session(%{opts | producer: producer})
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    send(producer, {:session, pid, @frame})
+    assert {:error, %{"code" => "protocol_error"}} = Session.control(pid, request(2, "start"))
+    assert_receive {:ingress, {:error, %{"code" => "capacity"}}}
+    refute_received {:wotex_frame, _, _, _}
+  end
+
+  test "late start and lost guard withdraw delivery without a repeated control" do
+    time = :atomics.new(1, [])
+
+    opts =
+      options(fn
+        "start", normal ->
+          :atomics.put(time, 1, 800_000)
+          normal
+
+        _, normal ->
+          normal
+      end)
+
+    pid = session(%{opts | clock: fn -> {@clock, :atomics.get(time, 1)} end})
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    assert {:error, %{"code" => "deadline"}} = Session.control(pid, request(2, "start"))
+    assert_received {:port, "start", _, false}
+    refute_received {:port, "start", _, _}
+    assert_received {:port, :close, _, true}
+
+    guard = fn
+      "receive" -> :revoked
+      _ -> {:ok, "installed", 2_000_000}
+    end
+
+    pid = active(%{options() | guard: guard})
+    assert {:error, %{"code" => "unauthorized"}} = Session.ingest(pid, @frame)
+    refute_received {:wotex_frame, _, _, _}
+  end
+
+  test "a crash in the replacement epoch source cannot resume the previous stream" do
+    pid = active(%{options() | next_epochs: fn _ -> exit(:failed) end})
+    assert {:error, %{"code" => "source_lost"}} = Session.control(pid, request(3, "stop"))
+    refute_received {:port, "stop", _, _}
+    assert_received {:port, :close, _, true}
+  end
+
+  test "a frame cannot retain an oversized backing binary and total credit spans tracks" do
+    opts = options()
+    [track] = opts.descriptor["tracks"]
+    [stream] = opts.initial_status["streams"]
+    d = Map.put(opts.descriptor, "tracks", [track, Map.put(track, "id", @next)])
+    initial = Map.put(opts.initial_status, "streams", [stream, Map.put(stream, "stream_id", @next)])
+    limits = Map.put(opts.limits, "max_total_queue_bytes", 6)
+
+    pid =
+      active(%{
+        opts
+        | descriptor: d,
+          profile: %{opts.profile | descriptor: d},
+          initial_status: initial,
+          limits: limits
+      })
+
+    slice = binary_part(:binary.copy("a", 1024), 1, 4)
+    assert :ok = Session.ingest(pid, Map.put(@frame, "payload", slice))
+    assert_receive {:wotex_frame, ^pid, token, first}
+    assert :binary.referenced_byte_size(first["payload"]) == 4
+    second = Map.put(@frame, "stream_id", @next)
+    assert {:error, %{"code" => "capacity"}} = Session.ingest(pid, second)
+    assert :ok = Session.release(pid, token)
+    assert :ok = Session.ingest(pid, second)
+    assert_receive {:wotex_frame, ^pid, _, ^second}
+  end
+
+  test "a control whose reply cannot fit never opens the source" do
+    opts = put_in(options(), [:limits, "max_control_bytes"], 900)
+    pid = session(opts)
+    assert {:error, %{"code" => "capacity"}} = Session.control(pid, request(1, "open"))
+    refute_received {:port, _, _, _}
+  end
+
+  test "a takeover status survives a subsequent local-only close" do
+    opts =
+      options(fn
+        :status, {:ok, status} ->
+          {:ok, put_in(status, ["streams", Access.at(0), "remote_tail", "ownership"], "taken_over")}
+
+        _, normal ->
+          normal
+      end)
+
+    pid = active(opts)
+
+    assert {:ok, %{"status" => %{"streams" => [stream]}}} =
+             Session.control(pid, request(3, "status"))
+
+    assert stream["remote_tail"] == %{"bound_us" => nil, "ownership" => "taken_over"}
+    assert {:ok, _} = Session.control(pid, request(4, "close"))
+    assert_received {:port, :close, _, true}
+    refute_received {:port, "stop", _, _}
+  end
+end

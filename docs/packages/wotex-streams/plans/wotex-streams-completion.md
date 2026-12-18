@@ -1,11 +1,11 @@
 # Protocol-stream completion contract
 
-Version: 0.1.0. Updated: 2026-10-13. Status: accepted target.
-Implementation: planned. Evidence: missing.
+Version: 0.2.0. Updated: 2026-12-18. Status: accepted target.
+Implementation: partial. See the [package catalogue](../specs/catalogue.yaml) for executable cases.
 
-The optional prospective producer supplies neutral stream delivery values/ports,
-not a complete audio/video/sensor-processing platform. Its documentation tree
-does not register a source package or generated family entry.
+The optional producer supplies neutral stream delivery values/ports,
+not a complete audio/video/sensor-processing platform. Its registered package ships the closed grammar and a sample
+session under `priv/`. Consumer ports remain explicit.
 
 1. Freeze WST.01 descriptor/frame/status/control/port schemas and independent
    lifecycle/credit/original vectors. No implicit codec, clock trust or native IPC.

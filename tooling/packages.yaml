@@ -1282,3 +1282,6 @@ packages:
   wotex-profiles:
     app: wotex_profiles
     depends_on: [wotex, wotex-runtime]
+  wotex-streams:
+    app: wotex_streams
+    depends_on: []

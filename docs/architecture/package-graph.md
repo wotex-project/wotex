@@ -1,11 +1,11 @@
 # Package graph and boundaries
 
-Version: 1.2.0. Updated: 2026-10-16. Registered implementation graph:
+Version: 1.3.0. Updated: 2026-12-18. Registered implementation graph:
 `tooling/packages.yaml`; prospective targets are listed separately.
 
 ## Registered family and optional targets
 
-The current family has twenty independent Mix projects. Core supplies TD/TM
+The current family has twenty-one independent Mix projects. Core supplies TD/TM
 values; Runtime uses core; bindings/protocol integrations use public Runtime/core
 ports. UDP and Zigbee have independently usable protocol foundations. Routines
 is a registered optional package using core/Continuum and direct selected
@@ -21,10 +21,7 @@ Consumer selects:
   wotex-profiles -> bounded external reader/compiler/authoring values
                     core + public Runtime typed-value algebra
   wotex-udp / zigbee -> independently usable protocol foundations
-
-Prospective, NOT registered:
-  wotex-streams  -> public Runtime lifecycle/interaction ports
-                    exact separately qualified streaming profiles
+  wotex-streams -> bounded delivery values and consumer ports
 
 Outside WoTEx:
   consumer-owned model/semantic profiles and private authoring/AI workflows
@@ -35,8 +32,9 @@ Outside WoTEx:
 [WPF.01–03](../packages/wotex-profiles/specs/WPF.01-external-profile-language.md)
 own the registered reader/compiler/authoring implementation and its exact bounds.
 [WST.01–02](../packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md)
-remain target-only documentation outside the manifest/generated family catalogue.
-Register streams explicitly before source delivery. The former full-engine `wotex_audio` allocation is
+separate generic delivery from qualification of each protocol. The stream
+values require no Runtime installation. A binding using Runtime remains subject
+to its public interaction and lifecycle contracts. The former full-engine `wotex_audio` allocation is
 superseded by the [profile/stream decision](profile-and-stream-boundary.md).
 
 ## Dependency and ownership rules

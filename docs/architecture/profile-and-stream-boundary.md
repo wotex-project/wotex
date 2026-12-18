@@ -1,8 +1,8 @@
 # Generic protocols, external profiles and stream ownership
 
-Decision GP-ADR@1.1.0. Updated: 2026-10-16. Status: accepted target.
+Decision GP-ADR@1.2.0. Updated: 2026-12-18. Status: accepted target.
 Implementation: the bounded WPF reader/compiler/authoring package is registered
-and implemented; protocol streams and wider consumer qualification remain planned.
+and implemented. Streams has a registered value layer. Wider protocol and consumer qualification remains open.
 
 ## Intent and controlling boundary
 
@@ -86,7 +86,7 @@ the consumer/qualified controller.
 ## Streaming allocation
 
 Streaming denotes a negotiated session and bounded delivery lifecycle; it is
-not synonymous with audio, video or sensor telemetry. Prospective
+not synonymous with audio, video or sensor telemetry.
 [WST.01–02](../packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md)
 own neutral stream values and allocation of protocol-specific profiles.
 RTP/RTCP, RTSP, WebRTC, Sendspin and other bindings remain separately negotiated
@@ -125,8 +125,7 @@ Elixir supervision, descriptors or software peer tests.
 The [delivery plan](generic-protocol-profile-delivery.md) orders the work.
 Before new code, freeze its schemas and independent vectors in the owning
 package's `priv/`. WPF already has its registered source, schemas and vectors;
-register the prospective streams package only when scaffolding is undertaken. Root/generated catalogues must not
-claim prospective packages exist.
+the registered Streams package includes its own stream schema and vectors.
 
 Acceptance includes two independent consumers: one industrial multi-channel
 example and one different application, both supplying external definitions.

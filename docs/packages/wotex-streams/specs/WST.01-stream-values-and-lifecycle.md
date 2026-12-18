@@ -1,11 +1,11 @@
 # WST.01 — Neutral stream values, ports and delivery lifecycle
 
-Version: 0.1.0. Updated: 2026-10-13. Status: accepted target.
-Implementation: planned. Evidence: missing.
+Version: 0.2.0. Updated: 2026-12-18. Status: accepted target.
+Implementation: partial. The package catalogue lists the executable cases.
 
 ## Scope and ownership
 
-The prospective optional `wotex_streams` producer describes and supervises
+The optional `wotex_streams` producer describes and supervises
 explicitly selected streaming-protocol sessions. It preserves payload, sequence,
 clock and delivery facts with finite resource/lifecycle contracts. It is usable
 for supported media/sensor stream profiles without a playback, DSP, recording,
@@ -19,8 +19,8 @@ bindings, supervision, current guards and any durable original history.
 Processing/rendering and physical synchronization evidence belong to its
 selected component, never to a successful packet exchange.
 
-This documentation tree is prospective/unregistered, outside the tooling and
-generated catalogue. No source/export/support claim exists. A missing required
+The independent value library has no Runtime dependency. Runtime contracts apply
+when a consumer selects a Runtime integration. A missing required
 binding/profile returns unsupported_profile; never discover another stack.
 
 ## Closed input and output
@@ -86,8 +86,26 @@ A stream's delivery does not prove the whole group/camera/source succeeded.
 
 ## Explicit operations and transitions
 
-**WST01-03 — Consumer port.** Planned Descriptor/Limits/Frame constructors and
-Status validation live under Wotex.Streams. Planned Session.child_spec/1 requires
+**WST01-03 — Consumer port.** Under `Wotex.Streams`, `Limits.new/1`,
+`Descriptor.new(value, limits)`, `Control.new(value, limits)`,
+`Frame.new(value, descriptor, limits)`, `Status.new(value, descriptor, limits)`
+and `Result.new(value, original, descriptor, limits)` accept native maps with
+string keys. They return `{:ok, checked_map}` or `{:error, error_map}`.
+The closed fields in `priv/schemas/stream.json` are compiled into the validator.
+Wire readers must reject duplicates before constructing maps. The common
+control profile accepts an empty object for each operation except renew.
+An error path is an array of known field names and zero-based indexes.
+The empty path denotes a refusal of the input as a whole.
+
+The root is depth one. Count every map, list and scalar once, excluding keys.
+Charge compact UTF-8 JSON bytes including keys. For a frame, remove the
+payload field before charging metadata and charge its binary separately.
+Limits themselves have a fixed closed shape. Clock rates and sizes use native
+integers. References sort by the tuple of id, version and digest strings.
+The descriptor id is the session id. Status covers every declared track with
+its exact format and clock. Non-null ticks require a declared source clock.
+
+Session.child_spec/1 requires
 explicit descriptor, installed binding port, limits, receiver, supervisor policy,
 clock and current-guard callbacks, and lease_ms (1..max_lease_ms).
 No application callback/load effects occur.
@@ -191,3 +209,50 @@ after the selected protocol's own contract and exact peer/resource evidence exis
 
 All cases are obligations. The [completion plan](../plans/wotex-streams-completion.md)
 keeps session mechanics separate from processing and installed-device evidence.
+
+## Local session profile
+
+A host runs one temporary child and serializes port calls. The supervisor
+supplies a map with exactly descriptor, limits, owner, producer, receiver,
+binding, profile, clock, clock_epoch, guard, basis, lease_ms, initial_status,
+next_epochs and restart. These keys are atoms. Owner, producer and receiver
+are explicit local process identities. Only the owner issues controls and
+sends. Only the producer submits received frames. The receiver releases
+each token after freeing its buffer. One host serves one session. Host counts
+and exclusive resource assignment across hosts belong to the supervisor.
+
+The binding is a module and private configuration pair. The host checks a
+consumer-installed profile map with exactly descriptor, operations and flags
+before resolving private custody. It must match the complete descriptor and
+declare sorted unique subsets of the operation and flag vocabularies. The
+binding must implement all six callbacks. Initial status is the ready template
+with fresh epochs, zero counters, unknown remote tail and no established
+delivery. The session begins in preparing. The local profile admits no
+partial send, decoder, reorder window or automatic retransmission.
+
+The clock returns a pair of clock epoch and signed microseconds. The guard
+takes the operation string and returns an ok tuple with the exact installed
+basis and an exclusive authorization horizon in that clock. Both initial
+open and renew require coverage of the lease. Callbacks run under a separate
+monotonic elapsed-time cap. A missed guard check, owner loss or clock change
+retires the host. A close callback receives only local-release authority.
+The consumer retains the exclusive resource on any unconfirmed cleanup.
+
+Port context contains the exact original where applicable, the proposed
+status, local deadline, session owner pid and the current operation. Prepare
+takes private configuration, descriptor and context. Open and control take
+the private handle, original and context. Send takes the handle, frame and
+context. Status and close take handle and context. The callback must correlate
+the result and keep the declared stream identities. For pause or stop,
+next_epochs takes the current ordered epochs and supplies strictly increasing
+replacement IDs. Stopping or pausing with pending buffers refuses until release.
+Closing cancels local delivery. Unacknowledged buffers stay charged until
+release or host retirement. Repeated or reordered frames never redeliver.
+A retained original has precedence over a fresh dispatch deadline. It only
+returns the stored outcome.
+
+The session vector stores the binary payload separately in hex. Its trace
+uses a new request ID for each increasing sequence. Repeating a sequence
+reuses that original except for the indicated operation change. The two
+retained slots evict sequence one after successful renewal. This profile
+makes no protocol, hardware or media-processing qualification claim.

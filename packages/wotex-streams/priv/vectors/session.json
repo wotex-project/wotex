@@ -1,0 +1,48 @@
+{
+  "limits": {
+    "max_sessions": 1, "max_streams": 2, "max_control_bytes": 4096,
+    "max_depth": 12, "max_nodes": 1024, "max_frame_bytes": 16,
+    "max_stream_queue_bytes": 8, "max_total_queue_bytes": 12,
+    "max_pending_controls": 1, "max_retained_originals": 2, "max_pending_events": 2,
+    "max_lease_ms": 60000, "startup_ms": 500, "control_ms": 400,
+    "cleanup_ms": 150, "guard_poll_ms": 50, "guard_ttl_ms": 500
+  },
+  "descriptor": {
+    "format":"wotex.stream@1","id":"11111111111111111111111111111111","revision":"9",
+    "profile":{"id":"urn:example:peer","version":"1.0.0","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    "direction":"duplex","custody_ref":"local-port-4","requires":[],
+    "tracks":[{
+      "id":"22222222222222222222222222222222","role":"urn:example:waveform",
+      "format_ref":{"id":"urn:example:opaque","version":"1.0.0","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+      "clock":{"epoch":"33333333333333333333333333333333","rate_n":48000,"rate_d":1},
+      "maximum_frame_bytes":12
+    }]
+  },
+  "frame":{
+    "stream_id":"22222222222222222222222222222222","stream_epoch":"44444444444444444444444444444444",
+    "sequence":"7","source_ticks":"4294967295",
+    "received_at":{"clock_epoch":"55555555555555555555555555555555","monotonic_us":"-100"},
+    "flags":[]
+  },
+  "payload_hex":"00FF807F",
+  "control":{
+    "request_id":"open-1","request_sequence":"1","expected_session_epoch":"66666666666666666666666666666666",
+    "operation":"open","payload":{},"deadline_us":"800000"
+  },
+  "status":{
+    "session_id":"11111111111111111111111111111111","session_epoch":"66666666666666666666666666666666",
+    "profile":{"id":"urn:example:peer","version":"1.0.0","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    "state":"ready","streams":[{
+      "stream_id":"22222222222222222222222222222222","stream_epoch":"44444444444444444444444444444444",
+      "delivery":"not_established","format_ref":{"id":"urn:example:opaque","version":"1.0.0","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+      "source_clock":{"epoch":"33333333333333333333333333333333","rate_n":48000,"rate_d":1},
+      "clock_correlation_ref":null,"continuity":"unknown","queued_bytes":0,"accepted_bytes":"0",
+      "lost_frames":"0","duplicate_frames":"0","last_sequence":null,"remote_tail":{"bound_us":null,"ownership":"unknown"}
+    }],"error":null
+  },
+  "trace":[
+    ["1","open","ready"],["1","open","ready"],["1","start","request_conflict"],
+    ["2","start","active"],["3","renew","active"],["1","open","original_retired"],
+    ["4","pause","ready"],["5","close","closed"]
+  ]
+}

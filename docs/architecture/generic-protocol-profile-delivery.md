@@ -1,8 +1,8 @@
 # Generic protocol, profile-reader and streaming delivery
 
-Version: 1.1.1. Updated: 2026-12-13. Status: accepted build order.
+Version: 1.2.0. Updated: 2026-12-18. Status: accepted build order.
 Implementation: bounded WPF reader/compiler/authoring APIs are implemented;
-stream mechanisms and wider consumer/installed qualification remain planned.
+stream values are registered and further protocol qualification remains open.
 The owning catalogues retain exact implementation and software-evidence scope.
 
 ## Outcome and prerequisites
@@ -13,9 +13,8 @@ Ordinary protocol clients remain usable without profile interpretation, routines
 or streaming. The [allocation decision](profile-and-stream-boundary.md) owns
 scope; WPF.01–03 and WST.01–02 own the new concrete producer targets.
 
-`wotex_profiles` is the registered twentieth package in `tooling/packages.yaml`
-and the generated family catalogue. `wotex_streams` remains a documentation-only
-target outside that graph. This plan adds no dependency, SDK or runtime registry;
+`wotex_profiles` and `wotex_streams` are optional independent projects in
+`tooling/packages.yaml` and the generated family catalogue. This plan adds no dependency, SDK or runtime registry;
 its stages retain the distinction between existing WPF APIs and remaining joins.
 
 | Stage | Work and dependency | Exit obligation |

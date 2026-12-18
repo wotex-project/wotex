@@ -45,13 +45,12 @@ keep device/sensor/semantic definitions in consumer-owned collections.
 [WPF.01–02](packages/wotex-profiles/specs/WPF.01-external-profile-language.md)
 define only how explicitly supplied profiles are read/interpreted;
 [WST.01–02](packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md)
-define neutral streaming values and exact protocol allocation. The profile
-reader, compiler and authoring package is registered; streams remain unregistered
-targets outside the generated catalogue. Playback/DSP/capture/
+define neutral streaming values and exact protocol allocation. The [Streams catalogue](packages/wotex-streams/specs/catalogue.yaml)
+separates the registered value contracts from protocol qualification. Playback/DSP/capture/
 recording/surveillance components are allocated separately; no full-engine audio
 package or worldwide sensor catalogue is introduced.
 [WRO.05](packages/wotex-routines/specs/WRO.05-external-profile-inputs.md) records
-the planned exact/unsupported join into the current bounded routine representation.
+the bounded scalar join into the current bounded routine representation.
 
 The optional [external-profile reader](../packages/wotex-profiles/README.md)
 validates explicitly supplied consumer data under complete limits. Its

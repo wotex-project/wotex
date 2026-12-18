@@ -14,7 +14,7 @@
 
 WoTEx represents W3C Web of Things descriptions as Elixir values and connects
 their Properties, Actions and Events to protocol-specific code. The repository
-contains twenty independent Mix projects: the value model, a runtime,
+contains twenty-one independent Mix projects including the value model, a runtime,
 bindings, protocol packages, conformance tools and a consumer laboratory.
 
 This is a development monorepo, not an umbrella application. Each package has
@@ -31,9 +31,8 @@ import/review; no definitions repo or AI provider is required. Adding a supporte
 model should add data and qualification, not a sensor-name branch in Runtime.
 The [profile/stream allocation](docs/architecture/profile-and-stream-boundary.md)
 defines this boundary and its [delivery plan](docs/architecture/generic-protocol-profile-delivery.md).
-The profile-reader is registered in the twenty-package graph; its catalogue
-records the implemented bounded reader, compiler and authoring APIs. Protocol-stream
-targets remain prospective. Streaming protocols preserve packets,
+The profile reader supplies bounded reader, compiler and authoring APIs.
+The optional Streams package validates delivery contracts. Streaming protocols preserve packets,
 clock information and lifecycle; DSP, capture/render, recording, surveillance
 analysis and deployment policy belong to separately selected components/consumers.
 Matter is one optional protocol, not the family-wide IoT capability vocabulary.
@@ -128,6 +127,11 @@ kernel, temporal host and analysis obligations.
 Reads bounded external profiles and consumer-supplied semantic descriptors.
 The catalogue separates reader evidence from planned interpretation/authoring;
 consumers own data, installed bindings, trust and physical qualification.
+
+### [`wotex-streams`](packages/wotex-streams/README.md)
+
+Validates bounded stream descriptors, frames, control originals and delivery
+status. Consumers supply installed bindings, authority and processing.
 
 ### [`wotex-zigbee`](packages/wotex-zigbee/README.md)
 

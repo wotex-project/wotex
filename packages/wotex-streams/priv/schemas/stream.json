@@ -1,0 +1,49 @@
+{
+  "limits": {
+    "max_sessions": 32, "max_streams": 256, "max_control_bytes": 65536,
+    "max_depth": 16, "max_nodes": 100000, "max_frame_bytes": 1048576,
+    "max_stream_queue_bytes": 8388608, "max_total_queue_bytes": 134217728,
+    "max_pending_controls": 64, "max_retained_originals": 1024, "max_pending_events": 256,
+    "max_lease_ms": 86400000, "startup_ms": 10000, "control_ms": 5000,
+    "cleanup_ms": 1000, "guard_poll_ms": 1000, "guard_ttl_ms": 10000
+  },
+  "reference": {"id":"uri","version":"semver","sha256":"digest"},
+  "descriptor": {
+    "format":["wotex.stream@1"],"id":"id","revision":"uint","profile":"reference",
+    "direction":["receive","send","duplex"],"tracks":"tracks","custody_ref":"opaque","requires":"references"
+  },
+  "track": {"id":"id","role":"uri","format_ref":"reference","clock":"clock?","maximum_frame_bytes":"frame_size"},
+  "clock": {"epoch":"id","rate_n":1000000000,"rate_d":1000000},
+  "frame": {"stream_id":"id","stream_epoch":"id","sequence":"uint","source_ticks":"uint?","received_at":"receipt","flags":"flags","payload":"binary"},
+  "receipt": {"clock_epoch":"id","monotonic_us":"int"},
+  "flags": ["configuration","discontinuity","end","keyframe"],
+  "status": {
+    "session_id":"id","session_epoch":"id","profile":"reference",
+    "state":["preparing","ready","active","draining","lost","closing","closed","failed"],
+    "streams":"streams","error":"error?"
+  },
+  "stream": {
+    "stream_id":"id","stream_epoch":"id",
+    "delivery":["not_established","local_acceptance","protocol_acceptance","reported","unknown"],
+    "format_ref":"reference","source_clock":"clock?","clock_correlation_ref":"reference?",
+    "continuity":["unknown","baseline","continuous","gap","retired"],
+    "queued_bytes":"queue","accepted_bytes":"uint","lost_frames":"uint","duplicate_frames":"uint",
+    "last_sequence":"uint?","remote_tail":"tail"
+  },
+  "tail":{"bound_us":"duration?","ownership":["confirmed","taken_over","unknown"]},
+  "control": {
+    "request_id":"opaque","request_sequence":"positive_uint","expected_session_epoch":"id",
+    "operation":["open","start","pause","resume","stop","status","close","renew"],
+    "payload":"parameters","deadline_us":"int"
+  },
+  "renew":{"lease_ms":"lease"},
+  "result":{
+    "request_id":"opaque","request_sequence":"positive_uint","session_id":"id","session_epoch":"id",
+    "disposition":["refused","staged","admitted","handed_off","reported","partial","unknown","closed"],
+    "status":"status?","error":"error?"
+  },
+  "error":{
+    "code":["invalid_input","capacity","unsupported_profile","unsupported_operation","unsupported_format","stale_basis","stale_epoch","unauthorized","deadline","request_conflict","original_retired","protocol_error","source_lost","clock_lost","unknown_handoff","cleanup_unconfirmed"],
+    "path":"path"
+  }
+}

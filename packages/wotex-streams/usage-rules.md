@@ -1,0 +1,16 @@
+# WoTEx Streams usage rules
+
+These rules describe the completed normative contract. The package catalogue
+records implementation status separately.
+
+- Select an exact protocol, role, direction, format and installed binding.
+  Hold routes and credentials privately behind the custody reference.
+- Supply all limits. Scope session and stream epochs to a single owner.
+  Keep a durable record of originals across owner replacement.
+- Check current permission before starting or renewing. Retire on loss,
+  clock replacement or expiry. Resolve an unknown handoff before any new work.
+- Reserve credit before delivery and release it after the consumer releases
+  the buffer. A discontinuity requires a fresh baseline.
+- Treat protocol acceptance, packet time, clock correlation and consumer
+  rendering as separate observations. Keep recording, playback, processing,
+  persistence and physical qualification in the consumer.
