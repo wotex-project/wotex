@@ -316,6 +316,8 @@ defmodule Wotex.Modbus.Check.Archive do
   end
 
   WotexModbusArchiveVerification.run()
+  Code.require_file("archive_owner.exs", __DIR__)
+  IO.puts("installed Modbus codec refused revoked startup and output, then accepted generation 2")
   """
 
   @spec main() :: :ok
@@ -634,6 +636,11 @@ defmodule Wotex.Modbus.Check.Archive do
       end
       """
     )
+
+    for source <-
+          ~w(register_codec_fixture.ex register_process_fixture.ex register_process_driver.ex archive_owner.exs) do
+      File.cp!(Path.join("test/support", source), Path.join(consumer, source))
+    end
 
     File.write!(Path.join(consumer, "verify.exs"), @consumer_verification)
   end

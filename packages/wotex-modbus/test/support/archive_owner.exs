@@ -1,0 +1,157 @@
+# The archive consumer supplies synthetic receipts and a scripted driver.
+# Nothing here opens a native executable or attests to OS enforcement.
+for source <- ~w(register_codec_fixture.ex register_process_fixture.ex register_process_driver.ex) do
+  Code.require_file(source, __DIR__)
+end
+
+defmodule Wotex.Modbus.ArchiveOwner do
+  @moduledoc false
+
+  alias Wotex.Modbus.{RegisterCodec, RegisterProcessDriver, RegisterProcessFixture}
+  alias Wotex.Modbus.RegisterCodec.Host
+  alias Wotex.Runtime.{Codec, Context}
+  alias Wotex.Runtime.Codec.Wire
+  alias Wotex.Runtime.Implementation.{Admission, Error, Policy}
+
+  @configuration %{
+    "registers" => 1,
+    "byte_order" => "big",
+    "word_order" => "big",
+    "scale" => -2,
+    "signed" => false
+  }
+  @expected %{"type" => "decimal", "coefficient" => "1234", "exponent" => -2}
+
+  @spec run() :: :ok
+  def run do
+    {:ok, supervisor} = DynamicSupervisor.start_link(strategy: :one_for_one)
+
+    try do
+      original = RegisterProcessFixture.plan(@configuration)
+      inputs = RegisterProcessFixture.inputs(original.admission.descriptor)
+      {:ok, denied} = Policy.new(Map.put(inputs.policy.value, "security_status", "denied"))
+      revoked = %{inputs | policy: denied}
+      {:error, %Error{code: :security_denied}} = Admission.revalidate(original.admission, revoked)
+
+      refuse_open(supervisor, original, revoked)
+      refuse_pending(supervisor, original, inputs, revoked)
+      recover(supervisor)
+    after
+      Supervisor.stop(supervisor)
+    end
+  end
+
+  defp refuse_open(supervisor, plan, revoked) do
+    owner = self()
+
+    current = fn ->
+      send(owner, {:checking, self()})
+
+      receive do
+        :continue -> revoked
+      after
+        2000 -> raise "admission barrier timed out"
+      end
+    end
+
+    %{host: host, driver: driver} = start(supervisor, plan, current, :normal)
+    expect({:checking, host})
+    ref = Process.monitor(host)
+    send(host, :continue)
+    expect({:DOWN, ref, :process, host, :normal})
+    %{host: nil, resources: false} = GenServer.call(driver, :snapshot)
+  end
+
+  defp refuse_pending(supervisor, plan, inputs, revoked) do
+    {:ok, current} = Agent.start_link(fn -> inputs end)
+
+    try do
+      instance = start(supervisor, plan, fn -> Agent.get(current, & &1) end, :manual_decode)
+      :ok = Host.await_ready(instance.host)
+      ref = Process.monitor(instance.host)
+      task = Task.async(fn -> decode(instance) end)
+      expect({:write, instance.driver, "decode", 1})
+      :ok = Agent.update(current, fn _ -> revoked end)
+
+      {:ok, reply} =
+        Wire.encode(%{
+          "v" => 1,
+          "type" => "result",
+          "seq" => 1,
+          "request_id" => "installed",
+          "value" => @expected
+        })
+
+      :ok = GenServer.call(instance.driver, {:emit, {:stdout, reply}})
+      {:error, %Error{code: :security_denied}} = Task.await(task)
+      expect({:DOWN, ref, :process, instance.host, :normal})
+      %{resources: false} = GenServer.call(instance.driver, :snapshot)
+      reject_extra_decode(instance.driver)
+    after
+      Agent.stop(current)
+    end
+  end
+
+  defp recover(supervisor) do
+    plan = RegisterProcessFixture.plan(@configuration, generation: 2)
+    approved = RegisterProcessFixture.inputs(plan.admission.descriptor)
+    instance = start(supervisor, plan, fn -> approved end, :fragment)
+    :ok = Host.await_ready(instance.host)
+    {:ok, %{value: @expected, instance_key: %{generation: 2}}} = decode(instance)
+    expect({:write, instance.driver, "decode", 1})
+    :ok = Host.stop(instance.host)
+    %{resources: false} = GenServer.call(instance.driver, :snapshot)
+    reject_extra_decode(instance.driver)
+  end
+
+  defp start(supervisor, plan, current, mode) do
+    {:ok, driver} =
+      DynamicSupervisor.start_child(
+        supervisor,
+        {RegisterProcessDriver, %{mode: mode, observer: self()}}
+      )
+
+    profile = %{
+      pid: driver,
+      artifact: plan.admission.descriptor.value["artifact"],
+      enforcement: plan.admission.registration.value["enforcement"],
+      codec_contract: RegisterCodec.contract()
+    }
+
+    context = Context.new!(request_id: "installed")
+
+    config = %{
+      plan: plan,
+      owner: self(),
+      context: context,
+      driver: {RegisterProcessDriver, %{profile: profile}},
+      current_inputs: current,
+      now: fn -> 100 end
+    }
+
+    {:ok, host} = DynamicSupervisor.start_child(supervisor, Host.child_spec(config))
+    %{host: host, driver: driver, plan: plan, context: context}
+  end
+
+  defp decode(i) do
+    Codec.decode(i.plan, <<0x12, 0x34>>, %{"format" => "packed-bcd-v1"}, i.context, {Host, i.host})
+  end
+
+  defp expect(event) do
+    receive do
+      ^event -> :ok
+    after
+      2000 -> raise "missing installed codec transition"
+    end
+  end
+
+  defp reject_extra_decode(driver) do
+    receive do
+      {:write, ^driver, "decode", _} -> raise "unexpected decoder retry"
+    after
+      0 -> :ok
+    end
+  end
+end
+
+Wotex.Modbus.ArchiveOwner.run()
