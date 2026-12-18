@@ -81,6 +81,12 @@ defmodule Wotex.Streams.RTPTest do
   defp report(pid, packet), do: RTP.ingest(pid, :rtcp, packet, @source["peer"], @epoch, receipt(0))
 
   test "public registration binds the exact contracts, reader and independent packet bytes" do
+    assert @pin["profile"]["version"] == "1.0.1"
+    previous = put_in(@pin, ["profile", "version"], "1.0.0")
+
+    assert {:error, %{"code" => "stale_basis"}} =
+             RTP.install(previous, @descriptor, @limits, @source)
+
     assert Enum.sort(Map.keys(@pin)) ==
              ~w(directions format_contracts implementation_ref lifecycle_contract operations parameter_schema profile resource_contract roles security_contract timing_contract vector_ref)
 
@@ -161,6 +167,28 @@ defmodule Wotex.Streams.RTPTest do
     assert {:ok, %{"disposition" => "closed"}} = control(pid, 4, "close")
   end
 
+  test "only a current source repeating its last accepted sequence increments the counter" do
+    pid = active()
+
+    for v <- @packets["media"] do
+      assert {:ok, _} = offer(pid, Base.decode16!(v["hex"]))
+      assert_receive {:wotex_frame, ^pid, token, _}
+      assert :ok = Session.release(pid, token)
+    end
+
+    for {v, n} <- Enum.with_index(@packets["after_media"], 3) do
+      assert {:error, error} = offer(pid, Base.decode16!(v["hex"]))
+      assert error["code"] == v["code"]
+      assert {:ok, %{"status" => %{"streams" => [stream]}}} = control(pid, n, "status")
+      assert stream["duplicate_frames"] == v["duplicates"]
+      assert stream["lost_frames"] == "1"
+      assert stream["last_sequence"] == "65538"
+      assert stream["accepted_bytes"] == "6"
+      assert stream["queued_bytes"] == 0
+      refute_received {:wotex_frame, _, _, _}
+    end
+  end
+
   test "malformed packets, unsupported payloads, collision, stale clocks and aliases refuse without delivery" do
     pid = active()
 
@@ -205,6 +233,8 @@ defmodule Wotex.Streams.RTPTest do
     end
 
     assert {:error, %{"code" => "original_retired"}} = offer(pid, @first, -1)
+    assert {:ok, %{"status" => %{"streams" => [stream]}}} = control(pid, 3, "status")
+    assert stream["duplicate_frames"] == "1"
     assert {:ok, %{"missing" => 0}} = offer(pid, <<128, 96, 65_535::16, 0::32, 1, 2, 3, 4, 0>>)
     assert {:error, %{"code" => "capacity"}} = offer(pid, <<128, 96, 0::16, 0::32, 1, 2, 3, 4, 1>>)
     assert_receive {:wotex_frame, ^pid, token, _}

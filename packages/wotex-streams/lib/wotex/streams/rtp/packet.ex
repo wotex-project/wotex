@@ -26,7 +26,7 @@ defmodule Wotex.Streams.RTP.Packet do
 
   @doc false
   @spec read(map(), tuple()) ::
-          {:media, map(), map(), map()} | {:report, map(), map()} | {:error, map()}
+          {:media, map(), map(), map()} | {:report, map(), map()} | :duplicate | {:error, map()}
   def read(state, {:packet, kind, bytes, peer, epoch, receipt}) do
     [stream] = state.status["streams"]
     h = state.handle
@@ -81,7 +81,8 @@ defmodule Wotex.Streams.RTP.Packet do
     step = Integer.mod(value - previous, modulus)
 
     cond do
-      modulus == 65_536 and (step == 0 or step > 32_768) -> Schema.error("original_retired")
+      modulus == 65_536 and step == 0 -> :duplicate
+      modulus == 65_536 and step > 32_768 -> Schema.error("original_retired")
       step > maximum -> Schema.error("protocol_error")
       previous + step > @max -> Schema.error("capacity")
       true -> {:ok, previous + step, step - 1}

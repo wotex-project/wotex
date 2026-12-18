@@ -10,6 +10,12 @@
   ],
   "compound": "80C8000601020304000000018000000000000060000000040000000681CA0003010203040104746573740000",
   "ntp": "6442450944",
+  "after_media": [
+    {"hex":"80600002000000600102030408","code":"original_retired","duplicates":"1"},
+    {"hex":"806000000000000001020304ABCD","code":"original_retired","duplicates":"1"},
+    {"hex":"80600002000000600102030508","code":"stale_basis","duplicates":"1"},
+    {"hex":"80600002000000600102030409","code":"original_retired","duplicates":"2"}
+  ],
   "invalid": [
     {"hex":"80610003000000700102030401","code":"unsupported_format"},
     {"hex":"80600003000000700102030501","code":"stale_basis"},

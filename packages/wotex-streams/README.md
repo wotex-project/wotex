@@ -55,6 +55,11 @@ The producer separates RTP and RTCP and supplies a monotonic receipt for each
 packet. Use the registration from an independently approved build as the pin.
 The consumer retains the source mapping and any authorization policy.
 
+Receiver profile 1.0.1 counts repeats of the last accepted RTP sequence
+in `duplicate_frames`. An older sequence leaves that count unchanged.
+Both return `original_retired` without consuming credit. Recheck the
+registration before replacing a 1.0.0 pin.
+
 ```elixir
 {:ok, config} = Wotex.Streams.RTP.install(pin, descriptor, limits, source)
 options = Map.merge(host_options, config)

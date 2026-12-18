@@ -1,6 +1,6 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
-Version: 0.2.0. Updated: 2026-12-18. Status: accepted target.
+Version: 0.2.1. Updated: 2026-12-18. Status: accepted target.
 Implementation: partial. Packet vectors cover the selected offline receiver.
 
 ## Boundary and explicit entry
@@ -114,7 +114,7 @@ Loss/retransmission/reassembly and deadline rules preserve gap/unknown outcomes.
 WST.01 guard/ownership cleanup applies, with the exact protocol's remote tail
 and cancellation behavior. No unknown handoff becomes a second PLAY/start.
 
-## Selected receiver contract, version 1.0.0
+## Selected receiver contract, version 1.0.1
 
 This additive profile accepts **offline, plain, opaque RTP** for one
 consumer-supplied media track. It implements a restricted packet reader
@@ -146,6 +146,14 @@ A changed binding, direction or format requires a fresh session.
   half range and larger forward jumps, and refuse unsigned 64-bit overflow.
   A sequence gap counts every missing frame and sets discontinuity. Only
   delivery against current credit advances the media baseline.
+* Count a repeat of the last accepted sequence in `duplicate_frames` after
+  checking the receipt, source, framing and payload type. Return
+  `original_retired` without delivery, even with no free credit. This counter
+  measures repeated sequence numbers. No payload comparison or history of
+  earlier packets is required. Older sequences also return `original_retired`
+  but leave the counter unchanged. A rejected packet never advances either
+  clock or the receipt baseline. Version 1.0.1 changes the registration
+  digest and requires an explicit new pin.
 * RTCP is one sender report with no report blocks followed by one SDES chunk
   containing only the matching CNAME, END and zero alignment. Check both
   word counts, both source identifiers, all padding and the peer handle.

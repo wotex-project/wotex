@@ -13,7 +13,7 @@ specifications:
     executable_evidence: ["priv/schemas/stream.json", "priv/vectors/session.json", "test/wotex/streams/values_test.exs", "test/wotex/streams/session_test.exs", "test/support/peer.exs", "test/support/waveform_consumer.exs", "test/support/rtp_consumer.exs", "bin/check_archive.exs"]
     compatibility_classification: "Closed maps, binary frames, temporary local sessions, original retention, finite delivery credit and guard checks. Enforce the required initial sequence before dispatch and detach retained binary slices. Separate installed consumers exercise an offline media receiver and a local signed waveform sink, including owner loss during a blocked start. Independent live peers and resource enforcement across hosts remain separate."
   - id: "WST.02"
-    version: "0.2.0"
+    version: "0.2.1"
     path: "docs/specs/WST.02-protocol-profile-allocation.md"
     implementation_status: "partial"
     standards:
@@ -21,4 +21,4 @@ specifications:
     requires: ["WST.01"]
     implementation_modules: ["Wotex.Streams.RTP", "Wotex.Streams.RTP.Packet", "Wotex.Streams.RTP.Receiver"]
     executable_evidence: ["priv/schemas/rtp.json", "priv/vectors/rtp.json", "test/wotex/streams/rtp_test.exs", "test/support/rtp_consumer.exs", "bin/check_archive.exs"]
-    compatibility_classification: "Additive, offline plain receive subset of RFC 3550 sections 5.1, 6.4.1 and 6.5 with one opaque track. Independent literal packets and installed receiver exercises only. No live peer, protected media, decoder, clock trust or rendering claim."
+    compatibility_classification: "Additive, offline plain receive subset of RFC 3550 sections 5.1, 6.4.1 and 6.5 with one opaque track. Receiver 1.0.1 counts repeats of the latest accepted sequence separately from late packets and rejected sources. Requires a fresh registration pin. Independent literal packets and installed receiver exercises only. No live peer, protected media, decoder, clock trust or rendering claim."

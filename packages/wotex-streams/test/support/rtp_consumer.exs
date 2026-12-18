@@ -65,6 +65,42 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
     assert [%{"accepted_bytes" => "1188", "clock_correlation_ref" => nil}] = status["streams"]
   end
 
+  test "a repeated sequence is counted once while pressure, late packets and collisions stay distinct" do
+    pid = start_supervised!(Session.child_spec(options()))
+    assert {:ok, _} = command(pid, 1, "open")
+    assert {:ok, _} = command(pid, 2, "start")
+    receipt = %{"clock_epoch" => @clock, "monotonic_us" => "0"}
+    offer = fn hex -> RTP.ingest(pid, :rtp, Base.decode16!(hex), @peer, @stream, receipt) end
+
+    # These synthetic packets straddle both rollovers. The receiver has one slot.
+    first = "8060FFFFFFFFFFF00000002F01"
+    assert {:ok, %{"missing" => 0}} = offer.(first)
+    assert_receive {:wotex_frame, ^pid, first_token, %{"sequence" => "65535"}}
+    assert {:error, %{"code" => "original_retired"}} = offer.(first)
+    assert {:error, %{"code" => "stale_basis"}} = offer.("8060FFFFFFFFFFF00000003001")
+    assert {:error, %{"code" => "unsupported_format"}} = offer.("8061FFFFFFFFFFF00000002F01")
+    assert {:error, %{"code" => "capacity"}} = offer.("80600000000000000000002F02")
+    refute_received {:wotex_frame, _, _, _}
+    assert :ok = Session.release(pid, first_token)
+
+    assert {:ok, %{"missing" => 1}} = offer.("80600001000000100000002F03")
+    assert_receive {:wotex_frame, ^pid, last_token, frame}
+    assert frame["sequence"] == "65537"
+    assert frame["source_ticks"] == "4294967312"
+    assert frame["flags"] == ["discontinuity"]
+    assert frame["payload"] == <<3>>
+    assert :ok = Session.release(pid, last_token)
+    assert {:error, %{"code" => "original_retired"}} = offer.(first)
+    refute_received {:wotex_frame, _, _, _}
+    assert {:ok, %{"status" => %{"streams" => [stream]}}} = command(pid, 3, "status")
+    assert stream["lost_frames"] == "1"
+    assert stream["duplicate_frames"] == "1"
+    assert stream["continuity"] == "gap"
+    assert stream["accepted_bytes"] == "2"
+    assert stream["queued_bytes"] == 0
+    assert {:ok, _} = command(pid, 4, "close")
+  end
+
   defp options do
     registration = RTP.registration()
     profile = registration["profile"]

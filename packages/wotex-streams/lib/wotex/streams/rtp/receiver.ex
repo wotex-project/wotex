@@ -54,5 +54,10 @@ defmodule Wotex.Streams.RTP.Receiver do
   defp deliver(state, {:report, report, handle}),
     do: {:reply, {:ok, report}, %{state | handle: handle}}
 
+  defp deliver(state, :duplicate) do
+    [stream] = state.status["streams"]
+    {:reply, Schema.error("original_retired"), Delivery.duplicate(state, stream)}
+  end
+
   defp deliver(state, error), do: {:reply, error, state}
 end
