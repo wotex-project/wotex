@@ -51,7 +51,9 @@ both ranges cannot by itself reveal an upstream conversion.
 The [reader comparison](../packages/wotex-profiles/provenance/compilation-2026-10.md)
 and [two extracted consumers](../packages/wotex-routines/provenance/external-input-execution-2026-10.md)
 already exercise bounded software paths. Reuse those cases for their recorded
-inputs. The open question is which values an installed adapter actually supplies.
+inputs. The [installed Modbus comparison](../packages/wotex-routines/provenance/installed-measurement-2026-12.md)
+records the two adapter output domains for this binding. A different adapter
+needs its own comparison before the same interpretation can be reused.
 
 For GP3, record the installed adapter's output domain for each channel. Use
 an independent peer with a non-identity conversion, a sentinel and a second
