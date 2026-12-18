@@ -4,8 +4,23 @@ On 2026-12-18 both applications built by
 `mix pkg wotex-routines run --no-start bin/check_archive.exs --measurement-consumers`
 passed one test each on Elixir 1.20.2 and Erlang/OTP 29.0.4. The source
 was `packages/wotex-routines` at repository commit
-`7492a410abbec06df1f76a86a050c830dfb6fec9` with the sibling archives below.
+`172b841f82bef0631cf151f4d42b72579a54c744` with the sibling archives below.
 The archive check compared the extracted source against that checkout.
+
+## Checks before reading
+
+Each host compiled in a separate VM, then ran its test without compilation
+or application startup. Both rejected the unsupported fingerprint operator
+`prefix` at `/fingerprint/0`. The client in the first host and the codec in
+the second stayed unloaded through refusal. Their positive cases loaded
+the corresponding modules.
+
+Both hosts checked the profile digest
+`1d0377a9df165b83f423517882ff2ec830a87fbccb58f700e191e1fb28db55aa`.
+The TCP host also pinned the selected closure and the capture. A valid
+profile revision and a replacement capture with a newly computed digest
+each returned `review_required` without invoking the read callback. That
+decision belongs to this synthetic consumer.
 
 ## What reached the reader
 
@@ -53,9 +68,9 @@ consumer locks.
 
 | Routines input | SHA-256 |
 | --- | --- |
-| `bin/check_archive.exs` | `9d8e367ab9486e5badb1e8647613e4483904669f189ace7a9f01e65b18296c94` |
-| `test/support/archive/registers_consumer.exs` | `f36d9df6f7d0fcf47b972bb4434ca09656b35de2478f1144b279910fc52f5513` |
-| `test/support/archive/pressure_consumer.exs` | `c40fd94865dbd8db7054b9eca72cece80484bfc0ecc364cf3db8f0dcd6b65225` |
+| `bin/check_archive.exs` | `025b5c5a795e5169d8763726dfed412f02538ac4ee2ef9867a08f9575c144cb2` |
+| `test/support/archive/registers_consumer.exs` | `c1e0f5656206b4a0935f390ba5499f22bdf7886b8a5e30d803238d6b1dbd5695` |
+| `test/support/archive/pressure_consumer.exs` | `811022b65cc0328bc560ce5b6bf5c235d430da90b0f88bbc99be479410524260` |
 | `test/support/archive/pressure.json` | `07e35cdb8ed4299e934435d87bf383aafc315eb76f11377071afb0a29502ead1` |
 | `priv/vectors/wro-05-input.json` | `dbbb5a65af5f8a875174ebcd7ff547f3eb8c688cd31473a0314674bdf23ed6ed` |
 | Both consumer locks | `ed41f04d85c5ab5aeaf124bb2223d5880b0b95650a745cb6f6b7b94ad40f0845` |
