@@ -182,7 +182,10 @@ defmodule Wotex.Routines.Check.Archive do
 
       run!(["deps.get"], consumer, environment)
       run!(["deps.get", "--check-locked"], consumer, environment)
-      run!(["test", "--warnings-as-errors"], consumer, environment)
+      # Compile in a separate VM so the compiler cannot preload the driver
+      # modules whose absence the refusal paths verify.
+      run!(["compile", "--warnings-as-errors"], consumer, environment)
+      run!(["test", "--no-compile", "--no-start", "--warnings-as-errors"], consumer, environment)
       IO.puts("#{family} consumer lock sha256: #{sha256(Path.join(consumer, "mix.lock"))}")
     end
   end

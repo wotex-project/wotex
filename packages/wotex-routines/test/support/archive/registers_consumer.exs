@@ -5,12 +5,29 @@ defmodule RegistersConsumerTest do
   alias Wotex.Modbus
   alias Wotex.Profiles.{Capture, Compiler, Interpreter, Projection}
 
+  @reviewed %{
+    "profile_sha256" => "1d0377a9df165b83f423517882ff2ec830a87fbccb58f700e191e1fb28db55aa",
+    "closure_sha256" => "aec8811fb9c0f14e85f55a37afc19c9929063ca318ffa875662bb16e8ad60fc3",
+    "capture_digest" => "ab07da1b9299fda4aa0ab19c865d361c7c47a76c56a442c1eb1733238ea1cfda"
+  }
+
   test "a TCP peer supplies counts and pascals to an installation without Routines" do
     refute Code.ensure_loaded?(Wotex.Routines.Input)
     v = Jason.decode!(File.read!("pressure.json"))
     limits = v["reader_limits"]
-    assert {:ok, projection} = Compiler.compile(v["profile"], v["closure"], v["capture"], limits)
-    assert {:ok, plan} = Projection.to_map(projection, limits)
+    invalid = put_in(v, ["profile", "fingerprint", Access.at(0), "operator"], "prefix")
+    revised = put_in(v, ["profile", "version"], "1.0.1")
+    replaced = replace_capture(v, limits)
+    fail_read = fn -> flunk("unreviewed model reached the TCP peer") end
+
+    refute :code.is_loaded(Modbus)
+    assert {:error, %{code: :invalid_input, path: "/fingerprint/0"}} = read(invalid, fail_read)
+    assert {:error, :review_required} = read(revised, fail_read)
+    assert {:error, :review_required} = read(replaced, fail_read)
+    refute :code.is_loaded(Modbus)
+
+    assert {:ok, projection, plan, words} = read(v, &read_peer/0)
+    assert :code.is_loaded(Modbus)
 
     assert [
              %{"channel_id" => "counts", "selector" => %{"register" => 4}},
@@ -25,8 +42,7 @@ defmodule RegistersConsumerTest do
                Map.put(limits, "max_channels", 1)
              )
 
-    next = replace_capture(v, limits)
-    words = read_peer()
+    {:ok, next} = Compiler.compile(v["profile"], v["closure"], replaced["capture"], limits)
     assert words == [40, 83, 65_535]
 
     for {word, index} <- Enum.with_index(words) do
@@ -52,6 +68,19 @@ defmodule RegistersConsumerTest do
     end
   end
 
+  defp read(v, acquire) do
+    limits = v["reader_limits"]
+
+    with {:ok, projection} <- Compiler.compile(v["profile"], v["closure"], v["capture"], limits),
+         {:ok, plan} <- Projection.to_map(projection, limits),
+         true <- Map.take(plan, Map.keys(@reviewed)) === @reviewed do
+      {:ok, projection, plan, acquire.()}
+    else
+      false -> {:error, :review_required}
+      {:error, _} = refusal -> refusal
+    end
+  end
+
   defp replace_capture(v, limits) do
     fields =
       v["capture"]
@@ -60,10 +89,7 @@ defmodule RegistersConsumerTest do
 
     {:ok, digest} = Capture.digest(fields, hd(v["closure"]["bindings"]), limits)
 
-    {:ok, next} =
-      Compiler.compile(v["profile"], v["closure"], Map.put(fields, "digest", digest), limits)
-
-    next
+    Map.put(v, "capture", Map.put(fields, "digest", digest))
   end
 
   defp report(plan, channel, value, index) do

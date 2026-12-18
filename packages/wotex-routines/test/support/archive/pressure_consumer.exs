@@ -9,7 +9,19 @@ defmodule PressureConsumerTest do
   test "independent register captures retain pressure even when a routine cannot represent it" do
     v = Jason.decode!(File.read!("pressure.json"))
     limits = v["reader_limits"]
+    [rule] = v["profile"]["fingerprint"]
+    invalid = Map.put(v["profile"], "fingerprint", [%{rule | "operator" => "prefix"}])
+    refute :code.is_loaded(Codec)
+
+    assert {:error, %{code: :invalid_input, path: "/fingerprint/0"}} =
+             Compiler.check(invalid, v["closure"], limits)
+
+    refute :code.is_loaded(Codec)
     {:ok, projection} = Compiler.compile(v["profile"], v["closure"], v["capture"], limits)
+
+    assert projection.data["profile_sha256"] ==
+             "1d0377a9df165b83f423517882ff2ec830a87fbccb58f700e191e1fb28db55aa"
+
     assert length(projection.data["channel_plans"]) == limits["max_channels"]
 
     assert {:error, %{code: :input_limit}} =
@@ -30,6 +42,7 @@ defmodule PressureConsumerTest do
         ] do
       {:ok, command} = Command.new(:read_holding_registers, register, 1)
       {:ok, frame, ""} = Codec.decode(Base.decode16!(adu))
+      assert :code.is_loaded(Codec)
       assert {:error, %{code: :response_mismatch}} = Codec.response(frame, command, 8)
       assert {:ok, [word]} = Codec.response(frame, command, 7)
       signed = if word >= 32_768, do: word - 65_536, else: word
