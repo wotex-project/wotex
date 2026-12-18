@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.27.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.28.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.28 checks the composed site through a local HTTP server.
+Verify the documentation and Storybook indexes and asset trees under
+both root and repository paths. A missing path must return 404.
 
 Version 1.27 uses the locked renderer packages for distribution by default.
 Verify byte-preserving staging, rejection of partial source pairs and the

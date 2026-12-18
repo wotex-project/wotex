@@ -1,7 +1,13 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.0. Contract: accepted. Implementation status:
+Specification version: 0.9.1. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.1 tests the combined reader and Storybook over loopback HTTP
+at both supported bases. Verify the bytes of each index and two distinct
+assets with the same relative name. Reject accidental paths outside their
+mounts and redirects that hide a missing route. The release lock includes
+the Streams packet reader and the Routines conditional-path contract.
 
 Version 0.9.0 selects published Phoenix Assets 2.0.1 with DocShell 1.0.0.
 The Workbench and documentation workflow must resolve the checked-in lock

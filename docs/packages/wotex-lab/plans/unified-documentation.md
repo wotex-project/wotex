@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.9.0. Its explicit cohort contains all twenty-one registered packages, each
+0.9.1. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -18,9 +18,9 @@ Pagefind executable for indexing. Keep candidate-source checks separate.
 | WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | Unit cases exercise the Streams transport routes. Repeat WLB-V12-04 and WLB-V12-05 for the expanded cohort. Combined publication remains separate. |
 | WLB-D04 | implemented | Pagefind index, canonical search records, seven facets, scope filters and machine documents | Real-index Elixir browser cases cover member search and all facets; WLB-V12-04/V12-07. |
 | WLB-D05 | implemented | Inert Workbench documentation routes and compact Lab reader | Hosted/static reader checks cover search, navigation and no room allocation. The published renderer still needs full Workbench release qualification for WLB-V12-06–V12-09/V12-13. |
-| WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The complete candidate corpus renders 2,906 pages at both root and repository-subpath bases. Combined archive adoption remains separate; WLB-V12-05/V12-06/V12-09/V12-12. |
+| WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The [combined site check](../provenance/combined-documentation-2026-12.md) served 2,953 pages at both root and repository-subpath bases. Combined archive adoption remains separate; WLB-V12-05/V12-06/V12-09/V12-12. |
 | WLB-D07 | partial | Browser, accessibility, visual, fallback and semantic parity acceptance | Seven Elixir documentation journeys execute lazy search, keyboard, reflow, 400% zoom, theme, locale, 404 and no-JavaScript cases. Complete visual/accessibility and current artifact qualification remain open; WLB-V12-06–V12-10/V12-13. |
-| WLB-D08 | implemented | Lab-owned static Storybook and collision-free publication composition | The component build and composition tests exist. The current combined artifact needs qualification; WLB-V12-13/V12-14. |
+| WLB-D08 | implemented | Lab-owned static Storybook and collision-free publication composition | Loopback HTTP cases check index and asset separation at root and repository subpaths. Combined archive adoption remains separate; WLB-V12-13/V12-14. |
 | WLB-D09 | implemented | Pinned release build, rolling resolver, preflight and fail-closed Pages workflow | Workflow source and isolated source checks exist. Public deployment is a maintainer action; WLB-V12-10/V12-11/V12-14. |
 | WLB-D10 | implemented | Fresh archive/release consumers, inspection and provenance handoff | Historical receipts remain historical. The changed dependency cohort needs fresh full-host/static adoption; WLB-V12-01–V12-14 and WLB-C14. |
 

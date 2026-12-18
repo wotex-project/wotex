@@ -4,6 +4,7 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
   use ExUnit.Case, async: false
 
   alias WotexLabWorkbench.Documentation.Publication
+  alias WotexLabWorkbench.Test.DocumentationServer
 
   test "combines separately manifested trees at root and repository subpaths" do
     for {base_path, storybook_base} <- [
@@ -37,6 +38,62 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
       assert published.manifest["documentation_base_path"] == base_path
       assert published.manifest["storybook_base_path"] == storybook_base
       assert published.manifest["output_digest"] =~ ~r/\Asha256:[0-9a-f]{64}\z/
+    end
+  end
+
+  for {prefix, label} <- [{"", "root"}, {"/wotex", "repository subpath"}] do
+    @tag :tmp_dir
+    test "serves both indexes and their own assets over HTTP at the #{label}", %{tmp_dir: root} do
+      base = unquote(prefix) <> "/docs/"
+      design = unquote(prefix) <> "/design-system/"
+      docs = Path.join(root, "docs")
+      storybook = Path.join(root, "storybook")
+      site = Path.join(root, "public")
+      fixture_docs(docs, base)
+      fixture_storybook(storybook, design)
+      File.write!(Path.join(docs, "404.html"), "absent")
+
+      for {path, content} <- [
+            {Path.join(docs, String.trim(base, "/")), "reader asset"},
+            {storybook, "component asset"}
+          ] do
+        File.mkdir!(Path.join(path, "assets"))
+        File.write!(Path.join(path, "assets/app.js"), content)
+      end
+
+      assert {:ok, _} =
+               Publication.publish(
+                 %{documentation: docs, storybook: storybook},
+                 destination: site,
+                 base_path: base
+               )
+
+      server =
+        start_supervised!(
+          {Bandit,
+           plug: {DocumentationServer, site}, ip: {127, 0, 0, 1}, port: 0, startup_log: false}
+        )
+
+      assert {:ok, {{127, 0, 0, 1}, port}} = ThousandIsland.listener_info(server)
+
+      for {route, status, expected} <- [
+            {base <> "start/", 200, "docs"},
+            {design, 200, "storybook"},
+            {base <> "assets/app.js", 200, "reader asset"},
+            {design <> "assets/app.js", 200, "component asset"},
+            {base <> "design-system/", 404, "absent"},
+            {"/assets/app.js", 404, "absent"}
+          ] do
+        response =
+          Req.get!("http://127.0.0.1:#{port}" <> route,
+            redirect: false,
+            retry: false,
+            decode_body: false,
+            receive_timeout: 2_000
+          )
+
+        assert {response.status, response.body} == {status, expected}
+      end
     end
   end
 
