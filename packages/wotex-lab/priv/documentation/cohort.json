@@ -13,16 +13,16 @@
         "packages/wotex",
         "docs/packages/wotex"
       ],
-      "expected_collection_digest": "sha256:7722c3dd433b860dd892cb9163c279fb6e23815285069ee3696453fd24949ea3",
+      "expected_collection_digest": "sha256:738d0d666d76cee0e532620cacf3c46e1c6eb89f0f04eb65d1b3caae434686bb",
       "hex_package": "wotex",
       "id": "wotex",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Core Thing Description",
-      "tree_digest": "sha256:43a47eb407dedd4c8fd1254c4487947e16aa19da72f6254387ab2c644982277a",
+      "tree_digest": "sha256:8de9ac1162b7d5c1542f290fdd32c2600ba0557ffbc6aa4157bedb31374edce1",
       "version": "0.1.0"
     },
     {
@@ -36,16 +36,16 @@
         "packages/wotex-runtime",
         "docs/packages/wotex-runtime"
       ],
-      "expected_collection_digest": "sha256:8bafb57a9741b1e5b19330fa38362554b13e2dd96bc21730c3ddfe9aacdeb4f4",
+      "expected_collection_digest": "sha256:71eb22f8e70b982f0f8fad9f6e5113da8ac6f2408f1353b320e87d82c3eddd65",
       "hex_package": "wotex_runtime",
       "id": "wotex-runtime",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-runtime",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Runtime",
-      "tree_digest": "sha256:1b94c71badfe6448f5aaaf8a1b23e7435feb499937a95adb69e779207c4a9512",
+      "tree_digest": "sha256:2618a33c85bb86bad7733bd2a7d3a6b2893ed2cca7bb7dce7e06f310a93c8570",
       "version": "0.1.0"
     },
     {
@@ -59,16 +59,16 @@
         "packages/wotex-binding-http",
         "docs/packages/wotex-binding-http"
       ],
-      "expected_collection_digest": "sha256:a26e40221f4da8dd633a1dcb0ac5e08c344b1a2d6b50725501ee429c7645afaf",
+      "expected_collection_digest": "sha256:636dd992e421eff143448ddc1a5a5d871b4c53baf5a183ae70c5f2df76ddfb5e",
       "hex_package": "wotex_binding_http",
       "id": "wotex-binding-http",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-binding-http",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "HTTP binding",
-      "tree_digest": "sha256:f85e540f2753663dbefc559193c3a0061f0370c6d439832dfbc9cb331c291cc6",
+      "tree_digest": "sha256:a870a04c4a6950ff9e9976072376ff07b48a63fb38ca0c4ed9da6be2017bfe3a",
       "version": "0.1.0"
     },
     {
@@ -82,16 +82,16 @@
         "packages/wotex-binding-mqtt",
         "docs/packages/wotex-binding-mqtt"
       ],
-      "expected_collection_digest": "sha256:49596ed67534a7fe9f0f0b35d578a1b4d83f2c97a15e9be8139d0fb819a706c5",
+      "expected_collection_digest": "sha256:c1758cbc39d456c2eda03f779372fdfea91b4755428c077caa1d94ff4ddc691c",
       "hex_package": "wotex_binding_mqtt",
       "id": "wotex-binding-mqtt",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-binding-mqtt",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "MQTT binding",
-      "tree_digest": "sha256:9bea72f15c51ed37ef577e8c6d22e18b9597aaf85e5fcedb5b2e6a1f758ce3f2",
+      "tree_digest": "sha256:1a6e38a11481565f742907f73e840c9ea59ebea9e60d722df4808604d7365cfe",
       "version": "0.1.0"
     },
     {
@@ -105,16 +105,16 @@
         "packages/wotex-modbus",
         "docs/packages/wotex-modbus"
       ],
-      "expected_collection_digest": "sha256:49a3beffa02e8c559c2bbe21517ddd7b0ec62b1afd95ffbcad68ce92d5b0d6f2",
+      "expected_collection_digest": "sha256:21bfdb237d34f690b1f43db91d80528e9f3db29127fb0816f345226c724428a0",
       "hex_package": "wotex_modbus",
       "id": "wotex-modbus",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-modbus",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Modbus",
-      "tree_digest": "sha256:396ad0d5e531f40f86a6aec980c54c1fb85e3e7c6bc01b432c01e021b9b23d36",
+      "tree_digest": "sha256:4d630d735679262bd2d7c2b2dc9a01f24e5b083a7cb780cd4076ab3261f33734",
       "version": "0.1.0"
     },
     {
@@ -128,16 +128,16 @@
         "packages/wotex-coap",
         "docs/packages/wotex-coap"
       ],
-      "expected_collection_digest": "sha256:ecbd93668091a9a58201cf4f4eb8be69923aae68e3f672db6e709f5f9f29f739",
+      "expected_collection_digest": "sha256:8d4dc35bdebb91e86a0a2c788849daba4f0da23145c2b400904ccdeec88cf150",
       "hex_package": "wotex_coap",
       "id": "wotex-coap",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-coap",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "CoAP",
-      "tree_digest": "sha256:c5ace0a3ae95a5a15449278664eb0651c0d4e89b55ba5ca428804ed70d1b630e",
+      "tree_digest": "sha256:77b791f157836dc8227a4793a1d370502f8567a4cf898d1aeea4a28eb12cd58b",
       "version": "0.1.0"
     },
     {
@@ -151,16 +151,16 @@
         "packages/wotex-bacnet",
         "docs/packages/wotex-bacnet"
       ],
-      "expected_collection_digest": "sha256:77aefda73f0ed34d68565dd475646a96daa9a7b9de03f86ed6a1e748c7e49e90",
+      "expected_collection_digest": "sha256:4e3fa829d618021c1a54e19c840ced9fa9516bcd67d98f782c15f00f79516e91",
       "hex_package": "wotex_bacnet",
       "id": "wotex-bacnet",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-bacnet",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "BACnet",
-      "tree_digest": "sha256:a644be43187c185610c7e46a5fd4a1a6f5e4497d5154381addfe117c18573ac5",
+      "tree_digest": "sha256:395a60a7f799a3047b1d20e2e6fc8392359b6992b2942c1407b313fe678472e7",
       "version": "0.1.0"
     },
     {
@@ -174,16 +174,16 @@
         "packages/wotex-opcua",
         "docs/packages/wotex-opcua"
       ],
-      "expected_collection_digest": "sha256:171626f13b2343011d1fe71e171bc795c5e9c3703ce2452a80d3fd58d3eb791d",
+      "expected_collection_digest": "sha256:c25532517cdc9db5dd4bccace20e27917347052b9a0424eb10bd9a868f9677ab",
       "hex_package": "wotex_opcua",
       "id": "wotex-opcua",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-opcua",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "OPC UA",
-      "tree_digest": "sha256:4c6d4079744105aedc88858659df3c1f0098751e40c36bd9d5fd40257576c1ea",
+      "tree_digest": "sha256:373b6579687b5926cb8ec99a591f61daadfc7154fc5b7fa1fa249d32b556d73a",
       "version": "0.1.0"
     },
     {
@@ -197,16 +197,16 @@
         "packages/wotex-ble",
         "docs/packages/wotex-ble"
       ],
-      "expected_collection_digest": "sha256:8d59a4089bb45990751466a687d908894e88e4a660b2281c509c75125cdb5b02",
+      "expected_collection_digest": "sha256:a1abe92c824f282fab0bce6607142a222535a9d4dc4ed9305ff624d5a12a8f19",
       "hex_package": "wotex_ble",
       "id": "wotex-ble",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-ble",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Bluetooth LE",
-      "tree_digest": "sha256:8dc73cec24b311df674e9a515e38de3871a331c219d68750c0cf4cc33fd9745a",
+      "tree_digest": "sha256:28173f0adcafd75ccd58e0f0ce5f9c302bc203e0f83f93062df959388e80efbe",
       "version": "0.1.0"
     },
     {
@@ -220,16 +220,16 @@
         "packages/wotex-matter",
         "docs/packages/wotex-matter"
       ],
-      "expected_collection_digest": "sha256:3e390e3ae9a89b1c5a611027e01d3f910722b0842de61fb3e851822887549b4f",
+      "expected_collection_digest": "sha256:50c47daca407e744cd9077f3467d711fff7d60bffe6fbec7699365b9ac271b42",
       "hex_package": "wotex_matter",
       "id": "wotex-matter",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-matter",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Matter",
-      "tree_digest": "sha256:adfb5f179c953e729b89a74d8bdbd8f69e442343dc54e0db21b9ad0c276bd9be",
+      "tree_digest": "sha256:a0de0c47ae29ae8eb00097c5984b9f301ac798233796d0749c2564170bd2ab91",
       "version": "0.1.0"
     },
     {
@@ -243,16 +243,16 @@
         "packages/wotex-thread",
         "docs/packages/wotex-thread"
       ],
-      "expected_collection_digest": "sha256:21e6517a868106bde7ad2e4fdb39a67810173dcbdc0f36a33230e6cb21bfa9b8",
+      "expected_collection_digest": "sha256:0832f78d3877b8fe1d40b20175634d2cf69923ccaf19cf2cea59752d3d61d33f",
       "hex_package": "wotex_thread",
       "id": "wotex-thread",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-thread",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Thread",
-      "tree_digest": "sha256:8efa086f03dad1f0ce3ff5c960af851c9a62e9c6d733022f9cd7f0f1ac5ed9ca",
+      "tree_digest": "sha256:1694b54aa9dbf3047e3e59e52dba6d6611c02dbf28ac7ffda9b88b71831cbb65",
       "version": "0.1.0"
     },
     {
@@ -266,16 +266,16 @@
         "packages/wotex-directory",
         "docs/packages/wotex-directory"
       ],
-      "expected_collection_digest": "sha256:7eec031766b4624f5755b3535463c60bd23eed5f9da0bfa3ca64088077eeb76a",
+      "expected_collection_digest": "sha256:837747397816af66daaa91fb991c002e5d4e27b596caa6556fa7c808e063849a",
       "hex_package": "wotex_directory",
       "id": "wotex-directory",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-directory",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Discovery",
-      "tree_digest": "sha256:831164ee4af3002a5c9394b4ef55f72b4f1148b169b62e000db8e75e4106a6cf",
+      "tree_digest": "sha256:1e46a57859f59d5a4cd780c159777abdde8134f7c1a3cfe17f631fadd8f5c937",
       "version": "0.1.0"
     },
     {
@@ -289,16 +289,16 @@
         "packages/wotex-continuum",
         "docs/packages/wotex-continuum"
       ],
-      "expected_collection_digest": "sha256:6c52a35924a5b3560f83a4ac4ac17f30e7b4bafd31c01ee8a40ffd77146cd16d",
+      "expected_collection_digest": "sha256:4c2f190362184976db1f513a93af40d4538cd0c488797f394df36046c5c3a7be",
       "hex_package": "wotex_continuum",
       "id": "wotex-continuum",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-continuum",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Exchange",
-      "tree_digest": "sha256:e0d13f814de73a598df59ec3d3ba7ee84e7a93dc3a3ecfe28f451b15c6b42e7c",
+      "tree_digest": "sha256:1a656bebb65806250a8f398abe3a450635ba038a2086e394183f7e5ac5e8f244",
       "version": "0.1.0"
     },
     {
@@ -312,16 +312,16 @@
         "packages/wotex-profiles",
         "docs/packages/wotex-profiles"
       ],
-      "expected_collection_digest": "sha256:2fbe7a4176622c86d3216b9809452759c5c2b9581ec7b63992ab3e7a9884079a",
+      "expected_collection_digest": "sha256:26f6b97c24fa70efecfb6ecf9fda5e44d3af85e970711a94bb69c2efe8c30ccb",
       "hex_package": "wotex_profiles",
       "id": "wotex-profiles",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-profiles",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Profiles",
-      "tree_digest": "sha256:2443bc3dbb670f03dd6e131538264bc7d97fb1ea5ab1c83d994b8ad8c1fa1a16",
+      "tree_digest": "sha256:c00504997e79f13602a32f979c53138374bbb576230c7a3278bf82ba32738f46",
       "version": "0.1.0"
     },
     {
@@ -335,16 +335,39 @@
         "packages/wotex-routines",
         "docs/packages/wotex-routines"
       ],
-      "expected_collection_digest": "sha256:1b1c4977223cc1dba056a1a75ce5575f2b38556cfa2016d9d4ff8071a0ab5061",
+      "expected_collection_digest": "sha256:9e4a9232a56aac1be9f4bb1e8f466a723c0ae230152038fa5c332002fbd9fd21",
       "hex_package": "wotex_routines",
       "id": "wotex-routines",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-routines",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Routines",
-      "tree_digest": "sha256:94532d9a92808cd2913e0b7fbf9c46ceae88b9d516d68f2234169cbc346d10bf",
+      "tree_digest": "sha256:f1378cde0fb31dd5a57f89cb85e22eff0379cc75cf9ab58684b648d2073870a6",
+      "version": "0.1.0"
+    },
+    {
+      "build_command": [
+        "mix",
+        "doc_shell.build",
+        "--no-start"
+      ],
+      "default_branch": "main",
+      "documentation_roots": [
+        "packages/wotex-streams",
+        "docs/packages/wotex-streams"
+      ],
+      "expected_collection_digest": "sha256:f7e75b92286a861c189d136a679561684677c1fc984374054698bcf675d0ad9e",
+      "hex_package": "wotex_streams",
+      "id": "wotex-streams",
+      "kind": "mix_package",
+      "license": "Apache-2.0",
+      "repository_path": "packages/wotex-streams",
+      "repository_url": "https://github.com/wotex-project/wotex",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
+      "title": "Streams",
+      "tree_digest": "sha256:bafe4806619061c159b1a5c8de009aa277dc654649b9e9685d00df8803df47b5",
       "version": "0.1.0"
     },
     {
@@ -358,16 +381,16 @@
         "packages/wotex-udp",
         "docs/packages/wotex-udp"
       ],
-      "expected_collection_digest": "sha256:62d09ff487929f38c5872496384ae37a92168f81bd44348c1557808a78832ad5",
+      "expected_collection_digest": "sha256:5dc188650c43be2d41ea4029751aa834e1c2faa7f1a62e4f2825f4162c1323b9",
       "hex_package": "wotex_udp",
       "id": "wotex-udp",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-udp",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "UDP datagram transport",
-      "tree_digest": "sha256:6368071c9221f5acc0a64721e8a9bd37705b8c22453fa3409be43380f3f0e947",
+      "tree_digest": "sha256:a4cbfc411d50e09f8c80097f7e4c60af5e1f57bf39cc482465c0d511da28cde2",
       "version": "0.1.0"
     },
     {
@@ -381,16 +404,16 @@
         "packages/wotex-zigbee",
         "docs/packages/wotex-zigbee"
       ],
-      "expected_collection_digest": "sha256:c297d37de1d323e4127c7acc96a83f85c70f329f869258acee8f308bddba47ed",
+      "expected_collection_digest": "sha256:3d8bf216e7608f34e84dadd518a60c38c81fa5d8096a70c1d0d2122a44a445bc",
       "hex_package": "wotex_zigbee",
       "id": "wotex-zigbee",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-zigbee",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Zigbee coordinator",
-      "tree_digest": "sha256:f6d6db8c2cad45f392c5070fb71e89f5df8132da116ef50b51b50d07991ab086",
+      "tree_digest": "sha256:cd3c86cc173077f0e86d331c04b7d4ca5c87b6f077c5a92ac87ec012adcb830c",
       "version": "0.1.0"
     },
     {
@@ -404,16 +427,16 @@
         "packages/wotex-nx",
         "docs/packages/wotex-nx"
       ],
-      "expected_collection_digest": "sha256:7c38eddb19f9a5216f9e72f7fc12cdbce05212e0b2449e60b13e0d8d8ccc2493",
+      "expected_collection_digest": "sha256:c54e1f883658d82760e5ef2e79a8b668c5df1fdb8efc43a5c5d9dc74a0653a97",
       "hex_package": "wotex_nx",
       "id": "wotex-nx",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-nx",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Numerical computing",
-      "tree_digest": "sha256:baf5d7a333c10a5ea2ed4de50f80f13f56526b3acb1d061b2b6679b27eaaf60f",
+      "tree_digest": "sha256:ae5bc0011cab8bacb4a3e20fca66acd86048a20ba08e3e587575f0eb0a0dcfe3",
       "version": "0.1.0"
     },
     {
@@ -427,16 +450,16 @@
         "packages/wotex-conformance",
         "docs/packages/wotex-conformance"
       ],
-      "expected_collection_digest": "sha256:839ae9f13edb85bb924c9c9d16e2445638294937b21112449ff3ae028ae9de9c",
+      "expected_collection_digest": "sha256:59fa643a5f2bc7f582efc0304b424688e473247022a53eb00969a0d8d6829f3d",
       "hex_package": "wotex_conformance",
       "id": "wotex-conformance",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-conformance",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Conformance",
-      "tree_digest": "sha256:144b05eaf44398d98b05efdb2d19a34ff1c286ff040e53ef437e2d7cdb6b634c",
+      "tree_digest": "sha256:a4c3cdf8a67d7cc51b7d3293947b945ea4095722dfd3451e482c862ef5937883",
       "version": "0.1.0"
     },
     {
@@ -450,16 +473,16 @@
         "packages/wotex-lab",
         "docs/packages/wotex-lab"
       ],
-      "expected_collection_digest": "sha256:38ee276800d57ac34f8d70d325ef4679b8e28c1b7bb3e8c72c939596b560a785",
+      "expected_collection_digest": "sha256:8fb6f2429364b7518554869d67a4d575ffb7c03cbc982b73b4572d142991adac",
       "hex_package": "wotex_lab",
       "id": "wotex-lab",
       "kind": "mix_package",
       "license": "Apache-2.0",
       "repository_path": "packages/wotex-lab",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Lab and workbench",
-      "tree_digest": "sha256:2c81ec059fe6ac2ccca557df45ef5f5468dfc624330bcae4e16a701d49cf13ff",
+      "tree_digest": "sha256:1fef0f2cc5d965e3ec19effc09448c74a7faad08be8c88b455a721b320112954",
       "version": "0.1.0"
     },
     {
@@ -477,16 +500,16 @@
         "docs/architecture",
         "docs/guides"
       ],
-      "expected_collection_digest": "sha256:94c05ae18711c45925b85bd28bd2264d2d4ad09b375152fb8471248cf5963932",
+      "expected_collection_digest": "sha256:781303af54a2dd0d610bc07c305207593a2bc02bb162dd2b1fb1c9d7d8e8d659",
       "hex_package": null,
       "id": "family-docs",
       "kind": "documentation",
       "license": "Apache-2.0",
       "repository_path": ".",
       "repository_url": "https://github.com/wotex-project/wotex",
-      "revision": "cf06a5b9bc8b6c37ac9d0e7ff50f34d847a03304",
+      "revision": "5651511639c53a99b39bf33cde75265ab88f2d02",
       "title": "Wotex guides",
-      "tree_digest": "sha256:33982940e14cb00a3e88dd580a6fc2788a70752f72957e2b0cb77a1a744a28fa",
+      "tree_digest": "sha256:afc26a85108d20729ed86713124c2c5c029fcf457e07320071c5f0fa159a1268",
       "version": "0.1.0"
     },
     {

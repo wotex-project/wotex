@@ -8,10 +8,10 @@ defmodule Wotex.Lab.Docs.CatalogueTest do
   test "the committed cohort contains every accepted source exactly once" do
     assert {:ok, catalogue} = Catalogue.load()
     assert Enum.map(catalogue["sources"], & &1["id"]) == Catalogue.source_ids()
-    assert length(catalogue["sources"]) == 22
+    assert length(catalogue["sources"]) == 23
 
     assert Enum.frequencies_by(catalogue["sources"], & &1["kind"]) ==
-             %{"mix_package" => 20, "documentation" => 2}
+             %{"mix_package" => 21, "documentation" => 2}
 
     assert :ok = Catalogue.validate_locked(catalogue)
 
@@ -25,7 +25,7 @@ defmodule Wotex.Lab.Docs.CatalogueTest do
   test "new package members retain their own source roots and Hex identities" do
     assert {:ok, catalogue} = Catalogue.load()
 
-    for id <- ~w(wotex-profiles wotex-routines wotex-udp wotex-zigbee) do
+    for id <- ~w(wotex-profiles wotex-routines wotex-streams wotex-udp wotex-zigbee) do
       assert {:ok, source} = Catalogue.fetch(catalogue, id)
       assert source["kind"] == "mix_package"
       assert source["repository_path"] == "packages/#{id}"
@@ -33,6 +33,11 @@ defmodule Wotex.Lab.Docs.CatalogueTest do
       assert source["documentation_roots"] == ["packages/#{id}", "docs/packages/#{id}"]
       assert source["build_command"] == ["mix", "doc_shell.build", "--no-start"]
     end
+
+    incomplete = Enum.reject(catalogue["sources"], &(&1["id"] == "wotex-streams"))
+
+    assert {:error, :invalid_documentation_cohort} =
+             Catalogue.validate(%{catalogue | "sources" => incomplete})
 
     package_revisions =
       catalogue["sources"]

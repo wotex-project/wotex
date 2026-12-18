@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.7.3. Its explicit cohort contains all twenty registered packages, each
+0.8.0. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -13,9 +13,9 @@ results cannot close that dependency or renew historical artifact receipts.
 
 | Package | Source | Deliverable | Qualification |
 | --- | --- | --- | --- |
-| WLB-D01 | implemented | Closed twenty-two-source catalogue, pinned/rolling resolution and explicit membership | Catalogue and workspace-graph regressions reject omissions, unknown sources and malformed identities; WLB-V12-01/V12-02. |
+| WLB-D01 | implemented | Closed twenty-three-source catalogue, pinned/rolling resolution and explicit membership | Catalogue and workspace-graph regressions reject omissions, unknown sources and malformed identities; WLB-V12-01/V12-02. |
 | WLB-D02 | implemented | Isolated package and documentation-only extraction, immutable checkout and source admission | Actual collection extraction renews each locked source digest; WLB-V12-02/V12-03. Runtime dependency closures are unchanged. |
-| WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | Unit cases and the actual twenty-two-source projection cover WLB-V12-04/V12-05. Combined publication remains separate. |
+| WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | Unit cases exercise the Streams transport routes. Repeat WLB-V12-04 and WLB-V12-05 for the expanded cohort. Combined publication remains separate. |
 | WLB-D04 | implemented | Pagefind index, canonical search records, seven facets, scope filters and machine documents | Real-index Elixir browser cases cover member search and all facets; WLB-V12-04/V12-07. |
 | WLB-D05 | implemented | Inert Workbench documentation routes and compact Lab reader | Hosted/static candidate checks cover search, navigation and no room allocation. Published renderer adoption remains open; WLB-V12-06–V12-09/V12-13. |
 | WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The complete candidate corpus renders 2,906 pages at both root and repository-subpath bases. Combined archive adoption remains separate; WLB-V12-05/V12-06/V12-09/V12-12. |
@@ -53,7 +53,7 @@ producer's implementation.
 ## Remaining qualification
 
 1. Adopt a published renderer with the required API and dependency range.
-2. Qualify the combined twenty-two-source documentation and Storybook
+2. Qualify the combined twenty-three-source documentation and Storybook
    publication archive against the selected producer cohort.
 3. Renew archive/release, SBOM, visual and accessibility receipts through their
    owning checks; preserve historical records until those checks succeed.

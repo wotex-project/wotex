@@ -274,6 +274,7 @@ defmodule Wotex.Lab.Docs.Projector do
   defp collection_section("wotex_runtime", _), do: "runtime"
   defp collection_section("wotex_profiles", _), do: "profiles"
   defp collection_section("wotex_routines", _), do: "routines"
+  defp collection_section("wotex_streams", _), do: "transports"
   defp collection_section("wotex_udp", _), do: "transports"
   defp collection_section(id, _) when is_map_key(@binding_names, id), do: "bindings"
   defp collection_section(id, _) when is_map_key(@protocol_names, id), do: "protocols"
@@ -319,6 +320,9 @@ defmodule Wotex.Lab.Docs.Projector do
   defp route("bindings", collection_id, document) do
     "/bindings/#{Map.fetch!(@binding_names, collection_id)}/#{slug(document["document_id"])}/"
   end
+
+  defp route("transports", "wotex_streams", document),
+    do: "/transports/streams/#{slug(document["document_id"])}/"
 
   defp route("transports", "wotex_udp", document),
     do: "/transports/udp/#{slug(document["document_id"])}/"

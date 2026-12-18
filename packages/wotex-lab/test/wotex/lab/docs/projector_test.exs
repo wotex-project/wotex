@@ -9,7 +9,7 @@ defmodule Wotex.Lab.Docs.ProjectorTest do
   test "projects the complete closed cohort into canonical routes and navigation" do
     assert {:ok, declaration} = Projector.project(collections(), base_path: "/docs/")
 
-    assert length(declaration["pages"]) == 23
+    assert length(declaration["pages"]) == 24
     assert page_route(declaration, "family_docs:readme") == "/start/"
 
     assert page_route(declaration, "wotex:Wotex.ThingDescription") ==
@@ -24,6 +24,7 @@ defmodule Wotex.Lab.Docs.ProjectorTest do
     for {id, route} <- [
           {"wotex_profiles", "/profiles/overview/"},
           {"wotex_routines", "/routines/overview/"},
+          {"wotex_streams", "/transports/streams/overview/"},
           {"wotex_udp", "/transports/udp/overview/"},
           {"wotex_zigbee", "/protocols/zigbee/overview/"}
         ] do
@@ -69,7 +70,7 @@ defmodule Wotex.Lab.Docs.ProjectorTest do
                  canonical_origin: "https://wotex.io"
                )
 
-      assert map_size(site.pages) == 23
+      assert map_size(site.pages) == 24
       assert site.routes["/docs/start/"] == "family_docs:readme"
 
       assert site.routes["/docs/api/wotex/wotex-thing-description/"] ==

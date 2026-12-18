@@ -12,7 +12,7 @@ defmodule Wotex.Lab.Docs.Catalogue do
     wotex wotex-runtime wotex-binding-http wotex-binding-mqtt
     wotex-modbus wotex-coap wotex-bacnet wotex-opcua wotex-ble
     wotex-matter wotex-thread wotex-directory wotex-continuum
-    wotex-profiles wotex-routines wotex-udp wotex-zigbee
+    wotex-profiles wotex-routines wotex-streams wotex-udp wotex-zigbee
     wotex-nx wotex-conformance wotex-lab family-docs wotex-dot
   )
   @root_keys ~w(schema_version profile tree_digest_algorithm sources)

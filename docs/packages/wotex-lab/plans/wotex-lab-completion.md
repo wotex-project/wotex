@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.24.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.25.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.25 adds Streams to the closed documentation catalogue. Verify the
+transport route, the locked collection and rejection of an omitted source.
+Browser, publication and host adoption evidence remain separate.
 
 Version 1.24 requires the Streams archive in the base artifact layout. Check
 the complete twenty-five-artifact set and repeat without Streams. The latter

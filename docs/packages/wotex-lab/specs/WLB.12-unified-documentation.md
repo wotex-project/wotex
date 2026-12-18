@@ -1,7 +1,11 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.7.3. Contract: accepted. Implementation status:
+Specification version: 0.8.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.8.0 admits Streams under `/transports/streams/`. Its package and
+documentation roots must be present in the release lock. A catalogue that
+omits Streams fails validation before resolution.
 
 Version 0.7.3 aligns hosted and static reading layouts. The browser test
 in `hosts/workbench/test/e2e/documentation_test.exs` checks the column, sidebar,
@@ -164,20 +168,18 @@ this repository, plus the separate `wotex-dot` source. A directory under
 | Protocol bindings | `wotex-modbus`, `wotex-coap`, `wotex-bacnet`, `wotex-opcua`, `wotex-ble`, `wotex-matter`, `wotex-thread` |
 | Discovery and exchange | `wotex-directory`, `wotex-continuum` |
 | Profiles and routines | `wotex-profiles`, `wotex-routines` |
-| Generic transport and coordinator | `wotex-udp`, `wotex-zigbee` |
+| Generic transport and coordinator | `wotex-streams`, `wotex-udp`, `wotex-zigbee` |
 | Numerical computing | `wotex-nx` |
 | Conformance | `wotex-conformance` |
 | Laboratory | `wotex-lab` |
 | Family documentation | `docs/` outside `docs/packages/`: the root index `docs/README.md`, architecture and guides |
 | Project governance | `wotex-dot` |
 
-The accepted membership contains all twenty registered packages plus the family
-documentation and project governance sources. The four newly admitted packages
-use the same DocShell 1.0 build-only dependency and existing isolated extraction
-configuration. The committed twenty-two-source lock records actual isolated
-collection extraction from one repository revision plus the exact governance
-revision. The previous eighteen-source lock is historical. Old eighteen-source
-catalogues now fail closed against the complete membership contract.
+The accepted membership contains twenty-one registered packages plus the
+family documentation and project governance sources. Streams uses the same
+DocShell 1.0 build dependency and isolated extraction as the other packages.
+The twenty-three-source lock records the collection digests for a single
+repository revision and the independently pinned governance source.
 Catalogue validation also returns structured errors for malformed source
 records or revision types and rejects credential-bearing URLs.
 
