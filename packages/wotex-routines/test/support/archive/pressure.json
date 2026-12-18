@@ -1,0 +1,182 @@
+{
+  "capture": {
+    "binding": {
+      "id": "urn:example:binding:register",
+      "sha256": "c18cc5f31d87c9b48322791f5f894e3e544de489777804b59aad93a5a1f80a1c",
+      "version": "1.0.0"
+    },
+    "capture_epoch": "cccccccccccccccccccccccccccccccc",
+    "digest": "ab07da1b9299fda4aa0ab19c865d361c7c47a76c56a442c1eb1733238ea1cfda",
+    "fields": {
+      "model": {
+        "type": "text",
+        "value": "synthetic-dual-pressure"
+      }
+    }
+  },
+  "closure": {
+    "bindings": [
+      {
+        "capture_fields": [
+          "model"
+        ],
+        "codec_contracts": [],
+        "id": "urn:example:binding:register",
+        "operations": [
+          "readproperty"
+        ],
+        "raw_value_contract": {
+          "id": "urn:example:decoder:register-output",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "version": "1.0.0"
+        },
+        "raw_value_schema": {
+          "maximum": 32767,
+          "minimum": -32768,
+          "type": "integer"
+        },
+        "selector_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "register": {
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "register"
+          ],
+          "type": "object"
+        },
+        "sha256": "c18cc5f31d87c9b48322791f5f894e3e544de489777804b59aad93a5a1f80a1c",
+        "version": "1.0.0"
+      }
+    ],
+    "contracts": [
+      {
+        "id": "urn:example:decoder:register-output",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "version": "1.0.0"
+      }
+    ],
+    "definitions": [
+      {
+        "behaviour": null,
+        "format": "wotex.semantic@1",
+        "id": "urn:example:semantic:pressure",
+        "requires": [],
+        "unit": {
+          "dimension": [
+            -1,
+            1,
+            -2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "offset_d": "1",
+          "offset_n": "0",
+          "quantity_kind": "urn:example:quantity:pressure",
+          "scale_d": "1",
+          "scale_n": "1"
+        },
+        "value_schema": {
+          "maximum": 1000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "version": "1.0.0"
+      }
+    ]
+  },
+  "profile": {
+    "binding": {
+      "id": "urn:example:binding:register",
+      "sha256": "c18cc5f31d87c9b48322791f5f894e3e544de489777804b59aad93a5a1f80a1c",
+      "version": "1.0.0"
+    },
+    "channels": [
+      {
+        "affordance": {
+          "kind": "property",
+          "name": "scalar"
+        },
+        "conversion": {
+          "kind": "affine",
+          "offset_d": "1",
+          "offset_n": "3",
+          "scale_d": "1",
+          "scale_n": "2"
+        },
+        "id": "counts",
+        "invalid_values": [
+          {
+            "type": "sint",
+            "value": "-1"
+          }
+        ],
+        "operations": [
+          "readproperty"
+        ],
+        "required": true,
+        "selector": {
+          "register": 4
+        },
+        "semantic": {
+          "id": "urn:example:semantic:pressure",
+          "sha256": "efe18aa1e63f5610b4e42e4eaba1c22050970d6dc9b89412869b193e66539b48",
+          "version": "1.0.0"
+        }
+      },
+      {
+        "affordance": {
+          "kind": "property",
+          "name": "direct"
+        },
+        "conversion": null,
+        "id": "engineering",
+        "invalid_values": [],
+        "operations": [
+          "readproperty"
+        ],
+        "required": true,
+        "selector": {
+          "register": 5
+        },
+        "semantic": {
+          "id": "urn:example:semantic:pressure",
+          "sha256": "efe18aa1e63f5610b4e42e4eaba1c22050970d6dc9b89412869b193e66539b48",
+          "version": "1.0.0"
+        }
+      }
+    ],
+    "fingerprint": [
+      {
+        "field": "model",
+        "operator": "eq",
+        "values": [
+          {
+            "type": "text",
+            "value": "synthetic-dual-pressure"
+          }
+        ]
+      }
+    ],
+    "format": "wotex.profile@1",
+    "id": "urn:example:profile:dual-pressure",
+    "requires": [],
+    "version": "1.0.0"
+  },
+  "reader_limits": {
+    "max_bindings": 1,
+    "max_bytes": 1048576,
+    "max_channels": 2,
+    "max_definitions": 1,
+    "max_dependencies": 1024,
+    "max_depth": 16,
+    "max_nodes": 100000,
+    "max_numeric_digits": 128
+  }
+}

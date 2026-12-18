@@ -69,8 +69,14 @@ inert proposals against the peer's expected values before applying the
 Keep a valid reader result for an unsupported routine dimension visible as
 such. After a capture epoch change, replaying the old report against the new
 projection must fail as stale. Record selected channel count and work against
-the declared limits. The installed comparison stays open until both
-hosts agree on the same measurement and the refusal cases.
+the declared limits. Run the two software consumers with
+`mix pkg wotex-routines run --no-start bin/check_archive.exs --measurement-consumers`.
+The first reads holding registers 4 and 5 from a loopback peer without
+Routines installed. The second decodes independent Modbus response bytes,
+then checks the routine dimension refusal. Both select two channels and
+one definition, repeat with a one-channel ceiling and reject the previous
+capture epoch. The register supplies no source timestamp. Each host supplies
+its own receipt time. The comparison covers this synthetic binding only.
 
 ## Language and dependency allocation
 

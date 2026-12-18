@@ -3,6 +3,8 @@
 # NOTICE only.
 # Runs in the full gate: `mix run --no-start bin/check_archive.exs`.
 
+Code.require_file("decision_consumers.exs", __DIR__)
+
 defmodule Wotex.Routines.Check.Archive do
   @moduledoc false
 
@@ -21,6 +23,7 @@ defmodule Wotex.Routines.Check.Archive do
           decision_consumers: :boolean,
           decision_time_consumers: :boolean,
           profile_consumers: :boolean,
+          measurement_consumers: :boolean,
           model_consumer: :boolean,
           maude_path: :string
         ]
@@ -71,8 +74,14 @@ defmodule Wotex.Routines.Check.Archive do
 
     if producer || opts[:composition_consumers] || opts[:continuation_consumers] ||
          opts[:decision_consumers] || opts[:decision_time_consumers] ||
-         opts[:model_consumer] || opts[:profile_consumers] do
-      paths = artifacts!(producer, archive, temporary, opts[:profile_consumers])
+         opts[:model_consumer] || opts[:profile_consumers] || opts[:measurement_consumers] do
+      paths =
+        artifacts!(
+          producer,
+          archive,
+          temporary,
+          opts[:profile_consumers] || opts[:measurement_consumers]
+        )
 
       if producer,
         do: calendar_consumer!(producer, archive, paths, temporary, opts[:civil_consumer])
@@ -81,16 +90,15 @@ defmodule Wotex.Routines.Check.Archive do
       if opts[:continuation_consumers], do: continuation_consumers!(archive, paths, temporary)
 
       if opts[:decision_consumers] do
-        Code.require_file("decision_consumers.exs", __DIR__)
         Wotex.Routines.Check.DecisionConsumers.run(archive, paths, temporary)
       end
 
       if opts[:decision_time_consumers] do
-        Code.require_file("decision_consumers.exs", __DIR__)
         Wotex.Routines.Check.DecisionConsumers.run(archive, paths, temporary, :time)
       end
 
       if opts[:model_consumer], do: model_consumer!(archive, paths, temporary, opts[:maude_path])
+      if opts[:measurement_consumers], do: measurement_consumers!(paths, temporary)
       if opts[:profile_consumers], do: profile_consumers!(paths, temporary)
     end
 
@@ -128,6 +136,72 @@ defmodule Wotex.Routines.Check.Archive do
       IO.puts("#{app} archive sha256: #{sha256(archive)}")
       {app, destination}
     end)
+  end
+
+  defp measurement_consumers!(paths, temporary) do
+    archive = build_sibling!("wotex-modbus", temporary)
+    modbus = Path.join(temporary, "artifacts/wotex_modbus")
+    unpack!(archive, modbus)
+    IO.puts("wotex_modbus archive sha256: #{sha256(archive)}")
+
+    cohort = [{:wotex_modbus, modbus} | paths]
+    Enum.each(cohort, &verify_measurement_source!/1)
+
+    for family <- ~w(registers pressure) do
+      consumer = Path.join(temporary, family)
+      tests = Path.join(consumer, "test")
+      File.mkdir_p!(tests)
+
+      dependencies =
+        for {app, path} <- cohort,
+            family == "pressure" or app not in [:wotex_routines, :wotex_continuum] do
+          {app, [path: path, env: :prod, override: true]}
+        end
+
+      File.write!(Path.join(consumer, "mix.exs"), consumer_project(dependencies))
+      File.write!(Path.join(tests, "test_helper.exs"), "ExUnit.start()\n")
+
+      copy_fixture!(
+        "test/support/archive/#{family}_consumer.exs",
+        Path.join(tests, "measurement_test.exs")
+      )
+
+      copy_fixture!("test/support/archive/pressure.json", Path.join(consumer, "pressure.json"))
+
+      if family == "pressure" do
+        copy_fixture!("priv/vectors/wro-05-input.json", Path.join(consumer, "input.json"))
+      end
+
+      environment = [
+        {"WOTEX_PATH_DEPS", nil},
+        {"MIX_ENV", "test"},
+        {"MIX_BUILD_PATH", nil},
+        {"MIX_BUILD_ROOT", nil},
+        {"MIX_DEPS_PATH", nil}
+      ]
+
+      run!(["deps.get"], consumer, environment)
+      run!(["deps.get", "--check-locked"], consumer, environment)
+      run!(["test", "--warnings-as-errors"], consumer, environment)
+      IO.puts("#{family} consumer lock sha256: #{sha256(Path.join(consumer, "mix.lock"))}")
+    end
+  end
+
+  defp verify_measurement_source!({app, extracted}) do
+    name = app |> Atom.to_string() |> String.replace("_", "-")
+    source = Path.expand("../../" <> name, __DIR__)
+
+    files =
+      Path.wildcard(Path.join(extracted, "**/*"), match_dot: true)
+      |> Enum.filter(&File.regular?/1)
+      |> Enum.map(&Path.relative_to(&1, extracted))
+
+    verify!(files)
+
+    for file <- files do
+      if File.read!(Path.join(source, file)) != File.read!(Path.join(extracted, file)),
+        do: throw({:archive, "archive differs from source for #{name}/#{file}"})
+    end
   end
 
   defp profile_consumers!(paths, temporary) do
