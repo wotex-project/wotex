@@ -81,6 +81,75 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
     assert_clean_browser()
   end
 
+  test "task widths preserve the selected tab, all fixtures and the server event count", %{
+    conn: conn
+  } do
+    command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 1440, height: 900}})
+
+    conn =
+      conn
+      |> visit("/storybook/islands")
+      |> mounted()
+
+    # Count island events only. An explicit selection must increment the counter
+    # before the same observer can establish that resizing sends nothing.
+    conn
+    |> evaluate("""
+    (() => {
+      const send = WebSocket.prototype.send;
+      window.islandEvents = 0;
+      WebSocket.prototype.send = function (message) {
+        if (typeof message === 'string' && message.includes('wotex:island:') && message.includes(':event')) {
+          window.islandEvents++;
+        }
+        return send.call(this, message);
+      };
+    })()
+    """)
+
+    tabs = fixture("navigation-tabs")
+
+    conn
+    |> press(tabs <> " [role='tab'][tabindex='0']", "ArrowRight")
+    |> assert_has(tabs <> " [role='tab']:focus[aria-selected='true']")
+
+    assert value(conn, "window.islandEvents") == 1
+    focused = value(conn, "document.activeElement.id")
+    assert focused != ""
+    initial = snapshots(conn)
+    assert length(initial) == length(@fixtures)
+
+    for width <- [599, 600, 839, 840, 839, 600, 599] do
+      resize_fixtures(conn, width)
+      assert value(conn, "window.innerWidth") == 1440
+      assert value(conn, "document.activeElement.id") == focused
+      assert_has(conn, tabs <> " [role='tab']:focus[aria-selected='true']")
+      assert snapshots(conn) == initial
+      assert value(conn, "window.islandEvents") == 1
+      assert_handoff(conn, false)
+    end
+
+    assert_clean_browser()
+  end
+
+  defp resize_fixtures(conn, width) do
+    widths =
+      value(conn, """
+      (async () => {
+        const fixtures = [...document.querySelectorAll('[data-fixture-id]')];
+        for (const fixture of fixtures) {
+          fixture.style.width = '#{width}px';
+          fixture.style.maxWidth = 'none';
+          fixture.style.boxSizing = 'border-box';
+        }
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return fixtures.map(element => element.getBoundingClientRect().width);
+      })()
+      """)
+
+    assert widths == List.duplicate(width, length(@fixtures))
+  end
+
   test "disconnect restores semantic fallbacks and reconnect admits fresh snapshots", %{
     conn: conn
   } do
