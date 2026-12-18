@@ -393,6 +393,57 @@ defmodule Wotex.Streams.SessionTest do
     assert_received {:port, :close, _, true}
   end
 
+  test "a retained original and its replay keep only the request ID bytes" do
+    pid = session()
+    id = binary_part(:binary.copy("r", 4096), 7, 128)
+    assert :binary.referenced_byte_size(id) == 4096
+    original = Map.put(request(1, "open"), "request_id", id)
+
+    for submitted <- [original, Map.put(original, "request_id", :binary.copy(id))] do
+      assert {:ok, %{"request_id" => retained}} = Session.control(pid, submitted)
+      assert retained == id
+      assert :binary.referenced_byte_size(retained) == 128
+    end
+
+    assert_received {:port, :open, _, _}
+    refute_received {:port, :open, _, _}
+  end
+
+  test "initial and callback status references cannot pin a larger source document" do
+    uri = binary_part("urn:" <> :binary.copy("x", 4092), 0, 128)
+    assert :binary.referenced_byte_size(uri) == 4096
+    ref = Map.put(@v["descriptor"]["profile"], "id", uri)
+
+    opts =
+      options(fn
+        :status, {:ok, status} ->
+          {:ok, put_in(status, ["streams", Access.at(0), "clock_correlation_ref"], ref)}
+
+        _, normal ->
+          normal
+      end)
+
+    descriptor = Map.put(opts.descriptor, "profile", ref)
+
+    pid =
+      session(%{
+        opts
+        | descriptor: descriptor,
+          profile: %{opts.profile | descriptor: descriptor},
+          initial_status: Map.put(opts.initial_status, "profile", ref)
+      })
+
+    assert {:ok, %{"status" => ready}} = Session.control(pid, request(1, "open"))
+    assert ready["profile"] == ref
+    assert :binary.referenced_byte_size(ready["profile"]["id"]) == 128
+
+    assert {:ok, %{"status" => %{"streams" => [stream]}}} =
+             Session.control(pid, request(2, "status"))
+
+    assert stream["clock_correlation_ref"] == ref
+    assert :binary.referenced_byte_size(stream["clock_correlation_ref"]["id"]) == 128
+  end
+
   test "a frame cannot retain an oversized backing binary and total credit spans tracks" do
     opts = options()
     [track] = opts.descriptor["tracks"]

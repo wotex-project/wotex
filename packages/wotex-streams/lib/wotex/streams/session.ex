@@ -15,6 +15,7 @@ defmodule Wotex.Streams.Session do
   alias Wotex.Streams.{
     Admission,
     Authority,
+    Budget,
     Control,
     Delivery,
     Frame,
@@ -43,9 +44,21 @@ defmodule Wotex.Streams.Session do
   @spec start_link(term()) :: GenServer.on_start()
   def start_link(options) do
     case Admission.check(options) do
-      :ok -> GenServer.start_link(__MODULE__, options)
+      :ok -> GenServer.start_link(__MODULE__, detach_options(options))
       error -> error
     end
+  end
+
+  defp detach_options(options) do
+    descriptor = Budget.detach(options.descriptor)
+
+    %{
+      options
+      | descriptor: descriptor,
+        profile: %{options.profile | descriptor: descriptor},
+        initial_status: Budget.detach(options.initial_status),
+        basis: Budget.detach(options.basis)
+    }
   end
 
   @doc "Submits one complete control original, with no automatic retries."
@@ -102,7 +115,9 @@ defmodule Wotex.Streams.Session do
     :exit, _ -> Schema.error("source_lost")
   end
 
-  # A small slice must not retain an arbitrarily large packet in a receiver mailbox.
+  # The ledger and receiver mailbox must not retain an entire input buffer.
+  defp detach(:control, original), do: Budget.detach(original)
+
   defp detach(:receive, {:packet, kind, packet, peer, epoch, receipt}),
     do: {:packet, kind, :binary.copy(packet), :binary.copy(peer), epoch, receipt}
 

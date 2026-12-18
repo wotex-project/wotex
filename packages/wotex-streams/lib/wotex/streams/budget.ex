@@ -12,6 +12,19 @@ defmodule Wotex.Streams.Budget do
     :invalid -> false
   end
 
+  # Only walk checked metadata. Its depth and node count are already bounded.
+  # Private handles and callbacks stay with their owner.
+  @doc false
+  @spec detach(term()) :: term()
+  def detach(map) when is_map(map), do: Map.new(map, fn {k, v} -> {detach(k), detach(v)} end)
+  def detach(list) when is_list(list), do: Enum.map(list, &detach/1)
+
+  def detach(text) when is_binary(text) do
+    if :binary.referenced_byte_size(text) > byte_size(text), do: :binary.copy(text), else: text
+  end
+
+  def detach(value), do: value
+
   defp visit(_, 0, _), do: throw(:invalid)
   defp visit(_, _, {0, _}), do: throw(:invalid)
   defp visit(%{__struct__: _}, _, _), do: throw(:invalid)

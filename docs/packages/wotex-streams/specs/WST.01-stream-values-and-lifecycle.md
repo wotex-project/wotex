@@ -1,6 +1,6 @@
 # WST.01 — Neutral stream values, ports and delivery lifecycle
 
-Version: 0.2.1. Updated: 2026-12-18. Status: accepted target.
+Version: 0.2.2. Updated: 2026-12-18. Status: accepted target.
 Implementation: partial. The package catalogue lists the executable cases.
 
 ## Scope and ownership
@@ -250,6 +250,11 @@ next_epochs takes the current ordered epochs and supplies strictly increasing
 replacement IDs. Stopping or pausing with pending buffers refuses until release.
 Closing cancels local delivery. Unacknowledged buffers stay charged until
 release or host retirement. Repeated or reordered frames never redeliver.
+The host detaches binary slices in its stored descriptor, status snapshots
+and control originals from larger input buffers. The same rule applies to
+queued frame payloads. Private handles, callback closures and the supervisor's
+own copies remain under consumer custody.
+
 A retained original has precedence over a fresh dispatch deadline. It only
 returns the stored outcome.
 

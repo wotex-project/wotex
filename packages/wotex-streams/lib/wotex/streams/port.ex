@@ -1,7 +1,7 @@
 defmodule Wotex.Streams.Port do
   @moduledoc false
 
-  alias Wotex.Streams.{Ledger, Result, Schema, Status, Worker}
+  alias Wotex.Streams.{Budget, Ledger, Result, Schema, Status, Worker}
 
   @doc false
   @spec call(map(), atom(), map() | nil, map()) :: term()
@@ -95,7 +95,7 @@ defmodule Wotex.Streams.Port do
     with {:ok, status} <- call(state, :status, original, state.status) do
       if match?({:ok, _}, Status.new(status, state.options.descriptor, state.options.limits)) and
            fixed(status) == fixed(state.status),
-         do: {:ok, status},
+         do: {:ok, Budget.detach(status)},
          else: Schema.error("protocol_error")
     end
   end
