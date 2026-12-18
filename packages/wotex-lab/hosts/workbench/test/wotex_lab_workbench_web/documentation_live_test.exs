@@ -3,8 +3,7 @@ defmodule WotexLabWorkbenchWeb.DocumentationLiveTest do
 
   use WotexLabWorkbenchWeb.ConnCase, async: false
 
-  if Code.ensure_loaded?(DocShell.Presentation.Site) and
-       Code.ensure_loaded?(PhoenixAssets.DocShell.Components) do
+  describe "the installed documentation renderer" do
     alias WotexLabWorkbench.{Documentation, Sessions}
     alias WotexLabWorkbenchWeb.Plugs.SessionToken
 

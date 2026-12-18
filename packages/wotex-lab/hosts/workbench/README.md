@@ -120,20 +120,22 @@ The development toolchain also pins Pagefind 1.5.2 for documentation builds.
 An explicit `--pagefind-executable` overrides it. The legacy
 `--phoenix-assets-source` option still selects that source's builder when supplied.
 Generated indexes ship as static assets; the running release starts no search
-builder. The accepted inline reader still needs the renderer candidate API;
-published renderer availability and its archive qualification remain separate.
-The renderer candidate's declared dependency range also predates DocShell 1.0.
-To qualify its source API, explicitly supply both candidate paths and run:
+builder. The Workbench uses Phoenix Assets 2.0.1 with DocShell 1.0.0.
+The published renderer supplies the inline search controls and static
+assets. Run the hosted and static Chromium journeys with the locked graph
+and the Workbench Pagefind executable.
 
 ```sh
-WOTEX_PATH_DEPS=1 PHOENIX_ASSETS_CANDIDATE=/absolute/renderer-source \
-  DOC_SHELL_CANDIDATE=/absolute/doc-shell-1.0-source \
-  pnpm run check:browser:documentation
+WOTEX_PATH_DEPS=1 MIX_ENV=test mix deps.get --check-locked
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm run build
+WOTEX_PATH_DEPS=1 pnpm run check:browser:documentation
 ```
 
-This runs Elixir ExUnit browser journeys against hosted and static output with
-external requests blocked. It does not prove that the renderer's Hex archive
-admits DocShell 1.0 or that a public site has been deployed.
+The tests use a local fixture and block external requests. They leave the
+public site unchanged. Explicit local renderer and DocShell source overrides
+remain available for separate development checks.
 
 Biome owns frontend formatting and linting, including Svelte scripts and markup.
 The pinned configuration uses two-space indentation, a 100-column line width,

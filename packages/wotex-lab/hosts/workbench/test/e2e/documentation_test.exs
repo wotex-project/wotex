@@ -37,7 +37,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
   setup_all do
     assert Code.ensure_loaded?(PhoenixAssets.DocShell.StaticRenderer),
-           "Supply the renderer candidate when running documentation acceptance"
+           "The locked Phoenix Assets package must include the DocShell renderer"
 
     root =
       Path.join(

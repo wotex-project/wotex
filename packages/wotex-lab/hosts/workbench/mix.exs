@@ -114,11 +114,8 @@ defmodule WotexLabWorkbench.MixProject do
           raise "PHOENIX_ASSETS_CANDIDATE is allowed only in development, test or docs"
         end
 
-      {_, nil} ->
-        {:phoenix_assets, "== 1.1.1"}
-
-      {_, ""} ->
-        {:phoenix_assets, "== 1.1.1"}
+      {_, path} when path in [nil, ""] ->
+        {:phoenix_assets, "== 2.0.1"}
 
       _ ->
         raise "PHOENIX_ASSETS_CANDIDATE requires WOTEX_PATH_DEPS=1"

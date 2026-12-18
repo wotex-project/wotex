@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.25.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.26.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.26 pins Phoenix Assets 2.0.1 and DocShell 1.0.0 in the Workbench.
+Exercise the hosted and static reader with both published dependencies.
+The documentation workflow must use that lock for the browser checks and
+the site build.
 
 Version 1.25 adds Streams to the closed documentation catalogue. Verify the
 transport route, the locked collection and rejection of an omitted source.
@@ -16,7 +21,7 @@ width with `wotex/Review/index.html`. The workspace flows use disposable rooms.
 Check a reading, a metric pin, all three experiment results, Action cancellation
 and a missing run. In the reader, follow search to a function, clear an empty
 result and check the API and package indexes. The sample corpus exercises the
-reader templates. Full package collection, published renderer adoption and
+reader templates. Full publication, archive adoption and
 live device qualification remain separate. Use `Checks/Journey index.json`
 to match a screen to its source route and native frame.
 
@@ -163,7 +168,7 @@ every environment or historical artifact has been requalified.
 | Software devices / C04 | HTTP/SSE thermostat, MQTT energy meter and independent Testcontainers Modbus controller; typed reads, writes, Action, bounds, reconnect/reset, exceptions, isolation and cleanup | The independent controller also backs the selectable WLB.11 Modbus room profile. It models register behavior rather than a thermal plant. Physical hardware is outside the default baseline. |
 | C07, C08, C10–C12 | Evidence/containment, cookbooks/graph, artifact builders, compatibility inputs, metrics/history and optional investigations | Catalogue evidence remains partial; historical manifests do not establish new source/artifact or hosted adoption. Release/API decisions remain with the maintainer. |
 | C13 | Backend-owned rooms, Things, experiments, metrics, pins, captures and evidence; frontend units, static/live catalogues and Elixir browser journeys | Complete accessibility and the full environment/browser matrix remain qualification work. The independent Modbus peer backs explicit room selection, Property reads, approved dispatch/readback, failure and isolation browser journeys. |
-| C14 | Documentation collections, API member projection, search and static/hosted builders | The accepted compact reader depends on a maintainer-published renderer seam; candidate-source results do not close published adoption. |
+| C14 | Documentation collections, API member projection, search and static/hosted builders | The compact reader uses the published inline renderer. Fresh Workbench archive and full publication checks remain open. |
 | C15–C16 | Editable brand and Lab design files, editable briefs, shared themes and linked local components | Final brand review, complete native component/state coverage and remaining lifecycle, keyboard and responsive/theme playback remain open in the design contract. |
 
 The Workbench additionally requires backend-owned Mix seed definitions,

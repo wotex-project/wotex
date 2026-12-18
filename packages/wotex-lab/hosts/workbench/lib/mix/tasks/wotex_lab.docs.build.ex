@@ -9,13 +9,13 @@ defmodule Mix.Tasks.WotexLab.Docs.Build do
         --repository /absolute/wotex \
         --repository-override https://github.com/wotex-project/.github=/absolute/wotex-profile \
         --offline \
-        --phoenix-assets-source /absolute/phoenix-assets \
         --storybook-source /absolute/wotex/packages/wotex-lab/hosts/workbench \
         --base-path /wotex/docs/
 
-  Every collection is still built in its own isolated lane. The repository
-  option is only a local transport override for the exact committed revision;
-  it cannot change cohort identity.
+  Each collection builds in isolation. The repository option selects a local
+  copy of the exact committed revision. The Workbench uses the renderer from
+  its Mix lock and Pagefind from its pinned frontend dependencies. An explicit
+  `--pagefind-executable` overrides that builder.
   """
 
   use Mix.Task

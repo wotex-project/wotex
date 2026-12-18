@@ -15,8 +15,7 @@ defmodule WotexLabWorkbench.Documentation.BuildTest do
              )
   end
 
-  if Code.ensure_loaded?(DocShell.Presentation.SiteProjector) and
-       Code.ensure_loaded?(PhoenixAssets.DocShell.StaticRenderer) do
+  describe "the installed documentation renderer" do
     alias DocShell.Generate.Collection
     alias Wotex.Lab.Docs.Catalogue
 

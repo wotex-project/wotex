@@ -1,7 +1,13 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.8.0. Contract: accepted. Implementation status:
+Specification version: 0.9.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.0 selects published Phoenix Assets 2.0.1 with DocShell 1.0.0.
+The Workbench and documentation workflow must resolve the checked-in lock
+without a renderer checkout or a dependency unlock. A missing renderer must
+fail the hosted and static reader tests. Source overrides remain available
+for explicit development comparisons.
 
 Version 0.8.0 admits Streams under `/transports/streams/`. Its package and
 documentation roots must be present in the release lock. A catalogue that
@@ -9,8 +15,7 @@ omits Streams fails validation before resolution.
 
 Version 0.7.3 aligns hosted and static reading layouts. The browser test
 in `hosts/workbench/test/e2e/documentation_test.exs` checks the column, sidebar,
-keyboard focus and reflow in both readers. The renderer adoption gate remains
-open.
+keyboard focus and reflow in both readers. That version still required a renderer candidate.
 
 Version 0.7.2 records the live catalogue as a development-only route in the
 Workbench Phoenix host. The public static Storybook and documentation artifact
@@ -34,8 +39,9 @@ The suite covers lazy real-index queries, all seven facets, scope controls,
 keyboard search, 320-pixel reflow, 400% zoom, themes, reduced motion, RTL,
 not-found behavior and native navigation without JavaScript. Context routing
 refuses external requests, and browser exceptions and unexpected console errors
-fail acceptance. It remains an explicit renderer-candidate lane; the old Node
-journey runner is removed. Historical evidence is not renewed by moving tests.
+fail acceptance. Run the seven browser cases with the published dependencies
+and the Workbench Pagefind executable. The fixture establishes local reader
+behavior. Full publication and release archive qualification are separate.
 
 ## Implemented source and evidence boundary
 
@@ -94,19 +100,14 @@ name/arity title as source-derived query terms. Both readers and
 `search-records.json` consume that same corpus; punctuation in a signature must
 not prevent a query for its bare name from finding the member page.
 
-This composition requires DocShell's 1.0 presentation API and the Phoenix
-Assets PHA.01 0.3 inline-search seam. The inspected Phoenix Assets 1.2.1 Hex
-archive does not supply that inline seam; an explicitly supplied source candidate can be
-qualified separately. Its declared DocShell requirement also excludes 1.0;
-a newer committed source candidate admits 1.0. Explicit source and archive
-checks qualify that candidate separately from the published archive. Published
-renderer adoption requires both the inline seam and a requirement admitting
-the selected DocShell. A successful source-candidate build cannot establish
-published-renderer availability. The historical 0.3.2 evidence below does
-not qualify the changed reader, assets or scope tags. Fresh reader browser,
-publication and archive checks remain required before the 0.4.0 evidence can
-be declared complete. Member projection has separate source and browser checks;
-it does not renew the historical archive or accessibility evidence.
+The compact reader uses the inline presentation in
+`PhoenixAssets.DocShell.Components`. The
+[2.0.1 release](https://hex.pm/packages/phoenix_assets/2.0.1)
+admits DocShell 1.0 and ships the browser assets and the static renderer.
+The earlier 1.2.1 archive lacked that presentation and its dependency
+requirement excluded DocShell 1.0. The historical 0.3.2 evidence below
+remains scoped to its original inputs. The updated Workbench needs its
+own archive, accessibility and full publication results.
 
 Lab now owns the validated source catalogue, isolated checkout and staging
 rules, release and rolling cohort resolution, collection admission and the
