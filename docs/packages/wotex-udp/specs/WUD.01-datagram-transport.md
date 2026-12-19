@@ -186,15 +186,18 @@ library never reads this table.
 
 ## Evidence
 
-The [installed macOS record](../provenance/installed-datagrams-2026-12.md)
+The [cross-platform results](../provenance/cross-platform-datagrams-2026-12.md)
+cover both pinned archives on macOS and in a Linux ARM64 guest. They include
+a per-socket drop count for the isolated Linux burst.
+The earlier [installed macOS record](../provenance/installed-datagrams-2026-12.md)
 identifies the package commit, archive bytes, toolchains and loopback counts.
 
 WUD-T1: pure constructors have no I/O. WUD-T2: real IPv4/IPv6 loopback preserves message boundaries, including empty datagrams. WUD-T3: oversized/truncated packets never reach an application as valid. WUD-T4: active-credit exhaustion, slow receiver and flood remain bounded. WUD-T5: owner crash, stale handle, cancellation and port reuse. WUD-T6: broadcast/multicast permission, membership cleanup, scope and interface churn. WUD-T7: independent binary-protocol consumer on macOS and Linux/ARM, with source identity and byte traces. Loopback evidence is not proof of physical WLAN behavior.
 
 | Case | Local executable evidence | Remaining evidence |
 | --- | --- | --- |
-| WUD-T1 to WUD-T3 | `packages/wotex-udp/test/wotex/udp/transport_test.exs`, `boundary_test.exs` and extracted binary and oversize checks | Further host and truncation cells |
-| WUD-T4 | Finite passive receive, batch and 100-caller atomic publication/byte overload flood in `transport_test.exs` plus an independent passive receive burst | Kernel drop census |
+| WUD-T1 to WUD-T3 | `packages/wotex-udp/test/wotex/udp/transport_test.exs`, `boundary_test.exs` and extracted binary and oversize checks | Additional kernels and physical interfaces |
+| WUD-T4 | Finite passive receive, batch and 100-caller atomic publication/byte overload flood in `transport_test.exs` plus an independent passive receive burst with an isolated Linux drop count | Kernel attribution outside the selected Linux guest |
 | WUD-T5 | Supervised owner, owner crash, stale epoch, caller-loss and close cancellation, expired queued work, publication-before-wake caller/owner loss and port reuse in `transport_test.exs` | Physical/platform cohort |
 | WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs` | Physical interface churn and permission cohort |
-| WUD-T7 | Independent Erlang UDP peer with complete byte packets in `transport_test.exs`; installed IPv4 and IPv6 peer in `packages/wotex-udp/test/support/archive_consumer.exs` via `bin/check_archive.exs` | Physical macOS/Linux ARM binary-protocol consumer |
+| WUD-T7 | Independent Erlang UDP peer with complete byte packets in `transport_test.exs`; installed IPv4 and IPv6 peer in `packages/wotex-udp/test/support/archive_consumer.exs` via `bin/check_archive.exs` | Physical network delivery beyond loopback |
