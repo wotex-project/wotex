@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.49. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.50. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -366,7 +366,7 @@ outside this profile.
 
 Require both [the field and direct corpus checks](../specs/verified-decision-v1.md#rehashed-transition-fields)
 and [the complete traversal counts](../specs/verified-decision-v1.md#public-decision-traversal).
-Run all 69 guarded Decision tests without skips or exclusions. Check every
+Run all 70 guarded Decision tests without skips or exclusions. Check every
 expected relation category in the direct suite. Include valid alternate
 receipts and exchanged conditional outcomes alongside single-field changes.
 Report changed test coverage independently of live host and model evidence.
@@ -388,3 +388,12 @@ dispatch, even when truncation would leave an increasing horizon. Apply the
 same check to a calendar DTSTART after regenerating its schedule digest.
 The temporal schema checks the fractional precision of all five fields.
 Native admission also checks the UTC year and the order of the endpoints.
+
+## Shared observation identity
+
+For R4, supply two members that read one sensor and target different
+resources. Give the same invalid Fact to both and retain its nested sentinel
+through collection and projection. Change its numeric type in one copy.
+Require both collection formats, arbitration and the complete v2 proof to
+refuse the mismatch. Include an independent claim made from separately
+successful Kernel transitions so the refusal cannot rely on stale digests.

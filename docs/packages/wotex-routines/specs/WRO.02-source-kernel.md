@@ -1,6 +1,6 @@
 # WRO.02 — Bounded routine source and pure kernel
 
-Version: 0.2.33. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.34. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Inputs, outputs and authority
 
@@ -454,7 +454,13 @@ Program, Snapshot and Prior is checked even for an idle entry. Entries are raw
 JSON data; nested native objects refuse at this whole-set boundary. Snapshot
 id, membership_generation and active_programs are identical across entries and
 match membership; shared resource revisions and shared Thing/affordance/operation
-observation slots must agree completely. Each local binding name remains scoped
+observation slots must agree completely. Equality includes every nested value
+and its numeric type, even in an unusable Fact. An integer sentinel in one
+copy and an equal-valued float in another yield `incoherent_collection_snapshot`
+before either collection format advances a member. Projection, arbitration
+and the independent v2 verifier must also refuse. Matching invalid data stays
+invalid and carries no evidence of a usable observation.
+Each local binding name remains scoped
 to its program. Time is one complete common Time. This supplied membership and
 these supplied events are host assertions; the library cannot prove omissions
 against an external active-definition or event index.

@@ -507,6 +507,60 @@ defmodule Wotex.Routines.DecisionTest do
              check(c, false_claim, reference_cut(incomplete))
   end
 
+  test "a shared Fact must agree exactly even when it contains an invalid sentinel" do
+    c = ContinuationFixtures.fixture(sensor: true)
+    members = DecisionFixtures.members(c, [{"left", true, "one"}, {"right", false, "two"}])
+    initial = DecisionFixtures.input(c, members)
+    path = ["snapshot", "facts", "sensor"]
+
+    for {left, right} <- [{7, 7.0}, {7.0, 7}, {0, -0.0}] do
+      fact = %{c.corpus["fact"] | "quality" => "invalid", "value" => %{"samples" => [left]}}
+      shared = put_in(initial, ["entries", Access.all()] ++ path, fact)
+      sample = ["entries", Access.at(1)] ++ path ++ ["value", "samples", Access.at(0)]
+      wrong = put_in(shared, sample, right)
+
+      for {valid, changed} <- [
+            {shared, wrong},
+            {Map.delete(shared, "format"), Map.delete(wrong, "format")}
+          ] do
+        assert {:ok, collection} = Collection.evaluate(valid, c.profile, c.limits)
+        assert {:ok, data} = Collection.to_map(collection, c.profile, c.limits)
+        assert data["input"] === valid
+
+        dispositions =
+          Map.new(
+            data["proposals"],
+            &{&1["step_original"], %{"constraint" => "allowed", "override" => "none"}}
+          )
+
+        assert {:ok, _} = Arbitration.decide(collection, dispositions, 1, c.profile, c.limits)
+
+        assert {:error, %Error{code: :incoherent_collection_snapshot}} =
+                 Collection.evaluate(changed, c.profile, c.limits)
+
+        assert {:error, %Error{code: :incoherent_collection_snapshot}} =
+                 Collection.to_map(%{data | "input" => changed}, c.profile, c.limits)
+
+        assert {:error, %Error{code: :incoherent_collection_snapshot}} =
+                 Arbitration.decide(
+                   %{data | "input" => changed},
+                   dispositions,
+                   1,
+                   c.profile,
+                   c.limits
+                 )
+      end
+
+      point = DecisionFixtures.claimed(c, wrong)
+
+      assert {:error, %Error{code: :incoherent_collection_snapshot}} =
+               proof(fn -> Decision.verify_point(wrong, point, c.profile, c.limits) end)
+
+      assert {:error, %Error{code: :incoherent_collection_snapshot}} =
+               proof(fn -> Decision.new(point, c.profile, c.limits) end)
+    end
+  end
+
   test "coherence, aggregate active runs and hidden nil continuation cannot be rehashed away" do
     c = ContinuationFixtures.fixture()
 

@@ -16,6 +16,9 @@ defmodule Wotex.Routines.Collection do
   `"programs"`; each program has one entry with `"program"`, `"event"`,
   `"snapshot"` and `"prior"`. Entries share the explicit Time and coherent
   snapshot membership, identity, observations and resource revisions.
+  A shared observation must match in full, including numeric types in raw
+  sentinels. Both versions refuse mismatches as `:incoherent_collection_snapshot`
+  before advancing any member.
 
   In v2, each live retained run must appear as prior `"original"` with a
   continuation or receipt event naming that original. `"resume"` is the neutral
@@ -259,7 +262,7 @@ defmodule Wotex.Routines.Collection do
 
   defp consistent(pairs) do
     Enum.reduce_while(pairs, %{}, fn {key, value}, seen ->
-      if Map.has_key?(seen, key) and seen[key] != value,
+      if Map.has_key?(seen, key) and seen[key] !== value,
         do: {:halt, :incoherent},
         else: {:cont, Map.put(seen, key, value)}
     end)

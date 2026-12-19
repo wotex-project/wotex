@@ -122,7 +122,7 @@ defmodule Wotex.Routines.DecisionCorpus do
 
   defp complete_corpus do
     Code.require_file("test/wotex/routines/decision_test.exs")
-    first = suite("public Decision cases", 16)
+    first = suite("public Decision cases", 17)
     Code.require_file("test/wotex/routines/run_path_test.exs")
     paths = suite("exact compiled and retained paths", 4)
     Code.require_file("test/wotex/routines/decision_work_test.exs")
