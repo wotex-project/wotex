@@ -200,7 +200,9 @@ cases and ten isolated replacements in
 failures with no harness errors. Repeat the receipt and elapsed path
 suites using the same independent request builder. In the extracted
 consumer, compare both unsent outcomes to the concrete Witness, then
-remove the Fact and require refusal.
+remove the Fact and require refusal. The
+[installed observation and replay record](../provenance/satisfaction-model-2026-12.md)
+names the revisions, archive digests and results for both toolchains.
 
 ## Delay boundaries
 
