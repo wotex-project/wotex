@@ -65,6 +65,18 @@ defmodule Wotex.Routines.CivilAdapterTest do
     {:ok, values}
   end
 
+  def producer({:literal, nominal, starts_at, resolution}, _) do
+    {:ok,
+     [
+       %{
+         __struct__: ExBooking.CivilOccurrence,
+         nominal: nominal,
+         starts_at: starts_at,
+         resolution: resolution
+       }
+     ]}
+  end
+
   def producer(:throw, _), do: throw("PRIVATE_CIVIL_CANARY")
   def producer(:exit, _), do: exit("PRIVATE_CIVIL_CANARY")
   def producer(:raise, _), do: raise("PRIVATE_CIVIL_CANARY")
@@ -262,6 +274,37 @@ defmodule Wotex.Routines.CivilAdapterTest do
     assert {:error, %Error{}} = Civil.event(page, one, program, %{}, c.profile, c.limits)
   end
 
+  test "local day, weekday, wall time and both UTC edges are checked independently", c do
+    monday = ~N[2026-07-13 09:00:00]
+    start = ~U[2026-07-13 09:00:00Z]
+    first = request(c, %{"from" => "2026-07-13T09:00:00Z"})
+    last = request(c, %{"until" => "2026-07-15T09:00:00Z"})
+    Process.put({__MODULE__, :mode}, {:literal, monday, start, :unique})
+    assert {:ok, %{occurrences: [_]}} = Civil.page(first, c.time, c.limits)
+
+    for {request, nominal, instant} <- [
+          {request(c), monday, start},
+          {last, ~N[2026-07-15 09:00:00], ~U[2026-07-15 09:00:00Z]},
+          {first, ~N[2026-07-06 09:00:00], start},
+          {first, ~N[2026-07-20 09:00:00], start},
+          {first, ~N[2026-07-14 09:00:00], start},
+          {first, ~N[2026-07-13 09:00:01], start}
+        ] do
+      Process.put({__MODULE__, :mode}, {:literal, nominal, instant, :unique})
+
+      assert {:error, %Error{code: :producer_contract_error}} =
+               Civil.page(request, c.time, c.limits)
+    end
+
+    for {policy, rejected} <- [{"first", :second_fold}, {"second", :first_fold}] do
+      request = %{first | schedule: F.schedule(c, %{"fold_policy" => policy})}
+      Process.put({__MODULE__, :mode}, {:literal, monday, start, rejected})
+
+      assert {:error, %Error{code: :producer_contract_error}} =
+               Civil.page(request, c.time, c.limits)
+    end
+  end
+
   test "malformed producer outcomes never become partial or privately detailed results", c do
     request = request(c, %{"from" => "2026-07-13T00:00:00Z"})
 
@@ -288,9 +331,8 @@ defmodule Wotex.Routines.CivilAdapterTest do
         ] do
       Process.put({__MODULE__, :mode}, mode)
 
-      assert {:error, %Error{code: :producer_contract_error}} =
-               Civil.page(request, c.time, c.limits),
-             inspect(mode)
+      result = Civil.page(request, c.time, c.limits)
+      assert {^mode, {:error, %Error{code: :producer_contract_error}}} = {mode, result}
     end
 
     Process.put({__MODULE__, :mode}, :precision)

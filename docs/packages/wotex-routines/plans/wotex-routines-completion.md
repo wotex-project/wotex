@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.67. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.68. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -157,6 +157,17 @@ physical qualification remain consumer obligations. No release or dependency pin
 changes from this plan. The historical continuation run alone cannot determine
 the broader catalogue status. Use focused checks between logical commits and
 remove every disposable workspace on exit.
+
+## Policy and time correspondence
+
+For R5, check [consumer precedence and temporal guards](../specs/WRO.04-analysis-correspondence.md#consumer-precedence-and-temporal-guards).
+Use the independent all-pairs reference on all 1,296 two-writer
+combinations and all 20 five-writer batch cases. Verify fresh and
+retained contributions. Keep the calendar and civil adapter checks
+separate from the installed producer's Gregorian day enumeration.
+Run `bin/check_correspondence.exs` with `--precedence` and `--temporal`
+separately. Require all 44 changes to fail through assertions in
+isolated VMs with the complete baseline suite.
 
 ## Parallel pending decisions
 

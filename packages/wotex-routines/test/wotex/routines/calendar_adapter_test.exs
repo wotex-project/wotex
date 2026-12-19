@@ -37,6 +37,7 @@ defmodule Wotex.Routines.CalendarAdapterTest do
                 %{__struct__: ExBooking.Occurrence, nominal: DateTime.to_naive(utc),
                   starts_at: utc, ordinal: index + 1, resolution: :unique}
               end
+              unfiltered = values
               values = Enum.filter(values, &(DateTime.compare(&1.starts_at, options[:from]) != :lt and DateTime.compare(&1.starts_at, options[:until]) == :lt))
               selected = Enum.take(values, options[:limit])
               next = if length(values) > length(selected),
@@ -53,6 +54,9 @@ defmodule Wotex.Routines.CalendarAdapterTest do
                 "month" -> [Map.update!(hd(selected), :nominal, &%{&1 | month: 13})]
                 "extra" -> [Map.update!(hd(selected), :nominal, &Map.put(&1, :extra, true))]
                 "bad-order" -> Enum.reverse(selected)
+                "unfiltered" -> unfiltered
+                "repeated-instant" -> [hd(values), %{hd(values) | ordinal: 2}]
+                "repeated-ordinal" -> [hd(values), %{List.last(values) | ordinal: 1}]
                 "bad-shape" -> [%{}]
                 "bad-coordinate" -> [Map.put(hd(selected), :starts_at, nil)]
                 "precision" -> [Map.update!(hd(selected), :starts_at, &%{&1 | microsecond: {1, 6}})]
@@ -288,6 +292,29 @@ defmodule Wotex.Routines.CalendarAdapterTest do
     assert String.ends_with?(point["starts_at"], ".123000Z")
     assert String.ends_with?(point["nominal"], ".123")
     assert {:ok, _} = Adapter.to_map(page, c.limits)
+  end
+
+  test "the adapter checks time and ordinal independently across both ends of a page", c do
+    full = request(c, "unfiltered", 3)
+
+    query = %{
+      full.query
+      | "from" => "2026-10-13T07:00:00Z",
+        "until" => "2026-10-15T07:00:00.000001Z"
+    }
+
+    assert {:ok, page} = Adapter.page(%{full | query: query}, c.time, c.limits)
+    assert Enum.map(page.occurrences, & &1["ordinal"]) == [1, 2, 3]
+
+    for invalid <- [
+          %{full | query: %{query | "from" => "2026-10-13T07:00:00.000001Z"}},
+          %{full | query: %{query | "until" => "2026-10-15T07:00:00Z"}},
+          request(c, "repeated-instant", 3),
+          request(c, "repeated-ordinal", 3)
+        ] do
+      assert {:error, %Error{code: :producer_contract_error}} =
+               Adapter.page(invalid, c.time, c.limits)
+    end
   end
 
   test "foreign producer output and faults stay typed and payload free", c do

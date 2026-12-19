@@ -340,7 +340,108 @@ defmodule Wotex.Routines.CorrespondenceCheck do
 
   # Resolve the suite, its minimum and its files from one closed selection
   # in both the driver and each isolated VM.
+  @precedence_mutations [
+    {"missing_member", "collection.ex", "Enum.sort(digests) == Enum.sort(membership[\"programs\"])",
+     "Enum.all?(digests, &(&1 in membership[\"programs\"]))"},
+    {"member_generation", "collection.ex",
+     "&1[\"membership_generation\"] == membership[\"generation\"] and", ""},
+    {"member_programs", "collection.ex", "&1[\"active_programs\"] == membership[\"programs\"]",
+     "is_list(&1[\"active_programs\"])"},
+    {"missing_pending", "collection.ex",
+     "|> Enum.zip(transitions)\n      |> Enum.reduce_while({:ok, [], []}",
+     "|> Enum.zip(transitions)\n      |> Enum.drop(-1)\n      |> Enum.reduce_while({:ok, [], []}"},
+    {"pending_reissue", "collection.ex", "if complete_pending?(input) do\n      entries",
+     "if complete_pending?(input) and Enum.all?(entries, &is_nil(&1[\"prior\"][\"original\"])) do\n      entries"},
+    {"omit_disposition", "arbitration.ex",
+     "&%{\"step_original\" => &1[\"step_original\"], \"outcome\" => outcomes[&1[\"step_original\"]]}",
+     "&%{\"step_original\" => &1[\"step_original\"], \"outcome\" => outcomes[&1[\"original\"]]}"},
+    {"refusal_priority", "arbitration.ex",
+     "\"refused\" -> {eligible, Map.put(outcomes, id, \"constraint-refused\")}",
+     "\"refused\" -> {[{Map.take(proposal, @equivalence), proposal} | eligible], outcomes}"},
+    {"unknown_priority", "arbitration.ex",
+     "\"unknown\" -> {eligible, Map.put(outcomes, id, \"constraint-unknown\")}",
+     "\"unknown\" -> {[{Map.take(proposal, @equivalence), proposal} | eligible], outcomes}"},
+    {"override_omitted", "arbitration.ex", "domains = index_domains(selected)",
+     "domains = index_domains(Enum.take(selected, 0))"},
+    {"suppression_lost", "arbitration.ex", "suppressed?(\"suppressed\", _, _), do: true",
+     "suppressed?(\"suppressed\", _, _), do: false"},
+    {"competing_overrides", "arbitration.ex", "suppressed?(\"selected\", _, _), do: false",
+     "suppressed?(\"selected\", key, domains), do: incompatible?(key, domains)"},
+    {"batch_before_conflict", "arbitration.ex", "index_domains(Enum.map(groups, &elem(&1, 0)))",
+     "index_domains(Enum.map(Enum.take(groups, batch_limit), &elem(&1, 0)))"},
+    {"coalesced_contributor", "arbitration.ex", "Enum.reverse(grouped[&1])",
+     "Enum.take(Enum.reverse(grouped[&1]), 1)"},
+    {"deferred_count", "arbitration.ex", "count >= batch_limit ->", "count > batch_limit ->"},
+    {"current_eligibility", "decision_arbitration.ex",
+     "dispositions[p[\"step_original\"]] == %{\"constraint\" => \"allowed\", \"override\" => \"selected\"}",
+     "dispositions[p[\"step_original\"]][\"override\"] == \"selected\""},
+    {"current_signature", "decision_arbitration.ex",
+     "@signature ~w(installed_basis operation input thing_id",
+     "@signature ~w(installed_basis operation thing_id"},
+    {"current_decisions", "decision_arbitration.ex",
+     "equal(length(claimed), length(proposals), \"/arbitration/decisions\")",
+     "equal(length(proposals), length(proposals), \"/arbitration/decisions\")"},
+    {"current_group", "decision_arbitration.ex",
+     "case equal(claimed, group, \"/arbitration/selected\") do",
+     "case equal(hd(claimed), hd(group), \"/arbitration/selected\") do"},
+    {"current_surplus", "decision_arbitration.ex",
+     "remaining_selection({:ok, [], outcomes, _}), do: {:ok, outcomes}",
+     "remaining_selection({:ok, extra, outcomes, _}) when length(extra) <= 1, do: {:ok, outcomes}"},
+    {"current_batch", "decision_arbitration.ex",
+     "equal(result[\"batch_limit\"], batch, \"/arbitration/batch_limit\")",
+     "equal(batch, batch, \"/arbitration/batch_limit\")"},
+    {"current_rules", "decision_arbitration.ex",
+     "equal(result[\"dispositions\"], dispositions, \"/arbitration/dispositions\")",
+     "equal(dispositions, dispositions, \"/arbitration/dispositions\")"},
+    {"current_identity", "decision_arbitration.ex",
+     "result[\"collection_digest\"],\n             collection[\"collection_digest\"],",
+     "collection[\"collection_digest\"],\n             collection[\"collection_digest\"],"}
+  ]
+
+  @temporal_mutations [
+    {"tick_lower", "temporal.ex", "ceil_div(query[\"from_ms\"] - start, period)",
+     "ceil_div(query[\"from_ms\"] + 1 - start, period)"},
+    {"tick_upper", "temporal.ex", "query[\"until_ms\"] - 1 - start", "query[\"until_ms\"] - start"},
+    {"one_lower", "temporal.ex", "due >= query[\"from_ms\"]", "due > query[\"from_ms\"]"},
+    {"one_upper", "temporal.ex", "due < query[\"until_ms\"]", "due <= query[\"until_ms\"]"},
+    {"cursor_reuse", "temporal.ex", "Map.delete(cursor, \"next_ordinal\") == basis",
+     "is_map(basis)"},
+    {"scalar_retained", "temporal.ex", "occurrence === expected", "occurrence == expected"},
+    {"utc_generation", "clock_basis.ex", "do: time[\"utc_generation\"]",
+     "do: time[\"clock_generation\"]"},
+    {"calendar_lower", "calendar.ex", "&1 >= from and &1 < until", "&1 >= from - 1 and &1 < until"},
+    {"calendar_upper", "calendar.ex", "&1 >= from and &1 < until", "&1 >= from and &1 <= until"},
+    {"calendar_order", "calendar.ex", "increasing?(instants) and", "is_list(instants) and"},
+    {"calendar_ordinal", "calendar.ex", "and increasing?(ordinals)", "and is_list(ordinals)"},
+    {"calendar_fraction", "calendar.ex",
+     "elem(raw.starts_at.microsecond, 0) != elem(raw.nominal.microsecond, 0)",
+     "raw.nominal == nil"},
+    {"calendar_clock", "calendar.ex", "cursor.clock_generation == ClockBasis.utc_generation(time)",
+     "is_map(time)"},
+    {"civil_lower", "civil.ex", "DateTime.compare(raw.starts_at, from) == :lt",
+     "div(DateTime.diff(raw.starts_at, from, :microsecond), 1000) < 0"},
+    {"civil_upper", "civil.ex", "DateTime.compare(raw.starts_at, until) != :lt",
+     "DateTime.compare(raw.starts_at, until) == :gt"},
+    {"civil_date", "civil.ex", "Date.diff(date, first) not in 0..(request.query[\"days\"] - 1)",
+     "Date.diff(date, first) not in -7..(request.query[\"days\"] + 7)"},
+    {"civil_weekday", "civil.ex", "Date.day_of_week(date) not in request.schedule[\"weekdays\"]",
+     "Date.day_of_week(date) not in 1..7"},
+    {"civil_time", "civil.ex",
+     "Elixir.Time.to_iso8601(NaiveDateTime.to_time(raw.nominal)) != request.schedule[\"time\"]",
+     "NaiveDateTime.to_time(raw.nominal) == nil"},
+    {"civil_fold_one", "civil.ex", "policy in [\"first\", \"both\"]",
+     "policy in [\"first\", \"second\", \"both\"]"},
+    {"civil_fold_two", "civil.ex", "policy in [\"second\", \"both\"]",
+     "policy in [\"first\", \"second\", \"both\"]"},
+    {"civil_fold_last", "civil.ex", "when index in 3..732", "when index in 3..733"},
+    {"civil_partial", "civil.ex",
+     "error -> {:halt, error}\n        end\n      end)\n      |> ordered()",
+     "_ -> {:cont, {:ok, points}}\n        end\n      end)\n      |> ordered()"}
+  ]
+
   @suites %{
+    "temporal" => {28, ~w(temporal calendar_adapter civil_adapter), 60_000},
+    "precedence" => {7, ~w(precedence), 240_000},
     "kernel" => {17, ~w(correspondence evaluation), 30_000},
     "proposal_trace" => {7, ~w(proposal_trace), 30_000},
     "receipt" => {8, ~w(receipt_model), 150_000},
@@ -359,8 +460,14 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     Application.load(:wotex_routines)
 
     if replacement != "baseline" do
-      Code.compiler_options(ignore_module_conflict: true)
-      Code.compile_file(replacement)
+      previous = Code.compiler_options(ignore_module_conflict: true)
+
+      try do
+        Code.compile_file(replacement)
+      after
+        # Adapter fixtures must still see ordinary module diagnostics.
+        Code.compiler_options(Map.to_list(previous))
+      end
     end
 
     root = Path.expand("..", __DIR__)
@@ -380,6 +487,8 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     System.halt(if result.failures == 0, do: 0, else: 1)
   end
 
+  def run(["--precedence"]), do: check("precedence", @precedence_mutations)
+  def run(["--temporal"]), do: check("temporal", @temporal_mutations)
   def run([]), do: check("kernel", @mutations)
   def run(["--proposal-trace"]), do: check("proposal_trace", @proposal_trace_mutations)
   def run(["--parallel-trace"]), do: check("parallel_trace", @parallel_trace_mutations)
@@ -396,7 +505,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   def run(_),
     do:
       raise(
-        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--condition|--condition-trace|--parallel|--parallel-trace|--completion]"
+        "usage: mix run --no-start bin/check_correspondence.exs [--temporal|--precedence|--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--condition|--condition-trace|--parallel|--parallel-trace|--completion]"
       )
 
   defp check(suite, mutations) do

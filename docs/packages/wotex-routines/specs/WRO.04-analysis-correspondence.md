@@ -1,6 +1,9 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.37. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.38. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.38 adds [precedence and time checks](#consumer-precedence-and-temporal-guards)
+to WRO04-T2. The six projection scopes and consumer APIs stay unchanged.
 
 Version 0.2.37 adds [parallel pending path checks](#parallel-pending-path-correspondence)
 to WRO04-T2 and WRO04-T3. The projection, request, queries and Witness
@@ -265,6 +268,50 @@ They do not complete model projection, calendar/reference-set mutations, native
 containment, consumer transaction evidence or physical qualification.
 
 Executed finite-reference evidence is `correspondence_test.exs` and the independent predicate cases in `evaluation_test.exs`. `bin/check_correspondence.exs` executes a passing baseline and six isolated replacements; its formatter distinguishes assertion failures from harness errors. These are software correspondence checks for this reference profile, not a completed analysis/admission gate.
+
+## Consumer precedence and temporal guards
+
+For WRO04-T2, start two separate manual Programs that write the same
+Property. Enumerate all four ordered Boolean input pairs. Independently
+combine allowed, refused and unknown constraints with ordinary, selected
+and suppressed overrides on each proposal. This gives 81 ordered policy
+pairs per input. Run the same table under both Time grammars, first on
+fresh proposals and then on retained work with no new proposals.
+The 1,296 comparisons must agree on every outcome and every contributor
+in the selected groups. Compare the entire result from
+`Arbitration.decide/5` with the independent all-pairs reference. Pass
+the reference result directly to `Decision.check/4` with a decision
+created before choosing the current policy.
+
+Repeat the comparison with five Programs. Two conflict, two are
+equivalent and another has a separate resource. Vary the batch limit
+from one to five in both phases and both grammars. Check that the
+conflict persists and the equivalent Programs share a dispatch when
+selected. Reject incomplete membership and changed snapshot membership.
+Reject altered decisions, contributors, policy, identity or batch limit
+even with a valid decision certificate. These are software choices on
+the provided set. They do not discover missing host work or authorize
+a dispatch.
+
+Run the scalar, calendar and civil guard checks against the public
+adapters. Include a negative due instant and exact one-shot endpoints.
+Feed the calendar adapter independently repeated instants and ordinals.
+At both ends of a UTC query, move the bound by one microsecond while
+keeping the producer's response unchanged. Require the exact half-open
+window. Alter civil dates, weekdays, wall times and fold policies one at
+a time. An invalid point must refuse the complete page. The isolated
+adapter fixtures do not replace the [installed Gregorian day checks](../provenance/temporal-software-2026-12.md).
+
+Run the two corpus selections with `bin/check_correspondence.exs`.
+Each unmodified suite must pass. Restore compiler diagnostics immediately
+after compiling a replacement so a fixture can still verify its own module
+setup. Require every replacement to reach all tests in its suite with
+assertion failures and no other failures, invalidations, skips or exclusions.
+
+| Selection | Baseline cases | Changes | Required detection |
+| --- | ---: | ---: | --- |
+| `--precedence` | 7 | 22 | Omitted members, pending contributors, constraint and override order, whole-set conflicts, coalescing, batching and changed verification inputs |
+| `--temporal` | 28 | 22 | Scalar bounds, stale cursors and clocks, exact retained coordinates, calendar order, civil selection and partial output |
 
 ## Bounded concrete witness replay
 

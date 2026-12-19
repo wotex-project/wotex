@@ -125,6 +125,20 @@ defmodule Wotex.Routines.TemporalTest do
     end
   end
 
+  test "a one-shot belongs to its lower bound only, including pre-epoch due instants", c do
+    for due <- [-1000, 0, 1000] do
+      schedule = schedule(c, "one_shot", %{"due_ms" => due})
+      before = %{"from_ms" => due - 1, "until_ms" => due, "limit" => 1}
+      exact = %{"from_ms" => due, "until_ms" => due + 1, "limit" => 1}
+
+      assert {:ok, %{"occurrences" => [], "next_cursor" => nil}} =
+               Temporal.page(schedule, before, c.time, nil, c.limits)
+
+      assert {:ok, %{"occurrences" => [%{"due_ms" => ^due, "ordinal" => 1}], "next_cursor" => nil}} =
+               Temporal.page(schedule, exact, c.time, nil, c.limits)
+    end
+  end
+
   test "a far-future page computes directly without traversing earlier ticks", c do
     schedule = schedule(c, "interval", %{"first_due_ms" => 0, "period_ms" => 7})
     query = %{"from_ms" => 1_000_000_000_000_000, "until_ms" => 1_000_000_000_000_020, "limit" => 2}
@@ -227,17 +241,19 @@ defmodule Wotex.Routines.TemporalTest do
     assert {:ok, %{"occurrences" => [], "next_cursor" => nil}} =
              Temporal.page(schedule, query, c.time, nil, c.limits)
 
-    {:ok, page} = Temporal.page(schedule, %{query | "from_ms" => 1000}, c.time, nil, c.limits)
+    assert {:ok, %{"occurrences" => [candidate]}} =
+             Temporal.page(schedule, %{query | "from_ms" => 1000}, c.time, nil, c.limits)
+
     program = program(c, schedule)
     changed = schedule(c, "one_shot", %{"due_ms" => 1000, "late_window_ms" => 101})
 
-    {:ok, changed_page} =
-      Temporal.page(changed, %{query | "from_ms" => 1000}, c.time, nil, c.limits)
+    assert {:ok, %{"occurrences" => [replacement]}} =
+             Temporal.page(changed, %{query | "from_ms" => 1000}, c.time, nil, c.limits)
 
     assert {:error, %Error{code: :schedule_program_mismatch}} =
              Temporal.event(
                changed,
-               hd(changed_page["occurrences"]),
+               replacement,
                program,
                c.time,
                c.profile,
@@ -250,7 +266,7 @@ defmodule Wotex.Routines.TemporalTest do
     assert {:error, %Error{code: :stale_temporal_projection}} =
              Temporal.event(
                schedule,
-               %{hd(page["occurrences"]) | "due_ms" => 1001},
+               %{candidate | "due_ms" => 1001},
                program,
                c.time,
                c.profile,
