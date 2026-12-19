@@ -1,6 +1,12 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.38. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.38. Updated: 2026-12-19. Status: implemented for six bounded software profiles.
+
+The [combined analysis checks](../provenance/analysis-correspondence-2026-12.md)
+cover the supported projections, concrete paths, replacement workers
+and evidence reuse on one set of package trees. Each projection has
+its own finite language. A checked search never grants authority.
+The host owns operating system containment and deployment decisions.
 
 Version 0.2.38 adds [precedence and time checks](#consumer-precedence-and-temporal-guards)
 to WRO04-T2. The six projection scopes and consumer APIs stay unchanged.
@@ -178,7 +184,11 @@ that a witness was concretely validated. The producer adapter/replay seam must
 establish that validation; the host independently owns evidence custody and
 final admission. A caller-built native result is not trusted merely by its type.
 
-Implemented result-boundary evidence is `analysis_result_test.exs`: completed bounded/empty search cannot authorize, abstract witnesses remain inconclusive, every correspondence subject invalidates reuse, and budget/axis/native-value inconsistencies refuse. Projection, generic witness replay, additional scoped reference/mutation profiles and optional backend execution remain obligations.
+`analysis_result_test.exs` checks that an empty completed search cannot
+authorize, abstract witnesses remain inconclusive, a change to any
+binding subject invalidates reuse and inconsistent limits or result
+axes refuse. The [installed checks](../provenance/analysis-correspondence-2026-12.md)
+exercise the model runner and replay separately.
 
 ## Checking a completed search
 
@@ -383,7 +393,8 @@ property-violating returned-record mutations caught by these checks. Public
 replay integration and property-check sensitivity remain separate evidence;
 an invalid forged Run is not a concrete counterexample.
 
-Implemented replay evidence is `witness_test.exs`: public replay validates finite trace/history/subject bindings, rejects false or malformed claims, retains staged/cancelled history and enforces amplification bounds. Separate returned-record mutation tests exercise all four property checks; their forged records deliberately refuse public replay. The shipped `wro-04-witness.schema.json` reconciles WRO.02 execution definitions offline and describes both input and output. Wider model projection and analysis-adapter correspondence remain open.
+Implemented replay evidence is `witness_test.exs`: public replay validates finite trace/history/subject bindings, rejects false or malformed claims, retains staged/cancelled history and enforces amplification bounds. Separate returned-record mutation tests exercise all four property checks; their forged records deliberately refuse public replay. The shipped `wro-04-witness.schema.json` reconciles WRO.02 execution definitions offline and describes both input and output. The [six path checks](../provenance/analysis-correspondence-2026-12.md)
+exercise correspondence between the installed models and replay.
 
 ## First inert proposal projection
 
@@ -438,11 +449,12 @@ Acceptance compares model prefix transitions/values against independent source
 and public Kernel cases for both Boolean inputs, manual duplicates and
 cancellation. Test unsupported unknown/timer/invocation/parallel/parameter
 profiles, changed policy/source/compiler and recomputed forged model bytes.
-Native checker execution, widened temporal/receipt/composition projections and
-complete-set/physical properties remain separate obligations. A completed
+Use the installed runner to check native execution. The separate
+receipt, delay and parallel projections define their own additional
+properties. The proposal prefix cannot establish physical effects. A completed
 bounded query with no counterexample remains inconclusive for admission.
 
-Implemented prefix projection evidence is `model_test.exs`: both Boolean values and actual emitted model-transition syntax agree with public Kernel prefixes; unknown/timer/invocation/composition/parameter profiles refuse; changed subjects and recomputed forged bytes fail regeneration. Native prefix execution is separately exercised by the exact archive lane below; wider projections remain separate obligations.
+Implemented prefix projection evidence is `model_test.exs`: both Boolean values and actual emitted model-transition syntax agree with public Kernel prefixes; unknown/timer/invocation/composition/parameter profiles refuse; changed subjects and recomputed forged bytes fail regeneration. The installed consumer separately exercises native prefix execution.
 
 The opt-in archive lane `bin/check_archive.exs --model-consumer --maude-path /absolute/maude` selects exact released ExMaude 0.5.0 in a fresh consumer and supplies explicit per-search absolute deadlines/response bounds. [Its cohort record](../provenance/model-archive-cohort.md) binds three passing native/code-identity tests and the abstract model mutation that actual Witness replay does not reproduce. This historical lane predates the package runner below and does not establish its complete budgets/containment. The initially refused abbreviated Boolean query was diagnosed and rerun successfully with explicit `= true`, preserving the producer exact-token echo guard. Only the recorded canonical form has executed evidence.
 
@@ -693,7 +705,7 @@ failure/unknown, cancellation before/after handoff and manual/cancel duplicates.
 Both Boolean values retain their exact proposal. Native scope execution and a
 mutated ACK-completion counter-state require separate extracted-archive evidence;
 abstract violations require actual Witness reproduction before incident claims.
-Wider time/composition/complete-set projections and physical evidence remain open.
+The receipt model covers neither arbitrary compositions nor physical effects.
 
 Implemented receipt-prefix evidence is `receipt_model_test.exs`: eighteen finite
 traces (both Boolean values over nine staged/cancel/failure paths) compare every
@@ -716,8 +728,8 @@ selection, queue expiry and state mutations for ACK completion, lost held spend,
 stopped roots and duplicate/missing state sets. The renewed archive consumer
 executes both literal values through Analysis.run/5; it keeps completed bounded
 results inconclusive. The labelled replay below covers the frozen receipt
-prefix. Translation of wider histories, changing clocks, composition and
-complete sets remains open.
+prefix. This scope excludes wider histories, changing clocks, composition
+and complete sets.
 The [receipt-runner cohort](../provenance/receipt-runner-2026-10.md) retains its
 exact source, archives, interpreter, lock and executed checks.
 
