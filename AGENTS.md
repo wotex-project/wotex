@@ -59,8 +59,11 @@ pure-value and numerical edits do not require a cross-package security audit.
   or an explicit request. Native builds, software profiles, interop and
   containment lanes run only when requested, with their documented
   prerequisites and disposable absolute workspace.
-- Benchmarks run only when requested: `mix bench --package <name>` or
-  `mix native.bench --package <name>`. Reports belong in `bench/output/`.
+- Run relevant local package benchmarks without asking for confirmation,
+  including when adding a package or changing performance-sensitive code.
+  Use `mix bench --package <name>` or `mix native.bench --package <name>`
+  and keep reports in `bench/output/`. The separate rules for native builds
+  and other special lanes still apply.
 - Report actual commands, test files, results and skipped checks in chat.
   A declaration, planned test or lexical scan is not executed evidence.
 
