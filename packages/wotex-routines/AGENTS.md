@@ -92,7 +92,8 @@ The bounds flag retains its full 41/40-case obligations and thirteen mutations.
 Both flags may run together in separate disposable consumers of one cohort.
 
 `bin/check_archive.exs --model-consumer --maude-path /absolute/maude` runs the
-proposal, receipt and delay archive consumer against exact Hex ExMaude 0.5.0.
+proposal, receipt, satisfaction, delay, condition and parallel model
+consumer against exact Hex ExMaude 0.5.0.
 Supply `--maude-sha256` with the inspected lowercase interpreter digest for pinned
 evidence. The fresh consumer checks dependency files, passive loading, caller
 and worker loss, deadlines, output limits and process retirement. Supply

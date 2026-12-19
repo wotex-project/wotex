@@ -87,6 +87,36 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "if is_binary(digest)"}
   ]
 
+  @parallel_mutations [
+    {"pair_drop", "parallel_model.ex", ~s|{"resume", from, both},|, ""},
+    {"pair_literal", "parallel_model.ex", ~S|eq requested = pair(#{left}, #{right}) .|,
+     ~S|eq requested = pair(#{right}, #{left}) .|},
+    {"pair_order", "analysis_execution.ex", ~S|pair(#{a["input"]},#{b["input"]})|,
+     ~S|pair(#{b["input"]},#{a["input"]})|},
+    {"pair_width", "parallel_model.ex", ~s|program["profile"]["pending_work"] >= 2|,
+     ~s|program["profile"]["pending_work"] >= 1|},
+    {"pair_unconditional", "parallel_model.ex", ~s|ir["condition"] == [["literal", true]]|,
+     ~s|is_list(ir["condition"])|},
+    {"pair_clash", "parallel_model.ex", ~s|defp normal(false), do: "clash"|,
+     ~s|defp normal(false), do: "joint"|},
+    {"pair_left", "parallel_model.ex", ~s|["live", 1, b, normal]|, ~s|["live", 0, b, normal]|},
+    {"pair_right", "parallel_model.ex", ~s|["live", a, 1, normal]|, ~s|["live", a, 0, normal]|},
+    {"pair_eligible", "parallel_model.ex", "result in @left",
+     "result in @right or result in @left"},
+    {"pair_cancel", "parallel_model.ex", ~s|{"cancel", from, ["cancelled", a, b, "none"]}|,
+     ~s|{"cancel", from, ["cancelled", 0, b, "none"]}|},
+    {"pair_stop", "parallel_model.ex", ~s|{event, final, final}|,
+     ~s|{event, final, ["live", a, b, default]}|},
+    {"pair_override", "parallel_model.ex", ~s|if(normal == "joint", do: both, else: left)|,
+     ~s|if(normal == "joint", do: left, else: both)|},
+    {"pair_refused", "parallel_model.ex", ~s|["live", a, b, "right-refused"]|,
+     ~s|["live", a, b, "right-suppressed"]|},
+    {"pair_unknown", "parallel_model.ex", ~s|["live", a, b, "left-unknown"]|,
+     ~s|["live", a, b, "left-suppressed"]|},
+    {"pair_transitions", "parallel_model.ex", "do: 217, else: 209", "do: 216, else: 209"},
+    {"pair_depth", "parallel_model.ex", "depth: 6,", "depth: 5,"}
+  ]
+
   @condition_trace_mutations [
     {"condition_link", "trace_replay.ex", ~s|true <- edge["from"] === acc.last,|,
      ~s|true <- is_list(edge["from"]),|},
@@ -284,6 +314,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     "delay_trace" => {7, ~w(delay_trace), 150_000},
     "satisfaction" => {4, ~w(satisfaction_model), 150_000},
     "satisfaction_trace" => {7, ~w(satisfaction_trace), 150_000},
+    "parallel" => {7, ~w(parallel_model), 60_000},
     "condition_trace" => {8, ~w(condition_trace), 300_000},
     "condition" => {6, ~w(condition_model), 150_000},
     "completion" => {7, ~w(analysis_completion), 30_000}
@@ -316,6 +347,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
 
   def run([]), do: check("kernel", @mutations)
   def run(["--proposal-trace"]), do: check("proposal_trace", @proposal_trace_mutations)
+  def run(["--parallel"]), do: check("parallel", @parallel_mutations)
   def run(["--condition-trace"]), do: check("condition_trace", @condition_trace_mutations)
   def run(["--condition"]), do: check("condition", @condition_mutations)
   def run(["--completion"]), do: check("completion", @completion_mutations)
@@ -328,7 +360,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   def run(_),
     do:
       raise(
-        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--condition|--condition-trace|--completion]"
+        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--condition|--condition-trace|--parallel|--completion]"
       )
 
   defp check(suite, mutations) do

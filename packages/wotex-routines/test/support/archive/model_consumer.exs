@@ -343,6 +343,61 @@ defmodule ProposalModelArchiveConsumerTest do
     end
   end
 
+  test "the installed runner enumerates parallel decisions and both ordered inputs", c do
+    vector =
+      :wotex_routines
+      |> :code.priv_dir()
+      |> List.to_string()
+      |> Path.join("vectors/wro-04-parallel-pending.json")
+      |> File.read!()
+      |> JSON.decode!()
+
+    path = System.fetch_env!("WOTEX_ROUTINES_MAUDE_PATH")
+
+    query = %{
+      module: "ROUTINE-PARALLEL-PENDING",
+      initial: "state(fresh, 0, 0, none)",
+      pattern: "S:State",
+      max_depth: 6,
+      max_solutions: 26
+    }
+
+    for sample <- vector["runner"]["cases"] do
+      [left, right] = sample["inputs"]
+
+      source = %{
+        c.source
+        | "steps" => %{
+            "id" => "pair",
+            "kind" => "parallel",
+            "branches" => [
+              %{c.source["steps"] | "id" => "left", "input" => left},
+              %{c.source["steps"] | "id" => "right", "input" => right}
+            ]
+          }
+      }
+
+      assert {:ok, program} = Compiler.compile(source, c.context, c.profile, c.limits)
+      assert {:ok, model} = Model.compile(program, vector["scope"], c.profile, c.limits)
+      deadline = System.monotonic_time(:millisecond) + 5000
+      native = [maude_path: path, timeout: 2000, max_response_bytes: 65_536, deadline_ms: deadline]
+      identity = parallel_search(model, native, query, sample)
+
+      request = analysis_request(model, identity)
+      options = %{maude_path: path, deadline_ms: deadline}
+      assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
+      assert result.data["execution"] == "completed_bounded", inspect(result)
+      assert result.data["admission"] == "inconclusive"
+
+      assert result.data["counts"] == %{
+               "states" => 25,
+               "transitions" => sample["labelled_edge_count"]
+             }
+
+      check_completion(c, model, request, result)
+    end
+  end
+
   test "the installed runner distinguishes false and unknown before and after the write", c do
     vector =
       :wotex_routines
@@ -615,6 +670,33 @@ defmodule ProposalModelArchiveConsumerTest do
       assert result.data["counts"] == %{"states" => nil, "transitions" => nil}
       Workers.clear(tag)
     end)
+  end
+
+  defp parallel_search(model, native, query, sample) do
+    bytes = model.data["model_bytes"]
+    assert {:ok, identity} = ExMaude.Verification.SearchRun.run(bytes, query, native)
+    assert identity.termination == :completed_declared_bound
+    states = Enum.map(identity.solutions, &String.replace(&1.substitution["S:State"], ~r/\s+/, ""))
+    assert length(Enum.uniq(states)) == 25
+    assert length(states) == 25
+    assert "state(fresh,0,0,none)" in states
+
+    for a <- 0..1, b <- 0..1 do
+      assert "state(cancelled,#{a},#{b},none)" in states
+
+      for choice <- [
+            sample["normal"] | ~w(left-unknown right-refused left-suppressed right-suppressed)
+          ] do
+        assert "state(live,#{a},#{b},#{choice})" in states
+      end
+    end
+
+    inputs = %{query | initial: "requested", pattern: "I:Inputs"}
+    assert {:ok, pair} = ExMaude.Verification.SearchRun.run(bytes, inputs, native)
+    assert pair.termination == :completed_declared_bound
+    assert [%{substitution: %{"I:Inputs" => value}}] = pair.solutions
+    assert String.replace(value, ~r/\s+/, "") == "pair(#{Enum.join(sample["inputs"], ",")})"
+    identity
   end
 
   defp check_condition_paths(c, program, model, request, op) do
@@ -1176,11 +1258,24 @@ defmodule ProposalModelArchiveConsumerTest do
 
     {states, transitions, depth} =
       case model.data["scope"]["profile"] do
-        "proposal-prefix@1" -> {3, 5, 2}
-        "receipt-prefix@1" -> {12, 37, 5}
-        "satisfaction-prefix@1" -> {14, 45, 5}
-        "condition-prefix@1" -> {8, 44, 2}
-        "delay-prefix@1" -> {20, 68, 5}
+        "proposal-prefix@1" ->
+          {3, 5, 2}
+
+        "receipt-prefix@1" ->
+          {12, 37, 5}
+
+        "satisfaction-prefix@1" ->
+          {14, 45, 5}
+
+        "condition-prefix@1" ->
+          {8, 44, 2}
+
+        "parallel-pending@1" ->
+          [a, b] = program["ir"]["steps"]["branches"]
+          {25, if(a["input"] == b["input"], do: 217, else: 209), 6}
+
+        "delay-prefix@1" ->
+          {20, 68, 5}
       end
 
     limits = %{

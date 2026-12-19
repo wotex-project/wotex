@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.65. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.66. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -158,6 +158,25 @@ changes from this plan. The historical continuation run alone cannot determine
 the broader catalogue status. Use focused checks between logical commits and
 remove every disposable workspace on exit.
 
+## Parallel pending decisions
+
+Use the [parallel pending projection](../specs/WRO.04-analysis-correspondence.md#parallel-pending-projection)
+for two branches on the same binding. Verify the four input pairs,
+both Time grammars, one complete membership and one selected group at
+most. Compare every reachable edge with the public Kernel and complete
+Collection@2. Regenerate each arbitration and check it independently
+through Decision. Include a later conflict, coalesced contributors,
+priority, unknown and refused constraints, duplicate held charges and
+cancellation with every retained spend combination.
+
+Run `parallel_model_test.exs` and `parallel_cuts_test.exs`. The latter
+must cover 1,704 labelled cuts. Run the seven model tests unmodified
+and against sixteen isolated changes with
+`bin/check_correspondence.exs --parallel`. Only asserting failures
+count. In the fresh model consumer compare all 25 native states,
+the ordered pair and exact graph counts for each of the four cases.
+Verify each completion against the current request and reject changes.
+
 ## Conditional proposals
 
 Use the [condition projection](../specs/WRO.04-analysis-correspondence.md#conditional-proposal-projection)
@@ -285,7 +304,8 @@ identifies the two tested revisions and both installations per revision.
 ## Checking retained completions
 
 Verify [completed searches](../specs/WRO.04-analysis-correspondence.md#checking-a-completed-search)
-under all four scopes, both Boolean literals and both Time grammars.
+under all six scopes and both Time grammars. Check both Boolean values
+for one write and all four ordered pairs for parallel writes.
 Check the returned record again after changing the source, compiler,
 installed behaviour, mapping, policy, runtime, clock and budgets. Compare
 exact limits with rehashed one-under selections. Keep the low-level
@@ -305,7 +325,7 @@ toolchains.
 
 Exercise [worker retirement](../specs/WRO.04-analysis-correspondence.md#installed-interpreter-retirement)
 with an explicitly inspected interpreter and a fresh consumer build. Require
-all nine cases without failures, skips, exclusions or fixture diagnostics.
+all thirteen cases without failures, skips, exclusions or fixture diagnostics.
 Verify both dependency identities and the executable before and after the
 run. Check worker, Port and OS process exits through loss and replacement,
 single-slot overload during ordinary control, shared deadlines and both

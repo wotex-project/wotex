@@ -1,0 +1,145 @@
+{
+  "format": "wotex.routines.model.vector@1",
+  "scope": {
+    "profile": "parallel-pending@1",
+    "purpose": "two_contributors_before_handoff",
+    "initial_history": "no_existing_run",
+    "time_policy": "frozen_before_deadline",
+    "environment": "manual_pair_one_program_one_target",
+    "claims": [
+      "proposal_once",
+      "held_spend_retained",
+      "stopped_continuation"
+    ],
+    "omissions": [
+      "authority",
+      "handoff",
+      "completion_receipts",
+      "time_progress",
+      "fact_changes",
+      "multi_original_overlap",
+      "external_membership",
+      "external_reservations",
+      "physical_effects"
+    ],
+    "policy_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "runner": {
+    "module": "ROUTINE-PARALLEL-PENDING",
+    "initial": "state(fresh, 0, 0, none)",
+    "state_pattern": "S:State",
+    "input_pattern": "I:Inputs",
+    "max_solutions": 26,
+    "max_depth": 6,
+    "state_count": 25,
+    "oracle": "Follow both ordered branch contributors, retain each held flag and take the complete cut under the labelled policy before a batch of one group.",
+    "cases": [
+      {
+        "inputs": [
+          false,
+          false
+        ],
+        "normal": "joint",
+        "labelled_edge_count": 217
+      },
+      {
+        "inputs": [
+          false,
+          true
+        ],
+        "normal": "clash",
+        "labelled_edge_count": 209
+      },
+      {
+        "inputs": [
+          true,
+          false
+        ],
+        "normal": "clash",
+        "labelled_edge_count": 209
+      },
+      {
+        "inputs": [
+          true,
+          true
+        ],
+        "normal": "joint",
+        "labelled_edge_count": 217
+      }
+    ],
+    "outcomes": {
+      "joint": [
+        "selected",
+        "coalesced"
+      ],
+      "clash": [
+        "conflict",
+        "conflict"
+      ],
+      "left-unknown": [
+        "constraint-unknown",
+        "selected"
+      ],
+      "right-refused": [
+        "selected",
+        "constraint-refused"
+      ],
+      "left-suppressed": [
+        "override-suppressed",
+        "selected"
+      ],
+      "right-suppressed": [
+        "selected",
+        "override-suppressed"
+      ],
+      "none": []
+    },
+    "policy": {
+      "manual": [
+        "joint",
+        "clash"
+      ],
+      "resume": [
+        "joint",
+        "clash"
+      ],
+      "prefer-left": [
+        "joint",
+        "right-suppressed"
+      ],
+      "prefer-right": [
+        "joint",
+        "left-suppressed"
+      ],
+      "unknown-left": [
+        "left-unknown",
+        "left-unknown"
+      ],
+      "refuse-right": [
+        "right-refused",
+        "right-refused"
+      ],
+      "suppress-left": [
+        "left-suppressed",
+        "left-suppressed"
+      ],
+      "suppress-right": [
+        "right-suppressed",
+        "right-suppressed"
+      ]
+    },
+    "policy_order": [
+      "equal",
+      "different"
+    ],
+    "held_events": [
+      "hold-left",
+      "hold-right"
+    ],
+    "stopped_events": [
+      "manual",
+      "resume",
+      "cancel"
+    ]
+  }
+}

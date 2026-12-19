@@ -1,7 +1,8 @@
 defmodule Wotex.Routines.Analysis do
   @moduledoc """
   Executes regenerated models for conditional or unconditional proposals,
-  receipts, satisfaction and delay under one deadline.
+  receipts, satisfaction, delay and two pending parallel writes under
+  one deadline.
 
   For a concrete path use `Wotex.Routines.ProposalTrace`,
   `Wotex.Routines.ConditionTrace`, `Wotex.Routines.ReceiptTrace`

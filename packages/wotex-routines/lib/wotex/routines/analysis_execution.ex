@@ -54,11 +54,13 @@ defmodule Wotex.Routines.AnalysisExecution do
   end
 
   defp execute(prepared, path, deadline, search) do
+    {pattern, expected} = requested(prepared.model["program"]["ir"]["steps"])
+
     with {:ok, states} <-
            query(prepared, path, deadline, search, prepared.query_profile.initial, "S:State"),
          :ok <- states(states, prepared.query_profile),
-         {:ok, literal} <- query(prepared, path, deadline, search, "requested", "B:Bool"),
-         :ok <- literal(literal, prepared.model) do
+         {:ok, literal} <- query(prepared, path, deadline, search, "requested", pattern),
+         :ok <- literal(literal, pattern, expected) do
       {:completed_bounded, nil}
     else
       {:error, {execution, reason}} -> {execution, reason}
@@ -143,19 +145,19 @@ defmodule Wotex.Routines.AnalysisExecution do
       else: {:error, {:error, "correspondence_failed"}}
   end
 
-  defp literal(%{solutions: [solution]}, model) do
-    expected =
-      case model["program"]["ir"]["steps"] do
-        %{"kind" => "sequence", "steps" => [_, effect]} -> to_string(effect["input"])
-        effect -> to_string(effect["input"])
-      end
+  defp requested(%{"kind" => "parallel", "branches" => [a, b]}),
+    do: {"I:Inputs", "pair(#{a["input"]},#{b["input"]})"}
 
-    if substitution(solution, "B:Bool") == expected,
+  defp requested(%{"kind" => "sequence", "steps" => [_, effect]}), do: requested(effect)
+  defp requested(effect), do: {"B:Bool", to_string(effect["input"])}
+
+  defp literal(%{solutions: [solution]}, pattern, expected) do
+    if substitution(solution, pattern) == expected,
       do: :ok,
       else: {:error, {:error, "correspondence_failed"}}
   end
 
-  defp literal(_, _), do: {:error, {:error, "correspondence_failed"}}
+  defp literal(_, _, _), do: {:error, {:error, "correspondence_failed"}}
 
   defp substitution(%{substitution: values}, key) when is_map(values) do
     case values[key] do

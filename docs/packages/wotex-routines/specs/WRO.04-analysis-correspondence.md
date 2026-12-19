@@ -1,6 +1,11 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.35. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.36. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.36 adds a [parallel pending projection](#parallel-pending-projection)
+to WRO04-T1 through WRO04-T3. The new profile compares both ordered
+inputs and the complete two-contributor decision before handoff.
+The existing profiles retain their own query shapes and omissions.
 
 Version 0.2.35 adds [conditional path checks](#conditional-path-correspondence)
 to WRO04-T2 and WRO04-T3. The projection, request, queries and Witness
@@ -745,8 +750,8 @@ fabricating handoff evidence; actual accepted Runs and replay frames/results
 validate against the frozen schemas. A requested satisfaction environment
 explicitly refuses unsupported_model_scope in the existing frozen staged Model.
 These are native cases in `test/wotex/routines/satisfaction_test.exs`.
-A requested complete-pending arbitration environment also explicitly refuses
-unsupported_model_scope, exercised in
+The staged receipt profile refuses a request for complete-pending
+arbitration as `unsupported_model_scope`, exercised in
 `test/wotex/routines/pending_collection_test.exs`. Frozen model identities retain
 their exact omissions. The [bounded continuation milestone](../provenance/bounded-continuation-2026-10.md) now passes
 independent source/journal continuation consumers and all ten assertion-only
@@ -1105,3 +1110,91 @@ steps as `condition_trace_mismatch`, a missing or misaligned path as
 `analysis_bound`. Keep request, scope, field, Witness and installation
 errors distinct. Return no partial path. A match grants no admission or
 physical-effect claim.
+
+## Parallel pending projection
+
+Use `parallel-pending@1` for exactly one manual Program in a supplied
+Collection@2 membership. Start with no history, one original and the
+request Time. Require an unconditional parallel root with two direct
+Boolean Property writes at paths `[0]` and `[1]`. Both use the same
+sole installed `writeproperty` binding and `reported_match` completion.
+The fixed input literals may differ. The Program has no parameters or
+invoked definitions. Its Profile must allow two pending contributors.
+Refuse any other program as `unsupported_model_scope`.
+
+Use the ordered claims and omissions of
+`priv/vectors/wro-04-parallel-pending.json` with the consumer's own
+`policy_digest`. The scope checks both contributors **before** handoff,
+including a retained reservation. It cannot discover other members or
+prove the host's admission, authority, resource ownership or effect.
+The existing five profiles still refuse this environment.
+
+### States and decisions
+
+Write `state(phase, left, right, decision)`. The two integers are the
+cumulative charges on the original branch paths, each zero or one.
+In `fresh` both are zero. The first `manual` enters `live` and issues
+both proposals. A live run has a waiting root and two pending branches.
+Each uncharged branch stays proposed, each charged branch reserved.
+Every subsequent event emits zero new proposals. Recompute the complete
+pending set on each cut, even with no new proposals. Keep the same
+snapshot, active Program, membership generation, original and Time.
+
+A live `manual` or `resume` applies the normal policy. A policy label
+in the following table uses a concrete `resume` and changes only the
+specified disposition for that cut. The default on each contributor
+is an allowed constraint and no override. The batch limit is one group.
+Resolve both contributors before applying it.
+
+| Label | Change | Decision |
+| --- | --- | --- |
+| `manual`, `resume` | None | Normal |
+| `unknown-left` | Left constraint unknown | `left-unknown` |
+| `refuse-right` | Right constraint refused | `right-refused` |
+| `suppress-left`, `suppress-right` | Suppress that path | `left-suppressed`, `right-suppressed` respectively |
+| `prefer-left`, `prefer-right` | Select that override | `joint` for equal inputs, otherwise suppress the opposite path |
+
+Normal means `joint` for identical inputs and `clash` for different
+inputs. In `joint` the first contributor is selected and the second
+coalesces into the same group. Keep both original identities. In
+`clash` both conflict and the selection is empty. In each other live
+decision, the affected path records exactly `constraint-unknown`,
+`constraint-refused` or `override-suppressed`. Select the other path
+alone. A preferred contributor cannot suppress an equivalent one by
+priority alone.
+
+A `hold-left` or `hold-right` receipt is in scope only if the previous
+selection includes that contributor. Use a held admission for its
+path and keep that exact event on duplicates. Set its bit to one and
+apply normal dispositions to the resulting cut. The consumer supplies
+the receipt. An abstract selection never grants a reservation. Neither
+a repeated receipt nor a repeated proposal evaluation spends again.
+
+From any live state, `cancel` stops the root and both branches, keeps
+held spend and clears the pending and selected sets. The decision is
+`none` in `fresh` and `cancelled`. Once cancelled only bare `manual`,
+`resume` and `cancel` may repeat. They leave the state unchanged.
+
+### Parallel searches and independent evidence
+
+Query `ROUTINE-PARALLEL-PENDING` from `state(fresh, 0, 0, none)` with
+`S:State`. Use a depth of six and a solution cap of 26. The expected
+25 states include five live decisions for each charge combination
+and four distinct cancelled states. Equal inputs give 217 labelled
+edges, unequal inputs 209. Count labels separately, including loops
+and policies with the same destination. Independently search
+`requested` as `I:Inputs` for the one ordered `pair(left, right)`
+of Boolean literals under the same queue-inclusive deadline. Require
+both exact results. A missing, extra, duplicate or wrong state or an
+altered input pair cannot constitute a completed search. Completion
+remains inconclusive.
+
+Cover every edge with the public Kernel, complete Collection@2 and
+one-group arbitration. Check the full point and current decision with
+the independent decision verifier. Compare both Boolean choices on
+each path, both Time grammars, duplicates, opposite inputs, retained
+charges, priority, constraint and cancellation cases. Compare all
+generated rules to an independent finite reference. Verify all four
+literal pairs in the installed consumer with the real interpreter.
+Require behavioral mutations to fail through assertions. Keep model
+assumptions separate from consumer membership or effect evidence.

@@ -83,6 +83,12 @@ snapshot id can change. A snapshot id always identifies the same sample.
 The path must agree with the full Witness even when a previous proposal
 is retained during a block. The caller establishes the source history.
 
+Use `parallel-pending@1` for a single manual Program with two parallel
+writes to the same Boolean Property. Each decision considers both
+eligible pending contributors even after a held reservation. The
+model distinguishes coalescing, conflict, constraints and overrides.
+The host supplies the complete membership and any real held receipts.
+
 `Wotex.Routines.Analysis.run/5` requires the complete expected binding, an
 explicit interpreter and a monotonic deadline that includes queue time.
 A bounded search cannot authorize a write. ExMaude is optional and pinned

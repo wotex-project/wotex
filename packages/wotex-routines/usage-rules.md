@@ -48,6 +48,11 @@ catalogue records implementation status separately.
   `wotex.routines.condition.trace@1` path. Give changed snapshots distinct
   ids. Label stale readings `unknown` and false comparisons `unmet`.
   Neither reading can trigger a proposal.
+- Select `parallel-pending@1` for exactly two parallel Boolean writes
+  to one Property. Supply both original contributors on each live cut.
+  Compatible inputs coalesce. Opposing inputs conflict unless the stated
+  constraints or overrides exclude one. Retain each held charge once.
+  A selected group grants no reservation or handoff.
 - Select `delay-prefix@1` only for a manual delay followed by one Boolean
   write. Keep the requested Time and elapsed-clock identity with the result.
   Pass each labelled boundary and its exact frame to `DelayTrace.replay/6`.

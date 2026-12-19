@@ -1,7 +1,7 @@
 defmodule Wotex.Routines.AnalysisProfile do
   @moduledoc false
 
-  alias Wotex.Routines.{DelayModel, Error}
+  alias Wotex.Routines.{DelayModel, Error, ParallelModel}
 
   @proposal %{
     module: "ROUTINE-PROPOSAL-PREFIX",
@@ -74,6 +74,9 @@ defmodule Wotex.Routines.AnalysisProfile do
   def select(%{"scope" => %{"profile" => "receipt-prefix@1"}}), do: {:ok, @receipt}
 
   def select(%{"scope" => %{"profile" => "satisfaction-prefix@1"}}), do: {:ok, @satisfaction}
+
+  def select(%{"scope" => %{"profile" => "parallel-pending@1"}, "program" => %{"ir" => ir}}),
+    do: {:ok, ParallelModel.profile(ir)}
 
   def select(%{"scope" => %{"profile" => "delay-prefix@1"}, "program" => %{"ir" => ir}}) do
     delay = hd(ir["steps"]["steps"])["duration_ms"]

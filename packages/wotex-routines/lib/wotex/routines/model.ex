@@ -4,8 +4,8 @@ defmodule Wotex.Routines.Model do
 
   The profiles cover one Boolean manual proposal, staged software receipts
   with or without unsent satisfaction under frozen time, a delay followed
-  by one proposal at sampled elapsed times, or a single comparison against
-  a changing integer observation. Unsupported source or scope
+  by one proposal at sampled elapsed times, a single changing observation,
+  or two pending parallel writes on one target. Unsupported source or scope
   refuses before generation. A search establishes neither device behaviour
   nor execution safety.
   Compilation starts no worker and reads no filesystem, clock or configuration.
@@ -17,6 +17,7 @@ defmodule Wotex.Routines.Model do
     DelayModel,
     Error,
     Limits,
+    ParallelModel,
     Profile,
     ReceiptModel,
     Validation
@@ -57,6 +58,16 @@ defmodule Wotex.Routines.Model do
     "claims" => ~w(proposal_once condition_required stopped_continuation),
     "omissions" =>
       ~w(authority admission handoff receipts time_progress binding_changes multi_original_overlap complete_set_arbitration physical_effects)
+  }
+  @parallel_scope %{
+    "profile" => "parallel-pending@1",
+    "purpose" => "two_contributors_before_handoff",
+    "initial_history" => "no_existing_run",
+    "time_policy" => "frozen_before_deadline",
+    "environment" => "manual_pair_one_program_one_target",
+    "claims" => ~w(proposal_once held_spend_retained stopped_continuation),
+    "omissions" =>
+      ~w(authority handoff completion_receipts time_progress fact_changes multi_original_overlap external_membership external_reservations physical_effects)
   }
   @delay_scope %{
     "profile" => "delay-prefix@1",
@@ -121,6 +132,7 @@ defmodule Wotex.Routines.Model do
            @receipt_scope,
            @satisfaction_scope,
            @condition_scope,
+           @parallel_scope,
            @delay_scope
          ],
          do: :ok,
@@ -136,6 +148,8 @@ defmodule Wotex.Routines.Model do
   @doc false
   @spec condition_program?(map()) :: boolean()
   def condition_program?(program), do: match?({:ok, _, _}, selection(program, "condition-prefix@1"))
+
+  defp project(program, "parallel-pending@1"), do: ParallelModel.compile(program)
 
   defp project(program, name) do
     with {:ok, basis, value} <- selection(program, name),
