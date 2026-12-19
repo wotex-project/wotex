@@ -1,7 +1,9 @@
 defmodule ProposalModelArchiveConsumerTest do
   @moduledoc false
 
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
+
+  alias ArchiveModel.Workers
 
   alias Wotex.Routines.{Analysis, Compiler, Error, Limits, Model, Profile, Witness}
 
@@ -311,6 +313,180 @@ defmodule ProposalModelArchiveConsumerTest do
     end
   end
 
+  test "a lost worker or caller releases the selected interpreter in either search", c do
+    {program, model, request} = analysis_case(c)
+    supervisor = start_supervised!({Task.Supervisor, max_children: 1})
+
+    Workers.observe(fn tag ->
+      sessions =
+        for phase <- [:states, :literal], loss <- [:worker, :caller] do
+          task = analyze(supervisor, c, model, request)
+          first = Workers.hold(tag)
+
+          observed =
+            if phase == :literal do
+              complete(first, task)
+              [first, Workers.hold(tag)]
+            else
+              [first]
+            end
+
+          held = List.last(observed)
+          assert {:error, :max_children} = Task.Supervisor.start_child(supervisor, fn -> :ok end)
+          ordinary_proposal(c, program)
+          interrupt(loss, task, held)
+          Workers.clear(tag)
+
+          replacement = analyze(supervisor, c, model, request)
+
+          restarted =
+            for _ <- 1..2 do
+              worker = Workers.hold(tag)
+              complete(worker, replacement)
+              worker
+            end
+
+          assert {:ok, result} = Task.await(replacement)
+          assert result.data["execution"] == "completed_bounded"
+          assert result.data["counts"] == %{"states" => 3, "transitions" => 5}
+          assert result.data["admission"] == "inconclusive"
+          assert result.data["findings"] == []
+          Workers.clear(tag)
+          observed ++ restarted
+        end
+
+      all = List.flatten(sessions)
+      assert length(all) == 14
+      assert length(Enum.uniq_by(all, & &1.worker)) == 14
+      assert length(Enum.uniq_by(all, & &1.port)) == 14
+    end)
+  end
+
+  test "a live interpreter and a completed pair of searches each respect the output budget", c do
+    {_, model, request} = analysis_case(c)
+    supervisor = start_supervised!({Task.Supervisor, max_children: 1})
+
+    Workers.observe(fn tag ->
+      task = analyze(supervisor, c, model, output_limit(request, 1))
+      worker = Workers.hold(tag)
+      Workers.release(worker)
+      Workers.retired(worker, {:shutdown, :response_too_large}, :normal)
+      Workers.receipt(tag, task.pid, :output_truncation)
+      assert {:error, %Error{code: :analysis_output_bound}} = Task.await(task)
+      Workers.clear(tag)
+
+      task = analyze(supervisor, c, model, output_limit(request, 1024))
+      for _ <- 1..2, do: complete(Workers.hold(tag), task)
+      assert {:error, %Error{code: :analysis_output_bound}} = Task.await(task)
+      Workers.clear(tag)
+    end)
+  end
+
+  test "the literal search cannot renew a deadline consumed after state enumeration", c do
+    {_, model, request} = analysis_case(c)
+    supervisor = start_supervised!({Task.Supervisor, max_children: 1})
+
+    Workers.observe(fn tag ->
+      deadline = System.monotonic_time(:millisecond) + 1_000
+      task = analyze(supervisor, c, model, request, deadline)
+      complete(Workers.hold(tag), task)
+      worker = Workers.hold(tag)
+      Process.sleep(max(0, deadline + 2 - System.monotonic_time(:millisecond)))
+      Workers.release(worker)
+      Workers.retired(worker, :normal)
+      Workers.receipt(tag, task.pid, :timeout)
+      assert {:ok, result} = Task.await(task)
+      assert result.data["execution"] == "timeout"
+      assert result.data["reason"] == "budget_exhausted"
+      assert result.data["admission"] == "inconclusive"
+      assert result.data["findings"] == []
+      assert result.data["counts"] == %{"states" => nil, "transitions" => nil}
+      Workers.clear(tag)
+    end)
+  end
+
+  defp output_limit(request, bytes) do
+    bounded = put_in(request, ["effective_limits", "max_output_bytes"], bytes)
+    put_in(bounded, ["binding", "budget_digest"], hash(bounded["effective_limits"]))
+  end
+
+  defp analysis_case(c) do
+    {:ok, program} = Compiler.compile(c.source, c.context, c.profile, c.limits)
+    {:ok, model} = Model.compile(program, c.scope, c.profile, c.limits)
+    identity = search(model.data["model_bytes"], "requested", "B:Bool", nil)
+    {program, model, analysis_request(model, identity)}
+  end
+
+  defp analyze(
+         supervisor,
+         c,
+         model,
+         request,
+         deadline \\ System.monotonic_time(:millisecond) + 5_000
+       ) do
+    options = %{
+      maude_path: System.fetch_env!("WOTEX_ROUTINES_MAUDE_PATH"),
+      deadline_ms: deadline
+    }
+
+    # A task result may precede the supervisor's exit notification.
+    await_capacity(supervisor, System.monotonic_time(:millisecond) + 1_000)
+
+    Task.Supervisor.async_nolink(supervisor, fn ->
+      Analysis.run(model, request, options, c.profile, c.limits)
+    end)
+  end
+
+  defp await_capacity(supervisor, deadline) do
+    if Task.Supervisor.children(supervisor) != [] do
+      assert System.monotonic_time(:millisecond) < deadline
+      Process.sleep(1)
+      await_capacity(supervisor, deadline)
+    end
+  end
+
+  defp complete(worker, task) do
+    Workers.release(worker)
+    Workers.retired(worker, :normal)
+    Workers.receipt(worker.tag, task.pid, :completed_declared_bound)
+  end
+
+  defp interrupt(:worker, task, observed) do
+    Process.exit(observed.worker, :kill)
+    Workers.retired(observed, :killed)
+    Workers.receipt(observed.tag, task.pid, :worker_loss)
+    assert {:ok, result} = Task.await(task)
+    assert result.data["execution"] == "error"
+    assert result.data["reason"] == "incomplete"
+    assert result.data["admission"] == "inconclusive"
+    assert result.data["findings"] == []
+    assert result.data["counts"] == %{"states" => nil, "transitions" => nil}
+  end
+
+  defp interrupt(:caller, task, observed) do
+    assert nil == Task.shutdown(task, :brutal_kill)
+    Workers.retired(observed, :killed)
+  end
+
+  defp ordinary_proposal(c, program) do
+    point = frame(c, program)
+    prior = %{"original" => nil, "busy" => nil, "edge" => nil}
+
+    assert {:ok, result} =
+             Wotex.Routines.Kernel.advance(
+               program,
+               point["event"],
+               point["snapshot"],
+               point["time"],
+               prior,
+               c.profile,
+               c.limits
+             )
+
+    assert [%{"input" => false}] = result["proposals"]
+    assert [] == result["run"]["spent"]
+  end
+
   defp search(bytes, initial, pattern, condition) do
     query = %{
       module: "ROUTINE-PROPOSAL-PREFIX",
@@ -369,9 +545,12 @@ defmodule ProposalModelArchiveConsumerTest do
     program = model.data["program"]
     context = program["context"]
 
+    assert receipt.executable_digest ==
+             "sha256:" <> System.fetch_env!("WOTEX_ROUTINES_MAUDE_SHA256")
+
     runtime = %{
       "ex_maude_version" => "0.5.0",
-      "ex_maude_digest" => digest(File.read!("mix.lock")),
+      "ex_maude_digest" => System.fetch_env!("WOTEX_ROUTINES_MODEL_CLOSURE"),
       "executable_digest" => receipt.executable_digest,
       "executable_version" => receipt.executable_version,
       "parser_version" => "ex_maude.search-run.v3",

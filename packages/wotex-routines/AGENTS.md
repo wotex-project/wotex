@@ -91,7 +91,13 @@ and time semantic cases per family, with zero harness errors, skips or exclusion
 The bounds flag retains its full 41/40-case obligations and thirteen mutations.
 Both flags may run together in separate disposable consumers of one cohort.
 
-`bin/check_archive.exs --model-consumer --maude-path /absolute/maude` runs the explicitly selected proposal-prefix native archive consumer against exact Hex ExMaude 0.5.0. The interpreter remains separately provisioned; this Port lane does not build the C-Node or qualify containment, execution admission or wider models.
+`bin/check_archive.exs --model-consumer --maude-path /absolute/maude` runs the
+proposal and receipt archive consumer against exact Hex ExMaude 0.5.0. Supply
+`--maude-sha256` with the inspected lowercase interpreter digest for pinned
+evidence. The fresh consumer checks dependency files, passive loading, caller
+and worker loss, deadlines, output limits and process retirement. Supply
+`ps` and the separate interpreter. This Port lane does not build the C-Node
+or qualify OS containment, execution admission or wider models.
 
 `bin/check_archive.exs --profile-consumers` runs two independent scalar consumers
 through exact extracted core/Continuum/Runtime/Profiles/Routines archives, including

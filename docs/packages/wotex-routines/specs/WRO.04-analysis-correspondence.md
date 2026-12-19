@@ -1,6 +1,9 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.25. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.26. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.26 adds [installed interpreter retirement](#installed-interpreter-retirement)
+to the independent evidence required for WRO04-T4.
 
 Version 0.2.25 requires [literal partitions and refusal paths](verified-decision-v1.md#executable-partitions-and-refusal-paths).
 Check the single-pass interval accumulator against the independent arithmetic
@@ -294,6 +297,33 @@ bounded query with no counterexample remains inconclusive for admission.
 Implemented prefix projection evidence is `model_test.exs`: both Boolean values and actual emitted model-transition syntax agree with public Kernel prefixes; unknown/timer/invocation/composition/parameter profiles refuse; changed subjects and recomputed forged bytes fail regeneration. Native prefix execution is separately exercised by the exact archive lane below; wider projections remain separate obligations.
 
 The opt-in archive lane `bin/check_archive.exs --model-consumer --maude-path /absolute/maude` selects exact released ExMaude 0.5.0 in a fresh consumer and supplies explicit per-search absolute deadlines/response bounds. [Its cohort record](../provenance/model-archive-cohort.md) binds three passing native/code-identity tests and the abstract model mutation that actual Witness replay does not reproduce. This historical lane predates the package runner below and does not establish its complete budgets/containment. The initially refused abbreviated Boolean query was diagnosed and rerun successfully with explicit `= true`, preserving the producer exact-token echo guard. Only the recorded canonical form has executed evidence.
+
+## Installed interpreter retirement
+
+The model archive consumer measures one explicitly selected absolute executable
+before the build. With `--maude-sha256`, require a single matching lowercase
+digest. Missing, conflicting or mismatched inputs cannot select a fallback.
+Measure the executable again in the fresh consumer. Check every declared
+module against that installation, including consumer-consolidated protocols.
+Bind the lock, installed application descriptors and BEAM files to one
+installation digest before and after the cases. A different build can have
+different debug paths and bytes. Check that the WoTEx and ExMaude applications
+remain stopped. This consumer starts telemetry explicitly.
+
+Exercise both native searches under a single-slot caller supervisor. Hold
+the first command of a real Port worker at the public telemetry event.
+Verify ordinary proposal progress and overload refusal. Lose the worker or
+caller separately during each phase. Observe retirement of the exact worker,
+its connected Port and the interpreter process. Worker loss yields only
+inconclusive evidence with empty findings and unavailable counts. Caller
+loss cannot deliver a result. A further request must use fresh sessions.
+Cover truncation by the interpreter, a combined result exceeding the output
+limit after two completed searches, and deadline exhaustion during the
+literal search. No outcome grants execution authority.
+
+These checks observe individual processes on a host with `ps`. They do not
+establish descendant containment, hard memory or file limits, immutable
+installation custody or the semantics of wider model projections.
 
 ## Explicit proposal-prefix execution boundary
 

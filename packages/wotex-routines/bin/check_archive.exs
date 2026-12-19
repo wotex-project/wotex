@@ -5,6 +5,7 @@
 
 Code.require_file("decision_consumers.exs", __DIR__)
 Code.require_file("occurrence_archive.exs", __DIR__)
+Code.require_file("model_interpreter.exs", __DIR__)
 
 defmodule Wotex.Routines.Check.Archive do
   @moduledoc false
@@ -28,7 +29,8 @@ defmodule Wotex.Routines.Check.Archive do
           profile_consumers: :boolean,
           measurement_consumers: :boolean,
           model_consumer: :boolean,
-          maude_path: :string
+          maude_path: [:string, :keep],
+          maude_sha256: [:string, :keep]
         ]
       )
 
@@ -47,9 +49,15 @@ defmodule Wotex.Routines.Check.Archive do
             {:error, reason} -> throw({:archive, reason})
           end
 
+        interpreter =
+          case Wotex.Routines.Check.ModelInterpreter.select(opts) do
+            {:ok, interpreter} -> interpreter
+            {:error, reason} -> throw({:archive, reason})
+          end
+
         build!(archive)
         verify!(files(archive, temporary))
-        consumers!(opts, producer, archive, temporary)
+        consumers!(opts, producer, interpreter, archive, temporary)
         {:ok, sha256(archive)}
       catch
         :throw, {:archive, message} -> {:error, message}
@@ -57,6 +65,7 @@ defmodule Wotex.Routines.Check.Archive do
         File.rm_rf!(temporary)
 
         if opts[:host_consumer], do: IO.puts("host workspace cleanup: removed")
+        if opts[:model_consumer], do: IO.puts("model workspace cleanup: removed")
         if opts[:composition_consumers], do: IO.puts("composition workspace cleanup: removed")
 
         if opts[:decision_consumers] || opts[:decision_time_consumers],
@@ -75,12 +84,9 @@ defmodule Wotex.Routines.Check.Archive do
     end
   end
 
-  defp consumers!(opts, producer, archive, temporary) do
+  defp consumers!(opts, producer, interpreter, archive, temporary) do
     if opts[:civil_consumer] == true and is_nil(producer),
       do: throw({:archive, "civil consumer requires an explicit producer archive"})
-
-    if opts[:model_consumer] == true and not is_binary(opts[:maude_path]),
-      do: throw({:archive, "model consumer requires an explicit interpreter path"})
 
     if producer || opts[:host_consumer] || opts[:composition_consumers] ||
          opts[:continuation_consumers] ||
@@ -109,7 +115,7 @@ defmodule Wotex.Routines.Check.Archive do
         Wotex.Routines.Check.DecisionConsumers.run(archive, paths, temporary, :time)
       end
 
-      if opts[:model_consumer], do: model_consumer!(archive, paths, temporary, opts[:maude_path])
+      if interpreter, do: model_consumer!(archive, paths, temporary, interpreter)
       if opts[:measurement_consumers], do: measurement_consumers!(paths, temporary)
       if opts[:profile_consumers], do: profile_consumers!(paths, temporary)
     end
@@ -761,18 +767,22 @@ defmodule Wotex.Routines.Check.Archive do
     IO.puts("#{relative} consumer source sha256: #{sha256(source)}")
   end
 
-  defp model_consumer!(archive, paths, temporary, maude_path) do
+  defp model_consumer!(archive, paths, temporary, interpreter) do
     consumer = Path.join(temporary, "consumer-model")
     tests = Path.join(consumer, "test")
     File.mkdir_p!(tests)
 
     dependencies =
-      Enum.map(paths, fn {app, path} ->
-        {app, [path: path, env: :prod, override: true]}
-      end) ++ [{:ex_maude, "== 0.5.0"}]
+      verified_dependencies!(paths, "model") ++
+        [{:ex_maude, "== 0.5.0"}, {:telemetry, "~> 1.2"}]
 
     File.write!(Path.join(consumer, "mix.exs"), consumer_project(dependencies))
-    File.write!(Path.join(tests, "test_helper.exs"), "ExUnit.start()\n")
+
+    for name <- ~w(model_custody.exs model_workers.exs) do
+      copy_fixture!("test/support/archive/" <> name, Path.join(tests, name))
+    end
+
+    copy_fixture!("test/support/archive/model_run.exs", Path.join(consumer, "model_run.exs"))
     copy_fixture!("test/support/archive/model_consumer.exs", Path.join(tests, "model_test.exs"))
 
     copy_fixture!(
@@ -789,12 +799,18 @@ defmodule Wotex.Routines.Check.Archive do
       {"EX_MAUDE_BUILD_CNODE", "0"},
       {"WOTEX_ROUTINES_CONSUMER_ROOT", consumer},
       {"WOTEX_ROUTINES_COMPILER_BASIS", "sha256:" <> sha256(archive)},
-      {"WOTEX_ROUTINES_MAUDE_PATH", Path.expand(maude_path)}
+      {"WOTEX_ROUTINES_MAUDE_PATH", interpreter.path},
+      {"WOTEX_ROUTINES_MAUDE_SHA256", interpreter.sha256}
     ]
 
     run!(["deps.get"], consumer, environment)
     run!(["compile", "--warnings-as-errors"], consumer, environment)
-    run!(["test", "--warnings-as-errors"], consumer, environment)
+    run!(["run", "--no-start", "--no-compile", "model_run.exs"], consumer, environment)
+
+    unless File.regular?(Path.join(consumer, "model-completed")),
+      do: throw({:archive, "model consumer did not complete"})
+
+    IO.puts("model interpreter sha256: #{interpreter.sha256} pinned=#{interpreter.pinned}")
     IO.puts("model consumer lock sha256: #{sha256(Path.join(consumer, "mix.lock"))}")
   end
 

@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.55. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.56. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -157,6 +157,17 @@ physical qualification remain consumer obligations. No release or dependency pin
 changes from this plan. The historical continuation run alone cannot determine
 the broader catalogue status. Use focused checks between logical commits and
 remove every disposable workspace on exit.
+
+## Installed analysis consumer
+
+Exercise [worker retirement](../specs/WRO.04-analysis-correspondence.md#installed-interpreter-retirement)
+with an explicitly inspected interpreter and a fresh consumer build. Require
+all nine cases without failures, skips, exclusions or fixture diagnostics.
+Verify both dependency identities and the executable before and after the
+run. Check worker, Port and OS process exits through loss and replacement,
+single-slot overload during ordinary control, shared deadlines and both
+output refusals. Keep native containment and broader projection evidence
+separate.
 
 ## Verified decision delivery
 
