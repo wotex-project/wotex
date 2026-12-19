@@ -65,10 +65,10 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap; text-align: right">4.16 M</td>
-    <td style="white-space: nowrap; text-align: right">240.24 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1757.34%</td>
-    <td style="white-space: nowrap; text-align: right">208 ns</td>
+    <td style="white-space: nowrap; text-align: right">4.09 M</td>
+    <td style="white-space: nowrap; text-align: right">244.56 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1674.32%</td>
+    <td style="white-space: nowrap; text-align: right">209 ns</td>
     <td style="white-space: nowrap; text-align: right">334 ns</td>
   </tr>
 
@@ -84,7 +84,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap;text-align: right">4.16 M</td>
+    <td style="white-space: nowrap;text-align: right">4.09 M</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -125,9 +125,9 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap; text-align: right">3.79 M</td>
-    <td style="white-space: nowrap; text-align: right">264.04 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1709.41%</td>
+    <td style="white-space: nowrap; text-align: right">3.74 M</td>
+    <td style="white-space: nowrap; text-align: right">267.72 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1701.67%</td>
     <td style="white-space: nowrap; text-align: right">250 ns</td>
     <td style="white-space: nowrap; text-align: right">375 ns</td>
   </tr>
@@ -144,7 +144,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap;text-align: right">3.79 M</td>
+    <td style="white-space: nowrap;text-align: right">3.74 M</td>
     <td>&nbsp;</td>
   </tr>
 
