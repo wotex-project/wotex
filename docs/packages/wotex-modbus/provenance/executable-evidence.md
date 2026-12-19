@@ -109,3 +109,43 @@ and `1dd1d24aa480e2e5bb86335b9a2ca8b7af417a490d5e3f113ca3daaac6d5dd8f`.
 Later verification changes require a fresh result identity. Unavailable-daemon
 cleanup remains an intentional failed/unverified result rather than a passing
 zero-resource claim.
+
+## Register codec replay on 2026-12-19
+
+At `9b70370e6e5b1ea529992e3467918e929fc3b9c9`, the native reference suite
+for `packages/wotex-modbus` passed all seven tests in
+`test/wotex/modbus/register_native_codec_test.exs` during
+`mix check --base HEAD^`. The run used Elixir 1.20.2, OTP 29.0.4,
+macOS 27.2.1 on `aarch64-apple-darwin`, Apple clang version 21.0.0 (clang-2100.4.1.1)
+and rustc 1.97.1 (8bab26f4f 2026-07-14).
+
+For the [independent exchange case](../specs/WMB.11-independent-register-codecs.md),
+the public codec caller observed the expected decimal values and refusals.
+The capture checked the Host exit and release of its scripted driver before
+replay. Each compiled reference processed both generations once frame by
+frame and once as one stream. Across eight child processes, 48 input frames
+produced 40 byte-identical replies. Each stop produced no further output
+and a zero exit status.
+
+| Generation | Input frames | Replies | Input stream SHA-256 | Reply stream SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| 3 | 7 | 6 | `c30615348b306b1c5f263321c584e1ef6744ae5b4dd86addad173b4c60dcf4c0` | `94a4ed1696cb98be23a7a54514a64ddaa34564ba51d639bff3a2b01bcdb75475` |
+| 4 | 5 | 4 | `646d147f9719563ebfb10c3b5c17165993a8c4d2839f0454b8eaae01677bb1e6` | `dc9b158e69c7ed945ce273e9f9b4e09aa7c01352ff043d8226ec1430bb85c4dd` |
+
+| Recorded item | SHA-256 |
+| --- | --- |
+| C++ executable | `23a2e10f8a66a6afc7a5dfb6ec6c623e2afccf2a69c7ec20ffa207c94112ff57` |
+| Rust executable | `c4b85b78c3d69d732f498c5d069120432dd670b1c72a77b917c3a6e61c5c9e1a` |
+| `reference-build.json` | `1440a9f37c97b612a474b38fbb93df931ef0f2a7921e5bf4a8eb1e5224e01a18` |
+| `reference-exchanges.json` | `b1b4045ec8ddf20e494f5ffe402aec464c8fd86608cfead4cfce3e7f4efff523` |
+
+The exchange receipt identifies the build receipt by digest. Independent
+checks matched its ten native source inputs and sixteen host and test inputs
+to the commit, plus six Runtime BEAM files and both executables to the
+tested build. These identities apply to this run. Each replay captures
+the budgets actually written by the Host.
+
+The package gate separately installed core, Runtime and Modbus through an
+isolated local Hex registry. The replay used the repository build. Neither
+check qualifies a production driver, immutable deployment, resource limits,
+descendant cleanup, physical equipment or consumer workload costs.
