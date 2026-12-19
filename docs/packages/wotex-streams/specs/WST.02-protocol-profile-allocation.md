@@ -1,6 +1,6 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
-Version: 0.2.3. Updated: 2026-12-19. Status: accepted target.
+Version: 0.2.4. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. Packet vectors cover the selected offline receiver.
 
 ## Boundary and explicit entry
@@ -226,6 +226,24 @@ credit. This is offline packet evidence for WST02-T1. It selects no live
 peer, codec, player or additional registration. The
 [offline sender results](../provenance/offline-sender-2026-12.md) identify
 the four original files and the installed receivers.
+
+### Independent consumer processing
+
+For WST02-T5, offer the same verified report and four media packets
+from the accepted capture to five fresh sessions. In the consumer
+alone, select signed big-endian mono samples from the known ramp.
+Exercise no decoder, a decoder limited to 2,375 samples, successful
+decoding without a renderer and in-memory WAVE rendering at 4,795
+and 4,796 bytes. Only the last case may produce a complete file.
+Check the decoded samples against all 2,376 original values and the
+file digest against an independently encoded reference.
+
+Compare every delivered frame and packet result, the report mapping,
+open, start and close results and the status with each frame held
+and after release. These observations must match across all five
+sessions. A consumer refusal must still release the single slot.
+The format choice is local to this fixture. It changes no registration,
+operation, clock trust or reader behavior and establishes no playback.
 
 ## Acceptance and sources
 

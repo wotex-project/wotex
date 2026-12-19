@@ -67,16 +67,7 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
   end
 
   test "an independent offline sender crosses rollover without admitting a changed source or type" do
-    bytes = File.read!(Path.join(__DIR__, "rtp_sender.json"))
-    assert sha256(bytes) == @inputs["sender"]
-    data = JSON.decode!(bytes)
-    assert data["format"] == "wotex.streams.offline-sender@1"
-    assert data["sender"] == "FFmpeg 9.1"
-    assert data["muxer"] == "libavformat 63.16.100"
-    ramp = for value <- -1188..1187, into: <<>>, do: <<value::signed-16>>
-    assert sha256(ramp) == data["source_sha256"]
-
-    captures = Map.new(data["captures"], fn {name, item} -> {name, capture(item, ramp)} end)
+    {ramp, captures} = captures()
     {report, packets} = Map.fetch!(captures, "accepted")
     {identity, collisions} = Map.fetch!(captures, "other_ssrc")
     {other_name, _} = Map.fetch!(captures, "other_cname")
@@ -130,6 +121,26 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
     assert stream["lost_frames"] == "0"
     assert stream["queued_bytes"] == 0
     assert {:ok, _} = command(pid, 4, "close")
+  end
+
+  test "delivery and credit survive absent, refused and successful consumer processing" do
+    {_, %{"accepted" => {report, packets}}} = captures()
+
+    outcomes =
+      for {samples, bytes} <- [{nil, nil}, {2375, 4796}, {2376, nil}, {2376, 4795}, {2376, 4796}] do
+        consume_capture(report, packets, samples, bytes)
+      end
+
+    assert [
+             {:no_decoder, history},
+             {:sample_limit, history},
+             {:no_renderer, history},
+             {:render_limit, history},
+             {{:wave, wave}, history}
+           ] = outcomes
+
+    assert byte_size(wave) == 4796
+    assert sha256(wave) == "218a9a6653017ae7b243ee50c638f6097b09746f615e9414b52897eb703368ed"
   end
 
   test "a repeated sequence is counted once while pressure, late packets and collisions stay distinct" do
@@ -354,6 +365,103 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
   # The muxer passed the signed sample ramp through byte for byte. Only
   # its headers and compound report need storage. Check the original file
   # digest before handing any packet to the reader.
+  defp captures do
+    bytes = File.read!(Path.join(__DIR__, "rtp_sender.json"))
+    assert sha256(bytes) == @inputs["sender"]
+    data = JSON.decode!(bytes)
+    assert data["format"] == "wotex.streams.offline-sender@1"
+    assert data["sender"] == "FFmpeg 9.1"
+    assert data["muxer"] == "libavformat 63.16.100"
+    ramp = for value <- -1188..1187, into: <<>>, do: <<value::signed-16>>
+    assert sha256(ramp) == data["source_sha256"]
+
+    {ramp, Map.new(data["captures"], fn {name, item} -> {name, capture(item, ramp)} end)}
+  end
+
+  defp consume_capture(report, packets, samples, bytes) do
+    pid = start_supervised!(Session.child_spec(options("test")))
+    monitor = Process.monitor(pid)
+    assert {:ok, opened} = command(pid, 1, "open")
+    assert {:ok, started} = command(pid, 2, "start")
+    receipt = %{"clock_epoch" => @clock, "monotonic_us" => "0"}
+
+    assert {:ok, %{"clock_trust" => "unknown"} = mapping} =
+             RTP.ingest(pid, :rtcp, report, @peer, @stream, receipt)
+
+    decoder = if samples, do: {samples, []}, else: :no_decoder
+
+    {delivered, final} =
+      packets
+      |> Enum.with_index()
+      |> Enum.map_reduce(decoder, fn {packet, i}, state ->
+        assert {:ok, delivery} = RTP.ingest(pid, :rtp, packet, @peer, @stream, receipt)
+        assert_receive {:wotex_frame, ^pid, token, frame}
+        next = decode_samples(state, frame["payload"])
+        held = sample_status(pid, i * 2 + 3, 1188, i)
+        assert :ok = Session.release(pid, token)
+        released = sample_status(pid, i * 2 + 4, 0, i)
+        {{delivery, frame, held, released}, next}
+      end)
+
+    rendered = render(final, bytes)
+    assert {:ok, closed} = command(pid, 11, "close")
+    assert_receive {:DOWN, ^monitor, :process, ^pid, :normal}, 1000
+    {rendered, {opened, started, mapping, delivered, closed}}
+  end
+
+  defp sample_status(pid, n, queued, i) do
+    assert {:ok, %{"status" => %{"streams" => [stream]}} = result} =
+             command(pid, n, "status", "status-#{n}")
+
+    assert stream["queued_bytes"] == queued
+    assert stream["accepted_bytes"] == Integer.to_string(1188 * (i + 1))
+    assert stream["last_sequence"] == Integer.to_string(65_534 + i)
+    assert stream["clock_correlation_ref"] == nil
+    result
+  end
+
+  # Only this consumer knows the signed mono sample layout of the synthetic input.
+  defp decode_samples(:no_decoder, _), do: :no_decoder
+  defp decode_samples(:sample_limit, _), do: :sample_limit
+
+  defp decode_samples({remaining, chunks}, payload) do
+    count = div(byte_size(payload), 2)
+    assert byte_size(payload) == 2 * count
+
+    if count <= remaining do
+      samples = for <<sample::signed-16 <- payload>>, do: sample
+      {remaining - count, [samples | chunks]}
+    else
+      :sample_limit
+    end
+  end
+
+  defp render(reason, _) when is_atom(reason), do: reason
+
+  defp render({0, chunks}, limit) do
+    samples = List.flatten(Enum.reverse(chunks))
+    assert samples == Enum.to_list(-1188..1187)
+    size = 2 * length(samples)
+
+    cond do
+      is_nil(limit) ->
+        :no_renderer
+
+      size + 44 > limit ->
+        :render_limit
+
+      true ->
+        pcm = for sample <- samples, into: <<>>, do: <<sample::little-signed-16>>
+
+        wave =
+          <<"RIFF", size + 36::little-32, "WAVEfmt ", 16::little-32, 1::little-16, 1::little-16,
+            48_000::little-32, 96_000::little-32, 2::little-16, 16::little-16, "data",
+            size::little-32, pcm::binary>>
+
+        {:wave, wave}
+    end
+  end
+
   defp capture(item, ramp) do
     report = Base.decode16!(item["report"])
     assert byte_size(report) == 44
@@ -442,9 +550,11 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
     })
   end
 
-  defp command(pid, n, op) do
+  defp command(pid, n, op), do: command(pid, n, op, op)
+
+  defp command(pid, n, op, id) do
     Session.control(pid, %{
-      "request_id" => op,
+      "request_id" => id,
       "request_sequence" => Integer.to_string(n),
       "expected_session_epoch" => @session,
       "operation" => op,

@@ -1,6 +1,6 @@
 # Protocol-stream completion contract
 
-Version: 0.3.6. Updated: 2026-12-19. Status: accepted target.
+Version: 0.3.7. Updated: 2026-12-19. Status: accepted target.
 The [local session](../provenance/local-lifecycle-2026-12.md) is implemented.
 The [package catalogue](../specs/catalogue.yaml) records the separate protocol scopes.
 
@@ -12,7 +12,7 @@ signed waveform samples through its own local port. Run both with
 applications have independent build directories and share the inspected
 archive. Verify every loaded library module against its extracted source
 and consumer build path. After compilation use a separate VM with compilation
-and application startup disabled. Require seven RTP and six waveform cases
+and application startup disabled. Require eight RTP and six waveform cases
 with no failures, exclusions or skips. For cross-platform evidence run
 both suites on each host with the same archive digest. The
 [installed consumer evidence](../provenance/installed-streams-2026-12.md)
@@ -28,6 +28,12 @@ including a sequence rollover and changes to SSRC, CNAME and payload
 type. The captured headers and reports are test inputs. Neither the
 library nor the installed tests need an FFmpeg executable. Live peers
 and physical processing require separate evidence.
+
+The eighth RTP case compares five [processing outcomes](../specs/WST.02-protocol-profile-allocation.md#independent-consumer-processing)
+in the extracted consumer. Require identical histories across all five,
+including four full and four empty queue observations per session.
+Compare the complete bytes rendered in memory with an independent
+WAVE digest. A one-sample or one-byte shortfall produces no file.
 
 The optional producer supplies neutral stream delivery values/ports,
 not a complete audio/video/sensor-processing platform. Its registered package ships the closed grammar and a sample

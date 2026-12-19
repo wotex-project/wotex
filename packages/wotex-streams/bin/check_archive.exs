@@ -27,7 +27,7 @@ defmodule Wotex.Streams.Check.Archive do
         File.write!(target, content, [:exclusive])
       end
 
-      for {name, count} <- [{"rtp", 7}, {"waveform", 6}] do
+      for {name, count} <- [{"rtp", 8}, {"waveform", 6}] do
         consumer = Path.join(workspace, name)
         write_consumer!(consumer, extracted, name)
         run!("mix", ["deps.get"], consumer, release_env())
