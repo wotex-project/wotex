@@ -1,6 +1,6 @@
 # WZG.01 — Coordinator host boundary
 
-Version: 0.15.0-target. The catalogue records implementation status; hardware
+Version: 0.16.0-target. The catalogue records implementation status; hardware
 qualification is separate.
 
 ## NCP architecture
@@ -78,6 +78,16 @@ or teardown. An adapter that fails before returning a port owns cleanup of
 its unreturned resources. Explicit close returns a serial error if the
 callback does not return `:ok`; failure does not become a successful cleanup
 claim. A blocking callback remains subject to the consumer's adapter contract.
+
+The Circuits.UART adapter accepts a live local owner and a private linked
+local UART worker. Check identity before acquiring the worker and after
+opening. A failed open or identity recheck must attempt both driver close
+and stop before returning, even if close fails. On explicit teardown, report
+a serial error if either call fails, the worker remains live or completion
+cannot be established. Terminate a surviving private worker without a second
+driver close. Closing an already retired port is idempotent and cannot amend
+the earlier outcome. A driver exception, throw, exit or malformed return
+must not publish its diagnostic text.
 
 ## Values and calls
 

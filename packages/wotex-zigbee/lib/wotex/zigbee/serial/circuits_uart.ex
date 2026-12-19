@@ -14,7 +14,9 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
   Each open starts a private process and UART owner. `Circuits.UART` opens the
   selected port exclusively. Received bytes and disconnects are forwarded to
   the coordinator owner through the `Wotex.Zigbee.SerialPort` messages. The
-  process monitors the owner and closes the UART if that owner exits. Nothing
+  process monitors the local owner and closes the UART if that owner exits.
+  A supplied UART module must start a private, linked, local worker. Failed
+  driver calls never substitute diagnostics for a bounded result. Nothing
   is started when the package is loaded. USB reconnect requires a new explicit
   `Wotex.Zigbee.Owner` startup and a fresh version negotiation.
 
@@ -30,19 +32,18 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
 
   @doc "Opens the unique USB device whose VID, PID and serial number match."
   @impl Wotex.Zigbee.SerialPort
-  def open(device_id, options, owner) when is_binary(device_id) and is_pid(owner) do
-    if valid_options?(options) do
+  @spec open(binary(), keyword(), pid()) :: {:ok, pid()} | {:error, atom()}
+  def open(device_id, options, owner)
+      when is_binary(device_id) and byte_size(device_id) in 1..128 and is_pid(owner) and
+             node(owner) == node() do
+    if Process.alive?(owner) and valid_options?(options) do
       uart_module = Keyword.get(options, :uart_module, Circuits.UART)
 
-      with {:ok, path} <- unique_path(uart_module, device_id, options),
-           {:ok, port} <- GenServer.start(__MODULE__, {device_id, path, options, owner}) do
-        case open_result(port) do
-          :ok ->
-            {:ok, port}
-
-          {:error, reason} ->
-            close(port)
-            {:error, reason}
+      with {:ok, path} <- unique_path(uart_module, device_id, options) do
+        case GenServer.start(__MODULE__, {device_id, path, options, owner}) do
+          {:ok, port} -> {:ok, port}
+          {:error, {:shutdown, reason}} when is_atom(reason) -> {:error, reason}
+          _ -> {:error, :serial_open_failed}
         end
       end
     else
@@ -54,7 +55,9 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
 
   @doc "Writes one MT frame to the owned serial port."
   @impl Wotex.Zigbee.SerialPort
-  def write(port, bytes) when is_pid(port) and is_binary(bytes) do
+  @spec write(pid(), binary()) :: :ok | {:error, atom()}
+  def write(port, bytes)
+      when is_pid(port) and node(port) == node() and port != self() and is_binary(bytes) do
     GenServer.call(port, {:write, bytes}, 5_000)
   catch
     :exit, _ -> {:error, :closed}
@@ -62,67 +65,58 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
 
   def write(_, _), do: {:error, :invalid_data}
 
-  @doc "Closes the serial port and releases its private UART process."
+  @doc """
+  Releases the private UART. A failed close or stop returns a serial error.
+
+  Closing an already retired port is idempotent. It cannot certify the outcome
+  of an earlier close.
+  """
   @impl Wotex.Zigbee.SerialPort
-  def close(port) when is_pid(port) do
-    GenServer.stop(port, :normal, 5_000)
-    :ok
+  @spec close(pid()) :: :ok | {:error, atom()}
+  def close(port) when is_pid(port) and node(port) == node() and port != self() do
+    GenServer.call(port, :close, 5_000)
   catch
-    :exit, _ -> :ok
+    :exit, {:noproc, _} -> :ok
+    :exit, _ -> {:error, :serial_close_failed}
   end
 
-  def close(_), do: :ok
+  def close(_), do: {:error, :invalid_port}
 
   @impl GenServer
   def init({device_id, path, options, owner}) do
     Process.flag(:trap_exit, true)
-    uart_module = Keyword.get(options, :uart_module, Circuits.UART)
+    monitor = Process.monitor(owner)
+    module = Keyword.get(options, :uart_module, Circuits.UART)
 
-    with {:ok, ^path} <- unique_path(uart_module, device_id, options),
-         {:ok, uart} <- uart_module.start_link() do
-      case open_uart(uart_module, uart, path, options) do
-        :ok ->
-          case unique_path(uart_module, device_id, options) do
-            {:ok, ^path} ->
-              {:ok,
-               %{
-                 open_result: :ok,
-                 owner: owner,
-                 owner_monitor: Process.monitor(owner),
-                 uart: uart,
-                 uart_module: uart_module,
-                 path: path
-               }}
-
-            {:ok, _} ->
-              stop_uart(uart_module, uart)
-              {:ok, %{open_result: {:error, :identity_changed}}}
-
-            {:error, reason} ->
-              stop_uart(uart_module, uart)
-              {:ok, %{open_result: {:error, reason}}}
-          end
-
-        {:error, reason} ->
-          stop_uart(uart_module, uart)
-          {:ok, %{open_result: {:error, reason}}}
+    with :ok <- verify_path(module, device_id, path, options),
+         {:ok, uart} <- start_uart(module, owner) do
+      with :ok <- open_uart(module, uart, path, options),
+           :ok <- verify_path(module, device_id, path, options),
+           true <- Process.alive?(owner) and Process.alive?(uart) do
+        {:ok, %{owner: owner, owner_monitor: monitor, uart: uart, uart_module: module}}
+      else
+        failure ->
+          stop_uart(module, uart)
+          {:stop, {:shutdown, reason(failure, :serial_open_failed)}}
       end
     else
-      {:ok, _} -> {:ok, %{open_result: {:error, :identity_changed}}}
-      {:error, reason} -> {:ok, %{open_result: {:error, reason}}}
+      {:error, reason} -> {:stop, {:shutdown, reason}}
     end
   end
 
   @impl GenServer
-  def handle_call(:open_result, _, state), do: {:reply, state.open_result, state}
+  def handle_call(:close, _, state) do
+    result = stop_uart(state.uart_module, state.uart)
+    {:stop, :normal, result, Map.delete(state, :uart)}
+  end
 
   def handle_call({:write, bytes}, _, state) do
-    case state.uart_module.write(state.uart, bytes) do
+    case driver(state.uart_module, :write, [state.uart, bytes]) do
       :ok ->
         {:reply, :ok, state}
 
-      {:error, reason} ->
-        send(state.owner, {:zigbee_serial_down, self(), reason})
+      failure ->
+        down(state, reason(failure, :serial_write_failed))
         {:stop, :normal, {:error, :serial_write_failed}, state}
     end
   end
@@ -135,7 +129,7 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
   end
 
   def handle_info({:circuits_uart, uart, {:error, reason}}, %{uart: uart} = state) do
-    send(state.owner, {:zigbee_serial_down, self(), reason})
+    down(state, reason)
     {:stop, :normal, state}
   end
 
@@ -146,7 +140,7 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
       do: {:stop, :normal, state}
 
   def handle_info({:EXIT, uart, reason}, %{uart: uart} = state) do
-    send(state.owner, {:zigbee_serial_down, self(), reason})
+    down(state, reason)
     {:stop, :normal, state}
   end
 
@@ -161,7 +155,7 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
   def terminate(_, _), do: :ok
 
   defp valid_options?(options) do
-    Keyword.keyword?(options) and
+    bounded_options?(options, length(@allowed)) and Keyword.keyword?(options) and
       Enum.all?(Keyword.keys(options), &(&1 in @allowed)) and
       length(options) == length(Enum.uniq(Keyword.keys(options))) and
       byte_option?(Keyword.get(options, :vendor_id)) and
@@ -173,6 +167,10 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
       Keyword.get(options, :flow_control) in [:none, :rts_cts] and
       uart_module?(Keyword.get(options, :uart_module, Circuits.UART))
   end
+
+  defp bounded_options?([], _), do: true
+  defp bounded_options?([_ | tail], n) when n > 0, do: bounded_options?(tail, n - 1)
+  defp bounded_options?(_, _), do: false
 
   defp byte_option?(value), do: is_integer(value) and value >= 0 and value <= 65_535
 
@@ -187,9 +185,15 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
   defp uart_module?(_), do: false
 
   defp unique_path(uart_module, device_id, options) do
+    case driver(uart_module, :enumerate, []) do
+      ports when is_map(ports) and not is_struct(ports) -> select_port(ports, device_id, options)
+      _ -> {:error, :serial_enumeration_failed}
+    end
+  end
+
+  defp select_port(ports, device_id, options) do
     matches =
-      uart_module.enumerate()
-      |> Enum.filter(fn {_, info} ->
+      Enum.filter(ports, fn {_, info} ->
         is_map(info) and Map.get(info, :serial_number) == device_id and
           Map.get(info, :vendor_id) == options[:vendor_id] and
           Map.get(info, :product_id) == options[:product_id]
@@ -220,16 +224,29 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
 
   defp callout_pair(_, _), do: {:error, :ambiguous_identity}
 
-  defp open_result(port) do
-    GenServer.call(port, :open_result)
-  catch
-    :exit, _ -> {:error, :serial_open_failed}
+  defp verify_path(module, device_id, path, options) do
+    case unique_path(module, device_id, options) do
+      {:ok, ^path} -> :ok
+      {:ok, _} -> {:error, :identity_changed}
+      error -> error
+    end
   end
 
-  defp open_uart(uart_module, uart, path, options) do
+  defp start_uart(module, owner) do
+    case driver(module, :start_link, []) do
+      {:ok, uart} when is_pid(uart) and node(uart) == node() and uart != owner and uart != self() ->
+        {:links, links} = Process.info(self(), :links)
+        if uart in links, do: {:ok, uart}, else: {:error, :serial_open_failed}
+
+      failure ->
+        {:error, reason(failure, :serial_open_failed)}
+    end
+  end
+
+  defp open_uart(module, uart, path, options) do
     flow_control = if options[:flow_control] == :rts_cts, do: :hardware, else: :none
 
-    uart_module.open(uart, path,
+    settings = [
       speed: 115_200,
       data_bits: 8,
       stop_bits: 1,
@@ -237,13 +254,56 @@ defmodule Wotex.Zigbee.Serial.CircuitsUART do
       flow_control: flow_control,
       active: true,
       id: :pid
-    )
+    ]
+
+    driver(module, :open, [uart, path, settings])
   end
 
-  defp stop_uart(uart_module, uart) do
+  defp stop_uart(module, uart) do
     if Process.alive?(uart) do
-      uart_module.close(uart)
-      uart_module.stop(uart)
+      closed = driver(module, :close, [uart])
+      stopped = driver(module, :stop, [uart])
+
+      cond do
+        Process.alive?(uart) ->
+          retire_uart(uart)
+          {:error, :serial_close_failed}
+
+        closed == :ok and stopped == :ok ->
+          :ok
+
+        true ->
+          {:error, :serial_close_failed}
+      end
+    else
+      {:error, :serial_close_failed}
     end
+  end
+
+  # Only the private linked worker returned by start_uart/2 is eligible.
+  # A normal adapter exit would leave a running UART behind if stop failed.
+  defp retire_uart(uart) do
+    monitor = Process.monitor(uart)
+    Process.exit(uart, :kill)
+
+    receive do
+      {:DOWN, ^monitor, :process, ^uart, _} -> :ok
+    after
+      500 -> Process.demonitor(monitor, [:flush])
+    end
+  end
+
+  defp driver(module, operation, args) do
+    apply(module, operation, args)
+  catch
+    _, _ -> :driver_failure
+  end
+
+  defp reason({:error, reason}, _) when is_atom(reason), do: reason
+  defp reason(_, fallback), do: fallback
+
+  defp down(state, reason) do
+    value = if is_atom(reason), do: reason, else: :serial_disconnected
+    send(state.owner, {:zigbee_serial_down, self(), value})
   end
 end

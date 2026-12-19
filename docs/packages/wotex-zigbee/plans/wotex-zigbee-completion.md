@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.7.0. The catalogue is authoritative for implementation status.
+Version: 1.8.0. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -45,8 +45,11 @@ Version: 1.7.0. The catalogue is authoritative for implementation status.
   retry occurs.
 - `Circuits.UART` adapter for macOS/Linux with exact USB VID/PID/serial-number
   selection, exclusive open, post-open identity check, byte/error forwarding
-  and owner-linked cleanup. A mocked UART exercises the adapter and an
-  end-to-end `SYS_VERSION` handshake; no real coordinator was attached.
+  and owner-linked cleanup. Inject errors, malformed replies, exceptions,
+  throws and exits during discovery, startup, recheck, write, close and stop.
+  Check one close and one stop for each acquired worker, its retirement and
+  the public close error through a negotiated owner. Exercise the real driver
+  with the isolated serial peer. A physical coordinator is still required.
 - A bounded AF data request carries durable EUI-64 peer identity, current
   route and caller correlation while sending only ZNP-defined fields on the
   wire.

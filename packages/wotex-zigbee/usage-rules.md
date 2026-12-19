@@ -127,4 +127,6 @@ catalogue records implementation status separately.
   returning a port. A local pid returned as the port must stay alive for
   the session. Its exit invalidates the epoch. With an opaque token, the
   adapter must signal disconnection explicitly.
-  Treat an explicit close error as unconfirmed adapter cleanup.
+  With `Wotex.Zigbee.Serial.CircuitsUART`, use a live local owner and a private, linked
+  local UART worker. Treat close or stop failure as unconfirmed cleanup.
+  Repeating close on a retired port cannot establish earlier success.

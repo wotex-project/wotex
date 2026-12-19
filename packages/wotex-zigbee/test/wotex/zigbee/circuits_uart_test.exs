@@ -201,6 +201,131 @@ defmodule Wotex.Zigbee.CircuitsUARTTest do
   end
 
   test "the coordinator owner negotiates SYS_VERSION through the serial adapter" do
+    {handle, uart} = negotiate()
+    assert :ok = Wotex.Zigbee.close(handle)
+    assert_released(uart)
+  end
+
+  @faults [
+    {:error, "private UART diagnostic"},
+    :malformed,
+    {:fault, :raise},
+    {:fault, :throw},
+    {:fault, :exit}
+  ]
+
+  test "a close or stop failure is reported once and never leaves the owned UART running" do
+    for phase <- [:close_result, :stop_result], fault <- [{:error, :eio} | @faults] do
+      set(phase, fault)
+      assert {:ok, port} = CircuitsUART.open("coordinator-001", @options, self())
+      assert_receive {:uart_open, uart, _, _}
+      monitor = Process.monitor(port)
+      assert {:error, :serial_close_failed} = CircuitsUART.close(port)
+      assert_receive {:DOWN, ^monitor, :process, ^port, :normal}
+      assert_released(uart)
+      assert :ok = CircuitsUART.close(port)
+      refute_received {:uart_close, ^uart}
+      set(phase, :ok)
+    end
+  end
+
+  test "a failed close reaches the public owner as an unconfirmed cleanup" do
+    set(:close_result, {:error, :eio})
+    {handle, uart} = negotiate()
+
+    assert {:error, %Wotex.Zigbee.Error{kind: :serial, operation: :close}} =
+             Wotex.Zigbee.close(handle)
+
+    assert_released(uart)
+  end
+
+  test "failed opens stop the private UART even when closing also fails" do
+    for fault <- @faults do
+      set(:open_result, fault)
+      set(:close_result, {:fault, :throw})
+      assert {:error, :serial_open_failed} = CircuitsUART.open("coordinator-001", @options, self())
+      assert_receive {:uart_open, uart, _, _}
+      assert_released(uart)
+    end
+  end
+
+  test "enumeration faults after open cannot orphan the acquired worker" do
+    for fault <- @faults do
+      set(:ports, %{"/dev/cu.test" => @device})
+      set(:ports_after_open, fault)
+
+      assert {:error, :serial_enumeration_failed} =
+               CircuitsUART.open("coordinator-001", @options, self())
+
+      assert_receive {:uart_open, uart, _, _}
+      assert_released(uart)
+    end
+  end
+
+  test "enumeration and startup reject invalid driver returns before opening" do
+    for fault <- @faults do
+      set(:ports, fault)
+
+      assert {:error, :serial_enumeration_failed} =
+               CircuitsUART.open("coordinator-001", @options, self())
+
+      set(:ports, %{"/dev/cu.test" => @device})
+      set(:start_result, fault)
+      assert {:error, :serial_open_failed} = CircuitsUART.open("coordinator-001", @options, self())
+    end
+
+    # A bad driver must never turn the caller into a privately owned UART.
+    set(:start_result, {:ok, self()})
+    assert {:error, :serial_open_failed} = CircuitsUART.open("coordinator-001", @options, self())
+    refute_received {:uart_open, _, _, _}
+    refute_received {:uart_close, _}
+  end
+
+  test "a malformed write result, exception or exit closes the port with a bounded reason" do
+    for fault <- @faults do
+      set(:write_result, fault)
+      assert {:ok, port} = CircuitsUART.open("coordinator-001", @options, self())
+      assert_receive {:uart_open, uart, _, _}
+      ref = Process.monitor(port)
+      assert {:error, :serial_write_failed} = CircuitsUART.write(port, <<1>>)
+      assert_receive {:zigbee_serial_down, ^port, :serial_write_failed}
+      assert_receive {:DOWN, ^ref, :process, ^port, :normal}
+      assert_released(uart)
+    end
+  end
+
+  test "the adapter validates options and owner before invoking the driver" do
+    for id <- ["", :binary.copy("a", 129)] do
+      assert {:error, :invalid_options} = CircuitsUART.open(id, @options, self())
+    end
+
+    assert {:error, :invalid_options} =
+             CircuitsUART.open("coordinator-001", [hd(@options) | :bad], self())
+
+    assert {:error, :invalid_options} =
+             CircuitsUART.open("coordinator-001", @options ++ @options, self())
+
+    assert {:error, :invalid_port} = CircuitsUART.close(:invalid)
+    assert {:error, :invalid_port} = CircuitsUART.close(self())
+    {owner, ref} = spawn_monitor(fn -> :ok end)
+    assert_receive {:DOWN, ^ref, :process, ^owner, :normal}
+    assert {:error, :invalid_options} = CircuitsUART.open("coordinator-001", @options, owner)
+    refute_received {:uart_open, _, _, _}
+  end
+
+  defp set(key, value) do
+    Agent.update(:persistent_term.get({TestUART, :fixture}), &Map.put(&1, key, value))
+  end
+
+  defp assert_released(uart) do
+    assert_receive {:uart_close, ^uart}
+    assert_receive {:uart_stop, ^uart}
+    refute Process.alive?(uart)
+    refute_received {:uart_close, ^uart}
+    refute_received {:uart_stop, ^uart}
+  end
+
+  defp negotiate do
     {:ok, config} =
       Config.new(
         serial: CircuitsUART,
@@ -217,7 +342,6 @@ defmodule Wotex.Zigbee.CircuitsUARTTest do
     send(adapter, {:circuits_uart, uart, <<0xFE, 5, 0x61, 2, 2, 0, 3, 2, 0, 0x65>>})
 
     assert {:ok, handle} = Owner.ready(owner, 1_000)
-    assert :ok = Wotex.Zigbee.close(handle)
-    assert_receive {:uart_close, ^uart}
+    {handle, uart}
   end
 end

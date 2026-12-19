@@ -3,18 +3,18 @@ defmodule Wotex.Zigbee.TestUART do
 
   @spec enumerate() :: map()
   def enumerate do
-    Agent.get(agent(), & &1.ports)
+    response(:ports)
   end
 
   @spec start_link() :: Agent.on_start()
   def start_link do
-    case Agent.get(agent(), & &1.start_result) do
+    case response(:start_result) do
       :ok ->
         parent = self()
         Agent.start_link(fn -> %{parent: parent, open: false} end)
 
-      {:error, _} = error ->
-        error
+      other ->
+        other
     end
   end
 
@@ -22,7 +22,7 @@ defmodule Wotex.Zigbee.TestUART do
   def open(uart, path, options) do
     send(test_pid(), {:uart_open, uart, path, options})
 
-    result = Agent.get(agent(), & &1.open_result)
+    result = response(:open_result)
 
     if result == :ok do
       Agent.update(uart, &Map.put(&1, :open, true))
@@ -38,18 +38,23 @@ defmodule Wotex.Zigbee.TestUART do
   @spec write(pid(), binary()) :: :ok | {:error, atom()}
   def write(uart, bytes) do
     send(test_pid(), {:uart_write, uart, bytes})
-    Agent.get(agent(), & &1.write_result)
+    response(:write_result)
   end
 
-  @spec close(pid()) :: :ok
+  @spec close(pid()) :: term()
   def close(uart) do
     send(test_pid(), {:uart_close, uart})
-    :ok
+    response(:close_result)
   end
 
-  @spec stop(pid()) :: :ok
+  @spec stop(pid()) :: term()
   def stop(uart) do
-    Agent.stop(uart)
+    send(test_pid(), {:uart_stop, uart})
+
+    case response(:stop_result) do
+      :ok -> Agent.stop(uart)
+      other -> other
+    end
   end
 
   @spec start_fixture(pid(), map(), keyword()) :: pid()
@@ -62,7 +67,9 @@ defmodule Wotex.Zigbee.TestUART do
           ports_after_open: Keyword.get(options, :ports_after_open, ports),
           start_result: Keyword.get(options, :start_result, :ok),
           open_result: Keyword.get(options, :open_result, :ok),
-          write_result: Keyword.get(options, :write_result, :ok)
+          write_result: Keyword.get(options, :write_result, :ok),
+          close_result: :ok,
+          stop_result: :ok
         }
       end)
 
@@ -74,6 +81,15 @@ defmodule Wotex.Zigbee.TestUART do
   def stop_fixture(fixture) do
     :persistent_term.erase({__MODULE__, :fixture})
     Agent.stop(fixture)
+  end
+
+  defp response(key) do
+    case Agent.get(agent(), &Map.fetch!(&1, key)) do
+      {:fault, :raise} -> raise "private UART diagnostic"
+      {:fault, :throw} -> throw("private UART diagnostic")
+      {:fault, :exit} -> exit("private UART diagnostic")
+      other -> other
+    end
   end
 
   defp agent, do: :persistent_term.get({__MODULE__, :fixture})

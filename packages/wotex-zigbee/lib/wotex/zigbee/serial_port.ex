@@ -34,5 +34,5 @@ defmodule Wotex.Zigbee.SerialPort do
 
   @callback open(binary(), keyword(), pid()) :: {:ok, port_ref()} | {:error, atom()}
   @callback write(port_ref(), binary()) :: :ok | {:error, atom()}
-  @callback close(port_ref()) :: :ok
+  @callback close(port_ref()) :: :ok | {:error, atom()}
 end
