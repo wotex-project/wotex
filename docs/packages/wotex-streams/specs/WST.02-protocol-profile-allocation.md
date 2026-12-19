@@ -159,8 +159,9 @@ network client, service discovery or media authorization.
 use a complete four-command exchange. A separate consumer loads the
 request bytes emitted by an FFmpeg 9.1 client, recorded on loopback with
 a test responder. That consumer compares the pin, reads the three
-control pairs and exercises refusals. The supplied Media2 observation
-is synthetic. No ONVIF device or discovery service took part.
+control pairs and exercises refusals. The [control record](../provenance/rtsp-control-2026-12.md)
+identifies the messages, installed inputs and observed refusals.
+The supplied Media2 observation is synthetic. No ONVIF device or discovery service took part.
 
 ## Selected receiver contract, version 1.0.1
 
