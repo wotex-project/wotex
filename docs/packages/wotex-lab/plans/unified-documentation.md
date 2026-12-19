@@ -15,14 +15,14 @@ Pagefind executable for indexing. Keep candidate-source checks separate.
 | --- | --- | --- | --- |
 | WLB-D01 | implemented | Closed twenty-three-source catalogue, pinned/rolling resolution and explicit membership | Catalogue and workspace-graph regressions reject omissions, unknown sources and malformed identities; WLB-V12-01/V12-02. |
 | WLB-D02 | implemented | Isolated package and documentation-only extraction, immutable checkout and source admission | Actual collection extraction renews each locked source digest; WLB-V12-02/V12-03. Runtime dependency closures are unchanged. |
-| WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | Unit cases exercise the Streams transport routes. Repeat WLB-V12-04 and WLB-V12-05 for the expanded cohort. Combined publication remains separate. |
+| WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | The expanded cohort has 2,977 unique routes at both bases. Every served route matches its file. See WLB-V12-04 and WLB-V12-05. |
 | WLB-D04 | implemented | Pagefind index, canonical search records, seven facets, scope filters and machine documents | Real-index browser cases cover member search and all facets. Repeated bilingual builds and reordered filter fixtures exercise WLB-V12-04, WLB-V12-07 and WLB-V12-11. |
 | WLB-D05 | implemented | Inert Workbench documentation routes and compact Lab reader | Hosted/static reader checks cover search, navigation and no room allocation. The published renderer still needs full Workbench release qualification for WLB-V12-06–V12-09/V12-13. |
-| WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The [combined site check](../provenance/combined-documentation-2026-12.md) served 2,953 pages at both root and repository-subpath bases. Combined archive adoption remains separate; WLB-V12-05/V12-06/V12-09/V12-12. |
-| WLB-D07 | partial | Browser, accessibility, visual, fallback and semantic parity acceptance | Fourteen fixture journeys cover keyboard and touch, lazy search, reflow, 400% zoom, theme, locale, missing pages and native navigation. Long code and Mermaid sources retain their exact text with and without JavaScript. Three publication cases compare the built-in route map, both readers at the domain root and the static reader under a repository prefix. Full visual and release qualification remain open. See WLB-V12-06–V12-10 and WLB-V12-13. |
-| WLB-D08 | implemented | Lab-owned static Storybook and collision-free publication composition | Loopback HTTP cases check index and asset separation at root and repository subpaths. Combined archive adoption remains separate; WLB-V12-13/V12-14. |
+| WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The [repeated build and archive checks](../provenance/reproduced-publication-2026-12.md) cover three identical release payloads, a fresh extraction and both base paths. See WLB-V12-05/V12-06/V12-09/V12-12. |
+| WLB-D07 | partial | Browser, accessibility, visual, fallback and semantic parity acceptance | Fourteen fixture journeys cover keyboard and touch, lazy search, reflow, 400% zoom, theme, locale, missing pages and native navigation. Long code and Mermaid sources retain their exact text with and without JavaScript. Three Chromium cases passed on each of five publications. They compare the built-in route map, both readers at the domain root and the static reader under a repository prefix. Full visual and release qualification remain open. See WLB-V12-06–V12-10 and WLB-V12-13. |
+| WLB-D08 | implemented | Lab-owned static Storybook and collision-free publication composition | Loopback checks cover the combined archive, the Storybook index and shared design identities at both base paths. See WLB-V12-13/V12-14. |
 | WLB-D09 | implemented | Pinned release build, rolling resolver, preflight and fail-closed Pages workflow | Disposable repositories exercise the workflow script, both base paths, profile selection, branch agreement and a missed guide change. The workflow checks the assembled artifact before upload. The maintainer controls deployment. See WLB-V12-10/V12-11/V12-14. |
-| WLB-D10 | implemented | Fresh archive/release consumers, inspection and provenance handoff | Historical receipts remain historical. The changed dependency cohort needs fresh full-host/static adoption; WLB-V12-01–V12-14 and WLB-C14. |
+| WLB-D10 | implemented | Fresh archive/release consumers, inspection and provenance handoff | The combined static archive passed fresh extraction and loopback checks. Full Workbench release adoption remains open under WLB-V12-01–V12-14 and WLB-C14. |
 
 ## Implementation layout
 
@@ -56,8 +56,8 @@ Workbench orders Pagefind filter tables without rebuilding the search index.
 
 ## Remaining qualification
 
-1. Qualify the combined twenty-three-source documentation and Storybook
-   publication archive against the selected producer cohort.
+1. Exercise the built-in reader in a fresh Workbench release without Git
+   or a source checkout. Keep this separate from the static archive checks.
 2. Renew archive/release, SBOM, visual and accessibility receipts through their
    owning checks; preserve historical records until those checks succeed.
 3. Hand the inspected artifacts and deployment preflight to the maintainer.
