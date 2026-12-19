@@ -46,7 +46,9 @@ Runtime declares OTP `:crypto` for computing record identities.
 Call `Admission.revalidate/2` with current inputs immediately before execution.
 Receipt constructors check syntax. For `verified_update`, a consumer verifier
 must validate the signatures, root, validity, revocation and saved versions
-before supplying a decision. A failed update never selects a local pin.
+before supplying a decision. If installations can overlap, serialize
+the final version check and publication of the approved receipt. A failed
+update never selects a local pin.
 The binding owns native verification, isolation and process custody. Ordinary
 ConsumedThing and ExposedThing use remains independent of descriptors.
 `Lifecycle.new/1` constructs a passive admitted instance. `Lifecycle.transition/2`

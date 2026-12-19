@@ -196,6 +196,121 @@ defmodule InstalledUpdatesTest do
     end
   end
 
+  test "competing installations of one version publish exactly one decision", %{
+    host: host,
+    authority: authority,
+    publish: publish,
+    payload: payload
+  } do
+    for version <- 12..15 do
+      releases =
+        for expiry <- 201..216, do: publish.(%{payload | targets: version, expires: expiry})
+
+      results = install_together(host, authority, releases)
+      winners = Enum.filter(results, &match?({_, {:ok, _}}, &1))
+      assert length(winners) == 1
+      [{winner, {:ok, accepted}}] = winners
+      assert <<^version::64, _::256>> = File.read!(authority.path)
+      refute File.exists?(authority.path <> ".next")
+
+      for {candidate, result} <- results do
+        assert {:error, :rollback_denied} =
+                 InstalledVerifier.check(:install, host, authority, candidate)
+
+        current = InstalledVerifier.check(:current, host, authority, candidate)
+
+        if candidate == winner do
+          assert current == {:ok, accepted}
+        else
+          assert result in [{:error, :trust_unavailable}, {:error, :rollback_denied}]
+          assert current == {:error, :rollback_denied}
+        end
+      end
+    end
+  end
+
+  test "competing writers only advance the high-water version and leave no partial record", %{
+    host: host,
+    authority: authority,
+    publish: publish,
+    payload: payload
+  } do
+    releases = for n <- 27..12//-1, do: publish.(%{payload | targets: n})
+    results = install_together(host, authority, releases)
+    approved = for {{metadata, _}, {:ok, _}} <- results, do: metadata.targets
+    refute approved == []
+    newest = Enum.max(approved)
+
+    <<stored::64, _::256>> = File.read!(authority.path)
+    assert stored == newest
+    refute File.exists?(authority.path <> ".next")
+
+    for {{metadata, _} = candidate, result} <- results do
+      current = InstalledVerifier.check(:current, host, authority, candidate)
+
+      if metadata.targets == newest do
+        assert {:ok, _} = result
+        assert current == result
+      else
+        if metadata.targets > newest, do: assert(result == {:error, :trust_unavailable})
+        assert current == {:error, :rollback_denied}
+      end
+    end
+
+    final = publish.(%{payload | targets: 28})
+    assert {:ok, _} = install_and_exit(host, authority, final)
+    assert <<28::64, _::256>> = File.read!(authority.path)
+  end
+
+  test "an abandoned write cannot displace the current version or be silently reclaimed", %{
+    host: host,
+    authority: authority,
+    publish: publish,
+    payload: payload
+  } do
+    first = publish.(payload)
+    next = publish.(%{payload | targets: 13})
+    assert {:ok, accepted} = install_and_exit(host, authority, first)
+    current = File.read!(authority.path)
+    stage = authority.path <> ".next"
+
+    {pid, ref} =
+      spawn_monitor(fn ->
+        File.write!(stage, <<13::64>>, [:exclusive, :sync])
+        exit(:interrupted)
+      end)
+
+    assert_receive {:DOWN, ^ref, :process, ^pid, :interrupted}, 1_000
+
+    assert {:error, :trust_unavailable} = InstalledVerifier.check(:install, host, authority, next)
+    assert {:ok, ^accepted} = InstalledVerifier.check(:current, host, authority, first)
+    assert File.read!(authority.path) == current
+    assert File.read!(stage) == <<13::64>>
+
+    # Only the consumer may remove a known orphan after the writer is gone.
+    File.rm!(stage)
+    assert {:ok, _} = install_and_exit(host, authority, next)
+    assert {:error, :rollback_denied} = InstalledVerifier.check(:current, host, authority, first)
+  end
+
+  defp install_together(host, authority, releases) do
+    reader = self()
+    batch = make_ref()
+
+    tasks =
+      for candidate <- releases do
+        Task.async(fn ->
+          send(reader, {batch, self()})
+          assert_receive {^batch, :start}, 5_000
+          InstalledVerifier.check(:install, host, authority, candidate)
+        end)
+      end
+
+    for %{pid: pid} <- tasks, do: assert_receive({^batch, ^pid}, 5_000)
+    for task <- tasks, do: send(task.pid, {batch, :start})
+    Enum.zip(releases, Task.await_many(tasks))
+  end
+
   defp install_and_exit(host, authority, release) do
     reader = self()
 

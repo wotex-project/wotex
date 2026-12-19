@@ -3,8 +3,8 @@ defmodule InstalledVerifier do
 
   alias Wotex.Runtime.Implementation.{Admission, Inputs, Trust}
 
-  # This disposable consumer has one writer, one fixed two-key root, one
-  # release channel and a pre-provisioned version file. No network or key discovery.
+  # Local cooperating writers share one root, one channel and a provisioned
+  # version file. The consumer controls its directory and orphan recovery.
   @signers ["signer.a", "signer.b"]
   @root 7
   @max 9_007_199_254_740_991
@@ -144,11 +144,23 @@ defmodule InstalledVerifier do
   defp persist(:install, path, record) do
     next = path <> ".next"
 
-    with :ok <- File.write(next, record, [:binary, :sync, :exclusive]),
+    case File.write(next, record, [:binary, :sync, :exclusive]) do
+      :ok -> publish(path, next, record)
+      {:error, _} -> {:error, :trust_unavailable}
+    end
+  end
+
+  # A different admission can finish between checking the version and
+  # claiming this name. Read again under the exclusive claim. Renaming
+  # publishes the full record and releases the name in one operation.
+  defp publish(path, next, record) do
+    with :ok <- high_water(:install, path, record),
          :ok <- File.rename(next, path) do
       :ok
     else
-      _ -> {:error, :trust_unavailable}
+      {:error, reason} ->
+        File.rm(next)
+        if reason == :rollback_denied, do: {:error, reason}, else: {:error, :trust_unavailable}
     end
   end
 

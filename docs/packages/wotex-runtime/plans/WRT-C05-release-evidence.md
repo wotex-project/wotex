@@ -49,8 +49,10 @@ warnings as errors, and exercises a supported ExposedThing dispatch and its
 typed missing-handler result. The consumer also exercises the codec wire
 grammar, pinned and signed update admission, two decoder instances,
 stateful replacement and observation handoff, loss and cleanup on a
-shared service. It runs all
-nineteen cases without starting Core or Runtime, checks that neither
+shared service. For concurrent updates, check one winner per version,
+a monotonic record across versions and recovery of an interrupted write
+under [A06](../specs/WRT.04-implementation-admission.md#a06--acceptance-obligations).
+It runs all twenty-two cases without starting Core or Runtime, checks that neither
 declares an application callback and resolves the full BEAM inventories
 from the isolated build. Missing, skipped or excluded cases fail the check.
 

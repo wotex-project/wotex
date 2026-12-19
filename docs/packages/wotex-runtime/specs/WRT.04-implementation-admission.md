@@ -1,6 +1,6 @@
 # WRT.04: Optional implementation admission
 
-Specification `WRT.04@1.1.4`. Package owner: `wotex_runtime`.
+Specification `WRT.04@1.1.5`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 The uppercase MUST, MUST NOT, SHOULD and MAY state obligations of this optional
 profile. The A07 pure values are implemented; binding qualification remains open. WRT.01–03 consumers remain
@@ -347,8 +347,26 @@ current update is distinct from installing it again. A new reader must reject
 a different receipt at the same version. After an upgrade, trace zero task
 starts for the old admission and exactly one for the newly approved plan.
 
-This fixture covers a single writer in a disposable directory. It does not
-qualify root rotation, concurrent writers, power loss or a production feed.
+For cooperating local writers, check the last approved version again
+under an exclusive claim immediately before publishing a decision.
+Publish the version and receipt digest together. Never return an install
+decision for an equal or older version. Release the claim only by
+publishing the whole record or discarding the writer's own failed
+attempt. A contender cannot delete an existing claim. Reading the
+committed version is independent of an unfinished write.
+
+In the extracted consumer, race sixteen verified receipts at each of
+four consecutive versions. Require one winner at each version and
+reject the other receipts even if their supplied versions match.
+Race sixteen distinct versions and compare the stored version with
+the highest successful decision. An abandoned partial claim must
+preserve the current receipt and prevent another installation until
+the consumer recovers the claim after confirming writer exit.
+
+These cases assume a private directory on a local filesystem with
+exclusive file creation and atomic same-directory rename. They do
+not qualify root rotation, uncooperative writers, network filesystems,
+power loss or a production feed.
 Native pre-spawn checks, immutable deployment and target enforcement
 qualification remain required.
 Fixtures/schema belong in `priv/` or `test/support/`, never
