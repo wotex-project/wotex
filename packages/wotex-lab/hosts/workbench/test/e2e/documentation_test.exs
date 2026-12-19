@@ -9,7 +9,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
   alias WotexLabWorkbench.Documentation.BrowserFixture
   alias WotexLabWorkbench.Observability.Panels
   alias WotexLabWorkbench.{Room, Sessions}
-  alias WotexLabWorkbench.Test.BrowserAccessibility
+  alias WotexLabWorkbench.Test.{BrowserAccessibility, ReaderViewport}
   alias WotexLabWorkbenchWeb.{Endpoint, Plugs.SessionToken}
 
   @moduletag :e2e
@@ -396,6 +396,63 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
         end
 
       assert length(Enum.uniq(digests)) == 3, "Indistinguishable themes at #{width}px on #{path}"
+    end
+  end
+
+  @tag :reader_geometry
+  test "publication comparisons reject moved controls and changed article text", ctx do
+    command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: 1280, height: 900}})
+
+    conn =
+      ctx.conn
+      |> visit(ctx.origins[:static] <> "/docs/start/examples/")
+      |> assert_has("[data-doc-copy]")
+
+    before = ReaderViewport.capture(conn)
+    assert [_ | _] = before.buttons
+
+    value(conn, "document.querySelector('[data-doc-copy]').style.transform = 'translateX(1px)'")
+    moved = ReaderViewport.capture(conn)
+
+    assert_raise ExUnit.AssertionError, ~r/Copy buttons differ/, fn ->
+      ReaderViewport.assert_same(conn, before, moved, "moved")
+    end
+
+    value(conn, "document.querySelector('[data-doc-copy]').style.transform = ''")
+    value(conn, "document.querySelector('article pre code').textContent = 'different'")
+    changed = ReaderViewport.capture(conn)
+
+    assert_raise ExUnit.AssertionError, ~r/Different pixels/, fn ->
+      ReaderViewport.assert_same(conn, before, changed, "changed")
+    end
+  end
+
+  @tag :reader_geometry
+  test "only one RGB level at matching rounded corners can vary", ctx do
+    conn = reader_at(ctx.conn, ctx.origins[:static])
+
+    [base, corner, darker, alpha, straight, icon, outside, taller] =
+      value(conn, """
+      [[3,3,0,255],[3,3,1,255],[3,3,2,255],[3,3,0,254],
+       [12,3,1,255],[15,15,1,255],[1,1,1,255],[3,3,1,255,36]].map(([x,y,r,a,h=32]) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = 32
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = 'black'
+        ctx.fillRect(0, 0, 32, h)
+        ctx.putImageData(new ImageData(new Uint8ClampedArray([r,0,0,a]), 1, 1), x, y)
+        return canvas.toDataURL().split(',')[1]
+      })
+      """)
+      |> Enum.map(&%{png: Base.decode64!(&1), buttons: [[2, 2, 28, 28, "4px", "", "", 1]]})
+
+    assert :ok = ReaderViewport.assert_same(conn, base, corner, "corner")
+
+    for other <- [darker, alpha, straight, icon, outside, taller] do
+      assert_raise ExUnit.AssertionError, ~r/Different pixels/, fn ->
+        ReaderViewport.assert_same(conn, base, other, "outside allowance")
+      end
     end
   end
 

@@ -1,7 +1,10 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.7. Contract: accepted. Implementation status:
+Specification version: 0.9.8. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.8 defines pixel comparison for the sampled publication pages.
+The eighteen themed fixture pairs retain exact PNG byte equality.
 
 Version 0.9.7 requires every header target to fit inside the sticky
 header in both text directions. Compare the rendered viewports of
@@ -138,7 +141,17 @@ the right-to-left guide and the missing page. Select Light, Dark and
 Contrast using each reader's controls. Restore focus, wait for fonts
 and compare both surfaces in the same browser at the same viewport.
 Each theme must produce a distinct image for the same page and size.
-Matching images do not constitute design approval.
+For each sampled publication page at the domain root, compare article
+content, the article accessibility tree, visible Copy button positions
+and the entire viewport at both widths. An exact image match passes
+immediately. Otherwise compare decoded pixels of equal-sized images.
+In Chromium at device scale one, equivalent antialiased edges may differ
+by one code value per RGB channel inside the four 4-by-4 corner squares
+of the same 28-pixel Copy button with a four-pixel radius. Require
+identical bounds, radius, border and background colors in both readers.
+Reject every alpha change and any other pixel difference. At a repository
+prefix, check the static reader alone because Workbench mounts at
+`/docs/`. Matching images do not constitute design approval.
 
 Guides, API and package
 search scopes use the existing tag facet; each projected document receives

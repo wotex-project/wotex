@@ -135,7 +135,11 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
 
   @doc "Hashes the visible PNG in the current browser after fonts and layout have settled."
   @spec viewport_digest(PhoenixTest.Playwright.t()) :: binary()
-  def viewport_digest(conn) do
+  def viewport_digest(conn), do: :crypto.hash(:sha256, viewport_png(conn))
+
+  @doc "Captures the settled viewport as PNG bytes."
+  @spec viewport_png(PhoenixTest.Playwright.t()) :: binary()
+  def viewport_png(conn) do
     assert {:ok, _} = PlaywrightEx.Page.mouse_move(conn.page_id, x: 1, y: 1, timeout: 5_000)
 
     assert value(conn, """
@@ -145,7 +149,7 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
 
     assert {:ok, png} = PlaywrightEx.Page.screenshot(conn.page_id, timeout: 5_000)
     assert <<137, "PNG", 13, 10, 26, 10, _::binary>> = bytes = Base.decode64!(png)
-    :crypto.hash(:sha256, bytes)
+    bytes
   end
 
   @doc "Evaluates a bounded read of the current reader state."

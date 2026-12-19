@@ -9,7 +9,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
   alias Wotex.Lab.Docs.Catalogue
   alias WotexLabWorkbench.{Documentation, Sessions}
   alias WotexLabWorkbench.Documentation.DesignContract
-  alias WotexLabWorkbench.Test.BrowserAccessibility
+  alias WotexLabWorkbench.Test.{BrowserAccessibility, ReaderViewport}
   alias WotexLabWorkbenchWeb.Endpoint
 
   # Explicit file selection keeps this separate from the self-contained fixture.
@@ -75,10 +75,20 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
             assert_clean_browser()
 
             {reader(conn), BrowserAccessibility.snapshot(conn.frame_id, "article"),
-             viewport_digest(conn)}
+             ReaderViewport.capture(conn)}
           end
 
-        assert length(Enum.uniq(views)) == 1, "Readers disagree at #{page["route"]}"
+        label = "#{page["route"]} at #{width}px"
+
+        case views do
+          [{_, _, _}] when ctx.base != "/docs/" ->
+            :ok
+
+          [{live, live_tree, live_view}, {static, static_tree, static_view}] ->
+            assert live == static, "Article differs at #{label}"
+            assert live_tree == static_tree, "Accessibility tree differs at #{label}"
+            ReaderViewport.assert_same(ctx.conn, live_view, static_view, label)
+        end
       end
 
       refute Enum.any?(requests(), &String.contains?(&1, "pagefind"))
