@@ -30,8 +30,8 @@ no sibling package. Repository rules are in the root `AGENTS.md`.
 Use `mix def Wotex.Zigbee [fun]` and `mix refs Wotex.Zigbee [fun]` before
 changing a public API. Run focused tests, `mix check.fast --package
 wotex-zigbee`, then `mix pkg wotex-zigbee check --no-retry` when ready. Run
-`mix bench --package wotex-zigbee` for framing/codec performance changes only
-when requested.
+`mix bench --package wotex-zigbee` for framing or codec performance changes
+without asking for confirmation.
 The full package gate includes docs, coverage, Dialyzer, archive and boundary
 checks. There is no native build for this package.
 
