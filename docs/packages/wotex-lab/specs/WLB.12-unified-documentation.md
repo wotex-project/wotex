@@ -1,7 +1,14 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.4. Contract: accepted. Implementation status:
+Specification version: 0.9.5. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.5 requires repeatable search and Storybook assets. Two release
+builds with the same source cohort, tools, Storybook source or artifact,
+generation ID, timestamp and publication options must produce the same
+file contents and combined digest. The Workbench disables Storybook's
+optional `project.json` report because it includes the local build time
+and installation metadata. The story index and the manifest stay required.
 
 Version 0.9.4 adds browser acceptance against a complete publication and
 bounds how many times the index builder can reserve a temporary directory.
@@ -488,6 +495,19 @@ first search use. The Workbench serves the same generated Pagefind directory as
 the static site, so LiveView does not introduce a separate server-side ranking
 algorithm. `search-records.json` retains the canonical DocShell records for
 machine consumers and parity checks.
+
+Pagefind 1.5.2 can emit the same filter names and values in different
+orders. Before publishing, verify every builder asset against its digest.
+Order the filter tables by name and the entries in each table by label,
+using UTF-8 bytes. Move each label with its original list of page numbers.
+Keep the fragment and term indexes, sort fields and properties unchanged.
+
+The Workbench derives the new filter and language metadata filenames from
+the locale and the SHA-256 of their compressed bytes. It updates references
+in the metadata and the entry file, then computes the final asset digests.
+Unsupported versions, duplicate keys, missing or unreferenced tables and
+unreadable index structures stop the build. Both readers consume the same
+result. This rule applies only to the pinned builder's local output.
 
 The static tree also contains:
 

@@ -1,4 +1,6 @@
 defmodule WotexLabWorkbench.Documentation.StorybookBuilderTest do
+  @moduledoc false
+
   use ExUnit.Case, async: false
 
   alias WotexLabWorkbench.Documentation.{DesignContract, StorybookBuilder}
@@ -10,10 +12,12 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilderTest do
     if File.regular?(Path.join(source, "node_modules/.bin/storybook")) do
       destination = temporary_path("storybook")
       adopted = temporary_path("adopted")
+      repeat = temporary_path("repeat")
 
       on_exit(fn ->
         File.rm_rf(destination)
         File.rm_rf(adopted)
+        File.rm_rf(repeat)
       end)
 
       assert {:ok, built} =
@@ -23,6 +27,16 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilderTest do
                  base_path: "/wotex/design-system/"
                )
 
+      refute File.exists?(Path.join(destination, "project.json"))
+
+      assert {:ok, rebuilt} =
+               StorybookBuilder.run(
+                 source: Path.expand(source),
+                 destination: repeat,
+                 base_path: "/wotex/design-system/"
+               )
+
+      assert rebuilt.manifest == built.manifest
       assert built.manifest["schema_version"] == "wotex-storybook-artifact/v1"
       assert built.manifest["base_path"] == "/wotex/design-system/"
       assert built.manifest["story_count"] >= 40

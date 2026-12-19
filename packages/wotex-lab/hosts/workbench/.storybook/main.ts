@@ -19,6 +19,8 @@ const config: StorybookConfig = {
   },
   core: {
     disableTelemetry: true,
+    // project.json includes the build clock and local installation metadata.
+    disableProjectJson: true,
   },
 
   viteFinal: async (viteConfig) =>

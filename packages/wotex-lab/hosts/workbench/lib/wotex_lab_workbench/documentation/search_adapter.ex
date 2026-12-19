@@ -7,8 +7,11 @@ defmodule WotexLabWorkbench.Documentation.SearchAdapter do
 
   If another VM occupies a temporary directory, the builder can try up to
   three fresh names. Each attempt repeats the executable version check.
-  Indexing runs at most once.
+  Indexing runs at most once. Filter tables and values are ordered before
+  the browser assets and their digests become part of the site.
   """
+
+  alias WotexLabWorkbench.Documentation.PagefindIndex
 
   @workspace_attempts 4
 
@@ -18,7 +21,8 @@ defmodule WotexLabWorkbench.Documentation.SearchAdapter do
     adapter = PhoenixAssets.DocShell.Pagefind
 
     with true <- Code.ensure_loaded?(adapter) and function_exported?(adapter, :build, 2),
-         {:ok, output} <- pagefind(adapter, records, options, @workspace_attempts),
+         {:ok, index} <- pagefind(adapter, records, options, @workspace_attempts),
+         {:ok, output} <- PagefindIndex.order(index),
          {:ok, bytes} <- canonical_records(records),
          asset <-
            struct!(DocShell.Presentation.Asset,
