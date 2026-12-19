@@ -16,7 +16,9 @@ with no failures, exclusions or skips. For cross-platform evidence run
 both suites on each host with the same archive digest. The
 [installed consumer evidence](../provenance/installed-streams-2026-12.md)
 records the minimum and current toolchains, exact inputs and release of
-the local waveform sink. Live peers and physical processing require
+the local waveform sink. The [cross-platform record](../provenance/cross-platform-streams-2026-12.md)
+adds both pinned archives on macOS and a Linux ARM64 guest.
+Live peers and physical processing require
 separate evidence.
 
 The optional producer supplies neutral stream delivery values/ports,
