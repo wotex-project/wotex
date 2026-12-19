@@ -308,7 +308,7 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-modbus/specs/WMB.05-standalone-client-and-preservation.md"
       - id: "WMB.06"
-        version: "1.2.2"
+        version: "1.2.3"
         implementation_status: "implemented"
         path: "docs/packages/wotex-modbus/specs/WMB.06-wotex-integration.md"
       - id: "WMB.07"

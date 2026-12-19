@@ -3,17 +3,17 @@ spec:
   id: WMB.06
   title: Wotex integration and evidence contract
   status: accepted
-  version: 1.2.2
+  version: 1.2.3
   owner: wotex-modbus
-  updated: 2026-09-18
+  updated: 2026-12-19
 ---
 
 # WMB.06 Wotex integration and evidence contract
 
 This is the accepted integration contract for the implemented TCP profile.
 Executable evidence identifies tested source, dependencies and software peers.
-It makes [.10](WMB.04-software-contract.md) and
-[.11](WMB.05-standalone-client-and-preservation.md) usable with the public Wotex
+It makes [WMB.04](WMB.04-software-contract.md) and
+[WMB.05](WMB.05-standalone-client-and-preservation.md) usable with the public Wotex
 packages. The [catalogue](catalogue.yaml) identifies the accepted implementation
 and its executable evidence. Every `I` requirement below is mandatory.
 
@@ -30,7 +30,7 @@ application callback is added.
 | --- | --- | --- |
 | Wotex core | [WTX.01](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex/specs/WTX.01-thing-description.md) and [WTX.02](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex/specs/WTX.02-affordance-values.md) version 1.1.0, [WTX.03](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex/specs/WTX.03-errors-extensions-and-compatibility.md) version 1.3.0: ThingDescription, Form, DataSchema, security references, bounded JSON/extensions | Use public constructors/accessors; do not copy TD parsing, default-operation tables or JSON-LD fetching into the protocol |
 | Wotex Runtime | [WRT.01](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-runtime/specs/WRT.01-consumed-thing-runtime.md) version 1.4.0: ConsumedThing, Context, BindingProfile, Request, Result, Credentials, Transport, Subscription, Retry | Implement existing ports; preserve identity, deadline and ownership semantics |
-| This protocol | .00/.10/.11: native values, operation validation, backend, errors and cleanup | Revalidate inputs at I/O boundaries; SDK delegation does not transfer this obligation to consumer code |
+| This protocol | WMB.01, WMB.04 and WMB.05: native values, operation validation, backend, errors and cleanup | Revalidate inputs at I/O boundaries; SDK delegation does not transfer this obligation to consumer code |
 | Wotex Conformance | [WCF.01](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-conformance/specs/WCF.01-conformance-runner.md) version 1.1.0: isolated artifact/vector/evidence contracts | Optional external report integration; no production dependency in either direction |
 | Wotex Lab | Explicit reference consumer and artifact adoption | May consume immutable public archives; a local protocol pass does not close Lab's claims |
 | Wotex Directory / Nx / Continuum | Discovery values / numerical conversion / inert exchange values | Consumer composition only; no dependency, automatic registration, persistence or canonical state promotion |
@@ -60,8 +60,8 @@ The baseline profile requires its complete integration assertions.
 | --- | --- | --- | --- | --- |
 | `:tcp` | `:modbus` | `modbus+tcp` | readproperty, writeproperty, invokeaction | none |
 
-The baseline profile has `media_types: []`. The baseline adapter exposes native protocol values, not a general content decoder. The empty media-type set is an explicit Runtime selection wildcard, not a claim that JSON/XML/CBOR serializers are implemented. The baseline preserves Forms that omit contentType; the reviewed core Form.to_map/1 preserves that omission. An explicitly supplied contentType fails with :unsupported_content_type before I/O until a separately named serialization profile defines it. Do not interpret TD 1.1's application/json default as evidence of a JSON wire encoding for these native protocols. The .02/.10 conversion selectors are authoritative. A future negotiated serialization profile requires a separate named profile and exact codec fixtures. Do not advertise media-type conformance from this wildcard.
-All modes inherit the same media policy unless .10 states a narrower supported
+The baseline profile has `media_types: []`. The baseline adapter exposes native protocol values, not a general content decoder. The empty media-type set is an explicit Runtime selection wildcard, not a claim that JSON/XML/CBOR serializers are implemented. The baseline preserves Forms that omit contentType; the reviewed core Form.to_map/1 preserves that omission. An explicitly supplied contentType fails with :unsupported_content_type before I/O until a separately named serialization profile defines it. Do not interpret TD 1.1's application/json default as evidence of a JSON wire encoding for these native protocols. The WMB.03 and WMB.04 conversion selectors are authoritative. A future negotiated serialization profile requires a separate named profile and exact codec fixtures. Do not advertise media-type conformance from this wildcard.
+All modes inherit the same media policy unless WMB.04 states a narrower supported
 cell. A profile declares possible operations, not backend presence, authorization
 or physical effect. The caller passes profiles in precedence order and routes
 by their exact id in the transports map. No adapter fallback is permitted.
@@ -89,7 +89,7 @@ Wotex.Runtime.ConsumedThing.read_property(consumed, "reading", context)
 and definitions are `%{"none" => %{"scheme" => "nosec"}}` for this synthetic
 fixture; return `{:ok, nil}` there and a structured failure otherwise. It is a
 test port, not a production credential default. Target-configured secure native
-backends retain all .10 security requirements even when this test selection
+backends retain all WMB.04 security requirements even when this test selection
 supplies no immediate credential. The protocol peer adapter uses only the input's
 `peer_reply` stimulus; expectations remain exclusively in the asserting test.
 
@@ -123,7 +123,7 @@ acknowledgment. Use `:accepted` only where the native protocol result explicitly
 means acceptance with a pending result; never infer it merely because an operation
 is a write. Protocol numeric status belongs in bounded metadata, not Result.status.
 False, zero, empty binary, empty list and explicit null cannot be conflated with
-an absent response. Protocol type/status/timestamps remain the .10 projection.
+an absent response. Protocol type/status/timestamps remain the WMB.04 projection.
 Binary payloads remain BEAM binaries; JSON fixture normalization uses the explicit
 `{"type":"bytes","base64":"..."}` envelope only for transport across the test harness.
 
@@ -155,18 +155,18 @@ through `ConsumedThing` and `Runtime.Retry.decision/3` for this exact table.
 Credentials are resolved by the consumer's explicit `Credentials.resolve/4`
 implementation using selected TD security definitions. Returning nil means that
 port accepts the selected requirements without immediate credential material;
-the binding still enforces its .10 backend security policy. A sample no-security
+the binding still enforces its WMB.04 backend security policy. A sample no-security
 resolver must reject other requirements, not return nil for every scheme.
 Never put credentials in a Form, Request, Result, handle or telemetry. Persistent
 native credential custody is explicit configured state and does not relax the
-ExecutionContext's immediate-use lifetime. Follow .10's exact accepted credential
+ExecutionContext's immediate-use lifetime. Follow WMB.04's exact accepted credential
 types and stream restrictions; unsupported combinations fail before acquisition.
 
 Honor one interaction budget through mapping, route checks, connect/authenticate,
 exchange and decode. Cleanup may use only the explicit C03 grace after failure;
 it never extends the deadline for an operation to succeed. Convert `Context.remaining_ms/2` once using the matching
 clock kind, then track a monotonic deadline. A nil Runtime deadline still uses
-the .00 finite transport ceiling. Queue and setup time never reset the budget.
+the WMB.01 finite transport ceiling. Queue and setup time never reset the budget.
 
 ## WMB-I05 — Runtime stream ownership
 
@@ -204,8 +204,8 @@ The consumer obtains `ConsumedThing.observation_child_spec/4` or
 examples/tests set `max_queue_length: 1000, overflow: :stop, restart: :temporary`
 and an explicit id/receiver; Runtime otherwise permits an unbounded queue/default
 drop behavior. This receiver bound is separate from the native-owner queue bound
-in .00. Receiver death, open failure, explicit stop, canceled timers and terminal
-loss must each release every owned native resource within .00's cleanup grace.
+in WMB.01. Receiver death, open failure, explicit stop, canceled timers and terminal
+loss must each release every owned native resource within WMB.01's cleanup grace.
 
 Cancellation uses the exact established route and generation. The stop Form may
 be different and cannot redirect cleanup. Runtime may call unsubscribe with nil
@@ -262,14 +262,14 @@ construct forged Request structs as the only integration proof. Cover:
    equal fresh reports, unrelated/stale frame, failed open, stop Form with
    changed target, overflow, receiver death and terminal-status cleanup.
 5. No native SDK/physical device is needed for these port-contract tests. Repeat
-   the selected complete interaction with the required .10 software peer to
+   the selected complete interaction with the required WMB.04 software peer to
    establish protocol evidence. Injected-port success is labelled accordingly.
 
 For final acceptance, run from an immutable package archive and isolated consumer
 project with public core/Runtime dependency versions, not an accidental shared
 build. Record the subject, dependency, fixture and adapter SHA-256 identities,
 exact Elixir/OTP versions, command, result and cleanup counts. Repeat the minimum
-and current runtime matrix in .00. A path-dependency gate proves local integration;
+and current runtime matrix in WMB.01. A path-dependency gate proves local integration;
 it does not prove released artifact adoption.
 
 `bin/check_archive.exs` implements the candidate-archive cell without relying on
@@ -284,6 +284,29 @@ consumer-owned loopback peers, plus invalid-route rejection and application-free
 loading. Run it on both required Elixir/OTP lanes. This proves local candidate
 archive composition; it does not claim that any package exists on the public Hex
 registry or has been adopted by an external consumer.
+
+**Unanswered write and explicit recovery.** Include this sequence in
+each installed consumer run. Use a consumer-owned TCP listener on
+`127.0.0.1` with an ephemeral port. Keep the listener open across both
+exchanges so the peer can detect a replay.
+
+1. Through `ConsumedThing.write_property/4`, send request
+   `unanswered-write` to unit 1. Read the entire function 06 request for
+   address 10 and value 42. Half-close the peer's sending side without
+   acknowledging it. Require a Runtime error of class `:permanent` and
+   `:stop` from `Retry.decision/3` even with `idempotent?: true` and
+   attempt one of two. Observe EOF without additional request bytes.
+   Require no queued connection before the next consumer call.
+2. Issue a separate `ConsumedThing.read_property/3` with request ID
+   `explicit-read`. On the new connection require function 03, unit 1,
+   address 10 and quantity 1. Echo that transaction identity in a reply
+   containing 17. Require a `:readproperty` result for `explicit-read`
+   with payload `[17]`, then EOF and no queued connection.
+
+The write effect remains unknown. The later observation cannot supply
+the missing acknowledgement, prove a physical effect or authorize a
+retry. The [standalone session](WMB.05-standalone-client-and-preservation.md)
+must still refuse further work on the failed connection.
 
 [Wotex Conformance WCF.01](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-conformance/specs/WCF.01-conformance-runner.md) version 1.1.0
 requires expectations to stay runner-side and subjects to stay outside its
@@ -300,7 +323,7 @@ The profile factories, known-selector validation and Error.class table require
 positive/negative integration assertions. The implementation scope and outstanding
 acceptance cells are identified in the catalogue and executable evidence.
 I01–I06 have public-boundary and software-peer assertions in the recorded
-TCP cohort. The .13 Mix tasks require separate execution evidence. A scenario family may need many concrete cases; merely
+TCP cohort. The WMB.07 Mix tasks require separate execution evidence. A scenario family may need many concrete cases; merely
 attaching S/V/I/F identifiers to an unrelated passing test is not closure.
 
 W3C terminology and Form/default-operation ownership refer to

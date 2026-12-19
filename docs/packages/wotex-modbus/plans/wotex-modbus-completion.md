@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.8. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.9. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -64,8 +64,14 @@ execution, and the libmodbus C peer is an independent test fixture.
 
 The final WMB-P07 package cell installs exact core, Runtime and Modbus candidate
 archives through an isolated temporary Hex registry and exercises the public
-boundary from a clean consumer. This is local release-candidate verification,
-not publication or evidence of public-registry availability.
+boundary from a clean consumer. Run
+`mix pkg wotex-modbus run --no-start bin/check_archive.exs` on both
+toolchains. Require the WMB-I06 sequence with one complete unanswered
+write, a stopped retry decision and one separately requested read. Fail
+on unexpected bytes, connections or result identity. Record the archive
+and lock digests alongside the peer observations. This verifies local
+candidates only. Public availability and external adoption require
+separate evidence.
 
 WMB-P08 reconciles that candidate with its package metadata and consumer-visible
 API behavior, dependency and toolchain lanes, legal/security boundary, standards
