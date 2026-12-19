@@ -19,6 +19,55 @@ defmodule Wotex.Routines.DecisionTest do
 
   alias Wotex.Routines.Test.{ContinuationFixtures, DecisionFixtures, DecisionReference}
 
+  test "all six refusal vectors identify the first failing stage and structural path" do
+    path = Application.app_dir(:wotex_routines, "priv/vectors/wro-02-verified-decision.json")
+    corpus = JSON.decode!(File.read!(path))
+    expected = Enum.map(corpus["semantic_refusals"], &Map.take(&1, ~w(code path)))
+    assert length(expected) == 6
+
+    for grammar <- [1, 2] do
+      c = ContinuationFixtures.fixture()
+      c = if grammar == 2, do: %{c | time: time2(c.time)}, else: c
+      input = DecisionFixtures.input(c, DecisionFixtures.members(c, [{"a", false, "a"}]))
+      collection = DecisionFixtures.collection(c, input)
+      decision = DecisionFixtures.decision(c, collection)
+      current = DecisionFixtures.context(c, collection)
+      assert {:ok, _} = check(c, decision, current)
+
+      wrong_transition =
+        collection.data
+        |> put_in(["transitions", Access.at(0), "result", "basis", "time", "elapsed_ms"], 21)
+        |> rehash("collection_digest", c)
+
+      wrong_cell =
+        decision.data
+        |> put_in(["cell", "elapsed", "max"], 0)
+        |> rehash("decision_digest", c)
+
+      wrong_scope = Map.put(decision.data, "format", "wotex.routines.decision@2")
+      wrong_policy = put_in(current, ["arbitration", "selected"], [])
+      wrong_time = put_in(wrong_policy, ["input", "time", "elapsed_ms"], 19)
+      wrong_input = put_in(wrong_time, ["input", "membership", "generation"], "other:1")
+
+      outcomes = [
+        proof(fn -> Decision.verify_point(input, wrong_transition, c.profile, c.limits) end),
+        check(c, wrong_cell, wrong_input),
+        check(c, wrong_scope, current),
+        check(c, decision, wrong_input),
+        check(c, decision, wrong_time),
+        check(c, decision, wrong_policy)
+      ]
+
+      actual =
+        Enum.map(outcomes, fn result ->
+          assert {:error, %Error{code: code, path: path}} = result
+          %{"code" => Atom.to_string(code), "path" => path}
+        end)
+
+      assert actual === expected
+    end
+  end
+
   test "all public seams retain exact point data under both Time grammars" do
     for grammar <- [1, 2] do
       c = ContinuationFixtures.fixture() |> DecisionFixtures.elapsed()

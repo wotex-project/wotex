@@ -122,7 +122,7 @@ defmodule Wotex.Routines.DecisionCorpus do
 
   defp complete_corpus do
     Code.require_file("test/wotex/routines/decision_test.exs")
-    first = suite("public Decision cases", 17)
+    first = suite("public Decision cases", 18)
     Code.require_file("test/wotex/routines/run_path_test.exs")
     paths = suite("exact compiled and retained paths", 4)
     Code.require_file("test/wotex/routines/decision_work_test.exs")
@@ -152,7 +152,8 @@ defmodule Wotex.Routines.DecisionCorpus do
 
   defp time_matrix(mutant) do
     if mutant do
-      path = "lib/wotex/routines/decision_cell.ex"
+      file = if mutant == "clamp_cuts", do: "decision_axis.ex", else: "decision_cell.ex"
+      path = Path.join("lib/wotex/routines", file)
       source = File.read!(path)
       {from, to} = Map.fetch!(@time_mutations, mutant)
       if length(String.split(source, from)) != 2, do: raise("time mutation target drift")
@@ -161,7 +162,7 @@ defmodule Wotex.Routines.DecisionCorpus do
 
     Code.require_file("test/wotex/routines/decision_time_matrix_test.exs")
     label = "independent public Decision time matrix" <> if(mutant, do: " / " <> mutant, else: "")
-    suite(label, 9, mutant != nil)
+    suite(label, 10, mutant != nil)
   end
 
   defp bounds_matrix(mutant) do

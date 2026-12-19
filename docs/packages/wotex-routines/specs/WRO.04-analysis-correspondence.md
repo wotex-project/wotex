@@ -1,6 +1,10 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.24. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.25. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.25 requires [literal partitions and refusal paths](verified-decision-v1.md#executable-partitions-and-refusal-paths).
+Check the single-pass interval accumulator against the independent arithmetic
+reference and the public refusals under both Time grammars.
 
 Version 0.2.24 requires [rehashed field checks](verified-decision-v1.md#rehashed-transition-fields)
 under both Time grammars. The point corpus also pins the distribution of

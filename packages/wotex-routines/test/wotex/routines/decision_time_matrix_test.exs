@@ -6,12 +6,42 @@ defmodule Wotex.Routines.DecisionTimeMatrixTest do
 
   use ExUnit.Case, async: true
 
-  alias Wotex.Routines.{Decision, Error}
+  alias Wotex.Routines.{Decision, DecisionAxis, Error}
   alias Wotex.Routines.Test.ContinuationFixtures, as: F
   alias Wotex.Routines.Test.DecisionFixtures, as: D
   alias Wotex.Routines.Test.DecisionReference, as: Reference
 
   @maximum 9_223_372_036_854_775_807
+
+  test "all nine literal partitions agree under reordered and repeated cuts" do
+    path = Application.app_dir(:wotex_routines, "priv/vectors/wro-02-verified-decision.json")
+    examples = JSON.decode!(File.read!(path))["partition_cases"]
+    assert length(examples) == 9
+    assert length(Enum.uniq_by(examples, & &1["name"])) == 9
+
+    for example <- examples do
+      %{
+        "minimum" => minimum,
+        "maximum" => maximum,
+        "point" => point,
+        "cuts" => cuts,
+        "forward" => forward,
+        "expected" => expected
+      } = example
+
+      reference = partition(point, cuts, minimum, maximum)
+      assert if(forward, do: %{reference | "min" => point}, else: reference) === expected
+
+      initial = DecisionAxis.new(point, minimum, maximum)
+      assert DecisionAxis.nearest(initial, minimum - 1) === initial
+      assert DecisionAxis.nearest(initial, maximum + 1) === initial
+
+      for order <- [cuts, Enum.reverse(cuts), cuts ++ cuts] do
+        final = Enum.reduce(order, initial, &DecisionAxis.nearest(&2, &1))
+        assert DecisionAxis.interval(final, forward) === expected, example["name"]
+      end
+    end
+  end
 
   test "receipt, inclusive freshness and exclusive expiry partition every adjacent point" do
     for grammar <- [1, 2],

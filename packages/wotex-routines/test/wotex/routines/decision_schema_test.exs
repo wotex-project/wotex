@@ -103,7 +103,7 @@ defmodule Wotex.Routines.DecisionSchemaTest do
     assert String.contains?(c.raw["$comment"], "cannot prove")
 
     for refusal <- c.corpus["semantic_refusals"] do
-      assert refusal["status"] == "planned"
+      assert refusal["status"] == "expected"
 
       assert :ok ==
                ExJsonSchema.Validator.validate(

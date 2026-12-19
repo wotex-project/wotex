@@ -1,6 +1,6 @@
 # Verified transitions and time-stable decisions v1
 
-Version: 0.1.15. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.1.16. Updated: 2026-12-19. Status: accepted target; implementation partial.
 Owner: WRO.02 retained transitions/complete collection; WRO.03 time correspondence;
 WRO.04 independent validation scope.
 Implementation: public direct-transition and complete-decision APIs, canonical
@@ -339,9 +339,8 @@ closed current context, both Time/Run grammars, exact cell shapes and the six
 semantic refusal codes. Five native schema checks pass: all six UTC/grammar
 cell alternatives, 52 malformed/missing-field vectors, inherited definition
 equality and offline resolution. Synthetic digests and schema acceptance do
-not prove transition/cell/arbitration correspondence. The nine literal integer
-partition vectors remain declarative entry data; the complete semantic refusal
-obligations remain open, although all six codes have native API cases below.
+not prove transition/cell/arbitration correspondence. The [executable examples](#executable-partitions-and-refusal-paths)
+bind the partitions and refusal paths to separate tests.
 Retain independent generators/reference inputs in test/support.
 
 Normal example: a verified cut at elapsed 5 has no relevant UTC, a waiting delay
@@ -393,7 +392,7 @@ The internal DecisionCell component derives the canonical complete-record cuts
 and compares already-validated current Time. It requires a previously verified
 point collection; it does not establish that precondition, validate a decision
 digest or verify arbitration. Public Decision now owns that verified-point
-precondition. The nine literal partition vectors remain declarative entry data.
+precondition. The literal vectors also check the internal interval accumulator.
 
 Seventeen native component cases pass within a 35-case affected run. They cover
 negative delayed membership, waits/invocations/unstarted paths, every binding's
@@ -678,3 +677,31 @@ of four result stages, prepare a second valid point for a different receipt
 reference. Keep its consistent receipt digest, spend and result but restore
 the original input. Each of the twelve substitutions must fail both checks.
 These tests do not imply coverage of every legal program or receipt history.
+
+## Executable partitions and refusal paths
+
+The nine literal `partition_cases` in the entry vectors are expected
+intervals. Submit every cut once, in reverse order and twice. The single-pass
+accumulator and the separate minimum/maximum reference must agree with the
+declared interval in each ordering. Elapsed motion starts at the selected
+point. UTC can move in either direction. A cut outside the selected domain
+must have no effect. Discarding such a cut is significant at the integer
+limits.
+
+For both Time grammars, start with a valid complete point and a valid current
+cut. Require an exact code and structural path from the public verifier for
+each of the six `semantic_refusals`. The table specifies the changed input for
+each example. A valid control must pass first.
+
+| Change | First refusal | Path |
+| --- | --- | --- |
+| Change the claimed basis time and recompute the collection digest | `invalid_transition` | `/basis` |
+| Narrow the cell, recompute its decision digest and change current input | `invalid_collection_decision` | `/cell` |
+| Supply an unsupported decision format | `unsupported_decision_scope` | `/format` |
+| Change membership generation as well as time and selection | `stale_decision_input` | `/input` |
+| Regress elapsed time and change selection | `stale_decision_time` | `/cell/elapsed` |
+| Omit the selected group from the supplied arbitration | `stale_decision_arbitration` | `/arbitration/selected` |
+
+These paths identify the first failed comparison in these examples. Other
+inputs may fail at different structural paths. The fixtures carry
+`status: expected` to distinguish an assertion from execution evidence.

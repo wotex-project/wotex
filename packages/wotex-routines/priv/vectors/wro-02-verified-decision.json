@@ -1,6 +1,6 @@
 {
   "format": "wotex.routines.verified-decision-vectors@1",
-  "scope": "Independent representation and literal partition examples only. Synthetic digests do not establish transition correspondence, canonical membership or authority. Semantic transition/arbitration/archive obligations remain unexecuted.",
+  "scope": "Closed representation, literal partitions and expected semantic refusals. The synthetic shape digests do not establish correspondence, canonical membership or authority.",
   "shapes": {
     "decision": {
       "format": "wotex.routines.decision@1",
@@ -1028,39 +1028,39 @@
   "semantic_refusals": [
     {
       "code": "invalid_transition",
-      "path": "",
-      "obligation": "VD-T1",
-      "status": "planned"
+      "path": "/basis",
+      "obligation": "VD-T2",
+      "status": "expected"
     },
     {
       "code": "invalid_collection_decision",
-      "path": "",
-      "obligation": "VD-T2",
-      "status": "planned"
+      "path": "/cell",
+      "obligation": "VD-T9",
+      "status": "expected"
     },
     {
       "code": "unsupported_decision_scope",
-      "path": "",
-      "obligation": "VD-T3",
-      "status": "planned"
+      "path": "/format",
+      "obligation": "VD-T1",
+      "status": "expected"
     },
     {
       "code": "stale_decision_input",
-      "path": "",
-      "obligation": "VD-T4",
-      "status": "planned"
+      "path": "/input",
+      "obligation": "VD-T9",
+      "status": "expected"
     },
     {
       "code": "stale_decision_time",
-      "path": "",
-      "obligation": "VD-T5",
-      "status": "planned"
+      "path": "/cell/elapsed",
+      "obligation": "VD-T6",
+      "status": "expected"
     },
     {
       "code": "stale_decision_arbitration",
-      "path": "",
-      "obligation": "VD-T6",
-      "status": "planned"
+      "path": "/arbitration/selected",
+      "obligation": "VD-T9",
+      "status": "expected"
     }
   ]
 }

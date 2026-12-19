@@ -1,7 +1,7 @@
 defmodule Wotex.Routines.DecisionCell do
   @moduledoc false
 
-  alias Wotex.Routines.{ClockBasis, Error, ExecutionTree, Limits, Validation}
+  alias Wotex.Routines.{ClockBasis, DecisionAxis, Error, ExecutionTree, Limits, Validation}
 
   # Internal component: the decision verifier must establish the complete point
   # relation and validate Time before either operation. This does not verify a
@@ -13,7 +13,7 @@ defmodule Wotex.Routines.DecisionCell do
     maximum = limits["max_integer"]
 
     state = %{
-      elapsed: axis(time["elapsed_ms"], 0, maximum),
+      elapsed: DecisionAxis.new(time["elapsed_ms"], 0, maximum),
       utc_low: utc_axis(time["utc_low_ms"], maximum),
       utc_high: utc_axis(time["utc_high_ms"], maximum),
       relevant: false
@@ -35,7 +35,7 @@ defmodule Wotex.Routines.DecisionCell do
       "clock_generation" => time["clock_generation"],
       "utc_generation" => if(mode == "ignored", do: nil, else: ClockBasis.utc_generation(time)),
       "utc_mode" => mode,
-      "elapsed" => interval(state.elapsed, true),
+      "elapsed" => DecisionAxis.interval(state.elapsed, true),
       "utc_low" => utc_interval(state.utc_low, mode),
       "utc_high" => utc_interval(state.utc_high, mode)
     }
@@ -166,30 +166,16 @@ defmodule Wotex.Routines.DecisionCell do
   defp relevant(state, true), do: %{state | relevant: true}
   defp relevant(state, _), do: state
 
-  defp axis(point, minimum, maximum), do: {point, minimum, maximum, minimum, maximum}
   defp utc_axis(nil, _), do: nil
-  defp utc_axis(point, maximum), do: axis(point, -maximum, maximum)
+  defp utc_axis(point, maximum), do: DecisionAxis.new(point, -maximum, maximum)
 
   defp cut(state, _, nil), do: state
-  defp cut(state, name, value), do: Map.update!(state, name, &nearest(&1, value))
-
-  defp nearest(nil, _), do: nil
-
-  defp nearest({point, minimum, maximum, lower, upper} = axis, cut) do
-    cond do
-      cut < minimum or cut > maximum -> axis
-      cut <= point -> {point, minimum, maximum, max(lower, cut), upper}
-      true -> {point, minimum, maximum, lower, min(upper, cut - 1)}
-    end
-  end
-
-  defp interval({point, _, _, lower, upper}, forward),
-    do: %{"min" => if(forward, do: point, else: lower), "max" => upper}
+  defp cut(state, name, value), do: Map.update!(state, name, &DecisionAxis.nearest(&1, value))
 
   defp utc_mode(%{relevant: false}, _), do: "ignored"
   defp utc_mode(_, %{"utc_low_ms" => nil}), do: "absent"
   defp utc_mode(_, _), do: "present"
-  defp utc_interval(axis, "present"), do: interval(axis, false)
+  defp utc_interval(axis, "present"), do: DecisionAxis.interval(axis, false)
   defp utc_interval(_, _), do: nil
 
   defp check_utc(%{"utc_mode" => "ignored"}, _), do: :ok

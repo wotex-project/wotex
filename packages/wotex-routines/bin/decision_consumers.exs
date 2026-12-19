@@ -247,7 +247,13 @@ defmodule Wotex.Routines.Check.DecisionConsumers do
        "cut < minimum or cut > maximum -> nearest(axis, max(minimum, min(maximum, cut)))"}
     ]
 
-    [negative | Enum.map(times, fn {name, from, to} -> {name, "decision_cell.ex", from, to} end)]
+    selected =
+      for {name, from, to} <- times do
+        file = if name == "clamp_cuts", do: "decision_axis.ex", else: "decision_cell.ex"
+        {name, file, from, to}
+      end
+
+    [negative | selected]
   end
 
   defp command!(args, directory, environment) do

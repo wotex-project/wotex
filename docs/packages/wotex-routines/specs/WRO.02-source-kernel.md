@@ -1,6 +1,6 @@
 # WRO.02 — Bounded routine source and pure kernel
 
-Version: 0.2.35. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.36. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Inputs, outputs and authority
 
@@ -610,7 +610,10 @@ including members with no proposal, contributes relevant time boundaries before
 arbitration and batching. Current non-time input and complete arbitration must
 still match. Point verification permits no current effect or consumer authority.
 
-The target forbids delegating verification to forward execution/regeneration.
+Verification must be independent of forward execution. Use
+[the six structural refusal cases](verified-decision-v1.md#executable-partitions-and-refusal-paths)
+to check the order of point, cell, input, time and arbitration verification.
+
 The complete VD-T1–T14 matrix and owning milestone remain open. The later
 independent archive and resource-bound qualifications below supply their scoped
 consumer evidence; the continuation milestone alone does not establish this successor.
