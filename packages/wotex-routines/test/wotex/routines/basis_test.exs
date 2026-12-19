@@ -244,17 +244,7 @@ defmodule Wotex.Routines.BasisTest do
   test "Continuum retains every required field and refuses missing source time", context do
     data = context.corpus["fact"]
 
-    scope = %{
-      "execution_id" => "execution:1",
-      "node_id" => "node:1",
-      "observed_at" => data["received_at"],
-      "mode" => %{
-        "deployment" => "air_gapped",
-        "connectivity" => "disconnected",
-        "extensions" => %{}
-      },
-      "extensions" => %{}
-    }
+    scope = scope(context)
 
     {:ok, fact} = Fact.new(data, context.limits)
     assert {:ok, observation} = Continuum.to_observation(fact, scope, [], context.limits)
@@ -299,5 +289,76 @@ defmodule Wotex.Routines.BasisTest do
     for invalid <- [nil, false, 1, [], %{}, %{data: nil}, struct!(Fact, data: nil)] do
       assert {:error, %Error{}} = Fact.new(invalid, context.limits)
     end
+  end
+
+  test "timestamps preserve exact fractions and always survive a second admission", c do
+    for {raw, utc} <- [
+          {"2026-10-12T03:04:05.123456+02:00", "2026-10-12T01:04:05.123456Z"},
+          {"1969-12-31T23:59:59.999999000Z", "1969-12-31T23:59:59.999999Z"},
+          {"0000-01-01T01:00:00+01:00", "0000-01-01T00:00:00Z"},
+          {"9999-12-31T22:59:59-01:00", "9999-12-31T23:59:59Z"}
+        ],
+        field <- ["source_time", "received_at"] do
+      input = Map.put(c.corpus["fact"], field, raw)
+      expected = Map.put(input, field, utc)
+      assert {:ok, %Fact{data: ^expected} = fact} = Fact.new(input, c.limits)
+      assert {:ok, ^expected} = Fact.to_map(fact, c.limits)
+      assert {:ok, proposal} = Continuum.to_observation(fact, scope(c), [], c.limits)
+      assert {:ok, wire} = WotexContinuum.to_map(proposal)
+      assert {:ok, ^fact} = Continuum.from_observation(wire, c.limits)
+    end
+  end
+
+  test "no sub-microsecond change or year overflow is lost before Fact and wire validation", c do
+    input = c.corpus["fact"]
+    assert {:ok, proposal} = Continuum.to_observation(input, scope(c), [], c.limits)
+    assert {:ok, wire} = WotexContinuum.to_map(proposal)
+    extension = "https://wotex.io/contracts/routines/fact/v1"
+
+    for raw <- [
+          "2026-10-12T03:04:05.1234567Z",
+          "2026-10-12T03:04:05.00000000001-05:00",
+          "2026-10-12T03:04:05,1234567Z",
+          "1969-12-31T23:59:59.9999999Z",
+          "2026-10-12T03:04:05.123456" <> String.duplicate("0", 350) <> "1Z",
+          "9999-12-31T23:59:59-05:00",
+          "0000-01-01T00:00:00+01:00",
+          "-0001-12-31T23:59:59-01:00"
+        ] do
+      for field <- ["source_time", "received_at"] do
+        data = Map.put(input, field, raw)
+        path = "/" <> field
+        assert {:error, %Error{code: :invalid_timestamp, path: ^path}} = Fact.new(data, c.limits)
+
+        assert {:error, %Error{code: :invalid_timestamp, path: ^path}} =
+                 Fact.to_map(%Fact{data: data}, c.limits)
+
+        assert {:error, %Error{code: :invalid_timestamp, path: ^path}} =
+                 Continuum.to_observation(data, scope(c), [], c.limits)
+      end
+
+      assert {:error, %Error{code: :invalid_timestamp, path: "/observed_at"}} =
+               Continuum.from_observation(%{wire | "observed_at" => raw}, c.limits)
+
+      assert {:error, %Error{code: :invalid_timestamp, path: "/received_at"}} =
+               Continuum.from_observation(
+                 put_in(wire, ["extensions", extension, "received_at"], raw),
+                 c.limits
+               )
+    end
+  end
+
+  defp scope(context) do
+    %{
+      "execution_id" => "execution:1",
+      "node_id" => "node:1",
+      "observed_at" => context.corpus["fact"]["received_at"],
+      "mode" => %{
+        "deployment" => "air_gapped",
+        "connectivity" => "disconnected",
+        "extensions" => %{}
+      },
+      "extensions" => %{}
+    }
   end
 end

@@ -44,6 +44,7 @@ defmodule Wotex.Routines.Continuum do
   @spec from_observation(term(), Limits.t()) :: {:ok, Fact.t()} | {:error, Error.t()}
   def from_observation(input, limits) do
     with {:ok, input, limits} <- Validation.admit(input, limits, nil),
+         :ok <- observed_at(input),
          {:ok, observation} <- observation(input),
          {:ok, quality} <- quality(observation.quality),
          extension when is_map(extension) <- observation.extensions[@extension],
@@ -68,6 +69,13 @@ defmodule Wotex.Routines.Continuum do
       _ -> Error.refusal(:missing_exchange_semantics, "/extensions")
     end
   end
+
+  # Check the original wire timestamp before the sibling normalizes it.
+  defp observed_at(%{"observed_at" => time}) do
+    with {:ok, _} <- Validation.timestamp(time, "/observed_at"), do: :ok
+  end
+
+  defp observed_at(_), do: :ok
 
   defp observation(data) do
     case ObservationProposal.new(data) do

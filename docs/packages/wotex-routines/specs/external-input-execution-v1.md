@@ -1,6 +1,6 @@
 # External input execution join v1
 
-Version: 0.1.3. Updated: 2026-10-15. Status: accepted successor target.
+Version: 0.1.4. Updated: 2026-12-19. Status: accepted successor target.
 Owner: WRO.01 observation metadata; WRO.02 snapshots/edges; WRO.05 input joins.
 Implementation: bounded execution join implemented. Evidence: the
 [execution record](../provenance/external-input-execution-2026-10.md) covers native
@@ -32,8 +32,11 @@ Accept either its existing ISO-8601 timestamp or explicit null when receipt UTC
 is unavailable. Preserve null through new/2, to_map/2, Input.project/4, snapshots,
 retained state and exchange extensions. Never fill it from source_time, a
 constant epoch, evaluation time, environment or a clock read. Missing member,
-malformed timestamp or extra native fields still refuse. Existing non-null
-normalization, field ordering and digests remain unchanged.
+malformed timestamp or extra native fields still refuse. The [Fact precision rule](WRO.01-capability-behaviour.md#closed-first-representation)
+also applies to external source and receipt metadata. A nonzero fractional
+digit beyond microseconds or a UTC conversion outside years 0000–9999
+refuses before the metadata can match a proposal. Representable timestamps
+keep their existing normalization, field ordering and digests.
 
 Receipt freshness still uses receipt_epoch/receipt_ms/expires_ms exclusively;
 null UTC supplies no confidence and cannot make a stale fact current. Source

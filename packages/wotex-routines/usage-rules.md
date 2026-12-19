@@ -22,7 +22,9 @@ catalogue records implementation status separately.
   null receipt UTC and exclusive expiry; neither a Basis digest nor an evaluation
   timestamp can replace them.
 - Use the public Continuum adapter with explicit scope and evidence references.
-  Missing source time refuses conversion; receipt time cannot replace it.
+  Supply source time for conversion. Both source and receipt timestamps must
+  fit years 0000–9999 through UTC normalization and represent an exact number
+  of microseconds. Extra fractional zeroes are allowed.
 - Whole-resource effect domains remain conservative. A protocol response is
   not reported equality or physical cause; uncertain absolute operations are
   governed by the installed repeat contract.

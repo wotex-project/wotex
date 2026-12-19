@@ -16,6 +16,11 @@ defmodule Wotex.Routines.Fact do
   Trusted source time separately requires its timestamp, clock basis and
   uncertainty; a missing receipt timestamp does not change those requirements.
 
+  Source and receipt timestamps must fit years 0000 through 9999 before
+  and after normalization to UTC. The instant must be exact at microsecond
+  precision. Additional trailing zeroes are accepted. A nonzero digit after
+  the sixth fractional place returns `:invalid_timestamp`.
+
   For external input, `"profile_digest"` keeps the external profile identity,
   rather than the installed behaviour Basis digest. Use
   `Wotex.Routines.Input.binding_basis/3` to construct the corresponding installed

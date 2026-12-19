@@ -121,6 +121,13 @@ defmodule Wotex.Routines.InputTest do
   test "a repeating rational coordinate refuses and timestamp precision preserves the instant" do
     v = F.vector()
 
+    for key <- ["source_time", "received_at"] do
+      metadata = Map.put(v["metadata"], key, "2026-10-14T12:00:00.0000001Z")
+
+      assert {:error, %Error{code: :invalid_input}} =
+               Input.project(v["proposal"], v["mapping"], metadata, F.context(v))
+    end
+
     assert {:ok, _} =
              Input.project(
                v["proposal"],

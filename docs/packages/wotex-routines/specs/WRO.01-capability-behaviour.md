@@ -1,6 +1,6 @@
 # WRO.01 — Capability and behaviour basis
 
-Version: 0.2.10. Updated: 2026-10-16. Status: accepted target.
+Version: 0.2.11. Updated: 2026-12-19. Status: accepted target.
 Implementation: closed basis and fact foundation implemented; execution joins partial.
 
 ## Scope and ownership
@@ -183,7 +183,15 @@ outcomes; absolute input alone never changes the installed repeat rule.
 Thing identity is an absolute IRI; affordance_type is property/event. Quality
 is usable/stale/invalid/unknown. Sequence and receipt/expiry coordinates are
 nonnegative integers; expiry cannot precede receipt. Source time is a
-normalized UTC RFC3339 value or explicit null; receipt UTC time is mandatory.
+normalized UTC RFC3339 value or explicit null. The receipt UTC member is
+required and permits explicit null under the external receipt successor.
+Both timestamps must have a four-digit input year and fit years 0000–9999
+after applying the offset. They must represent an exact number of microseconds.
+Fractional digits after the sixth must all be zero. A precision loss or year
+overflow returns `invalid_timestamp` at the offending field. This check also
+applies to the original `observed_at` text before Continuum normalizes it.
+The embedded Fact schemas check the precision constraint. The constructor
+checks the year after conversion and must accept its own normalized value.
 Source class is device_report/derived_report/protocol_response and must later
 match the installed basis's accepted sources. The class is explicit data,
 never inferred from a source ID or timestamp. Replay is fresh/retained/replayed;

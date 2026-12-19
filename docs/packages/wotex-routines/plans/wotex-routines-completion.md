@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.47. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.48. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -370,3 +370,12 @@ Run all 69 guarded Decision tests without skips or exclusions. Check every
 expected relation category in the direct suite. Include valid alternate
 receipts and exchanged conditional outcomes alongside single-field changes.
 Report changed test coverage independently of live host and model evidence.
+
+## Fact timestamp precision
+
+For R1, check source and receipt instants with nonzero offsets at both year
+boundaries. Require exact projection through the native constructor, a second
+validation and the public Continuum wire exchange. Reject any nonzero discarded
+fraction before normalizing the input, including a changed observation time on
+a received proposal. Check the same condition in each embedded Fact schema
+and in external metadata. Keep null receipt UTC independent of this rule.

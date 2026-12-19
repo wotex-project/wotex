@@ -754,6 +754,7 @@
           "anyOf": [
             {
               "type": "string",
+              "pattern": "^[0-9]{4}-(?!.*[.,][0-9]{6}0*[1-9])",
               "format": "date-time"
             },
             {
@@ -765,6 +766,7 @@
           "anyOf": [
             {
               "type": "string",
+              "pattern": "^[0-9]{4}-(?!.*[.,][0-9]{6}0*[1-9])",
               "format": "date-time"
             },
             {
@@ -903,6 +905,7 @@
             "properties": {
               "source_time": {
                 "type": "string",
+                "pattern": "^[0-9]{4}-(?!.*[.,][0-9]{6}0*[1-9])",
                 "format": "date-time"
               },
               "source_time_basis": {

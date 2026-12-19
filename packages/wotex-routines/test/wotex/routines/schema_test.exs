@@ -21,7 +21,31 @@ defmodule Wotex.Routines.SchemaTest do
       |> File.read!()
       |> JSON.decode!()
 
-    %{schema: ExJsonSchema.Schema.resolve(schema), corpus: corpus}
+    %{schema: ExJsonSchema.Schema.resolve(schema), corpus: corpus, priv: priv}
+  end
+
+  test "every embedded Fact schema enforces exact source and receipt precision", context do
+    schemas =
+      for path <- Path.wildcard(Path.join(context.priv, "schemas/*.json")),
+          raw = JSON.decode!(File.read!(path)),
+          get_in(raw, ["definitions", "fact"]) do
+        ExJsonSchema.Schema.resolve(%{
+          "definitions" => raw["definitions"],
+          "$ref" => "#/definitions/fact"
+        })
+      end
+
+    assert length(schemas) == 10
+
+    for schema <- schemas, key <- ["source_time", "received_at"] do
+      exact = Map.put(context.corpus["fact"], key, "2026-10-12T03:04:05.123456000Z")
+      assert :ok == ExJsonSchema.Validator.validate(schema, exact)
+
+      for suffix <- ["0000001Z", "123456789+04:00", "12345600001Z"] do
+        lossy = Map.put(exact, key, "2026-10-12T03:04:05." <> suffix)
+        assert {:error, _} = ExJsonSchema.Validator.validate(schema, lossy)
+      end
+    end
   end
 
   test "the offline schema accepts the independently authored contract corpus", context do
