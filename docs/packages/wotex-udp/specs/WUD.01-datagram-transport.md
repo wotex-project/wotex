@@ -161,6 +161,9 @@ No particular number of delivered packets beyond one is required.
 
 ## Evidence
 
+The [installed macOS record](../provenance/installed-datagrams-2026-12.md)
+identifies the package commit, archive bytes, toolchains and loopback counts.
+
 WUD-T1: pure constructors have no I/O. WUD-T2: real IPv4/IPv6 loopback preserves message boundaries, including empty datagrams. WUD-T3: oversized/truncated packets never reach an application as valid. WUD-T4: active-credit exhaustion, slow receiver and flood remain bounded. WUD-T5: owner crash, stale handle, cancellation and port reuse. WUD-T6: broadcast/multicast permission, membership cleanup, scope and interface churn. WUD-T7: independent binary-protocol consumer on macOS and Linux/ARM, with source identity and byte traces. Loopback evidence is not proof of physical WLAN behavior.
 
 | Case | Local executable evidence | Remaining evidence |

@@ -77,7 +77,9 @@ defmodule WotexUDP.MixProject do
           {"CHANGELOG.md", title: "Changelog"},
           {"LICENSE", title: "License"},
           {"NOTICE", title: "Notices"}
-        ] ++ Path.wildcard("bench/output/*.md"),
+        ] ++
+          Path.wildcard("../../docs/packages/wotex-udp/provenance/*.md") ++
+          Path.wildcard("bench/output/*.md"),
       source_ref: "wotex-udp-v#{@version}",
       source_url: @source_url,
       formatters: ["html", "markdown", "epub"]
