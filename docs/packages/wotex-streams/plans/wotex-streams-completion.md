@@ -14,7 +14,10 @@ Use an extracted consumer to check the pinned registration, current
 authority at each handoff, rejection of changed negotiation, keying,
 destination, relay and stale epochs, finite queue credit and release
 after explicit close or loss. Keep peer observations separate from
-the package's local attachment and cleanup receipts.
+the package's local attachment and cleanup receipts. The
+[live attachment checks](../provenance/browser-receipt-2026-12.md)
+record fourteen deliveries and two refusals after closure, plus
+an earlier refusal during negotiation with a reused browser.
 
 For [offline control review](../specs/rtsp-control-v1.md), check a
 Media2 service report against a private approval. Exercise RTSP 1.0

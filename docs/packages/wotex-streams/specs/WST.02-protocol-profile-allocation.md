@@ -156,8 +156,8 @@ transports at both peers and an exclusive session. The host owns the two peers a
 
 Use `Wotex.Streams.WebRTC.install/5` before starting the supervised
 session. The [data channel contract](data-channel-v1.md#current-observation)
-lists each current observation. The installed consumer checks two
-independent connections, a legacy negotiation and a receipt where
+lists each current observation. The [installed consumer](../provenance/browser-receipt-2026-12.md)
+checks two independent connections, a legacy negotiation and a receipt where
 Firefox delivered every byte while the native peer reported ICE failure.
 
 ## Selected RTSP control review, version 1.0.0
