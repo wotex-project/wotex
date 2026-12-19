@@ -306,6 +306,28 @@ documentation, governance or development files, and compiles the extracted
 package out of tree. The second check proves that the package defines no
 Application callback.
 
+The archive check also installs `wotex`, `wotex_runtime` and `wotex_matter`
+into a new Mix project. It checks where their modules compiled and loaded,
+then exercises the public bridge with synthetic requests. The cases cover
+endpoint restoration, policy and handler order, result capacity, original
+deadlines, generation isolation and observation receipts. They use no SDK,
+network device or controller. The package check builds the three archives
+from the declared dependency paths with sibling selection unset. To check
+an existing set, supply all three trusted absolute paths and lowercase
+SHA-256 digests in this order.
+
+```sh
+mix pkg wotex-matter run --no-start bin/check_archive.exs \
+  --archive "$MATTER" --sha256 "$MATTER_SHA256" \
+  --runtime-archive "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA256" \
+  --core-archive "$CORE" --core-sha256 "$CORE_SHA256"
+```
+
+The Matter member set and bytes must match this checkout. The paired
+sibling packages are identified by their supplied pins. Run
+`mix pkg wotex-matter test bin/archive_members_test.exs --no-start`
+to check refusal of mismatched or damaged inputs.
+
 The ordinary test run needs only a POSIX system (`/bin/sh`, `/bin/kill`); it
 builds no native code and needs no SDK or Docker. Tests tagged `interop`,
 `software` or `hardware` are excluded; they need the software fixture and fail

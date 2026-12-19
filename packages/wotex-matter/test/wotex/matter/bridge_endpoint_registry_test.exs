@@ -72,6 +72,72 @@ defmodule Wotex.Matter.BridgeEndpointRegistryTest do
     assert {:error, %Error{code: :invalid_endpoint_catalogue}} = Registry.restore(%{})
   end
 
+  test "a restore accounts for every issued ID exactly once before reusing a Thing" do
+    {:ok, empty} = Registry.new(first_endpoint: 100, max_endpoint: 104)
+    {:ok, 100, one} = Registry.allocate(empty, <<0, 255>>)
+    {:ok, 101, two} = Registry.allocate(one, "sensor")
+    {:ok, 102, three} = Registry.allocate(two, "retired")
+    {:ok, four} = Registry.remove(three, <<0, 255>>)
+    {:ok, five} = Registry.remove(four, "retired")
+    snapshot = Registry.snapshot(five)
+
+    assert {:ok, ^five} = Registry.restore(%{snapshot | tombstones: [102, 100]})
+    assert {:ok, 103, _} = Registry.allocate(five, <<0, 255>>)
+
+    for damaged <- [
+          %{snapshot | active: []},
+          %{snapshot | tombstones: [100]},
+          %{snapshot | next_endpoint: 104},
+          %{snapshot | tombstones: [101, 100]},
+          %{snapshot | tombstones: [100, 100]},
+          %{snapshot | active: [{"sensor", 101}, {"sensor", 102}], tombstones: [100]},
+          %{snapshot | active: [{"sensor", 101}, {"other", 101}], tombstones: [100]}
+        ] do
+      assert {:error, %Error{code: :invalid_endpoint_catalogue}} = Registry.restore(damaged)
+    end
+  end
+
+  test "improper lists and history beyond the configured space are structured refusals" do
+    {:ok, empty} = Registry.new(max_endpoint: 4)
+    {:ok, 3, allocated} = Registry.allocate(empty, "sensor")
+    snapshot = Registry.snapshot(allocated)
+
+    for damaged <- [
+          %{snapshot | active: [{"sensor", 3} | :truncated]},
+          %{snapshot | active: [], tombstones: [3 | :truncated]},
+          %{snapshot | active: [{:sensor, 3}]},
+          %{snapshot | active: [{}]},
+          %{snapshot | active: [{:binary.copy("a", 257), 3}]},
+          %{snapshot | active: [], tombstones: [3.0]},
+          %{snapshot | tombstones: List.duplicate(3, 65_533)}
+        ] do
+      assert {:error, %Error{code: :invalid_endpoint_catalogue}} = Registry.restore(damaged)
+    end
+
+    for options <- [
+          [{:max_endpoint, 4} | :truncated],
+          [max_endpoint: 4, max_endpoint: 4],
+          [first_endpoint: 3, max_endpoint: 4, max_endpoint: 4],
+          List.duplicate({:first_endpoint, 3}, 65_533)
+        ] do
+      assert {:error, %Error{code: :invalid_endpoint_catalogue}} = Registry.new(options)
+    end
+  end
+
+  test "the last available endpoint survives a full restart without wrapping" do
+    {:ok, empty} = Registry.new()
+    retired = Enum.to_list(3..65_533)
+    snapshot = %{Registry.snapshot(empty) | tombstones: retired, next_endpoint: 65_534}
+    assert {:ok, restored} = Registry.restore(snapshot)
+    final = :binary.copy(<<0, 255>>, 128)
+    assert {:ok, 65_534, last} = Registry.allocate(restored, final)
+    assert {:ok, ^last} = Registry.restore(Registry.snapshot(last))
+    assert {:ok, 65_534, ^last} = Registry.allocate(last, final)
+    assert {:ok, removed} = Registry.remove(last, final)
+    assert {:ok, retired_all} = Registry.restore(Registry.snapshot(removed))
+    assert {:error, %Error{code: :endpoint_limit}} = Registry.allocate(retired_all, final)
+  end
+
   test "a deterministic 256-device simulation survives restore and never reuses an ID" do
     {:ok, empty} = Registry.new(max_endpoint: 258)
 

@@ -1,7 +1,10 @@
+Code.require_file("archive_members.exs", __DIR__)
+
 defmodule Wotex.Matter.Check.Archive do
   @moduledoc false
 
-  @outer ["VERSION", "CHECKSUM", "metadata.config", "contents.tar.gz"]
+  alias Wotex.Matter.Check.ArchiveMembers
+
   @packaged [
     "mix.exs",
     # The shipped software run copies the lock into its dependency bootstrap.
@@ -148,20 +151,14 @@ defmodule Wotex.Matter.Check.Archive do
   @spec main() :: :ok
   def main do
     project_root = File.cwd!()
-    temporary = Path.join(System.tmp_dir!(), "wotex-matter-archive.#{unique()}")
-    archive = Path.join(temporary, "wotex_matter-#{Mix.Project.config()[:version]}.tar")
+    token = :crypto.strong_rand_bytes(16) |> Base.url_encode64(padding: false)
+    temporary = Path.join(System.tmp_dir!(), "wotex-matter-archive.#{token}")
+    File.mkdir!(temporary)
 
     result =
       try do
-        # The exact archive is built once into the disposable directory with the
-        # normal Hex dependency identity, never from sibling path checkouts.
-        File.mkdir_p!(temporary)
-
-        run!("mix", ["hex.build", "--output", archive], project_root,
-          env: [{"WOTEX_PATH_DEPS", nil}, {"MIX_ENV", "dev"}]
-        )
-
-        verify(project_root, archive, temporary)
+        archives = archives!(System.argv(), project_root, temporary)
+        verify(project_root, archives, temporary)
       catch
         :throw, {:violation, message} -> {:violation, message}
       after
@@ -171,57 +168,136 @@ defmodule Wotex.Matter.Check.Archive do
     report(result)
   end
 
-  defp unique, do: Integer.to_string(System.unique_integer([:positive]))
+  defp archives!([], project_root, temporary) do
+    sources = Map.put(Mix.Project.deps_paths(), :wotex_matter, project_root)
 
-  defp verify(project_root, archive, temporary) do
-    unless File.regular?(archive) do
-      violation("expected current wotex_matter archive: #{archive}")
-    end
+    Map.new([:wotex_matter, :wotex_runtime, :wotex], fn app ->
+      source = Map.get(sources, app) || violation("missing declared #{app} dependency")
+      archive = Path.join(temporary, "#{app}.tar")
+      run!("mix", ["hex.build", "--output", archive], source, env: environment("dev"))
+      {app, File.read!(archive)}
+    end)
+  end
 
-    package = Path.join(temporary, "package")
-    ebin = Path.join(temporary, "ebin")
+  defp archives!(
+         [
+           "--archive",
+           matter,
+           "--sha256",
+           matter_pin,
+           "--runtime-archive",
+           runtime,
+           "--runtime-sha256",
+           runtime_pin,
+           "--core-archive",
+           core,
+           "--core-sha256",
+           core_pin
+         ],
+         _project_root,
+         _temporary
+       ) do
+    %{
+      wotex_matter: ArchiveMembers.pinned!(matter, matter_pin),
+      wotex_runtime: ArchiveMembers.pinned!(runtime, runtime_pin),
+      wotex: ArchiveMembers.pinned!(core, core_pin)
+    }
+  end
 
-    File.mkdir_p!(temporary)
-    extract!(archive, temporary, [])
+  defp archives!(_, _, _), do: violation("supply all three archive paths and pins or no arguments")
 
-    Enum.each(@outer, &outer!(temporary, &1))
+  defp verify(project_root, archives, temporary) do
+    paths =
+      Map.new(archives, fn {app, bytes} ->
+        {app, ArchiveMembers.install!(app, bytes, temporary)}
+      end)
 
-    File.mkdir_p!(package)
-    extract!(Path.join(temporary, "contents.tar.gz"), package, [:compressed])
-
+    package = paths.wotex_matter
     Enum.each(@packaged, &packaged!(package, &1))
     acceptance!(package)
-
     development!(package)
     identities!(package)
-
     dependencies!()
 
-    File.mkdir_p!(ebin)
+    ebin = Path.join(temporary, "ebin")
+    File.mkdir!(ebin)
     compile!(project_root, package, ebin)
 
     unless File.regular?(Path.join(ebin, @transport)) do
       violation("out-of-tree archive compilation did not produce the transport")
     end
 
+    consumer!(project_root, paths, Path.join(temporary, "consumer"))
+
     IO.puts("archive contents passed")
     IO.puts("out-of-tree archive compilation passed")
-    IO.puts("archive sha256: #{digest(archive)}")
-
+    IO.puts("archive sha256: #{ArchiveMembers.digest(archives.wotex_matter)}")
     :ok
   end
 
-  defp extract!(archive, directory, options) do
-    case :erl_tar.extract(String.to_charlist(archive), [{:cwd, directory} | options]) do
-      :ok -> :ok
-      {:error, reason} -> violation("cannot extract #{archive}: #{inspect(reason)}")
+  defp consumer!(project_root, paths, consumer) do
+    test = Path.join(consumer, "test")
+    File.mkdir_p!(test)
+
+    File.write!(Path.join(consumer, "mix.exs"), """
+    defmodule InstalledBridge.MixProject do
+      use Mix.Project
+
+      def project do
+        [
+          app: :installed_bridge,
+          version: "0.0.0",
+          elixir: "~> 1.18",
+          deps: [
+            {:wotex, path: #{inspect(paths.wotex)}, override: true},
+            {:wotex_runtime, path: #{inspect(paths.wotex_runtime)}, override: true},
+            {:wotex_matter, path: #{inspect(paths.wotex_matter)}}
+          ]
+        ]
+      end
     end
+    """)
+
+    File.cp!(Path.join(paths.wotex_matter, "mix.lock"), Path.join(consumer, "mix.lock"))
+
+    for name <- ~w(test_helper.exs bridge_test.exs) do
+      source = Path.join([project_root, "bin", "installed", name])
+      target = Path.join(test, name)
+      File.cp!(source, target)
+      IO.puts("#{name} sha256=#{digest(target)}")
+    end
+
+    for args <- [
+          ["deps.get", "--check-locked"],
+          ["compile", "--warnings-as-errors"],
+          ["test", "--no-start", "--no-compile", "--warnings-as-errors"]
+        ] do
+      run!("mix", args, consumer, env: environment("test"))
+    end
+
+    unless File.read(Path.join(consumer, "suite-count")) == {:ok, "6"} do
+      violation("missing or incomplete installed Matter bridge suite")
+    end
+
+    lock = digest(Path.join(consumer, "mix.lock"))
+
+    unless lock == digest(Path.join(paths.wotex_matter, "mix.lock")),
+      do: violation("archive consumer lock changed")
+
+    IO.puts("isolated bridge consumer lock sha256=#{lock}")
   end
 
-  defp outer!(temporary, entry) do
-    unless File.regular?(Path.join(temporary, entry)) do
-      violation("archive is missing #{entry}")
-    end
+  defp environment(mode) do
+    [
+      {"WOTEX_PATH_DEPS", nil},
+      {"ERL_LIBS", ""},
+      {"MIX_PATH", ""},
+      {"MIX_ENV", mode},
+      {"MIX_BUILD_ROOT", nil},
+      {"MIX_BUILD_PATH", nil},
+      {"MIX_DEPS_PATH", nil},
+      {"MIX_TARGET", nil}
+    ]
   end
 
   defp packaged!(package, entry) do

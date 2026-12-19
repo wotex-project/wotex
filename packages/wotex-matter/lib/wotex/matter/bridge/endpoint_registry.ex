@@ -48,9 +48,8 @@ defmodule Wotex.Matter.Bridge.EndpointRegistry do
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options \\ [])
 
-  def new(options) when is_list(options) do
-    if Keyword.keyword?(options) and Keyword.keys(options) == Enum.uniq(Keyword.keys(options)) and
-         Enum.all?(Keyword.keys(options), &(&1 in [:first_endpoint, :max_endpoint])) do
+  def new(options) do
+    if options?(options) do
       first = Keyword.get(options, :first_endpoint, 3)
       maximum = Keyword.get(options, :max_endpoint, 65_534)
 
@@ -72,7 +71,11 @@ defmodule Wotex.Matter.Bridge.EndpointRegistry do
     end
   end
 
-  def new(_), do: invalid(:options)
+  defp options?([]), do: true
+  defp options?([{key, _}]), do: key in [:first_endpoint, :max_endpoint]
+  defp options?([{:first_endpoint, _}, {:max_endpoint, _}]), do: true
+  defp options?([{:max_endpoint, _}, {:first_endpoint, _}]), do: true
+  defp options?(_), do: false
 
   @doc "Returns the prior endpoint for a Thing or allocates a never-used ID."
   @spec allocate(t(), binary()) :: {:ok, pos_integer(), t()} | {:error, Error.t()}
@@ -161,7 +164,13 @@ defmodule Wotex.Matter.Bridge.EndpointRegistry do
     }
   end
 
-  @doc "Validates a persisted registry before server activation."
+  @doc """
+  Validates a complete registry snapshot before server activation.
+
+  Each issued endpoint must appear exactly once, either in the active set
+  or in the removal history. A missing record cannot establish retirement.
+  A valid snapshot alone does not establish that it is the latest one.
+  """
   @spec restore(map()) :: {:ok, t()} | {:error, Error.t()}
   def restore(
         %{
@@ -173,10 +182,20 @@ defmodule Wotex.Matter.Bridge.EndpointRegistry do
           tombstones: tombstones
         } = snapshot
       ) do
-    if map_size(snapshot) == 6 and valid_snapshot?(first, maximum, next, active, tombstones) do
-      by_thing = Map.new(active)
-      by_endpoint = Map.new(active, fn {thing_id, endpoint} -> {endpoint, thing_id} end)
-
+    with true <- map_size(snapshot) == 6 and valid_range?(first, maximum),
+         true <- is_integer(next) and next in first..(maximum + 1),
+         issued = next - first,
+         retired when is_integer(retired) <- remaining(active, issued),
+         0 <- remaining(tombstones, retired),
+         true <- Enum.all?(active, &valid_record?(&1, first, next)),
+         true <- Enum.all?(tombstones, &(is_integer(&1) and &1 >= first and &1 < next)),
+         by_thing = Map.new(active),
+         true <- map_size(by_thing) == issued - retired,
+         by_endpoint = Map.new(active, fn {id, endpoint} -> {endpoint, id} end),
+         true <- map_size(by_endpoint) == map_size(by_thing),
+         true <- Enum.all?(tombstones, &(not Map.has_key?(by_endpoint, &1))),
+         removed = MapSet.new(tombstones),
+         true <- MapSet.size(removed) == retired do
       {:ok,
        %__MODULE__{
          first_endpoint: first,
@@ -184,31 +203,20 @@ defmodule Wotex.Matter.Bridge.EndpointRegistry do
          next_endpoint: next,
          by_thing: by_thing,
          by_endpoint: by_endpoint,
-         tombstones: MapSet.new(tombstones)
+         tombstones: removed
        }}
     else
-      invalid(:snapshot)
+      _ -> invalid(:snapshot)
     end
   end
 
   def restore(_), do: invalid(:snapshot)
 
-  defp valid_snapshot?(first, maximum, next, active, tombstones) do
-    valid_range?(first, maximum) and is_integer(next) and next in first..(maximum + 1) and
-      is_list(active) and length(active) <= maximum - first + 1 and
-      Enum.all?(active, &valid_record?(&1, first, next)) and
-      is_list(tombstones) and length(tombstones) <= maximum - first + 1 and
-      Enum.all?(tombstones, &(is_integer(&1) and &1 >= first and &1 < next)) and
-      distinct_history?(active, tombstones)
-  end
-
-  defp distinct_history?(active, tombstones) do
-    things = Enum.map(active, &elem(&1, 0))
-    endpoints = Enum.map(active, &elem(&1, 1)) ++ tombstones
-
-    length(things) == length(Enum.uniq(things)) and
-      length(endpoints) == length(Enum.uniq(endpoints))
-  end
+  # Bound traversal before building either index. An improper tail is invalid
+  # even when every preceding record fits.
+  defp remaining([], slots), do: slots
+  defp remaining([_ | tail], slots) when slots > 0, do: remaining(tail, slots - 1)
+  defp remaining(_, _), do: :error
 
   defp valid_record?({thing_id, endpoint}, first, next),
     do: valid_thing?(thing_id) and is_integer(endpoint) and endpoint >= first and endpoint < next

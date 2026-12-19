@@ -1,12 +1,13 @@
 # Exposed bridge delivery plan
 
-Version: 1.37.0. Delivery plan for the existing WMA.09 target; not a replacement
-for the controller contract. The catalogue records execution status.
+Version: 1.38.0. This plan covers the WMA.09 server target. The controller
+contract remains separate. The catalogue records execution status.
 
 The pure endpoint registry now allocates monotonically, tombstones removed
 endpoints, validates restart snapshots and fails on exhaustion. Its tests
-simulate 256 identities and reject duplicate, rewound and overlapping
-snapshots. The benchmark measures only BEAM-side custody. The native bridge
+simulate 256 identities, exhaust the entire range and reject incomplete,
+improper, duplicate, rewound or overlapping histories. The benchmark
+measures only BEAM-side custody. The native bridge
 store persists SDK values and endpoint custody together with a separate
 immutable bridge/model identity. An internal SDK server binding owns startup
 and shutdown resources. Bounded BEAM consumer execution and explicit BEAM
@@ -70,6 +71,22 @@ at the native receiver before accepting server execution.
 Allocate durable endpoint identities for consumer-owned Thing identities. Persist the mapping with the server store, retain removal tombstones and define exhaustion behavior. Restart must not bind an existing controller's endpoint to a different Thing. Restore includes fabric and endpoint-store compatibility; it is not just re-enumerating devices into arbitrary numeric slots.
 
 Map reachable/unknown/unavailable explicitly. One reachable bridge does not make each child reachable. A consumer supplies capabilities and state; the native server cannot infer the truth of a physical effect from an accepted callback.
+
+The public BEAM registry uses explicit version 1 snapshots. Check the
+number of active and retired records against the number issued before
+building the two indexes. A missing record must stop restoration. Preserve
+each active binding, allocate a new ID when a removed Thing returns and
+refuse further allocation at exhaustion. A complete old snapshot still
+requires a consumer freshness check.
+
+Exercise the public bridge API from three extracted packages in a fresh
+Mix project. Verify the archive identities, compiled paths and passive
+loading before restoring endpoints or accepting synthetic input. Confirm
+policy, input, handler and result order for a light and temperature sensor.
+Exercise denial on another fabric and on a retired endpoint, all sixteen
+result slots, generation isolation, original deadline expiry with a blocked
+handler and explicit observation receipts. These are BEAM consumer checks.
+Native installation and independent controller qualification remain separate.
 
 The internal `wotex::matter::BridgeStorage` implements native custody. Its
 `wotex.matter.bridge-store` version 1 format contains immutable opaque bridge

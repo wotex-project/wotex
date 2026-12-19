@@ -63,29 +63,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">repeat existing identity</td>
-    <td style="white-space: nowrap; text-align: right">25.70 M</td>
-    <td style="white-space: nowrap; text-align: right">38.92 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;9260.60%</td>
-    <td style="white-space: nowrap; text-align: right">41 ns</td>
-    <td style="white-space: nowrap; text-align: right">42 ns</td>
+    <td style="white-space: nowrap; text-align: right">47.44 M</td>
+    <td style="white-space: nowrap; text-align: right">21.08 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5907.27%</td>
+    <td style="white-space: nowrap; text-align: right">16.60 ns</td>
+    <td style="white-space: nowrap; text-align: right">29.20 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">allocate one stable endpoint</td>
-    <td style="white-space: nowrap; text-align: right">17.98 M</td>
-    <td style="white-space: nowrap; text-align: right">55.63 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6814.62%</td>
-    <td style="white-space: nowrap; text-align: right">42 ns</td>
-    <td style="white-space: nowrap; text-align: right">84 ns</td>
+    <td style="white-space: nowrap; text-align: right">24.48 M</td>
+    <td style="white-space: nowrap; text-align: right">40.86 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2270.42%</td>
+    <td style="white-space: nowrap; text-align: right">33.40 ns</td>
+    <td style="white-space: nowrap; text-align: right">50 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate 256-endpoint restart snapshot</td>
-    <td style="white-space: nowrap; text-align: right">0.0169 M</td>
-    <td style="white-space: nowrap; text-align: right">59211.72 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.76%</td>
-    <td style="white-space: nowrap; text-align: right">58291 ns</td>
-    <td style="white-space: nowrap; text-align: right">73583 ns</td>
+    <td style="white-space: nowrap; text-align: right">0.0365 M</td>
+    <td style="white-space: nowrap; text-align: right">27383.51 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;68.40%</td>
+    <td style="white-space: nowrap; text-align: right">26208 ns</td>
+    <td style="white-space: nowrap; text-align: right">38734.01 ns</td>
   </tr>
 
 </table>
@@ -100,20 +100,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">repeat existing identity</td>
-    <td style="white-space: nowrap;text-align: right">25.70 M</td>
+    <td style="white-space: nowrap;text-align: right">47.44 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">allocate one stable endpoint</td>
-    <td style="white-space: nowrap; text-align: right">17.98 M</td>
-    <td style="white-space: nowrap; text-align: right">1.43x</td>
+    <td style="white-space: nowrap; text-align: right">24.48 M</td>
+    <td style="white-space: nowrap; text-align: right">1.94x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate 256-endpoint restart snapshot</td>
-    <td style="white-space: nowrap; text-align: right">0.0169 M</td>
-    <td style="white-space: nowrap; text-align: right">1521.49x</td>
+    <td style="white-space: nowrap; text-align: right">0.0365 M</td>
+    <td style="white-space: nowrap; text-align: right">1298.94x</td>
   </tr>
 
 </table>
@@ -140,7 +140,7 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">validate 256-endpoint restart snapshot</td>
-    <td style="white-space: nowrap">156960 B</td>
-    <td>4905.0x</td>
+    <td style="white-space: nowrap">20008 B</td>
+    <td>625.25x</td>
   </tr>
 </table>

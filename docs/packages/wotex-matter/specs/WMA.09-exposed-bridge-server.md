@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.38.0-target.
+Version: 0.39.0-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -37,6 +37,22 @@ The consumer owns:
 Inbound Matter requests MUST pass through an authenticated/authorized consumer boundary before ExposedThing dispatch. A successful Matter command is not automatically a physical-effect observation.
 
 Endpoint identity MUST remain stable across host restart and must not silently rebind to another Thing.
+
+In the BEAM endpoint registry's version 1 snapshot, every ID from
+`first_endpoint` up to but excluding `next_endpoint` MUST occur exactly
+once as an active Thing binding or an explicit tombstone. Order within
+each list is immaterial. The combined length MUST equal the number of
+issued IDs, at most 65,532. Reject improper lists and stop on the first
+excess item before constructing the lookup tables. A gap cannot prove
+that the missing endpoint was retired. Restoration MUST refuse duplicate
+Thing identities, duplicate IDs, overlap and invalid ranges with
+`:invalid_endpoint_catalogue`. The two optional range keys may each
+occur at most once. The registry performs no I/O. Consumers still own
+atomic persistence, freshness and authorization.
+
+The separate native store records a high-water mark with an active set.
+There an inactive ID below the mark is retired by construction. The
+BEAM value's lifetime range does not increase native live capacity.
 
 The native bridge store MUST have a separate format and immutable consumer-owned
 bridge identity, model digest, vendor and product identity. It MUST NOT select a

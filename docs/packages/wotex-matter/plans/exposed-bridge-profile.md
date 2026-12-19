@@ -1,6 +1,6 @@
 # Exposed bridge software profile
 
-Version: 1.34.0. Finite WMA.09 implementation target. The
+Version: 1.35.0. Finite WMA.09 implementation target. The
 [catalogue](../specs/catalogue.yaml) records implementation separately.
 Model generation, native storage, internal SDK server lifecycle and dynamic
 endpoint bindings, bounded BEAM consumer execution and explicit BEAM process
@@ -74,7 +74,13 @@ The Linux profile uses an externally configured Ethernet/IP network; it
 enables neither BLE nor Thread. Endpoint 1 is Aggregator `0x000E` r2, with
 Descriptor. Endpoint 2 contains disabled generation-only dummy data.
 Bridged endpoints begin at 3, admit at most 16 live identities and cannot
-reuse a removed ID; exhaustion at 65534 is terminal for further allocation.
+reuse a removed ID. Exhaustion at 65534 is terminal for further allocation.
+
+The public BEAM registry models the lifetime range. Each issued ID in
+its version 1 snapshot needs a live binding or a tombstone, even when
+the other list is empty. The native store tracks retirement implicitly
+through its counter and active bindings. The software profile retains
+the sixteen-live-endpoint limit.
 
 Each live child declares Bridged Node `0x0013` r3 and its actual functional
 Device Type. A child does not acquire Matter certification by being bridged.
