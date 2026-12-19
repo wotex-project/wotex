@@ -4,7 +4,7 @@ defmodule Wotex.BLE.WriteModeTest do
   use ExUnit.Case, async: true
 
   alias Wotex.{BLE, Form, ThingDescription}
-  alias Wotex.BLE.{Address, BlueZ, Error, Mapping, NativeFixture, Procedure}
+  alias Wotex.BLE.{Address, BlueZ, DispatchBarrier, Error, Mapping, NativeFixture, Procedure}
   alias Wotex.BLE.BlueZ.Response
   alias Wotex.Runtime.{ConsumedThing, Context}
 
@@ -123,6 +123,35 @@ defmodule Wotex.BLE.WriteModeTest do
                BLE.write(session, @address, <<1>>, write_mode: :without_response, timeout: 100)
 
       assert Enum.count(NativeFixture.calls(record), &(&1["operation"] == "write_command")) == 1
+    end
+  end
+
+  for {phase, lost} <- [
+        lookup: :owner,
+        call: :owner,
+        call: :queued,
+        reply: :owner,
+        reply: :queued,
+        reply: :active,
+        reply: :connection
+      ] do
+    test "BlueZ handles #{lost} exit ahead of a queued #{phase}" do
+      {options, record} =
+        NativeFixture.options(%{
+          "flags" => ["read", "write", "write-without-response"],
+          "characteristics" => 1
+        })
+
+      owner = DispatchBarrier.owner()
+
+      assert {:ok, session} =
+               BLE.connect([client: BlueZ, lifecycle: :persistent, owner: owner] ++ options)
+
+      on_exit(fn -> BLE.disconnect(session) end)
+      phase = unquote(phase)
+      DispatchBarrier.interrupt(session, @address, owner, phase, unquote(lost))
+      assert NativeFixture.count(record, "write_command") == 0
+      assert NativeFixture.count(record, "write") == unquote(if phase == :reply, do: 1, else: 0)
     end
   end
 

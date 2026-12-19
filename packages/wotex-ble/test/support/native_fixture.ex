@@ -233,7 +233,12 @@ defmodule Wotex.BLE.NativeFixture do
       )
 
     File.mkdir_p!(directory)
-    ExUnit.after_suite(fn _ -> File.rm_rf(directory) end)
+    # Repeated suites share the VM, but each owns fresh executables.
+    ExUnit.after_suite(fn _ ->
+      :persistent_term.erase(@artifacts)
+      File.rm_rf!(directory)
+    end)
+
     executable = Path.join(directory, "host")
     guardian = Path.join(directory, "guardian")
 

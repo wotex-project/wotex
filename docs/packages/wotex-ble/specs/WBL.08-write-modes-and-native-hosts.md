@@ -1,6 +1,6 @@
 # WBL.08 — Explicit write modes and native host parity
 
-Version: 0.11.1. Updated: 2026-12-19. Status: accepted target.
+Version: 0.11.2. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial; explicit BlueZ modes and native queue evidence are
 implemented. The CoreBluetooth SDK owner, native process, explicit macOS build
 and public point Client/Runtime integration are implemented with scoped software
@@ -32,6 +32,15 @@ mapping retain mode, original request and evidence class end to end.
 deadline. Pre-acceptance cancellation/disconnect prevents new unsent work;
 post-acceptance loss retains uncertainty without replay or mode substitution.
 Late callbacks cannot settle a successor connection/request generation.
+
+Check local ownership at dispatch and when processing a native reply.
+The mailbox order of process monitors, calls and replies does not establish
+liveness. If a queued caller has exited, remove its work before assigning
+a wire ID. Keep unrelated live work eligible. Losing the session owner or
+the caller of an active request retires the generation before another
+request can start. Return `:none` for the effect of writes known to be
+unsent. For an outstanding write with no reliable terminal result, including
+a lost BEAM connection process, return `:unknown` and disable retry.
 
 ## Host and lifecycle
 

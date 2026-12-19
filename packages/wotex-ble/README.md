@@ -117,6 +117,12 @@ or physical completion. The Form extension `wotex:bleWriteMode` selects the same
 procedure, with a Runtime Result status of `:accepted` for command queue evidence.
 The one-shot backend refuses command mode.
 
+Both persistent backends drop a queued call if its caller exits. Losing
+the local session owner or the caller of an active operation retires the
+generation. A write known to be unsent has effect `:none`. If the connection
+process exits during a write, treat its effect as `:unknown` and do not retry
+automatically.
+
 For macOS operations, select `client: Wotex.BLE.CoreBluetooth`, an explicit
 `Wotex.BLE.CoreBluetooth.Peer`, a fresh nonzero uint64 `generation`,
 `pairing: :system` and the native executable/guardian paths and digests from the

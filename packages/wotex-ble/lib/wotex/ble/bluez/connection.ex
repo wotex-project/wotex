@@ -44,7 +44,7 @@ defmodule Wotex.BLE.BlueZ.Connection do
     SubscriptionOwner
   }
 
-  alias Wotex.BLE.{Error, NativeStartup, Procedure, Session}
+  alias Wotex.BLE.{Error, NativeOwnership, Procedure, Session}
 
   @derive {Inspect, only: [:pid, :generation]}
   @enforce_keys [:pid, :reference, :generation]
@@ -87,7 +87,7 @@ defmodule Wotex.BLE.BlueZ.Connection do
 
   def discover(_, _, _), do: {:error, Error.new(:invalid_handle)}
 
-  @doc "Executes a validated read or acknowledged write on this persistent sender."
+  @doc "Executes a validated read, write request or write command on this persistent sender."
   @spec request(term(), term(), term()) ::
           {:ok,
            binary() | :written | %{write_mode: :without_response, evidence: :native_queue_accepted}}
@@ -96,7 +96,9 @@ defmodule Wotex.BLE.BlueZ.Connection do
       when is_pid(pid) and is_reference(reference) and is_integer(timeout) and
              timeout >= 1 and timeout <= 60_000 do
     with {:ok, operation, parameters} <- Procedure.parameters(message) do
-      call(pid, {reference, operation, parameters, now() + timeout})
+      if NativeOwnership.local_alive?(pid),
+        do: call(pid, {reference, operation, parameters, now() + timeout}),
+        else: {:error, Error.new(:disconnected)}
     end
   end
 
@@ -206,9 +208,14 @@ defmodule Wotex.BLE.BlueZ.Connection do
   end
 
   def handle_call(:session, _, %{status: :ready} = state) do
-    {:reply,
-     {:ok, %Session{client: Wotex.BLE.BlueZ, handle: state.handle, timeout: state.options.timeout}},
-     state}
+    if retained?(state) do
+      {:reply,
+       {:ok,
+        %Session{client: Wotex.BLE.BlueZ, handle: state.handle, timeout: state.options.timeout}},
+       state}
+    else
+      {:reply, {:error, Error.new(:disconnected)}, close(state, :disconnected)}
+    end
   end
 
   def handle_call({reference, :close}, from, %{handle: %{reference: reference}} = state) do
@@ -298,9 +305,18 @@ defmodule Wotex.BLE.BlueZ.Connection do
         else: :limit
 
     case decoded do
-      :limit -> {:noreply, close(state, :response_limit)}
-      {:ok, frame} -> frame(frame, %{state | buffer: <<>>}, byte_size(buffer) + byte_size(data) + 1)
-      :error -> {:noreply, close(state, :invalid_response)}
+      :limit ->
+        {:noreply, close(state, :response_limit)}
+
+      {:ok, frame} ->
+        if state.status == :ready and not retained?(state) do
+          {:noreply, close(%{state | buffer: <<>>}, :disconnected)}
+        else
+          frame(frame, %{state | buffer: <<>>}, byte_size(buffer) + byte_size(data) + 1)
+        end
+
+      :error ->
+        {:noreply, close(state, :invalid_response)}
     end
   end
 
@@ -446,11 +462,20 @@ defmodule Wotex.BLE.BlueZ.Connection do
   defp call(pid, request) do
     GenServer.call(pid, request, :infinity)
   catch
-    :exit, _ -> {:error, Error.new(:disconnected)}
+    :exit, _ -> {:error, lost_call(request)}
+  end
+
+  defp lost_call({_, operation, _, _}) when operation in ["write", "write_command"],
+    do: Error.unknown_effect(Error.new(:disconnected))
+
+  defp lost_call(_), do: Error.new(:disconnected)
+
+  defp retained?(state) do
+    NativeOwnership.retained?(state.options.owner, state.pending[state.active])
   end
 
   defp startup_budget(state, field \\ nil) do
-    NativeStartup.remaining(state.options.owner, state.waiter, state.options.deadline, field)
+    NativeOwnership.remaining(state.options.owner, state.waiter, state.options.deadline, field)
   end
 
   defp open_bridge(state, verified) do
@@ -968,14 +993,19 @@ defmodule Wotex.BLE.BlueZ.Connection do
   defp advance(state), do: state
 
   defp dispatch(state, id, pending) do
-    remaining = pending.deadline - now()
+    cond do
+      not NativeOwnership.local_alive?(state.options.owner) ->
+        close(state, :disconnected)
 
-    if remaining <= 0 do
-      updated = complete(state, id, {:error, Error.new(:timeout)})
-      advance(updated)
-    else
-      state = issue(state, id, pending)
-      if state.status == :ready, do: %{state | active: id}, else: state
+      not NativeOwnership.local_alive?(elem(pending.from, 0)) ->
+        advance(complete(state, id, {:error, Error.new(:disconnected)}))
+
+      pending.deadline <= now() ->
+        advance(complete(state, id, {:error, Error.new(:timeout)}))
+
+      true ->
+        state = issue(state, id, pending)
+        if state.status == :ready, do: %{state | active: id}, else: state
     end
   end
 

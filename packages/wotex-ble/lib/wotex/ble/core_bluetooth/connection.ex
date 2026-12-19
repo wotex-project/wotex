@@ -18,7 +18,7 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
   """
   use GenServer
 
-  alias Wotex.BLE.{Address, Error, NativeStartup}
+  alias Wotex.BLE.{Address, Error, NativeOwnership}
   alias Wotex.BLE.BlueZ.{Artifacts, Frame, SubscriptionOwner}
   alias Wotex.BLE.CoreBluetooth.{Options, ReportFlow, Response, Stream}
 
@@ -138,7 +138,9 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
   defp operation(handle, operation, timeout) do
     with :ok <- valid_handle(handle),
          true <- is_integer(timeout) and timeout in 1..60_000 do
-      call(handle.pid, {:operation, handle, operation, now() + timeout}, timeout + 1600)
+      if NativeOwnership.local_alive?(handle.pid),
+        do: call(handle.pid, {:operation, handle, operation, now() + timeout}, timeout + 1600),
+        else: {:error, Error.new(:disconnected)}
     else
       {:error, _} = error -> error
       _ -> {:error, Error.new(:invalid_timeout)}
@@ -205,7 +207,15 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
     end
   end
 
-  def handle_call(:session, _, %{phase: :ready} = state), do: {:reply, {:ok, state.handle}, state}
+  def handle_call(:session, _, %{phase: :ready} = state) do
+    if retained?(state) do
+      {:reply, {:ok, state.handle}, state}
+    else
+      error = Error.new(:disconnected)
+      {:reply, {:error, error}, close(state, error)}
+    end
+  end
+
   def handle_call(:session, _, state), do: {:reply, {:error, Error.new(:disconnected)}, state}
 
   def handle_call({:operation, handle, operation, deadline}, from, %{phase: :ready} = state) do
@@ -423,8 +433,13 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
 
   def handle_info({port, {:data, {:eol, line}}}, %{port: port} = state) do
     case Frame.decode(line) do
-      {:ok, frame} -> continue(frame(state, frame))
-      _ -> continue(close(state, Error.new(:invalid_response)))
+      {:ok, frame} ->
+        if state.phase == :ready and not retained?(state),
+          do: continue(close(state, Error.new(:disconnected))),
+          else: continue(frame(state, frame))
+
+      _ ->
+        continue(close(state, Error.new(:invalid_response)))
     end
   end
 
@@ -851,7 +866,7 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
   end
 
   defp startup_budget(state) do
-    NativeStartup.remaining(state.options.owner, state.waiter, state.deadline)
+    NativeOwnership.remaining(state.options.owner, state.waiter, state.deadline)
   end
 
   defp startup_send(state, id, kind, parameters) do
@@ -876,11 +891,19 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
     end
   end
 
-  defp dispatch(%{active: nil, queue: [entry | rest], phase: :ready} = state) do
-    state = %{state | queue: rest}
+  defp retained?(state), do: NativeOwnership.retained?(state.options.owner, state.active)
 
+  defp dispatch(%{active: nil, queue: [entry | rest], phase: :ready} = state) do
+    if NativeOwnership.local_alive?(state.options.owner),
+      do: dispatch_entry(%{state | queue: rest}, entry),
+      else: close(state, Error.new(:disconnected))
+  end
+
+  defp dispatch(state), do: state
+
+  defp dispatch_entry(state, entry) do
     cond do
-      not Process.alive?(elem(entry.from, 0)) ->
+      not NativeOwnership.local_alive?(elem(entry.from, 0)) ->
         release(entry)
 
         if entry.kind == :unsubscribe,
@@ -906,8 +929,6 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
           else: close(state, Error.new(:transport_error))
     end
   end
-
-  defp dispatch(state), do: state
 
   defp available(state, route) do
     if ReportFlow.used?(state.flow, route.route) or

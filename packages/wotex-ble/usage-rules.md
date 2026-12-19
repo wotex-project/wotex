@@ -21,7 +21,9 @@ separately.
   infer a characteristic from display names, UUID alone or discovery order,
   and reject stale discovery addresses.
 - Perform typed reads and acknowledged writes with explicit value type, byte
-  order and deadline. A write has no automatic readback or retry.
+  order and deadline. Keep the owner and active caller alive. A lost
+  connection can leave the write effect unknown. A write has no automatic
+  readback or retry.
 - Select `write_mode: :without_response` explicitly for a persistent BlueZ
   command. Preserve its native queue evidence and Runtime `:accepted` status;
   it supplies no ATT acknowledgement, readback or physical completion. Unsupported

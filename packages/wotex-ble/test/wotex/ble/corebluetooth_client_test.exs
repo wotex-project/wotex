@@ -5,7 +5,17 @@ defmodule Wotex.BLE.CoreBluetoothClientTest do
 
   use ExUnit.Case, async: false
   alias Wotex.{BLE, ThingDescription}
-  alias Wotex.BLE.{Address, CoreBluetooth, Error, NativeCommand, Procedure, StartupBarrier}
+
+  alias Wotex.BLE.{
+    Address,
+    CoreBluetooth,
+    DispatchBarrier,
+    Error,
+    NativeCommand,
+    Procedure,
+    StartupBarrier
+  }
+
   alias Wotex.BLE.CoreBluetooth.{Characteristic, Options, Peer}
   alias Wotex.Runtime.{ConsumedThing, Context}
 
@@ -943,6 +953,32 @@ defmodule Wotex.BLE.CoreBluetoothClientTest do
     assert :ok = BLE.disconnect(session)
     assert {:error, %Error{effect: :unknown}} = Task.await(write)
     assert_retired(path)
+  end
+
+  for {phase, lost} <- [
+        lookup: :owner,
+        call: :owner,
+        call: :queued,
+        reply: :owner,
+        reply: :queued,
+        reply: :active,
+        reply: :connection
+      ] do
+    test "CoreBluetooth handles #{lost} exit ahead of a queued #{phase}", context do
+      {options, path} = options(context)
+      owner = DispatchBarrier.owner()
+      options = Keyword.put(options, :owner, owner)
+      assert {:ok, session} = BLE.connect([client: CoreBluetooth] ++ options)
+      on_exit(fn -> BLE.disconnect(session) end)
+      phase = unquote(phase)
+      DispatchBarrier.interrupt(session, @unique, owner, phase, unquote(lost))
+      refute Enum.any?(calls(path), &(&1["operation"] == "write_command"))
+
+      assert Enum.count(calls(path), &(&1["operation"] == "write")) ==
+               unquote(if phase == :reply, do: 1, else: 0)
+
+      assert_retired(path)
+    end
   end
 
   test "dispatch drops dead and expired queued callers before sending another native request",

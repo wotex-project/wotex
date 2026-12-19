@@ -1,6 +1,6 @@
 # CoreBluetooth host v1
 
-Version: 0.9.1. Updated: 2026-12-19. Status: accepted delivery contract.
+Version: 0.9.2. Updated: 2026-12-19. Status: accepted delivery contract.
 Owner: [WBL.08](WBL.08-write-modes-and-native-hosts.md), requirements 01–04.
 Implementation and executed evidence are recorded in the package catalogue.
 
@@ -273,6 +273,9 @@ handle binds local PID, private reference and consumer generation. The owner
 admits at most 64 calls, including one active native operation; queued expiry
 and caller loss remove unsent work. Active expiry/caller loss, owner death,
 malformed/mismatched output and native loss retire the generation without replay.
+Process a queued reply only if the owner and active caller are still
+alive. Recheck the owner and queued caller immediately before dispatch.
+Discarding a dead queued caller consumes no wire ID or native operation.
 Wire IDs are assigned only at dispatch. Public calls remain bounded even for a
 forged or unresponsive PID. Inspection/status and errors omit private routing
 identity, artifact paths, native text and request values.
