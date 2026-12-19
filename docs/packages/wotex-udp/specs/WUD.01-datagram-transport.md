@@ -309,6 +309,10 @@ discard, polling, timeout and pending receive cancellation.
 
 ## Evidence
 
+The [destination results](../provenance/destination-selection-2026-12.md)
+compare both constructors before and after the change and check owner
+refusals against fresh and pinned builds.
+
 The [membership results](../provenance/multicast-membership-2026-12.md)
 cover both pinned builds, eight pre-join failures in the earlier build
 and six Linux runs of the expanded interface checks.
