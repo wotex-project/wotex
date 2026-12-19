@@ -393,7 +393,7 @@ packages:
     specifications:
       - id: "WRO.01"
         version: "0.2.12"
-        implementation_status: "partial"
+        implementation_status: "implemented"
         path: "docs/packages/wotex-routines/specs/WRO.01-capability-behaviour.md"
       - id: "WRO.02"
         version: "0.2.35"

@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.52. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.52. Updated: 2026-12-19. Accepted programme. The closed v1 basis is implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -16,7 +16,8 @@ or protocol package depends on routines.
 | R5 analysis | WRO.04 model scopes, result axes and evidence/correspondence | Independent concrete traces and behavioral mutations; unsupported/inconclusive cannot become admission |
 | R6 independent consumers | At least two real extracted-package archive consumers | Same generic corpus, private state/policy in each consumer, no cross-calls or consumer terminology in package |
 
-R1 combines native constructor and schema checks with the
+The [R1 results](../provenance/capability-exchange-2026-12.md) cover all four
+basis cases on both toolchains. R1 combines native constructor and schema checks with the
 [extracted basis and exchange profile](../decisions/paired-archive-consumers.md#basis-and-exchange).
 Use both consumers to check coupled resources and uncertain writes in R4. ExBooking owns its generic producer API in its own
 repository; ExMaude owns generic checker changes. No dependency version is
@@ -153,8 +154,9 @@ or consumer dependency pin.
 
 Current consumer admission, durable roots, installed clocks/source continuity and
 physical qualification remain consumer obligations. No release or dependency pin
-changes from this plan. Keep the broader WRO.01–04 catalogue partial, use focused
-checks between logical commits and remove every disposable workspace on exit.
+changes from this plan. The historical continuation run alone cannot determine
+the broader catalogue status. Use focused checks between logical commits and
+remove every disposable workspace on exit.
 
 ## Verified decision delivery
 

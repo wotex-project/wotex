@@ -1,8 +1,9 @@
 # WRO.01 — Capability and behaviour basis
 
-Version: 0.2.12. Updated: 2026-12-19. Status: accepted target.
-The closed basis, Fact exchange and bounded execution joins have native and
-extracted consumer tests. Installed qualification stays with the consumer.
+Version: 0.2.12. Updated: 2026-12-19. Status: implemented for the closed v1 basis.
+The [capability exchange results](../provenance/capability-exchange-2026-12.md)
+cover WRO01-T1 through WRO01-T4 on both toolchains. Installed qualification
+stays with the consumer.
 
 ## Scope and ownership
 
