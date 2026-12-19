@@ -444,7 +444,7 @@ packages:
     catalogue: "docs/packages/wotex-streams/specs/catalogue.yaml"
     specifications:
       - id: "WST.01"
-        version: "0.2.2"
+        version: "0.2.3"
         implementation_status: "partial"
         path: "docs/packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md"
       - id: "WST.02"

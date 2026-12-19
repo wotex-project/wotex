@@ -41,7 +41,7 @@ defmodule Wotex.Streams.Lifecycle do
   end
 
   defp allowed(state, op, original) do
-    preview = Ledger.result(state.status, original, "reported", nil)
+    preview = preview(state, op, original)
 
     cond do
       not Budget.fits?(preview, state.options.limits) ->
@@ -66,6 +66,19 @@ defmodule Wotex.Streams.Lifecycle do
         :ok
     end
   end
+
+  # Pause and stop replace only fixed-width epochs in the ready template.
+  # Use the result's actual state and disposition before any handoff.
+  defp preview(state, op, original) when op in ["open", "pause", "stop"],
+    do: Ledger.result(state.options.initial_status, original, "reported", nil)
+
+  defp preview(state, op, original) when op in ["start", "resume"],
+    do: Ledger.result(Map.put(state.status, "state", "active"), original, "reported", nil)
+
+  defp preview(state, "close", original),
+    do: Ledger.result(Map.put(state.status, "state", "closed"), original, "closed", nil)
+
+  defp preview(state, _, original), do: Ledger.result(state.status, original, "reported", nil)
 
   defp authorize(state, "close", deadline, requested, _) do
     Authority.close_clock(state, deadline, requested)

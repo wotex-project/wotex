@@ -133,6 +133,16 @@ defmodule Wotex.Streams.Delivery do
   end
 
   @doc false
+  @spec retired(map(), map(), :receive | :send) :: map()
+  def retired(state, frame, direction) do
+    key = {direction, frame["stream_id"]}
+
+    if state.sequences[key] == String.to_integer(frame["sequence"]),
+      do: duplicate(state, frame),
+      else: state
+  end
+
+  @doc false
   @spec duplicate(map(), map()) :: map()
   def duplicate(state, frame) do
     stream = Enum.find(state.status["streams"], &(&1["stream_id"] == frame["stream_id"]))

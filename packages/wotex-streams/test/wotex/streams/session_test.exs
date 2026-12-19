@@ -169,6 +169,36 @@ defmodule Wotex.Streams.SessionTest do
     refute_received {:port, :send, _, _}
   end
 
+  test "a late sequence is not evidence of a duplicate in either direction" do
+    pid = active()
+    assert :ok = Session.ingest(pid, @frame)
+    assert_receive {:wotex_frame, ^pid, first, @frame}
+    assert :ok = Session.release(pid, first)
+    assert :ok = Session.ingest(pid, Map.put(@frame, "sequence", "10"))
+    assert :ok = Session.send_frame(pid, Map.put(@frame, "sequence", "8"))
+    assert_receive {:wotex_frame, ^pid, _, %{"sequence" => "10"}}
+    assert_receive {:port, :send, _, _}
+
+    for sequence <- ["8", "9", "10"] do
+      assert {:error, %{"code" => "original_retired"}} =
+               Session.ingest(pid, Map.put(@frame, "sequence", sequence))
+    end
+
+    for sequence <- ["7", "8"] do
+      assert {:error, %{"code" => "original_retired"}} =
+               Session.send_frame(pid, Map.put(@frame, "sequence", sequence))
+    end
+
+    assert {:ok, %{"status" => %{"streams" => [stream]}}} =
+             Session.control(pid, request(3, "status"))
+
+    assert stream["duplicate_frames"] == "2"
+    assert stream["lost_frames"] == "2"
+    assert stream["accepted_bytes"] == "12"
+    refute_received {:wotex_frame, ^pid, _, _}
+    refute_received {:port, :send, _, _}
+  end
+
   test "a guard must cover renewal and expiration cancels idle ingress" do
     opts = options()
     guard = fn _ -> {:ok, "installed", 1_999_999} end
@@ -203,6 +233,35 @@ defmodule Wotex.Streams.SessionTest do
     end
 
     refute_received {:port, _, _, _}
+  end
+
+  test "the installed profile must match the descriptor including its numeric types" do
+    for path <- [["maximum_frame_bytes"], ["clock", "rate_n"]] do
+      opts =
+        update_in(options(), [:profile, :descriptor, "tracks", Access.at(0) | path], &(&1 * 1.0))
+
+      assert {:error, %{"code" => "unsupported_profile"}} = Session.start_link(opts)
+    end
+
+    refute_received {:port, _, _, _}
+  end
+
+  test "a close receipt with a floating queue count cannot confirm local release" do
+    opts =
+      options(fn
+        :close, {:ok, result} ->
+          {:ok, put_in(result, ["status", "streams", Access.at(0), "queued_bytes"], 0.0)}
+
+        _, normal ->
+          normal
+      end)
+
+    pid = active(opts)
+    monitor = Process.monitor(pid)
+    assert {:error, %{"code" => "cleanup_unconfirmed"}} = Session.control(pid, request(3, "close"))
+    assert_receive {:DOWN, ^monitor, :process, ^pid, :normal}
+    assert_received {:port, :close, _, true}
+    refute_received {:port, :close, _, _}
   end
 
   test "a blocked start is retired without replay on receiver loss" do
@@ -488,6 +547,37 @@ defmodule Wotex.Streams.SessionTest do
     pid = session(opts)
     assert {:error, %{"code" => "capacity"}} = Session.control(pid, request(1, "open"))
     refute_received {:port, _, _, _}
+  end
+
+  test "the active result must fit before handing off start" do
+    opts = options()
+    id = String.duplicate("s", 128)
+    original = Map.put(request(2, "start"), "request_id", id)
+
+    ready = %{
+      "request_id" => id,
+      "request_sequence" => "2",
+      "session_id" => opts.initial_status["session_id"],
+      "session_epoch" => opts.initial_status["session_epoch"],
+      "disposition" => "reported",
+      "status" => opts.initial_status,
+      "error" => nil
+    }
+
+    budget = byte_size(JSON.encode!(ready))
+    pid = session(put_in(opts, [:limits, "max_control_bytes"], budget))
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    assert {:error, %{"code" => "capacity"}} = Session.control(pid, original)
+    assert {:error, %{"code" => "capacity"}} = Session.control(pid, original)
+    refute_received {:port, "start", _, _}
+    assert {:ok, _} = Session.control(pid, request(3, "start"))
+    assert_receive {:port, "start", _, _}
+
+    exact = session(put_in(opts, [:limits, "max_control_bytes"], budget + 1))
+    assert {:ok, _} = Session.control(exact, request(1, "open"))
+    assert {:ok, result} = Session.control(exact, original)
+    assert byte_size(JSON.encode!(result)) == budget + 1
+    assert_receive {:port, "start", _, _}
   end
 
   test "a takeover status survives a subsequent local-only close" do

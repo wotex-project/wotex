@@ -48,6 +48,12 @@ token. The local profile reserves one call at a time and returns a capacity
 error on contention. A caller must reconcile an unknown handoff before
 issuing any new control.
 
+The host checks the size of the proposed transition result before calling
+the binding. Keep integer fields exact in installed descriptors and release
+receipts. If cleanup is unconfirmed, hold the exclusive grant until the
+consumer verifies release. For each direction and stream epoch, only a
+repeat of the latest accepted sequence increments the duplicate count.
+
 ## Reading offline RTP packets
 
 `Wotex.Streams.RTP` accepts a single authorized, plain, offline media source.

@@ -231,7 +231,7 @@ defmodule Wotex.Streams.Session do
         deliver(state, op, frame, stream, deadline)
 
       {:error, %{"code" => "original_retired"}} = error ->
-        {:reply, error, Delivery.duplicate(state, frame)}
+        {:reply, error, Delivery.retired(state, frame, op)}
 
       error ->
         {:reply, error, state}

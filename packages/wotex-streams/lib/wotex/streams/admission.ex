@@ -44,7 +44,7 @@ defmodule Wotex.Streams.Admission do
   end
 
   defp profile(%{binding: {module, _}, profile: p, descriptor: d}) when is_atom(module) do
-    if fields?(p, [:descriptor, :operations, :flags]) and p.descriptor == d and
+    if fields?(p, [:descriptor, :operations, :flags]) and p.descriptor === d and
          subset?(p.operations, @operations) and subset?(p.flags, @flags) and
          "open" in p.operations and "close" in p.operations and Code.ensure_loaded?(module) and
          Enum.all?(Binding.behaviour_info(:callbacks), fn {f, n} ->

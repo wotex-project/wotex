@@ -1,6 +1,6 @@
 # WST.01 — Neutral stream values, ports and delivery lifecycle
 
-Version: 0.2.2. Updated: 2026-12-18. Status: accepted target.
+Version: 0.2.3. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. The package catalogue lists the executable cases.
 
 ## Scope and ownership
@@ -232,6 +232,14 @@ with fresh epochs, zero counters, unknown remote tail and no established
 delivery. The session begins in preparing. The local profile admits no
 partial send, decoder, reorder window or automatic retransmission.
 
+Descriptor comparison preserves numeric types. A floating-point frame
+limit or clock rate in the installed profile returns unsupported_profile.
+Before handing off a transition, charge the result with its proposed state
+and disposition. If it exceeds a control limit, retain a capacity refusal
+and leave the session in its prior state. Correlate close receipts by exact
+value and type throughout the result. A mismatched receipt returns
+cleanup_unconfirmed and cannot release an exclusive grant.
+
 The clock returns a pair of clock epoch and signed microseconds. The guard
 takes the operation string and returns an ok tuple with the exact installed
 basis and an exclusive authorization horizon in that clock. Both initial
@@ -250,6 +258,10 @@ next_epochs takes the current ordered epochs and supplies strictly increasing
 replacement IDs. Stopping or pausing with pending buffers refuses until release.
 Closing cancels local delivery. Unacknowledged buffers stay charged until
 release or host retirement. Repeated or reordered frames never redeliver.
+For each direction and stream epoch, count a repeat of the latest accepted
+sequence in duplicate_frames. Earlier sequences may have fallen in a gap.
+They leave both duplicate_frames and lost_frames unchanged. Both refusals
+return original_retired without consuming credit.
 The host detaches binary slices in its stored descriptor, status snapshots
 and control originals from larger input buffers. The same rule applies to
 queued frame payloads. Private handles, callback closures and the supervisor's

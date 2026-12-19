@@ -79,7 +79,7 @@ defmodule Wotex.Streams.Port do
   @spec transition(map(), map(), map()) :: {:ok, map()} | {:error, map()}
   def transition(state, original, target) do
     with {:ok, result} <- call(state, :control, original, target) do
-      if result == Ledger.result(target, original, "reported", nil) and
+      if result === Ledger.result(target, original, "reported", nil) and
            match?(
              {:ok, _},
              Result.new(result, original, state.options.descriptor, state.options.limits)
@@ -94,7 +94,7 @@ defmodule Wotex.Streams.Port do
   def status(state, original) do
     with {:ok, status} <- call(state, :status, original, state.status) do
       if match?({:ok, _}, Status.new(status, state.options.descriptor, state.options.limits)) and
-           fixed(status) == fixed(state.status),
+           fixed(status) === fixed(state.status),
          do: {:ok, Budget.detach(status)},
          else: Schema.error("protocol_error")
     end
@@ -130,7 +130,7 @@ defmodule Wotex.Streams.Port do
 
     case call(state, :close, original, target) do
       {:ok, result} ->
-        if result == Ledger.result(target, original, "closed", nil),
+        if result === Ledger.result(target, original, "closed", nil),
           do: :ok,
           else: Schema.error("cleanup_unconfirmed")
 
