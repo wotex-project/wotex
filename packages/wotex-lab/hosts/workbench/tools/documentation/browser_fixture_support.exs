@@ -124,6 +124,7 @@ defmodule WotexLabWorkbench.Documentation.BrowserFixture do
   defp documents("family_docs" = id) do
     [
       document(id, "readme", "guide", "Start", "docs/README.md", "Guide constellation"),
+      source_examples(id),
       document(
         id,
         "rtl-guide",
@@ -224,6 +225,25 @@ defmodule WotexLabWorkbench.Documentation.BrowserFixture do
 
   defp documents(id) do
     [document(id, "overview", "guide", "#{id} overview", "README.md", "#{id} documentation")]
+  end
+
+  defp source_examples(id) do
+    guide =
+      document(id, "examples", "guide", "Examples", "docs/guides/examples.md", "Source text")
+
+    long_name = String.duplicate("sample", 32)
+
+    blocks = [
+      code("elixir", "def read do\n  \"#{long_name}\"\nend"),
+      code("mermaid", "flowchart LR\n  A[Input] --> B[#{long_name}]")
+    ]
+
+    Map.update!(guide, "ast", &(&1 ++ blocks))
+  end
+
+  defp code(language, text) do
+    code = put_in(node("code", [text]), ["attrs", "class"], "language-" <> language)
+    node("pre", [code])
   end
 
   defp document(id, document_id, kind, title, source_path, text, locale \\ "en") do

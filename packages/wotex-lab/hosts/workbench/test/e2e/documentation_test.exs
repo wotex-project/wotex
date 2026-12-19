@@ -539,6 +539,40 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     end
   end
 
+  for javascript <- [true, false] do
+    @tag browser_context_opts: [java_script_enabled: javascript, service_workers: "block"]
+    test "long code and diagram sources reflow with JavaScript enabled = #{javascript}", ctx do
+      long_name = String.duplicate("sample", 32)
+
+      for {kind, origin} <- ctx.origins, width <- [320, 1280] do
+        command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 800}})
+
+        conn =
+          ctx.conn
+          |> visit(origin <> "/docs/start/examples/")
+          |> assert_has("[data-doc-code] pre code")
+          |> assert_has("[data-doc-mermaid] pre code")
+
+        assert value(conn, """
+               Array.from(document.querySelectorAll('article pre code'), code => code.textContent)
+               """) == [
+                 "def read do\n  \"#{long_name}\"\nend",
+                 "flowchart LR\n  A[Input] --> B[#{long_name}]"
+               ]
+
+        assert value(conn, """
+               document.documentElement.scrollWidth <= innerWidth &&
+                 Array.from(document.querySelectorAll('article pre')).every(block =>
+                   block.scrollWidth <= block.clientWidth && block.clientWidth > 0 &&
+                   block.scrollHeight <= block.clientHeight)
+               """)
+
+        if unquote(javascript), do: BrowserAccessibility.audit(conn, {kind, :examples, width})
+        assert_clean_browser()
+      end
+    end
+  end
+
   test "reflow, 400 percent zoom, themes and reduced motion preserve the reader", %{
     conn: conn,
     origins: origins

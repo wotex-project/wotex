@@ -337,7 +337,12 @@ body {
   font-size: 12px;
   line-height: 18px;
 }
+.lab-docs [data-doc-mermaid] {
+  margin-inline: 0;
+}
 .lab-docs pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   overflow-x: auto;
   padding: 12px;
   background: var(--doc-surface);

@@ -1,7 +1,12 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.2. Contract: accepted. Implementation status:
+Specification version: 0.9.3. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.3 requires code and diagram source to reflow in both readers
+while preserving the source text, including indentation and line breaks.
+Test long, unbroken identifiers at 320 and 1280 CSS pixels with JavaScript
+enabled and disabled.
 
 Version 0.9.2 requires the hosted and static readers to preserve focus
 through inline search, navigation and catalogue history. Their search
@@ -51,7 +56,7 @@ The suite covers lazy real-index queries, all seven facets, scope controls,
 keyboard search, 320-pixel reflow, 400% zoom, themes, reduced motion, RTL,
 not-found behavior and native navigation without JavaScript. Context routing
 refuses external requests, and browser exceptions and unexpected console errors
-fail acceptance. Run the seven browser cases with the published dependencies
+fail acceptance. Run the browser suite with the published dependencies
 and the Workbench Pagefind executable. The fixture establishes local reader
 behavior. Full publication and release archive qualification are separate.
 
@@ -508,6 +513,13 @@ article, both catalogues, results, open filters, narrow drawer, RTL page
 and missing page using the development-only axe-core 4.13.0 rules.
 Do not ship the checker as a reader dependency. These fixture tests do
 not establish assistive technology or whole-site acceptance.
+
+Code blocks and Mermaid source must stay readable without pointer input,
+including before diagram rendering or syntax highlighting. Wrap long
+lines within the available column. Keep the text used for selection,
+copying and enhancement unchanged. Check the actual dimensions of the
+blocks as well as the document width. A fitting page can still hide text
+inside an overflowing block.
 
 The normal article path loads no Mermaid or API request code until the page
 needs it. Search loads on first use. CSS, browser core, search, highlighting,

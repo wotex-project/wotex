@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.32.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.33.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.33 checks long code and diagram sources in WLB-C14. Both readers
+must preserve the exact text while reflowing each block in a narrow and a
+wide column. Run the same cases without JavaScript so that a client hook
+cannot mask an inaccessible fallback.
 
 Version 1.32 checks the WLB-C13 task surfaces together. At a fixed viewport
 of 1,440 pixels, move the live and static chart, grid and tabs between
