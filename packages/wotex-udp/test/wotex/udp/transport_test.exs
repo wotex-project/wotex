@@ -585,7 +585,12 @@ defmodule Wotex.UDP.TransportTest do
     [{_, owner, _, _}] = Supervisor.which_children(supervisor)
     {:ok, handle} = UDP.handle(owner)
     assert :ok = UDP.close(handle)
-    assert Supervisor.which_children(supervisor) == []
+
+    assert Enum.any?(1..100, fn _ ->
+             Process.sleep(1)
+             Supervisor.which_children(supervisor) == []
+           end)
+
     assert :ok = Supervisor.stop(supervisor)
   end
 

@@ -18,6 +18,10 @@ defmodule Wotex.UDP.ArchiveTest do
 
   test "incomplete or relative archive selection cannot trigger a local build", %{tmp_dir: dir} do
     for args <- [
+          ["--linux-interfaces"],
+          ["--linux-interfaces", "--archive", @candidate],
+          ["--linux-interfaces", "--archive", "relative.tar", "--sha256", @pin],
+          ["--linux-interfaces", "--linux-drops"],
           ["--archive", @candidate],
           ["--archive", "relative.tar", "--sha256", @pin],
           ["--sha256", @pin]
@@ -28,6 +32,9 @@ defmodule Wotex.UDP.ArchiveTest do
 
   test "the selected bytes must match the pin before archive parsing", %{tmp_dir: dir} do
     assert refusal(dir, ["--archive", @candidate, "--sha256", @pin]) =~
+             "archive SHA-256 mismatch"
+
+    assert refusal(dir, ["--linux-interfaces", "--archive", @candidate, "--sha256", @pin]) =~
              "archive SHA-256 mismatch"
 
     digest = Base.encode16(:crypto.hash(:sha256, File.read!(@candidate)), case: :lower)

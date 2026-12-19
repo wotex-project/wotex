@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.6.4-target. The catalogue records implementation status and
+Version: 0.6.5-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -206,6 +206,33 @@ other transport losses or establish wireless delivery.
 The regular installed consumer needs no kernel table access. The production
 library never reads this table.
 
+### Isolated Linux interface replacement
+
+Use a disposable Linux network namespace containing only loopback, the
+`ip` utility, support for dummy devices, IPv6 link-local addresses and the
+ability to administer only that namespace. Run the separate installed
+consumer from the repository root with a pinned archive and digest.
+
+```sh
+mix pkg wotex-udp run --no-start bin/check_archive.exs \\
+  --linux-interfaces --archive "$ARCHIVE" --sha256 "$DIGEST"
+```
+
+This selection must never trigger a local archive build. It adds five cases
+to the eight ordinary installed checks. Each starts with only loopback,
+creates two new dummy interfaces and retires those devices before returning.
+Exercise IPv4 and IPv6 link shutdown and deletion plus IPv4 address removal.
+Use the independent inet driver to observe the initial multicast bytes
+and source. Queue the next multicast and a unicast to a separate live
+loopback peer while the owner is suspended. Verify both slots are occupied
+before resuming the owner.
+
+The multicast must fail with a classified route error. Require owner exit,
+a closed unicast and neither packet at either receiver. Require a stale
+owner refusal, fresh membership, reuse of the local port and exact bytes
+from the second interface under a new owner. Run the kernel drop case
+separately. Virtual link changes establish no physical interface behavior.
+
 ## Evidence
 
 The [cross-platform results](../provenance/cross-platform-datagrams-2026-12.md)
@@ -221,5 +248,5 @@ WUD-T1: pure constructors have no I/O. WUD-T2: real IPv4/IPv6 loopback preserves
 | WUD-T1 to WUD-T3 | `packages/wotex-udp/test/wotex/udp/transport_test.exs`, `boundary_test.exs` and extracted binary and oversize checks | Additional kernels and physical interfaces |
 | WUD-T4 | Finite passive receive, batch and 100-caller atomic publication/byte overload flood in `transport_test.exs` plus an independent passive receive burst with an isolated Linux drop count | Kernel attribution outside the selected Linux guest |
 | WUD-T5 | Supervised owner, owner crash, stale epoch, caller-loss and close cancellation, expired queued work, publication-before-wake caller/owner loss and port reuse in `transport_test.exs` | Physical/platform cohort |
-| WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs` | Physical interface churn and permission cohort |
+| WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs` and five Linux dummy-link cases in `packages/wotex-udp/test/support/interface_consumer.exs` | Physical interface churn and permission cohort |
 | WUD-T7 | Independent Erlang UDP peer with complete byte packets in `transport_test.exs`; installed IPv4 and IPv6 peer in `packages/wotex-udp/test/support/archive_consumer.exs` via `bin/check_archive.exs` | Physical network delivery beyond loopback |

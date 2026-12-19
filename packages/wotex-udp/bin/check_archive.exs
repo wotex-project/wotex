@@ -16,7 +16,7 @@ defmodule Wotex.UDP.Check.Archive do
     File.mkdir!(workspace)
 
     try do
-      {args, observe} = drop_option(System.argv())
+      {args, observe, interfaces?} = selection(System.argv())
       bytes = read_archive!(args, workspace)
       members = inspect_archive!(bytes)
       extracted = Path.join(workspace, "extracted")
@@ -30,11 +30,22 @@ defmodule Wotex.UDP.Check.Archive do
 
       consumer = Path.join(workspace, "consumer")
       write_consumer!(consumer, extracted)
+
+      expected =
+        if interfaces? do
+          path = "test/support/interface_consumer.exs"
+          File.cp!(path, Path.join(consumer, "test/interface_test.exs"))
+          IO.puts("UDP interface consumer sha256=#{digest(path)}")
+          "13"
+        else
+          "8"
+        end
+
       run!("mix", ["deps.get"], consumer, release_env())
       env = [{"WOTEX_UDP_LINUX_DROPS", observe} | release_env()]
       run!("mix", ["test", "--no-start", "--warnings-as-errors"], consumer, env)
 
-      unless File.read!(Path.join(consumer, "suite-count")) == "8",
+      unless File.read!(Path.join(consumer, "suite-count")) == expected,
         do: raise("incomplete UDP suite")
 
       IO.puts("UDP burst " <> File.read!(Path.join(consumer, "burst.json")))
@@ -46,8 +57,11 @@ defmodule Wotex.UDP.Check.Archive do
     end
   end
 
-  defp drop_option(["--linux-drops" | args]), do: {args, "1"}
-  defp drop_option(args), do: {args, nil}
+  defp selection(["--linux-interfaces", "--archive", path, "--sha256", pin]),
+    do: {["--archive", path, "--sha256", pin], nil, true}
+
+  defp selection(["--linux-drops" | args]), do: {args, "1", false}
+  defp selection(args), do: {args, nil, false}
 
   defp read_archive!([], workspace) do
     path = Path.join(workspace, "wotex_udp-0.1.0.tar")
