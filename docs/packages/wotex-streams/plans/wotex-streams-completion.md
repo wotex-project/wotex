@@ -22,7 +22,8 @@ adds both pinned archives on macOS and a Linux ARM64 guest.
 The [installed registration checks](../provenance/installed-registration-2026-12.md)
 exercise the new comparison and the binding-specific rate check in both
 archive builds on three toolchains.
-The seventh RTP case verifies four independently generated sender files,
+The [seventh RTP case](../provenance/offline-sender-2026-12.md) verifies
+four independently generated sender files,
 including a sequence rollover and changes to SSRC, CNAME and payload
 type. The captured headers and reports are test inputs. Neither the
 library nor the installed tests need an FFmpeg executable. Live peers

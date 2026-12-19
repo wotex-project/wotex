@@ -223,7 +223,9 @@ through a single slot. Extend the sequence across 65,535 and verify each
 SSRC and an unsupported payload type. Refuse a report with a different
 CNAME or SSRC. Neither refusal may replace the accepted mapping or consume
 credit. This is offline packet evidence for WST02-T1. It selects no live
-peer, codec, player or additional registration.
+peer, codec, player or additional registration. The
+[offline sender results](../provenance/offline-sender-2026-12.md) identify
+the four original files and the installed receivers.
 
 ## Acceptance and sources
 
