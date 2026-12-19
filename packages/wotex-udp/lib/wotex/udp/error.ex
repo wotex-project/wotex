@@ -7,6 +7,8 @@ defmodule Wotex.UDP.Error do
   or arbitrary exception terms are embedded in an error, so callers can log
   an error without disclosing an untrusted payload.
 
+  `:membership_mismatch` means a datagram arrived outside the socket's
+  explicit multicast memberships and was consumed without delivery.
   `:timeout` means the call's finite deadline expired. `:permission` maps
   operating-system access denials. `:socket` covers other host failures;
   callers can inspect its `reason` atom without depending on a particular OS.
@@ -24,6 +26,7 @@ defmodule Wotex.UDP.Error do
           | :invalid_handle
           | :broadcast_disabled
           | :multicast_disabled
+          | :membership_mismatch
           | :unsupported_feature
           | :overload
           | :address_family

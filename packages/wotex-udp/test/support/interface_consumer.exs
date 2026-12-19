@@ -27,15 +27,189 @@ defmodule WotexUDPInterfaceConsumerTest do
         inet6: :delete
       ] do
     test "#{family} #{change} retires the original owner before any queued send" do
-      with_link("wtx1", "198.51.100.1/24", fn ->
-        with_link("wtx0", "192.0.2.1/24", fn ->
-          check(unquote(family), unquote(change))
-        end)
-      end)
-
-      assert {:ok, [{_, ~c"lo"}]} = :net.if_names()
+      with_links(fn -> check(unquote(family), unquote(change)) end)
     end
   end
+
+  for family <- [:inet, :inet6],
+      binding <- [:wildcard, :group],
+      mode <- [:enabled, :disabled] do
+    test "#{family} #{binding} receive memberships with multicast #{mode}" do
+      with_links(fn ->
+        check_membership(unquote(family), unquote(binding), unquote(mode))
+      end)
+    end
+  end
+
+  test "IPv6 wildcard does not inherit IPv4 memberships" do
+    with_links(fn -> check_membership(:inet, :ipv6, :disabled) end)
+  end
+
+  test "IPv6 wildcard reads preserve unicast boundaries, deadlines and cancellation" do
+    loopback = {0, 0, 0, 0, 0, 0, 0, 1}
+    {:ok, local} = Endpoint.bind({0, 0, 0, 0, 0, 0, 0, 0}, 0)
+    {:ok, config} = Config.new(local: local, max_datagram_bytes: 64)
+    {:ok, peer} = :gen_udp.open(0, [:inet6, :binary, active: false, ip: loopback])
+    {:ok, {_, sender}} = :inet.sockname(peer)
+    {:ok, handle} = UDP.open(config)
+
+    try do
+      {:ok, %{port: port}} = UDP.local(handle)
+      assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 10)
+      batch = pending(fn -> UDP.recv_batch(handle, 2, @limit) end)
+      full = :binary.copy(<<0, 255>>, 32)
+      :ok = :gen_udp.send(peer, loopback, port, <<>>)
+      :ok = :gen_udp.send(peer, loopback, port, full)
+
+      assert {:ok,
+              [
+                %{data: <<>>, source: %{address: ^loopback, port: ^sender}},
+                %{data: ^full, source: %{address: ^loopback, port: ^sender}}
+              ]} =
+               Task.await(batch, @limit)
+
+      for size <- [65, 4096] do
+        :ok = :gen_udp.send(peer, loopback, port, <<0>>)
+        :ok = :gen_udp.send(peer, loopback, port, :binary.copy(<<42>>, size))
+        :ok = :gen_udp.send(peer, loopback, port, <<255>>)
+
+        assert {:error, %Error{kind: :datagram_too_large}} = UDP.recv_batch(handle, 2, 500)
+        assert {:ok, %{data: <<255>>}} = UDP.recv(handle, 0)
+        assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 0)
+      end
+
+      reader = pending(fn -> UDP.recv(handle, @limit) end)
+      assert :ok = UDP.close(handle)
+      assert {:error, %Error{kind: :closed}} = Task.await(reader, @limit)
+    after
+      UDP.close(handle)
+      :gen_udp.close(peer)
+    end
+  end
+
+  defp with_links(run) do
+    with_link("wtx1", "198.51.100.1/24", fn ->
+      with_link("wtx0", "192.0.2.1/24", run)
+    end)
+
+    assert {:ok, [{_, ~c"lo"}]} = :net.if_names()
+  end
+
+  defp with_peer(family, {any, address, first, other, _, _}, run) do
+    {:ok, peer} = :gen_udp.open(0, [family, :binary, active: false, ip: any])
+
+    try do
+      # Keep the independent peer on both links, including while the owner
+      # has no memberships. Set the repeated option in separate calls.
+      :ok = :inet.setopts(peer, add_membership: {address, first})
+      :ok = :inet.setopts(peer, add_membership: {address, other})
+      :ok = :inet.setopts(peer, mode: :binary)
+      assert {:ok, [mode: :binary]} = :inet.getopts(peer, [:mode])
+      {:ok, {_, port}} = :inet.sockname(peer)
+      run.(peer, port)
+    after
+      :gen_udp.close(peer)
+    end
+  end
+
+  defp check_membership(family, binding, mode) do
+    {any, address, first, other, source, replacement} = routes = routes(family)
+
+    {:ok, local} =
+      case binding do
+        :wildcard -> Endpoint.bind(any, 0)
+        :group -> Endpoint.bind(address, 0, scope_id: scope(family, first))
+        :ipv6 -> Endpoint.bind({0, 0, 0, 0, 0, 0, 0, 0}, 0)
+      end
+
+    options = if mode == :enabled, do: [multicast: true, multicast_interface: first], else: []
+    {:ok, selected} = Config.new([local: local] ++ options)
+
+    with_peer(family, routes, fn peer, peer_port ->
+      assert {:ok, handle} = UDP.open(selected)
+
+      try do
+        assert {:ok, %{port: port}} = UDP.local(handle)
+        refute port == peer_port
+        group = destination(family, address, port, first)
+        target = {handle, peer, group, peer_port}
+        first_link = {first, source}
+        other_link = {other, replacement}
+
+        deliver_group(target, first_link, 1, :absent)
+
+        if mode == :enabled do
+          assert :ok = UDP.join(handle, group, first)
+          deliver_group(target, first_link, 2, :present)
+          deliver_group(target, other_link, 3, :wrong_interface)
+          assert :ok = UDP.leave(handle, group, first)
+          deliver_group(target, first_link, 4, :absent)
+          assert :ok = UDP.join(handle, group, first)
+          deliver_group(target, first_link, 5, :present)
+
+          if binding == :wildcard do
+            alternate = destination(family, address, port, other)
+            assert :ok = UDP.join(handle, alternate, other)
+            deliver_group(target, other_link, 6, :present)
+            assert :ok = UDP.leave(handle, group, first)
+            deliver_group(target, first_link, 7, :wrong_interface)
+            deliver_group(target, other_link, 8, :present)
+          end
+        else
+          unless binding == :ipv6 do
+            assert {:error, %Error{kind: :multicast_disabled}} = UDP.join(handle, group, first)
+          end
+
+          deliver_group(target, other_link, 9, :absent)
+        end
+      after
+        assert :ok = UDP.close(handle)
+      end
+    end)
+  end
+
+  defp deliver_group({handle, peer, group, port}, {interface, source}, seq, expected) do
+    bytes = <<0, seq, 255>>
+    {:ok, sender} = :socket.open(group.family, :dgram, :udp)
+
+    try do
+      level = if group.family == :inet, do: :ip, else: :ipv6
+      :ok = :socket.setopt(sender, level, :multicast_if, interface)
+      :ok = :socket.setopt(sender, level, :multicast_loop, true)
+      target = address(group, interface)
+      :ok = :socket.sendto(sender, bytes, %{target | port: port})
+      {:ok, %{port: sent}} = :socket.sockname(sender)
+      assert {:ok, {^source, ^sent, ^bytes}} = :gen_udp.recv(peer, 0, 500)
+      :ok = :socket.sendto(sender, bytes, target)
+      index = scope(group.family, interface)
+
+      case expected do
+        :present ->
+          assert {:ok, %{source: sender, data: ^bytes}} = UDP.recv(handle, 500)
+          assert %{address: ^source, port: ^sent, scope_id: ^index} = sender
+
+        :wrong_interface when group.family == :inet6 ->
+          # A kernel may discard this before the owner can observe it.
+          assert {:error, %Error{kind: kind, operation: :recv}} = UDP.recv(handle, 30)
+          assert kind in [:timeout, :membership_mismatch]
+
+        _ ->
+          assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 30)
+      end
+
+      assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 0)
+    after
+      :ok = :socket.close(sender)
+    end
+  end
+
+  defp scope(:inet6, interface), do: interface
+  defp scope(:inet, _), do: 0
+
+  defp address(%{family: :inet6, address: address, port: port}, index),
+    do: %{family: :inet6, addr: address, scope_id: index, port: port}
+
+  defp address(group, _), do: %{family: :inet, addr: group.address, port: group.port}
 
   defp with_link(name, address, run) do
     ip(["link", "add", name, "type", "dummy"])
@@ -57,22 +231,9 @@ defmodule WotexUDPInterfaceConsumerTest do
   end
 
   defp check(family, change) do
-    {any, address, first, other, source, replacement} = routes(family)
+    {any, address, first, other, source, replacement} = routes = routes(family)
 
-    {:ok, peer} =
-      :gen_udp.open(0, [
-        family,
-        :binary,
-        active: false,
-        ip: any,
-        add_membership: {address, first},
-        add_membership: {address, other}
-      ])
-
-    try do
-      :ok = :inet.setopts(peer, mode: :binary)
-      assert {:ok, [mode: :binary]} = :inet.getopts(peer, [:mode])
-      {:ok, {_, port}} = :inet.sockname(peer)
+    with_peer(family, routes, fn peer, port ->
       group = destination(family, address, port, first)
       alternate = destination(family, address, port, other)
       config = config(any, 0, first)
@@ -96,9 +257,7 @@ defmodule WotexUDPInterfaceConsumerTest do
       after
         Supervisor.stop(supervisor)
       end
-    after
-      :gen_udp.close(peer)
-    end
+    end)
   end
 
   defp routes(:inet) do

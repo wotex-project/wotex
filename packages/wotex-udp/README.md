@@ -60,6 +60,13 @@ calls separately name their receive interface; wildcard addresses, index zero
 and conflicting IPv6 scopes are refused. Changing egress requires reopening
 the owner with a new configuration.
 
+On Linux, wildcard and group binds opt out of host-wide multicast
+reception. For these IPv6 binds, the owner tracks up to 256 successful
+group and interface pairs. Leave a group to free a slot before retrying
+an overloaded join. A packet received outside those memberships returns
+`:membership_mismatch` without bytes. The owner discards any partial
+batch. If the required socket options are unavailable, opening fails.
+
 A multicast send that reports a missing or unreachable route, unavailable
 address or missing interface retires the owner. It cancels the other
 accepted calls and returns the OS classification after shutdown within

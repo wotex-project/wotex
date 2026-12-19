@@ -17,6 +17,9 @@ catalogue records implementation status separately.
   scopes are refused. Release memberships during shutdown. Close on interface
   changes. A multicast route failure retires the entire owner and cancels
   pending work. Open a new socket only after revalidating the route.
+- On Linux IPv6 wildcard and group binds, budget at most 256 active group
+  and interface pairs. A receive can report `:membership_mismatch` and
+  discard a partial batch. Recheck the membership before another read.
 - Treat incoming bytes and source metadata as untrusted. Interpret payloads
   in the consumer protocol layer, under its own correlation and policy.
 - Budget datagram bytes, queued bytes, receive credits and concurrent work.

@@ -7,33 +7,42 @@ defmodule Wotex.UDP.Backend do
   backend performs passive reads only, with finite sizes and deadlines.
   """
 
-  alias Wotex.UDP.{Config, Datagram, Endpoint, Error}
+  alias Wotex.UDP.{Config, Datagram, Endpoint, Error, Membership}
 
   @enforce_keys [:handle, :config]
-  defstruct [:handle, :config]
+  defstruct [:handle, :config, :memberships]
 
-  @type t :: %__MODULE__{handle: :socket.socket(), config: Config.t()}
+  @type t :: %__MODULE__{
+          handle: :socket.socket(),
+          config: Config.t(),
+          memberships: :ets.tid() | nil
+        }
   @type result(value) :: {:ok, value} | {:error, Error.t()}
 
   @doc """
   Opens a UDP socket in the caller process and binds it to `config.local`.
 
   The requested kernel receive buffer is finite; the host may round its
-  actual size. A failed option or bind closes the newly opened socket.
+  actual size. On Linux, wildcard and group binds require multicast delivery
+  scoped to this socket's memberships. A failed option or bind closes
+  the newly opened socket.
   """
   @spec open(Config.t()) :: result(t())
   def open(%Config{} = config) do
     if Config.valid?(config) do
       family = config.local.family
+      mode = Membership.mode(:os.type(), config.local)
 
       case :socket.open(family, :dgram, :udp) do
         {:ok, handle} ->
           with :ok <- :socket.setopt(handle, :socket, :rcvbuf, config.receive_buffer_bytes),
+               :ok <- Membership.configure(handle, mode),
                :ok <- enable_broadcast(handle, config),
                :ok <- set_hops(handle, config),
                :ok <- set_multicast_interface(handle, config),
-               :ok <- :socket.bind(handle, Endpoint.sockaddr(config.local)) do
-            {:ok, %__MODULE__{handle: handle, config: config}}
+               :ok <- :socket.bind(handle, Endpoint.sockaddr(config.local)),
+               {:ok, memberships} <- Membership.new(mode) do
+            {:ok, %__MODULE__{handle: handle, config: config, memberships: memberships}}
           else
             {:error, reason} ->
               :socket.close(handle)
@@ -52,7 +61,10 @@ defmodule Wotex.UDP.Backend do
 
   @doc "Closes the socket. Its owner is responsible for lifecycle cleanup."
   @spec close(t()) :: :ok | {:error, Error.t()}
-  def close(%__MODULE__{handle: handle}), do: normalize(:close, :socket.close(handle))
+  def close(%__MODULE__{handle: handle, memberships: memberships}) do
+    result = with :ok <- Membership.close(memberships), do: :socket.close(handle)
+    normalize(:close, result)
+  end
 
   @doc "Returns the bound local endpoint, including an OS-assigned port."
   @spec local(t()) :: result(Endpoint.t())
@@ -92,21 +104,20 @@ defmodule Wotex.UDP.Backend do
 
   A datagram larger than the configured limit is consumed and rejected. The
   result never contains a truncated payload. A zero timeout polls once.
+  A detected receive membership mismatch consumes one datagram and returns
+  `:membership_mismatch` without its source or bytes.
   """
   @spec recv(t(), non_neg_integer()) :: result(Datagram.t())
-  def recv(%__MODULE__{handle: handle, config: config}, timeout) do
-    with :ok <- check_timeout(config, timeout),
-         result <- :socket.recvfrom(handle, config.max_datagram_bytes + 1, [], timeout) do
-      received(config, result)
-    else
-      error -> error
+  def recv(%__MODULE__{config: config} = socket, timeout) do
+    with :ok <- check_timeout(config, timeout) do
+      received(config, read(socket, timeout))
     end
   end
 
   @doc false
   @spec recv_nowait(t()) :: result(Datagram.t()) | {:select, :socket.select_info()}
-  def recv_nowait(%__MODULE__{handle: handle, config: config}) do
-    case :socket.recvfrom(handle, config.max_datagram_bytes + 1, [], :nowait) do
+  def recv_nowait(%__MODULE__{handle: handle, config: config} = socket) do
+    case read(socket, :nowait) do
       {:select, info} -> {:select, info}
       {:completion, info} -> unsupported_async(handle, info, :recv)
       result -> received(config, result)
@@ -134,6 +145,18 @@ defmodule Wotex.UDP.Backend do
   @spec cancel(t(), :socket.select_info()) :: :ok | {:error, term()}
   def cancel(%__MODULE__{handle: handle}, info), do: :socket.cancel(handle, info)
 
+  defp read(%{handle: handle, config: config, memberships: nil}, timeout),
+    do: :socket.recvfrom(handle, config.max_datagram_bytes + 1, [], timeout)
+
+  defp read(%{handle: handle, config: config, memberships: table}, timeout) do
+    size = config.max_datagram_bytes + 1
+
+    with :ok <- Membership.owned(table),
+         {:ok, packet} <- :socket.recvmsg(handle, size, 128, [], timeout) do
+      Membership.packet(table, packet)
+    end
+  end
+
   defp received(config, {:ok, {source, data}}) do
     with :ok <- check_size(data, config.max_datagram_bytes),
          {:ok, endpoint} <- Endpoint.from_sockaddr(source) do
@@ -141,6 +164,7 @@ defmodule Wotex.UDP.Backend do
     end
   end
 
+  defp received(_, {:error, %Error{} = error}), do: {:error, error}
   defp received(_, {:error, reason}), do: {:error, Error.from_socket(:recv, reason)}
 
   defp sent(_, {:select, {:select_info, _, _} = info}), do: {:select, info}
@@ -206,11 +230,16 @@ defmodule Wotex.UDP.Backend do
     end
   end
 
-  defp membership(%__MODULE__{handle: handle, config: config}, group, interface, option) do
+  defp membership(%__MODULE__{handle: handle, config: config} = socket, group, interface, option) do
     with :ok <- check_destination(config, group),
          true <- group.kind == :multicast,
          {:ok, level, value} <- membership_value(group, interface) do
-      normalize(option, :socket.setopt(handle, level, option, value))
+      result =
+        Membership.change(socket.memberships, option, value, fn ->
+          :socket.setopt(handle, level, option, value)
+        end)
+
+      normalize(option, result)
     else
       false -> {:error, %Error{kind: :invalid_endpoint, operation: option, reason: nil}}
       {:error, %Error{} = error} -> {:error, error}

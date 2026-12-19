@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.6.5-target. The catalogue records implementation status and
+Version: 0.6.6-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -70,6 +70,39 @@ reopens the owner to select another egress interface. OTP rejection of an
 unavailable socket option returns `unsupported_feature`; it does not substitute
 another API or interface. IPv6 egress selection and IPv6 receive membership
 are independently supported cells and require their own host evidence.
+
+For Linux wildcard and multicast group binds, disable delivery based on
+another socket's memberships before binding, even when multicast is off.
+Set [IP_MULTICAST_ALL](https://man7.org/linux/man-pages/man2/ip_multicast_all.2const.html)
+or IPV6_MULTICAST_ALL to zero using
+[OTP native options](https://www.erlang.org/docs/27/apps/kernel/socket.html#setopt_native/3).
+The [IPv4](https://github.com/torvalds/linux/blob/v7.2/include/uapi/linux/in.h#L167)
+and [IPv6](https://github.com/torvalds/linux/blob/v7.2/include/uapi/linux/in6.h#L182)
+option numbers apply only to Linux. If the kernel refuses an option,
+opening fails with a typed error and releases the socket.
+
+The [Linux IPv6 group check](https://github.com/torvalds/linux/blob/v7.2/net/ipv6/mcast.c#L628-L646)
+can accept the same group on a different link. For those Linux IPv6 binds,
+enable `recvpktinfo` before binding and use
+[recvmsg](https://www.erlang.org/docs/27/apps/kernel/socket.html#recvmsg/5)
+with a 128-byte control buffer and the existing payload ceiling plus one.
+Track at most 256 distinct group address and interface index pairs in a
+private owner table. The membership excludes the UDP port. A join at
+capacity returns `overload` before changing the socket. Only a successful
+kernel operation changes the table. Leaving releases a slot. Closing or
+losing the owner releases the table.
+
+Require one complete IPv6 packet information record with a positive incoming
+interface index. Reject missing, truncated or ambiguous control information
+as `unsupported_feature` and truncated payloads as `datagram_too_large`.
+Unicast requires no group membership. For multicast, compare the destination
+group and incoming index at read time with the socket's active pairs. Never
+infer a join from the sender or the egress option. An unmatched delivery
+returns `membership_mismatch` without payload or address. It consumes one
+datagram, discards a partial batch and starts no further receive. A packet
+filtered by the kernel produces no application observation. An otherwise
+empty receive still times out. This Linux rule makes no claim about filtering
+on other hosts.
 
 The passive receive mode has no unsolicited mailbox deliveries.
 `max_batch_datagrams` is the per-call receive credit. The kernel receive
@@ -206,7 +239,7 @@ other transport losses or establish wireless delivery.
 The regular installed consumer needs no kernel table access. The production
 library never reads this table.
 
-### Isolated Linux interface replacement
+### Isolated Linux membership and interface replacement
 
 Use a disposable Linux network namespace containing only loopback, the
 `ip` utility, support for dummy devices, IPv6 link-local addresses and the
@@ -218,10 +251,10 @@ mix pkg wotex-udp run --no-start bin/check_archive.exs \\
   --linux-interfaces --archive "$ARCHIVE" --sha256 "$DIGEST"
 ```
 
-This selection must never trigger a local archive build. It adds five cases
-to the eight ordinary installed checks. Each starts with only loopback,
-creates two new dummy interfaces and retires those devices before returning.
-Exercise IPv4 and IPv6 link shutdown and deletion plus IPv4 address removal.
+This selection must never trigger a local archive build. It adds fifteen
+cases to the eight ordinary installed checks. Each starts with only loopback.
+Fourteen create two dummy interfaces and retire them before returning.
+Five exercise IPv4 and IPv6 link shutdown and deletion plus IPv4 address removal.
 Use the independent inet driver to observe the initial multicast bytes
 and source. Queue the next multicast and a unicast to a separate live
 loopback peer while the owner is suspended. Verify both slots are occupied
@@ -232,6 +265,16 @@ a closed unicast and neither packet at either receiver. Require a stale
 owner refusal, fresh membership, reuse of the local port and exact bytes
 from the second interface under a new owner. Run the kernel drop case
 separately. Virtual link changes establish no physical interface behavior.
+
+Keep a separate receiver joined on both links during nine additional cases.
+Test wildcard and group binds for IPv4 and IPv6 with multicast enabled and
+disabled, plus an IPv6 wildcard watching the IPv4 traffic. Independently
+check each sender's bytes, port and address. Require no delivery before join,
+after leave, while disabled or on an unselected link. Verify rejoin and
+simultaneous wildcard memberships, including leaving only one link.
+The remaining IPv6 wildcard case uses loopback alone to check empty and
+exact-limit unicast data, one-byte and larger overflows, partial batch
+discard, polling, timeout and pending receive cancellation.
 
 ## Evidence
 
@@ -251,5 +294,5 @@ WUD-T1: pure constructors have no I/O. WUD-T2: real IPv4/IPv6 loopback preserves
 | WUD-T1 to WUD-T3 | `packages/wotex-udp/test/wotex/udp/transport_test.exs`, `boundary_test.exs` and extracted binary and oversize checks | Additional kernels and physical interfaces |
 | WUD-T4 | Finite passive receive, batch and 100-caller atomic publication/byte overload flood in `transport_test.exs` plus an independent passive receive burst with an isolated Linux drop count | Kernel attribution outside the selected Linux guest |
 | WUD-T5 | Supervised owner, owner crash, stale epoch, caller-loss and close cancellation, expired queued work, publication-before-wake caller/owner loss and port reuse in `transport_test.exs` | Physical/platform cohort |
-| WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs` and five Linux dummy-link cases in `packages/wotex-udp/test/support/interface_consumer.exs` | Physical interface churn and permission cohort |
+| WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs`, `membership_test.exs` and fifteen Linux cases in `packages/wotex-udp/test/support/interface_consumer.exs` | Physical interface churn and permission cohort |
 | WUD-T7 | Independent Erlang UDP peer with complete byte packets in `transport_test.exs`; installed IPv4 and IPv6 peer in `packages/wotex-udp/test/support/archive_consumer.exs` via `bin/check_archive.exs` | Physical network delivery beyond loopback |

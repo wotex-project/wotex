@@ -88,7 +88,12 @@ defmodule Wotex.UDP do
     Owner.call(handle, :send, [destination, data, timeout])
   end
 
-  @doc "Receives one complete bounded datagram and its untrusted source."
+  @doc """
+  Receives one complete bounded datagram and its untrusted source.
+
+  A detected multicast membership mismatch returns `:membership_mismatch`
+  without the datagram. The same error discards a partial `recv_batch/3`.
+  """
   @spec recv(Handle.t(), non_neg_integer()) :: result(Datagram.t())
   def recv(handle, timeout), do: Owner.call(handle, :recv, [timeout])
 
@@ -96,7 +101,12 @@ defmodule Wotex.UDP do
   @spec recv_batch(Handle.t(), pos_integer(), non_neg_integer()) :: result([Datagram.t()])
   def recv_batch(handle, count, timeout), do: Owner.call(handle, :recv_batch, [count, timeout])
 
-  @doc "Joins a multicast group on a concrete IPv4 address or positive IPv6 interface index."
+  @doc """
+  Joins a multicast group on a concrete IPv4 address or positive IPv6 interface index.
+
+  Linux IPv6 wildcard and group binds track up to 256 group and interface pairs.
+  Further joins return `:overload` until a successful leave frees a slot.
+  """
   @spec join(Handle.t(), Endpoint.t(), Endpoint.address() | pos_integer()) ::
           :ok | {:error, Error.t()}
   def join(handle, group, interface), do: Owner.call(handle, :join, [group, interface])
