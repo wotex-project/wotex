@@ -39,7 +39,9 @@ starting work. The consumer supplies installed `Registration` values and
 current `Verification`, `Trust`, `Policy` and `Inputs` decisions.
 `Admission.new/2` checks their exact identities and limits. `Plan.new/4`
 binds non-secret configuration through an explicit pure schema validator
-and a consumer-assigned `InstanceKey`.
+and a consumer-assigned `InstanceKey`. It checks the retained descriptor,
+registration, deployment, horizon and limits before invoking that validator.
+Runtime declares OTP `:crypto` for computing record identities.
 
 Call `Admission.revalidate/2` with current inputs immediately before execution.
 A receipt constructor checks syntax, not signatures, native files or OS

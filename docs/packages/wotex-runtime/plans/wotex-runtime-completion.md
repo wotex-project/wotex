@@ -1,6 +1,6 @@
 # Wotex Runtime completion contract
 
-Plan `WRT-C@1.6.1` governs package `wotex_runtime 0.1.0`. It defines durable
+Plan `WRT-C@1.6.2` governs package `wotex_runtime 0.1.0`. It defines durable
 requirements, not mutable approval or progress. Requirement changes need review
 and a plan revision; historical Git content remains immutable. The normative
 catalogue is `docs/packages/wotex-runtime/specs/catalogue.yaml`.
@@ -47,8 +47,8 @@ acquire an SDK dependency or native process manager.
 
 ## Optional implementation delivery
 
-WRT.04–05 at 1.1.1 and WRT.06 at 1.4.2 are optional contracts with specified APIs and receipt
-formats. WRT.04 admission, WRT.05 lifecycle values and WRT.06's trusted BEAM
+WRT.04 at 1.1.2, WRT.05 at 1.1.1 and WRT.06 at 1.4.2 are optional contracts
+with specified APIs and receipt formats. WRT.04 admission, WRT.05 lifecycle values and WRT.06's trusted BEAM
 codec seam are implemented; their native and independent-consumer qualification
 remain open in the package
 catalogue. WoTEx is unreleased; existing WRT.01–03 APIs/defaults are not
@@ -74,6 +74,15 @@ the specification/catalogue first. Planned vectors and schemas are not executed
 evidence. Promote each specification only after its own complete obligation
 set and real integration pass; leave unavailable platform, independent
 adoption and physical evidence explicitly unproven.
+
+Reject inconsistent admissions even when a test recomputes every affected
+record digest. Check that the schema validator receives no call. In an
+isolated archive consumer, verify Runtime declares OTP `:crypto`, bind an
+explicit registration to the installed BEAM inventory, compare zero, one
+and two registrations and trace worker starts. Changed or expired decisions
+must start zero decoder tasks. A current decision must start exactly one.
+Simulated update receipts exercise validation only. The consumer owns actual
+signature verification, revocation decisions and durable rollback state.
 
 Exercise a paused caller while a worker clock callback spans timer expiry.
 The decoder must remain unentered. Regress the supplied clock before entry

@@ -16,6 +16,8 @@ defmodule Wotex.Runtime.Implementation.Admission do
     Registration
   }
 
+  @native_limits ~w(startup_ms request_ms shutdown_ms inflight frame_bytes queue_bytes memory_bytes)
+
   @type t :: %__MODULE__{
           value: map(),
           sha256: String.t(),
@@ -33,10 +35,9 @@ defmodule Wotex.Runtime.Implementation.Admission do
          :ok <- compatibility(d, registration.value, inputs),
          :ok <- verification(descriptor, registration.value, inputs),
          :ok <- trust(descriptor, registration.value, inputs),
-         :ok <- policy(descriptor, registration.value, inputs) do
-      value = derived(descriptor, registration, inputs)
-      {:ok, digest} = JSON.digest(value)
-
+         :ok <- policy(descriptor, registration.value, inputs),
+         value = derived(descriptor, registration, inputs),
+         {:ok, digest} <- JSON.digest(value) do
       {:ok,
        %__MODULE__{
          value: value,
@@ -44,6 +45,10 @@ defmodule Wotex.Runtime.Implementation.Admission do
          descriptor: descriptor,
          registration: registration
        }}
+    else
+      {:error, %Error{}} = error -> error
+      {:error, :limit_exceeded} -> failure(:limit_exceeded, :construction)
+      _ -> failure(:invalid_admission_inputs, :construction)
     end
   end
 
@@ -78,19 +83,17 @@ defmodule Wotex.Runtime.Implementation.Admission do
            ),
          true <- admission.value["schema"] == "wotex.implementation-admission@1",
          true <- admission.sha256 == digest,
-         true <-
-           admission.value["descriptor_sha256"] == admission.descriptor.sha256 and
-             admission.value["registration_sha256"] == admission.registration.sha256 and
-             r["descriptor_sha256"] == admission.descriptor.sha256 and r["id"] == d["id"] and
-             admission.value["deployment"] == r["deployment"] and
-             admission.value["permissions"] == d["permissions"],
+         :ok <- compatibility(d, r),
+         true <- retained_identity?(admission, d, r),
          true <-
            Enum.all?(~w(scope target), &Grammar.token?(admission.value[&1])) and
              Enum.all?(~w(trust_sha256 policy_sha256), &Grammar.digest?(admission.value[&1])) and
              valid_verification_digest?(d, admission.value["verification_sha256"]) and
              Grammar.limits?(admission.value["limits"]) and
              Grammar.horizon?(admission.value["valid_until_ms"]) and
-             Grammar.time?(admission.value["admitted_at_ms"]),
+             Grammar.time?(admission.value["admitted_at_ms"]) and
+             not expired?(admission.value["valid_until_ms"], admission.value["admitted_at_ms"]),
+         true <- retained_deployment?(d["artifact"], r, admission.value),
          true <-
            Enum.all?(admission.value["limits"], fn {key, value} ->
              value <= d["limits"][key] and value <= r["limits"][key]
@@ -102,6 +105,32 @@ defmodule Wotex.Runtime.Implementation.Admission do
   end
 
   def validate(_), do: failure(:invalid_admission_inputs, :construction)
+
+  defp retained_identity?(admission, descriptor, registration) do
+    value = admission.value
+
+    value["descriptor_sha256"] == admission.descriptor.sha256 and
+      value["registration_sha256"] == admission.registration.sha256 and
+      registration["descriptor_sha256"] == admission.descriptor.sha256 and
+      registration["id"] == descriptor["id"] and registration["kind"] == descriptor["kind"] and
+      registration["enforcement"]["trust"] == "trusted" and
+      value["deployment"] == registration["deployment"] and
+      value["permissions"] == descriptor["permissions"]
+  end
+
+  defp retained_deployment?(nil, registration, _) do
+    registration["deployment"]["kind"] in ~w(beam_release data)
+  end
+
+  defp retained_deployment?(artifact, registration, value) do
+    artifact["target"] == value["target"] and
+      registration["deployment"] == native_deployment(artifact) and
+      guarantees?(registration["enforcement"], ~w(immutable_deployment)) and
+      Enum.all?(@native_limits, &(value["limits"][&1] > 0))
+  end
+
+  defp native_deployment(artifact),
+    do: %{"kind" => "native_payload", "identity" => artifact["payload_identity"]}
 
   defp registration(descriptor, inputs) do
     case Map.fetch(inputs.registrations, descriptor.value["id"]) do
@@ -116,13 +145,13 @@ defmodule Wotex.Runtime.Implementation.Admission do
     end
   end
 
-  defp compatibility(d, r, inputs) do
+  # A passive Plan retains the registration. Execution also supplies the current host tuples.
+  defp compatibility(d, r, inputs \\ nil) do
     cond do
-      not compatible_tuple?(d["api"], r["apis"]) or not compatible_tuple?(d["api"], inputs.apis) ->
+      not compatible_tuple?(d["api"], r["apis"], inputs && inputs.apis) ->
         failure(:incompatible_api, :compatibility)
 
-      not compatible_tuple?(d["binding"], r["bindings"]) or
-          not compatible_tuple?(d["binding"], inputs.bindings) ->
+      not compatible_tuple?(d["binding"], r["bindings"], inputs && inputs.bindings) ->
         failure(:incompatible_binding, :compatibility)
 
       d["configuration_schema"] != r["configuration_schema"] or d["state"] != r["state"] ->
@@ -142,7 +171,10 @@ defmodule Wotex.Runtime.Implementation.Admission do
     end
   end
 
-  defp compatible_tuple?(tuple, available),
+  defp compatible_tuple?(tuple, registered, host),
+    do: supports?(tuple, registered) and (is_nil(host) or supports?(tuple, host))
+
+  defp supports?(tuple, available),
     do:
       Enum.any?(available, fn candidate ->
         tuple["id"] == candidate["id"] and
@@ -169,7 +201,7 @@ defmodule Wotex.Runtime.Implementation.Admission do
       receipt["descriptor_sha256"] != descriptor.sha256 or receipt["artifact"] != artifact ->
         failure(:identity_mismatch, :verification)
 
-      r["deployment"] != %{"kind" => "native_payload", "identity" => artifact["payload_identity"]} ->
+      r["deployment"] != native_deployment(artifact) ->
         failure(:identity_mismatch, :verification)
 
       receipt["verified_at_ms"] > inputs.now_ms ->
@@ -239,7 +271,7 @@ defmodule Wotex.Runtime.Implementation.Admission do
 
       native? and
           Enum.any?(
-            ~w(startup_ms request_ms shutdown_ms inflight frame_bytes queue_bytes memory_bytes),
+            @native_limits,
             &(min(d["limits"][&1], min(r["limits"][&1], p["limits"][&1])) == 0)
           ) ->
         failure(:enforcement_unavailable, :policy)

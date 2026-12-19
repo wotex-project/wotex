@@ -108,11 +108,12 @@ defmodule Wotex.Runtime.Check.Package do
   @spec main() :: :ok
   def main do
     source_root = File.cwd!()
-    package_root = Path.join(System.tmp_dir!(), "wotex-runtime-package.#{unique()}")
+    suffix = :crypto.strong_rand_bytes(16) |> Base.url_encode64(padding: false)
+    package_root = Path.join(System.tmp_dir!(), "wotex-runtime-package.#{suffix}")
+    File.mkdir!(package_root)
 
     result =
       try do
-        File.mkdir_p!(package_root)
         verify(source_root, core_archive!(package_root), package_root)
       catch
         :throw, {:violation, message} -> {:violation, message}
@@ -169,7 +170,7 @@ defmodule Wotex.Runtime.Check.Package do
     Enum.each(@absent_anywhere, &absent_anywhere!(unpacked, &1))
 
     run!("elixir", [Path.join(source_root, "bin/check_boundary.exs")], unpacked)
-    write_consumer!(consumer, unpacked, core)
+    write_consumer!(consumer, unpacked, core, source_root)
 
     environment = [
       {"MIX_ENV", "test"},
@@ -187,8 +188,6 @@ defmodule Wotex.Runtime.Check.Package do
 
     :ok
   end
-
-  defp unique, do: Integer.to_string(System.unique_integer([:positive]))
 
   defp unpack!(archive, destination) do
     outer = destination <> "-outer"
@@ -208,7 +207,7 @@ defmodule Wotex.Runtime.Check.Package do
     end
   end
 
-  defp write_consumer!(consumer, runtime, core) do
+  defp write_consumer!(consumer, runtime, core, source_root) do
     test_root = Path.join(consumer, "test")
     File.mkdir_p!(test_root)
 
@@ -236,7 +235,25 @@ defmodule Wotex.Runtime.Check.Package do
     )
 
     File.write!(Path.join(test_root, "package_consumer_test.exs"), @consumer_test)
-    File.write!(Path.join(test_root, "test_helper.exs"), "ExUnit.start()\n")
+
+    File.mkdir!(Path.join(consumer, "support"))
+
+    for {name, destination} <- [
+          {"installed_runtime.exs", "support/installed_runtime.exs"},
+          {"installed_admission.exs", "test/installed_admission_test.exs"}
+        ] do
+      source = Path.join([source_root, "test", "support", name])
+      File.cp!(source, Path.join(consumer, destination))
+      IO.puts("consumer #{name} sha256: #{digest(source)}")
+    end
+
+    File.write!(
+      Path.join(test_root, "test_helper.exs"),
+      ~S"""
+      Code.require_file("../support/installed_runtime.exs", __DIR__)
+      ExUnit.start()
+      """
+    )
   end
 
   defp present!(unpacked, entry) do
@@ -282,6 +299,8 @@ defmodule Wotex.Runtime.Check.Package do
     %{
       "ERL_LIBS" => "",
       "MIX_BUILD_PATH" => nil,
+      "MIX_BUILD_ROOT" => nil,
+      "MIX_TARGET" => nil,
       "MIX_DEPS_PATH" => nil,
       "MIX_ENV" => "prod",
       "MIX_PATH" => "",

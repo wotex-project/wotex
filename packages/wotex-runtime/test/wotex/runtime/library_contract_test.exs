@@ -5,6 +5,7 @@ defmodule Wotex.Runtime.LibraryContractTest do
 
   test "loading the library starts no application callback" do
     assert Application.spec(:wotex_runtime, :mod) in [nil, [], :undefined]
+    assert :crypto in Application.spec(:wotex_runtime, :applications)
   end
 
   test "the local dependency switch rejects unknown values" do

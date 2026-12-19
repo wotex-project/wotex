@@ -20,8 +20,9 @@ separately.
   close handles through the specified lifecycle. Runtime provides no durable
   recovery or exactly-once remote cleanup.
 - For optional implementations, supply the installed registration, exact
-  deployment, current policy and consumer-owned generation. Fence the old
-  generation until its resource cleanup is confirmed.
+  deployment, current policy and consumer-owned generation. Revalidate each
+  admission against fresh inputs before execution. Fence the old generation
+  until its resource cleanup is confirmed.
 - Run each trusted BEAM decoder under its own local Task.Supervisor with
   one child. Supply a nondecreasing clock of one kind throughout each
   call. A typed decoder result grants no authority.

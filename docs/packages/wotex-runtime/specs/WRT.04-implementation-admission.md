@@ -1,6 +1,6 @@
 # WRT.04: Optional implementation admission
 
-Specification `WRT.04@1.1.1`. Package owner: `wotex_runtime`.
+Specification `WRT.04@1.1.2`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 The uppercase MUST, MUST NOT, SHOULD and MAY state obligations of this optional
 profile. The A07 pure values are implemented; binding qualification remains open. WRT.01–03 consumers remain
@@ -325,9 +325,12 @@ pin/policy decisions. BEAM has no isolated process-memory claim here.
 
 ## A06 — Acceptance obligations
 
-The pure value cases execute in `test/wotex/runtime/implementation_admission_test.exs`
-and `test/wotex/runtime/implementation_boundary_test.exs`. Binding pre-spawn,
-immutable-deployment and target enforcement qualification remain required.
+The pure value cases execute in `test/wotex/runtime/implementation_admission_test.exs`,
+`test/wotex/runtime/implementation_boundary_test.exs` and
+`test/wotex/runtime/admission_consistency_test.exs`. The archive consumer in
+`test/support/installed_admission.exs` checks the trusted BEAM binding
+before supervised startup. Native pre-spawn checks, immutable deployment and
+target enforcement qualification remain required.
 Fixtures/schema belong in `priv/` or `test/support/`, never
 runtime-readable `docs/`. One public-value test alone cannot prove safe spawn.
 
@@ -436,6 +439,16 @@ Its derived value has exactly `schema` = `wotex.implementation-admission@1`,
 Permissions equal the descriptor's completely granted requests; limits are the
 effective minima. The retained Descriptor/Registration must match their digest
 references. An admission never retains consumer credentials or verifier code.
+
+Before invoking a configuration validator, every Plan constructor MUST check
+the relationships observable in the retained records. Recomputing a digest
+cannot reconcile a mismatched kind, API, binding, schema, state, support,
+requirement, permission, deployment or limit. The registration must be trusted.
+A native target and payload must match the artifact, its registration must
+require immutable deployment and all required native capacities must be
+positive. Admission time must precede any non-null horizon. Inconsistent
+records fail with `invalid_admission_inputs` at construction. Only current
+Inputs can establish the present policy, trust and verifier decisions.
 
 `InstanceKey` has exactly `consumer_scope`, `instance_id`, `generation`.
 `Plan` has exactly `admission`, `configuration`, `configuration_sha256`,
