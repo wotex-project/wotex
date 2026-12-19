@@ -395,12 +395,7 @@ defmodule Wotex.Modbus.Check.Archive do
 
   @spec main() :: :ok
   def main do
-    emit =
-      case System.argv() do
-        [] -> false
-        ["--emit-exchange"] -> true
-        _ -> raise "usage: mix run --no-start bin/check_archive.exs [--emit-exchange]"
-      end
+    {emit, selection} = ArchiveInputs.selection!(System.argv())
 
     source_root = File.cwd!()
 
@@ -421,7 +416,7 @@ defmodule Wotex.Modbus.Check.Archive do
         # Use the same path for explicit build/dependency directories on systems
         # where the temporary directory has an alias (macOS /var, for example).
         physical_work = File.cd!(work, fn -> File.cwd!() end)
-        verify(roots, physical_work, emit)
+        verify(roots, physical_work, emit, selection)
       catch
         :throw, {:violation, message} -> {:violation, message}
       after
@@ -438,7 +433,7 @@ defmodule Wotex.Modbus.Check.Archive do
     end
   end
 
-  defp verify(roots, work, emit) do
+  defp verify(roots, work, emit, selection) do
     repository = Path.join(work, "repository")
     tarballs = Path.join(repository, "tarballs")
     unpacked = Path.join(work, "unpacked")
@@ -454,7 +449,10 @@ defmodule Wotex.Modbus.Check.Archive do
     File.mkdir_p!(tarballs)
 
     Enum.each(archives, fn {package, archive} ->
-      build_archive!(Map.fetch!(roots, package), archive)
+      case selection do
+        :build -> build_archive!(Map.fetch!(roots, package), archive)
+        {dir, pins} -> ArchiveInputs.copy_pinned!(dir, archive, Map.fetch!(pins, package))
+      end
     end)
 
     inputs =

@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.0.5
+  version: 1.0.6
   owner: wotex-modbus
   updated: 2026-12-19
 ---
@@ -221,6 +221,31 @@ outer members, checksum and complete inner file inventory against its
 declared package inputs before extraction. Check every installed member
 against that inventory before compilation and after the consumer exits.
 Record the three archive digests and the isolated consumer lock digest.
+
+Version 1.0.6 adds an optional replay of a trusted build on another
+toolchain. The default still builds each archive locally. To supply all
+three instead, run the checker from the repository root with the
+absolute path to an existing directory and three independently recorded
+lowercase SHA-256 digests in core, Runtime, Modbus order.
+
+```sh
+mix pkg wotex-modbus run --no-start bin/check_archive.exs --emit-exchange \
+  --candidates "$directory" "$core_sha256" "$runtime_sha256" "$modbus_sha256"
+```
+
+The directory contains `wotex-0.1.0.tar`, `wotex_runtime-0.1.0.tar` and
+`wotex_modbus-0.1.0.tar`. Require regular files of one byte to 16 MiB
+each. Reject a linked directory or file, missing or malformed pins and
+a mismatch before extraction or registry startup. Copy the checked
+bytes into the private registry workspace. Never consult a different
+directory or rebuild a refused input. All inventory, checksum, lock,
+installation and exchange checks still apply. The optional
+`--emit-exchange` flag precedes `--candidates` when used.
+
+Pins identify trusted local test inputs. They confer no trust in a
+publisher and authorize no executable. Two packages with identical
+source bytes but different archive bytes require separate pins and
+separate installation records.
 
 In that consumer, check all three application module lists, loaded BEAM
 paths and source roots against the installation. None of the three

@@ -9,6 +9,53 @@ defmodule Wotex.Modbus.Check.ArchiveInputs do
   }
   @envelope ~w(CHECKSUM VERSION contents.tar.gz metadata.config)
 
+  @max_pinned_bytes 16 * 1024 * 1024
+  @type package_name :: :wotex | :wotex_runtime | :wotex_modbus
+  @type selection :: :build | {Path.t(), %{required(package_name()) => String.t()}}
+
+  @spec selection!([String.t()]) :: {boolean(), selection()}
+  def selection!(["--emit-exchange" | rest]), do: {true, candidates!(rest)}
+  def selection!(args), do: {false, candidates!(args)}
+
+  defp candidates!([]), do: :build
+
+  defp candidates!(["--candidates", dir, core, runtime, modbus]) do
+    pins = %{wotex: core, wotex_runtime: runtime, wotex_modbus: modbus}
+
+    absolute? = Path.type(dir) == :absolute
+    dir = Path.absname(dir)
+
+    unless absolute? and match?({:ok, %{type: :directory}}, File.lstat(dir)) and
+             Enum.all?(pins, fn {_, pin} -> Regex.match?(~r/\A[0-9a-f]{64}\z/, pin) end),
+           do:
+             raise(ArgumentError, "expected an absolute directory and three lowercase SHA-256 pins")
+
+    {dir, pins}
+  end
+
+  defp candidates!(_) do
+    raise ArgumentError,
+          "usage: mix run --no-start bin/check_archive.exs [--emit-exchange] " <>
+            "[--candidates DIR CORE_SHA256 RUNTIME_SHA256 MODBUS_SHA256]"
+  end
+
+  # Read only the explicit file. The registry serves the same bytes we
+  # checked, even if the caller later replaces the source on disk.
+  @spec copy_pinned!(Path.t(), Path.t(), String.t()) :: :ok
+  def copy_pinned!(dir, destination, expected) do
+    path = Path.join(dir, Path.basename(destination))
+
+    with {:ok, %{type: :regular, size: size}} when size in 1..@max_pinned_bytes <-
+           File.lstat(path),
+         {:ok, bytes} when is_binary(bytes) and byte_size(bytes) == size <-
+           File.open(path, [:read, :binary], &IO.binread(&1, size + 1)),
+         ^expected <- digest(bytes) do
+      File.write!(destination, bytes, [:exclusive])
+    else
+      _ -> raise "missing, invalid or mismatched pinned archive"
+    end
+  end
+
   @spec inspect!(atom(), Path.t(), Path.t()) :: map()
   def inspect!(app, archive, source) do
     %{type: :regular} = File.lstat!(archive)

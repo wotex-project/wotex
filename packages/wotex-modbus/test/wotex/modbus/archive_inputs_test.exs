@@ -25,6 +25,88 @@ defmodule Wotex.Modbus.ArchiveInputsTest do
     %{source: source, entries: entries}
   end
 
+  test "a pinned installation requires an explicit directory and all three pins", ctx do
+    dir = ctx.tmp_dir
+    a = digest("core")
+    b = digest("runtime")
+    c = digest("modbus")
+    args = ["--candidates", dir, a, b, c]
+    pinned = {dir, %{wotex: a, wotex_runtime: b, wotex_modbus: c}}
+    link = Path.join(dir, "linked")
+    File.ln_s!(ctx.source, link)
+
+    assert {false, :build} = ArchiveInputs.selection!([])
+    assert {true, :build} = ArchiveInputs.selection!(["--emit-exchange"])
+    assert {false, ^pinned} = ArchiveInputs.selection!(args)
+    assert {true, ^pinned} = ArchiveInputs.selection!(["--emit-exchange" | args])
+
+    for bad <- [
+          ["--unknown"],
+          ["--emit-exchange", "--emit-exchange"],
+          ["--candidates", dir, a, b, c, "extra"],
+          Enum.drop(args, -1),
+          List.replace_at(args, 1, "."),
+          List.replace_at(args, 1, link),
+          List.replace_at(args, 1, link <> "/"),
+          List.replace_at(args, 1, Path.join(dir, "absent")),
+          List.replace_at(args, 2, String.upcase(a)),
+          List.replace_at(args, 3, b <> "\n"),
+          List.replace_at(args, 4, "short")
+        ] do
+      assert_raise ArgumentError, fn -> ArchiveInputs.selection!(bad) end
+    end
+  end
+
+  test "the registry serves only the exact pinned copy even after source replacement", ctx do
+    source = build(ctx.tmp_dir, ctx.entries)
+    bytes = File.read!(source)
+    dest = registry_copy(ctx)
+    assert :ok = ArchiveInputs.copy_pinned!(ctx.tmp_dir, dest, digest(bytes))
+    File.write!(source, "changed")
+    assert File.read!(dest) == bytes
+    manifest = ArchiveInputs.inspect!(:wotex_modbus, dest, ctx.source)
+    assert manifest["sha256"] == digest(bytes)
+
+    assert_raise File.Error, fn ->
+      ArchiveInputs.copy_pinned!(ctx.tmp_dir, dest, digest("changed"))
+    end
+
+    assert File.read!(dest) == bytes
+  end
+
+  test "a missing, linked, oversized, empty or changed file never enters the registry", ctx do
+    dest = registry_copy(ctx)
+    name = Path.join(ctx.tmp_dir, "candidate.tar")
+
+    reject = fn pin ->
+      assert_raise RuntimeError, "missing, invalid or mismatched pinned archive", fn ->
+        ArchiveInputs.copy_pinned!(ctx.tmp_dir, dest, pin)
+      end
+
+      refute File.exists?(dest)
+    end
+
+    reject.(digest("missing"))
+    File.write!(name, "")
+    reject.(digest(""))
+    File.write!(name, "changed")
+    reject.(digest("original"))
+    File.rm!(name)
+    linked = Path.join(ctx.source, "lib/value.ex")
+    File.ln_s!(linked, name)
+    reject.(digest(File.read!(linked)))
+    File.rm!(name)
+    oversized = :binary.copy("a", 16 * 1024 * 1024 + 1)
+    File.write!(name, oversized)
+    reject.(digest(oversized))
+  end
+
+  defp registry_copy(ctx) do
+    registry = Path.join(ctx.tmp_dir, "tarballs")
+    File.mkdir!(registry)
+    Path.join(registry, "candidate.tar")
+  end
+
   test "every installed member must match the candidate even after compilation", ctx do
     archive = build(ctx.tmp_dir, ctx.entries)
     manifest = ArchiveInputs.inspect!(:wotex_modbus, archive, ctx.source)
