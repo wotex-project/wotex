@@ -199,3 +199,63 @@ with their recorded hashes. The installed record additionally identifies
 85 compiled modules checked in the fresh consumer. No scripted admission
 authorized an executable. Production custody, resource enforcement, loader
 closure, device behavior and consumer costs remain unqualified.
+
+## Startup and installed controls on 2026-12-19
+
+At `fafcb6368face2e121e000688d2b07558f262366`, the
+[installed Host check](../specs/WMB.10-process-codec-owner.md) in
+`packages/wotex-modbus` ran on the three toolchains below. Each ran
+`mix test --seed 0 --warnings-as-errors` and repeated
+`test/wotex/modbus/{archive_inputs,register_codec,register_process_host}_test.exs`
+with the same options. The ordinary count includes one doctest,
+four properties and 218 examples. The 21 excluded tests cover other
+profiles. The Linux container had no external network.
+
+| ARM64 system | Elixir | OTP | Ordinary | Focused | Installed consumers |
+| --- | --- | --- | ---: | ---: | ---: |
+| macOS | 1.18.4 | 27.3.4.18 | 223 | 60 | 3 |
+| macOS | 1.20.2 | 29.0.4 | 223 | 60 | 3 |
+| Linux | 1.20.5 | 28.5.0.10 | 223 | 60 | 3 |
+
+Each row used `mix run --no-start bin/check_archive.exs --emit-exchange`
+once with fresh builds, then with `--candidates` for the macOS and Linux
+sets separately. All nine installations used private Hex registries.
+All 109 ordinary files matched the commit in name, mode and bytes.
+All ten metadata fields per package matched after sorting the file list.
+Member orders differed between platforms. Each set kept its own archive
+and consumer lock digests.
+
+| Input | macOS SHA-256 | Linux SHA-256 |
+| --- | --- | --- |
+| `wotex` | `315801c6dd2b48527cca10f3d6e6a3d333cadf58db2a03ef2088b05490b5c58b` | `6144d541b9545180ac57e3fd32dc0c67574ebf95a9fc3684a0c4d859ccba46f3` |
+| `wotex_runtime` | `9dcd516de1721a01fc66dd6cbb6715385deb72753353b53953282fc0c9e3f1db` | `2cca0e4ab1144e77037f45e154d7ea6dcfdc90b66de6019161bd9404572d8de8` |
+| `wotex_modbus` | `2bc874c5d64ee5b423f38a6f4e5cd28f97a0ded4b3f4c3385edec326950825fb` | `ce320053dff50d1633af74c0630442de292eb1dc73416de3c341bc315c051c6e` |
+| Consumer lock | `a3bb47b76a250be81e4c6ebf8b3fe3959b23543b1f59c8095207b8f230715cfa` | `57cf1c201d10aed49e287e232bf9a54a41f471cdc82c3523355c6eaca2788f3f` |
+
+The consumer checked 18 core, 49 Runtime and 19 Modbus modules in each
+installation. Advancing the clock to the startup ceiling during admission
+left the driver unclaimed. After a successful replacement and decode, a
+paused Host retained one readiness call and one stop. The other 126 callers
+received `overloaded` before resume. The driver observed one stop and one
+local release. Separate source tests held the first clock callback or
+admission past the elapsed cutoff, tested a shorter Context deadline and
+checked clock reversals before claim and before hello.
+
+Each installed capture contained seven writes and six replies for
+generation three and five writes and four replies for generation four.
+All four byte streams matched the digests in the register codec replay
+table above. The full macOS package gate also passed all eight native
+reference tests, including the sequential and coalesced replays of the
+checkout and installed captures through both C++ and Rust. The build
+receipt covered ten native sources, 21 Host and test inputs including the
+new control module, six Runtime modules and both executables.
+
+| Record | SHA-256 |
+| --- | --- |
+| `reference-build.json` | `45b72becf25e7447b6617ab323cbec0413149439f93924fd6d60eda4dfea3293` |
+| `reference-exchanges.json` | `5b875ce3de1b6afb559179364f4fbfe36e598a9ba10a5f1610284eda97416f82` |
+| `reference-installed-exchanges.json` | `f0df31138a6acc83261925e6a0165d5078ba62a4643bd9139f130926b595d341` |
+
+The scripted driver did not launch these reference executables. The
+consumer supplied synthetic admissions. Production deployment, native
+custody, resource enforcement and real device behavior remain unqualified.
