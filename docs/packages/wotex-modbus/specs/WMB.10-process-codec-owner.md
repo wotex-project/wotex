@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.0.6
+  version: 1.0.7
   owner: wotex-modbus
   updated: 2026-12-19
 ---
@@ -262,3 +262,36 @@ the original remaining budgets and LF framing. A capture contains no
 paths, credentials or executable selection. Never use its synthetic
 registration or enforcement evidence to launch a process. A failure at
 any stage leaves no completed exchange receipt.
+
+## P06 — Activation, revocation and recovery in the installed consumer
+
+Use the P05 installation and the scripted driver in
+[the owner check](../../../../packages/wotex-modbus/test/support/archive_owner.exs).
+Keep this exercise separate from the byte-stream replay. The consumer
+must check the selected contract and ABI, target, artifact digest and
+current permission on every activation. A retained version is a candidate
+for a fresh decision. Its previous approval cannot restart the Host.
+
+1. Supply current inputs with security status `denied`. Require
+   `:security_denied` on revalidation. Separately, return approved inputs
+   at exactly 5,100 ms for a start at 100 ms with a 5,000 ms budget.
+   In both cases observe normal Host exit without a driver claim or
+   acquired resources.
+2. With a fresh approval, send one decode at sequence 1. Revoke
+   permission before delivering a correctly correlated result. Suspend
+   the Host and queue that result. A second decode must return
+   `:overloaded` while only the reply is queued. On resumption require
+   `:security_denied` for the first call, no decoded value, no second
+   decode on the wire, Host exit and release of the driver's resources.
+3. After confirmed release, explicitly approve generation 2. Require
+   readiness and one decode with fragmented delivery. Check the returned
+   generation and the exact decimal coefficient `"1234"` and exponent
+   `-2`. Reserve one readiness and one stop call while suspended. Require
+   all 63 further calls of each kind to fail with `:overloaded` before
+   resumption, then complete both reservations with one stop and one
+   cleanup. Confirm no retained resources.
+
+These checks observe the consumer's synthetic policy, messages and
+driver state. P04 still requires target-specific evidence for real
+executable identity, enforcement and cleanup. Recovery never grants
+permission to open a device, resend a write or change canonical state.

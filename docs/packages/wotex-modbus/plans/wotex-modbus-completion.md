@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.9. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.10. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -94,6 +94,14 @@ checksum. Require all loaded library modules to stay inside the consumer.
 Keep the captured bytes in the disposable workspace until the consumer
 has exited. The optional `--emit-exchange` argument emits the verified
 capture to a test caller. It grants no native execution authority.
+
+Run P06 in the installed consumer. Capture the two refusals before
+driver acquisition and the one pending decode refused after revocation.
+Require the old Host to exit and release resources before explicitly
+admitting generation 2. Match the exact decimal value, sequence,
+generation and final cleanup count. A retained candidate still needs
+current approval. Keep the scripted result separate from the native
+qualification record, even when both use the same archive.
 
 Check the default build and `--candidates` on each supported toolchain.
 Build on macOS and Linux and install each set on both systems. Compare
