@@ -173,6 +173,8 @@ In the extracted consumer, select depth three to include both stopped
 loops under the original request binding. Run the bounded native search,
 then replay all five concrete prefixes under both claims. Move the frozen
 clock and recompute the witness digest. The replay must still refuse it.
+The [installed proposal checks](../provenance/proposal-trace-2026-12.md)
+record the exact packages, toolchains and assertion failures.
 
 ## Receipt trace correspondence
 
