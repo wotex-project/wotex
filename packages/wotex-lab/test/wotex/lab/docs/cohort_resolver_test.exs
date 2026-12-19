@@ -1,4 +1,6 @@
 defmodule Wotex.Lab.Docs.CohortResolverTest do
+  @moduledoc false
+
   use ExUnit.Case, async: true
 
   alias Wotex.Lab.Docs.{Catalogue, CohortResolver}
@@ -28,6 +30,32 @@ defmodule Wotex.Lab.Docs.CohortResolverTest do
                source["expected_collection_digest"] == nil and
                String.starts_with?(source["tree_digest"], "sha256:")
            end)
+  end
+
+  test "the next rolling resolution picks up a missed change to the organisation guides" do
+    {:ok, catalogue} = Catalogue.load()
+    {wotex, dot} = fixture_repositories(catalogue)
+
+    opts = [
+      repository_overrides: %{
+        "https://github.com/wotex-project/wotex" => wotex,
+        "https://github.com/wotex-project/.github" => dot
+      }
+    ]
+
+    assert {:ok, earlier} = CohortResolver.resolve(catalogue, "rolling", opts)
+    File.write!(Path.join(dot, "SUPPORT.md"), "# Updated support\n")
+    git!(dot, ["commit", "--quiet", "-m", "docs: Update support", "--", "SUPPORT.md"])
+
+    assert {:ok, later} = CohortResolver.resolve(catalogue, "rolling", opts)
+    local = &(&1["id"] != "wotex-dot")
+    {family, [previous]} = Enum.split_with(earlier["sources"], local)
+    assert {^family, [current]} = Enum.split_with(later["sources"], local)
+    assert current["revision"] == revision(dot)
+    refute previous["revision"] == current["revision"]
+    refute previous["tree_digest"] == current["tree_digest"]
+    assert current["expected_collection_digest"] == nil
+    assert {:ok, ^catalogue} = CohortResolver.resolve(catalogue, "release")
   end
 
   test "release resolution accepts the lock and refuses unlocked or differently labelled catalogues" do

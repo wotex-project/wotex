@@ -1,7 +1,12 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.5. Contract: accepted. Implementation status:
+Specification version: 0.9.6. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.6 binds the Pages build profile to the trigger. A rolling
+build must use the configured default branch, including when requested
+from another branch. Validate the assembled publication in Chromium
+before the workflow retains an artifact.
 
 Version 0.9.5 requires repeatable search and Storybook assets. Two release
 builds with the same source cohort, tools, Storybook source or artifact,
@@ -316,6 +321,17 @@ The documentation builder supports two profiles:
 
 A default-branch push that changes a cohort source triggers the rolling build.
 A scheduled reconciliation catches missed triggers and changes to `wotex-dot`.
+A pull request checks the pinned release profile. A manual build defaults
+to release and may explicitly select rolling. For a rolling run, resolve
+the default branch at checkout, verify that its local head matches the
+checkout and record the checked-out commit as the generation ID. Never
+relabel another branch as the default. Reject an unknown trigger or
+profile before building.
+
+The build job must run the complete publication browser suite against the
+same directory it will upload. Failure stops the upload. A successful
+check grants no deployment authority.
+
 Pages settings and any deployment credential are operator-managed repository
 configuration. They are not stored in source. If a source cannot be resolved,
 extracted, validated, or rendered, publication stops and the last complete site

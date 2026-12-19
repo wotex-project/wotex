@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.9.5. Its explicit cohort contains all twenty-one registered packages, each
+0.9.6. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -21,7 +21,7 @@ Pagefind executable for indexing. Keep candidate-source checks separate.
 | WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The [combined site check](../provenance/combined-documentation-2026-12.md) served 2,953 pages at both root and repository-subpath bases. Combined archive adoption remains separate; WLB-V12-05/V12-06/V12-09/V12-12. |
 | WLB-D07 | partial | Browser, accessibility, visual, fallback and semantic parity acceptance | Fourteen fixture journeys cover keyboard and touch, lazy search, reflow, 400% zoom, theme, locale, missing pages and native navigation. Long code and Mermaid sources retain their exact text with and without JavaScript. Three publication cases compare the built-in route map, both readers at the domain root and the static reader under a repository prefix. Full visual and release qualification remain open. See WLB-V12-06–V12-10 and WLB-V12-13. |
 | WLB-D08 | implemented | Lab-owned static Storybook and collision-free publication composition | Loopback HTTP cases check index and asset separation at root and repository subpaths. Combined archive adoption remains separate; WLB-V12-13/V12-14. |
-| WLB-D09 | implemented | Pinned release build, rolling resolver, preflight and fail-closed Pages workflow | Workflow source and isolated source checks exist. Public deployment is a maintainer action; WLB-V12-10/V12-11/V12-14. |
+| WLB-D09 | implemented | Pinned release build, rolling resolver, preflight and fail-closed Pages workflow | Disposable repositories exercise the workflow script, both base paths, profile selection, branch agreement and a missed guide change. The workflow checks the assembled artifact before upload. The maintainer controls deployment. See WLB-V12-10/V12-11/V12-14. |
 | WLB-D10 | implemented | Fresh archive/release consumers, inspection and provenance handoff | Historical receipts remain historical. The changed dependency cohort needs fresh full-host/static adoption; WLB-V12-01–V12-14 and WLB-C14. |
 
 ## Implementation layout

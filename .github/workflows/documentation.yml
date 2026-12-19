@@ -42,6 +42,8 @@ jobs:
       - name: Checkout Wotex
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # A rolling dispatch always reads the configured default branch.
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.profile == 'rolling' && 'refs/heads/main' || '' }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -103,17 +105,21 @@ jobs:
           else
             pages_prefix="/$repository_name"
           fi
-          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]] ||
-             [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$REQUESTED_PROFILE" == "rolling" ]]; then
-            profile=rolling
-          else
-            profile=release
-          fi
-          if [[ "$profile" == "rolling" && "$GITHUB_REF" != "refs/heads/main" ]]; then
-            # The local rolling resolver reads refs/heads/main. Bind that ref
-            # in this disposable checkout to the workflow's branch commit;
-            # the manifest retains its actual SHA and verified tree digests.
-            git -C "$GITHUB_WORKSPACE" branch --force main "$GITHUB_SHA"
+          case "$GITHUB_EVENT_NAME" in
+            push|schedule) profile=rolling ;;
+            pull_request) profile=release ;;
+            workflow_dispatch)
+              case "$REQUESTED_PROFILE" in
+                release|rolling) profile="$REQUESTED_PROFILE" ;;
+                *) exit 1 ;;
+              esac
+              ;;
+            *) exit 1 ;;
+          esac
+          revision=$(git -C "$GITHUB_WORKSPACE" rev-parse --verify 'HEAD^{commit}')
+          if [[ "$profile" == "rolling" ]]; then
+            branch=$(git -C "$GITHUB_WORKSPACE" rev-parse --verify 'refs/heads/main^{commit}')
+            [[ "$revision" == "$branch" ]] || exit 1
           fi
           mix wotex_lab.docs.build \
             --destination "$GITHUB_WORKSPACE/_site" \
@@ -121,8 +127,20 @@ jobs:
             --storybook-source "$GITHUB_WORKSPACE/packages/wotex-lab/hosts/workbench" \
             --base-path "$pages_prefix/docs/" \
             --canonical-origin "https://${GITHUB_REPOSITORY_OWNER}.github.io" \
-            --generation-id "$GITHUB_SHA" \
+            --generation-id "$revision" \
             --profile "$profile"
+
+      - name: Check the assembled publication in Chromium
+        working-directory: packages/wotex-lab/hosts/workbench
+        env:
+          MIX_ENV: test
+          WOTEX_PATH_DEPS: "1"
+          WOTEX_LAB_E2E: "1"
+          WOTEX_LAB_DOCUMENTATION: "1"
+          WOTEX_LAB_DOCUMENTATION_ARTIFACT: ${{ github.workspace }}/_site
+        run: |
+          mix test test/e2e/documentation_publication_test.exs \
+            --include documentation_publication --warnings-as-errors
 
       - name: Retain the validated Pages artifact
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
