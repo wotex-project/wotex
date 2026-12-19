@@ -107,6 +107,196 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     end
   end
 
+  test "a paused Host retains one readiness call and one stop while another Host works" do
+    f = fixture()
+    other = fixture(generation: 2)
+    assert :ok == Host.await_ready(f.host)
+    assert :ok == Host.await_ready(other.host)
+    :ok = :sys.suspend(f.host)
+
+    {ready, stop} =
+      try do
+        ready = Task.async(fn -> Host.await_ready(f.host) end)
+        await_queue(f.host, 1)
+        stop = Task.async(fn -> Host.stop(f.host) end)
+        await_queue(f.host, 2)
+        assert_overloaded(f.host, [:await_ready, :stop], 63)
+        assert {:message_queue_len, 2} = Process.info(f.host, :message_queue_len)
+        assert :ok = Host.await_ready(other.host)
+        assert {:ok, _} = decode(other, <<0x12, 0x34>>)
+        assert :ok = Host.stop(other.host)
+        {ready, stop}
+      after
+        :ok = :sys.resume(f.host)
+      end
+
+    assert :ok = Task.await(ready)
+    assert :ok = Task.await(stop)
+    assert_stopped_once(f)
+  end
+
+  test "stop, readiness and decode retain independent capacity during an exchange" do
+    f = fixture(mode: :manual_decode)
+    assert :ok == Host.await_ready(f.host)
+    decoding = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+    driver = f.driver
+    assert_receive {:write, ^driver, "decode", 1}
+    assert :ok = Host.await_ready(f.host)
+    assert {:error, %Error{code: :overloaded}} = decode(f, <<0x12, 0x34>>)
+    assert :ok = Host.stop(f.host)
+    assert {:error, %Error{code: :instance_draining}} = Task.await(decoding)
+    assert_stopped_once(f)
+  end
+
+  test "a dead readiness holder is signalled once and old notifications cannot take a later slot" do
+    f = fixture()
+    assert :ok == Host.await_ready(f.host)
+    old = abandoned_control(f.host, :await_ready)
+    assert :ready = :sys.get_state(f.host).phase
+    :ok = :sys.suspend(f.host)
+
+    ready =
+      try do
+        send(f.host, {Host.Control, :await_ready, old})
+        task = Task.async(fn -> Host.await_ready(f.host) end)
+        await_queue(f.host, 2)
+        task
+      after
+        :ok = :sys.resume(f.host)
+      end
+
+    assert :ok = Task.await(ready)
+    assert :ok = Host.await_ready(f.host)
+    assert {:ok, _} = decode(f, <<0x12, 0x34>>)
+    assert :ok = Host.stop(f.host)
+    assert_stopped_once(f)
+  end
+
+  test "contenders wake an abandoned stop without taking its reply" do
+    f = fixture()
+    host = f.host
+    assert :ok == Host.await_ready(host)
+    ref = Process.monitor(host)
+    abandoned_control(host, :stop)
+    assert_receive {:DOWN, ^ref, :process, ^host, :normal}, 1000
+    assert_stopped_once(f)
+  end
+
+  test "a submitted stop survives caller death and a readiness call queued behind it" do
+    %{host: host} = f = fixture()
+    assert :ok == Host.await_ready(host)
+    ref = Process.monitor(host)
+    :ok = :sys.suspend(host)
+
+    ready =
+      try do
+        {caller, call_ref} = spawn_monitor(fn -> Host.stop(host) end)
+        await_queue(host, 1)
+        Process.exit(caller, :kill)
+        assert_receive {:DOWN, ^call_ref, :process, ^caller, :killed}
+        assert_overloaded(host, [:stop], 32)
+        assert {:message_queue_len, 1} = Process.info(host, :message_queue_len)
+        waiter = Task.async(fn -> Host.await_ready(host) end)
+        await_queue(host, 2)
+        waiter
+      after
+        :ok = :sys.resume(host)
+      end
+
+    assert {:error, %Error{code: :instance_draining}} = Task.await(ready)
+    assert_receive {:DOWN, ^ref, :process, ^host, :normal}, 1000
+    assert_stopped_once(f)
+  end
+
+  @tag capture_log: true
+  test "neither queued control can report success when the Host dies before acceptance" do
+    %{host: host} = f = fixture()
+    assert :ok == Host.await_ready(host)
+    :ok = :sys.suspend(host)
+    ready = Task.async(fn -> Host.await_ready(host) end)
+    stop = Task.async(fn -> Host.stop(host) end)
+    await_queue(host, 2)
+    Process.exit(host, :kill)
+
+    for task <- [ready, stop] do
+      assert {:error, %Error{code: :codec_unavailable}} = Task.await(task)
+    end
+
+    refute_received {:write, _, "stop", _}
+    refute_received {:close, _, _, _}
+    driver = f.driver
+    assert_receive {:custody_released, ^driver}, 1000
+    refute GenServer.call(driver, :snapshot).resources
+  end
+
+  test "the controls never send a raw request to an unrelated process" do
+    pid =
+      spawn_link(fn ->
+        receive do
+          :finish -> :ok
+        end
+      end)
+
+    try do
+      for control <- [&Host.await_ready/1, &Host.stop/1] do
+        assert {:error, %Error{code: :invalid_configuration}} = control.(:wrong)
+        assert {:error, %Error{code: :codec_unavailable}} = control.(self())
+        assert {:error, %Error{code: :codec_unavailable}} = control.(pid)
+      end
+
+      assert {:message_queue_len, 0} = Process.info(pid, :message_queue_len)
+    after
+      send(pid, :finish)
+    end
+  end
+
+  defp abandoned_control(host, op) do
+    owner = self()
+    :ok = :sys.suspend(host)
+
+    try do
+      {holder, ref} = spawn_monitor(fn -> send(owner, Host.Control.reserve(host, op)) end)
+      assert_receive {:ok, {^op, {^holder, _}, wake}}
+      assert_receive {:DOWN, ^ref, :process, ^holder, :normal}
+      assert {:message_queue_len, 0} = Process.info(host, :message_queue_len)
+      assert_overloaded(host, [op], 64)
+      assert {:message_queue_len, 1} = Process.info(host, :message_queue_len)
+      wake
+    after
+      :ok = :sys.resume(host)
+    end
+  end
+
+  defp await_queue(host, n, attempts \\ 500)
+  defp await_queue(_, _, 0), do: flunk("controls did not reach the paused Host")
+
+  defp await_queue(host, n, attempts) do
+    case Process.info(host, :message_queue_len) do
+      {:message_queue_len, ^n} ->
+        :ok
+
+      _ ->
+        Process.sleep(1)
+        await_queue(host, n, attempts - 1)
+    end
+  end
+
+  defp assert_overloaded(host, controls, count) do
+    tasks = for op <- controls, _ <- 1..count, do: Task.async(fn -> apply(Host, op, [host]) end)
+
+    for result <- Task.await_many(tasks, 1000) do
+      assert {:error, %Error{code: :overloaded}} = result
+    end
+  end
+
+  defp assert_stopped_once(%{driver: driver}) do
+    assert_receive {:write, ^driver, "stop", nil}
+    assert_receive {:close, ^driver, _, _}
+    refute_received {:write, ^driver, "stop", nil}
+    refute_received {:close, ^driver, _, _}
+    refute GenServer.call(driver, :snapshot).resources
+  end
+
   test "startup waiter bounds, early output, mismatched and duplicate ready retire the generation" do
     f = fixture(mode: :hold_open)
     assert_receive {:claimed, driver, host, _}
@@ -742,6 +932,7 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
       if cleanup == :hang do
         assert {:error, %Error{code: :instance_draining}} = decode(f, <<0x12, 0x34>>)
         assert {:error, %Error{code: :overloaded}} = Host.stop(f.host)
+        assert {:error, %Error{code: :instance_draining}} = Host.await_ready(f.host)
         emit(f, {:stdout, "discard-secret"})
       end
 

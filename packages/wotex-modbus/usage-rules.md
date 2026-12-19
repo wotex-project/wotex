@@ -21,8 +21,9 @@ catalogue records implementation status separately.
   Supply the exact admitted Plan and a current clock and policy. Wait for
   ready before decoding. Submit bounded bytes and flat metadata through
   `Wotex.Runtime.Codec.decode/5` one request at a time. Overlapping calls
-  return `overloaded` without queuing. Keep the grant fenced on unconfirmed
-  cleanup.
+  return `overloaded` without queuing. Readiness and stop each admit one
+  outstanding call per Host. A submitted stop survives caller exit. Keep the grant
+  fenced on unconfirmed cleanup.
   Reference codecs supply no operating-system enforcement.
 - Never automatically retry a write. A timeout may leave effect unknown, and a
   protocol acknowledgement does not prove physical state.

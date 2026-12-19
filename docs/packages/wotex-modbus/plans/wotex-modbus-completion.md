@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.5. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.6. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -100,6 +100,14 @@ Call the executor directly with altered Calls, oversized bytes and invalid
 metadata. Exercise both missing fields on a Call of the correct map size.
 While the Host is suspended, all malformed requests must fail locally. No
 data message may reach the owner. Then submit a valid call at sequence one.
+
+Pause a ready Host. Reserve readiness and stop in order, then issue
+63 additional calls of each kind. Require all 126 refusals while the
+Host is still paused and exactly two queued controls. Verify one stop
+and one confirmed cleanup. Repeat control contention from an installed
+consumer. Also cover independent Hosts, occupancy during an active
+decode, caller death before notification, reusing readiness, stale
+notifications, Host loss and a process with no control endpoint.
 
 Pause an idle Host and submit concurrent decodes. Only one data call may
 enter the Host mailbox. Repeat with the first reply already waiting for

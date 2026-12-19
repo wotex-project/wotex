@@ -109,9 +109,65 @@ defmodule Wotex.Modbus.ArchiveOwner do
     :ok = Host.await_ready(instance.host)
     {:ok, %{value: @expected, instance_key: %{generation: 2}}} = decode(instance)
     expect({:write, instance.driver, "decode", 1})
-    :ok = Host.stop(instance.host)
+    verify_controls(instance)
     %{resources: false} = GenServer.call(instance.driver, :snapshot)
     reject_extra_decode(instance.driver)
+  end
+
+  defp verify_controls(%{host: host, driver: driver}) do
+    :ok = :sys.suspend(host)
+
+    {ready, stop} =
+      try do
+        ready = Task.async(fn -> Host.await_ready(host) end)
+        await_queue(host, 1, 500)
+        stop = Task.async(fn -> Host.stop(host) end)
+        await_queue(host, 2, 500)
+
+        contenders =
+          for control <- [&Host.await_ready/1, &Host.stop/1],
+              _ <- 1..63,
+              do: Task.async(fn -> control.(host) end)
+
+        for result <- Task.await_many(contenders, 2000) do
+          {:error, %Error{code: :overloaded}} = result
+        end
+
+        {:message_queue_len, 2} = Process.info(host, :message_queue_len)
+        {ready, stop}
+      after
+        :ok = :sys.resume(host)
+      end
+
+    :ok = Task.await(ready)
+    :ok = Task.await(stop)
+    expect({:write, driver, "stop", nil})
+
+    receive do
+      {:close, ^driver, _, ms} when ms > 0 -> :ok
+    after
+      2000 -> raise "missing installed codec cleanup"
+    end
+
+    receive do
+      {:write, ^driver, "stop", _} -> raise "repeated installed stop"
+      {:close, ^driver, _, _} -> raise "repeated installed cleanup"
+    after
+      0 -> :ok
+    end
+  end
+
+  defp await_queue(_, _, 0), do: raise("missing reserved control")
+
+  defp await_queue(host, expected, attempts) do
+    case Process.info(host, :message_queue_len) do
+      {:message_queue_len, ^expected} ->
+        :ok
+
+      _ ->
+        Process.sleep(1)
+        await_queue(host, expected, attempts - 1)
+    end
   end
 
   defp start(supervisor, plan, current, mode) do

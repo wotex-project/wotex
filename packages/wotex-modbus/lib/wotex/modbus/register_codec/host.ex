@@ -12,7 +12,9 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   exchange revalidates admission and its original deadline. Stop, protocol
   failure, caller loss and owner loss retire the generation with bounded cleanup.
   An occupied data slot rejects competing requests before any payload reaches
-  the host mailbox. Opening and draining still return their own refusals.
+  the host mailbox. Readiness and stop reserve one separate slot each.
+  Overlap of the same kind returns `:overloaded` even while paused.
+  Opening and draining still return their own refusals.
   Each phase has one elapsed cutoff in addition to the supplied clock.
   Framing, callback time and output admission all consume that budget.
   A cleanup error means custody was not confirmed. Scripted driver evidence
@@ -21,7 +23,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   @behaviour Wotex.Runtime.Codec.Executor
   use GenServer
 
-  alias Wotex.Modbus.RegisterCodec.Host.{Configuration, Slot}
+  alias Wotex.Modbus.RegisterCodec.Host.{Configuration, Control, Slot}
   alias Wotex.Runtime.Codec
   alias Wotex.Runtime.Codec.{Call, Result, Wire}
   alias Wotex.Runtime.Implementation.Error
@@ -51,11 +53,18 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   @doc "Admits one startup waiter and returns only after ready or bounded terminal cleanup."
   @spec await_ready(term()) :: :ok | {:error, Error.t()}
-  def await_ready(pid), do: request(pid, :await_ready)
+  def await_ready(pid), do: control(pid, :await_ready)
 
   @doc "Drains the generation and waits for the driver's bounded cleanup result."
   @spec stop(term()) :: :ok | {:error, Error.t()}
-  def stop(pid), do: request(pid, :stop)
+  def stop(pid), do: control(pid, :stop)
+
+  defp control(pid, op) do
+    case Control.call(pid, op) do
+      {:reply, result} -> result
+      {:error, code} -> failure(code)
+    end
+  end
 
   @doc "Executes one admitted exchange on an already-started owner; configuration is its pid."
   @impl Wotex.Runtime.Codec.Executor
@@ -83,6 +92,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   @impl GenServer
   def init(config) do
     :ok = Slot.init()
+    :ok = Control.init()
 
     {:ok, wire} =
       Wire.new(%{
@@ -142,22 +152,6 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   end
 
   @impl GenServer
-  def handle_call(:await_ready, _, %{phase: phase} = state) when phase in [:ready, :pending],
-    do: {:reply, :ok, state}
-
-  def handle_call(:await_ready, from, %{phase: phase, ready_waiter: nil} = state)
-      when phase in [:opening, :starting], do: {:noreply, %{state | ready_waiter: from}}
-
-  def handle_call(:await_ready, _, %{phase: :closing} = state),
-    do: {:reply, failure(:instance_draining), state}
-
-  def handle_call(:await_ready, _, state), do: {:reply, failure(:overloaded), state}
-
-  def handle_call(:stop, from, %{stop_waiter: nil} = state),
-    do: close(%{state | stop_waiter: from}, failure(:instance_draining))
-
-  def handle_call(:stop, _, state), do: {:reply, failure(:overloaded), state}
-
   def handle_call(
         {{:decode, pid, ref, entered} = ticket, input, metadata, call},
         {pid, _} = from,
@@ -253,7 +247,31 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   defp same_call(_, _), do: failure(:invalid_configuration)
 
+  defp accept_control(:await_ready, from, %{phase: phase} = state)
+       when phase in [:ready, :pending] do
+    Control.ready(from)
+    {:noreply, state}
+  end
+
+  defp accept_control(:await_ready, from, %{phase: :closing} = state) do
+    reply(from, failure(:instance_draining))
+    {:noreply, state}
+  end
+
+  defp accept_control(:await_ready, from, state), do: {:noreply, %{state | ready_waiter: from}}
+
+  defp accept_control(:stop, from, state),
+    do: close(%{state | stop_waiter: from}, failure(:instance_draining))
+
   @impl GenServer
+  def handle_info({Control, op, wake}, state)
+      when op in [:await_ready, :stop] and is_reference(wake) do
+    case Control.take(op, wake) do
+      {:ok, from} -> accept_control(op, from, state)
+      :stale -> {:noreply, state}
+    end
+  end
+
   def handle_info({Slot, {:decode, holder, _, _} = ticket}, state) do
     if Slot.current?(ticket) and not Process.alive?(holder),
       do: close(state, failure(:owner_lost)),
@@ -370,7 +388,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
          {:ok, now} <- timely(state, state.config.value.context),
          :ok <- active(state) do
       :ok = Slot.ready()
-      reply(state.ready_waiter, :ok)
+      Control.ready(state.ready_waiter)
       {:noreply, %{cancel(state) | phase: :ready, ready_waiter: nil, last_clock: now}}
     else
       {:error, %Error{}} = error -> close(state, error)
@@ -407,11 +425,13 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   defp close(%{phase: :closing} = state, _), do: {:noreply, state}
 
   defp close(%{claimed: false} = state, error) do
+    :ok = Control.closing()
     :ok = Slot.close()
     finish(%{state | phase: :closing, failure: error}, :confirmed_local)
   end
 
   defp close(state, error) do
+    :ok = Control.closing()
     :ok = Slot.close()
     state = %{cancel(state) | phase: :closing, failure: error}
 

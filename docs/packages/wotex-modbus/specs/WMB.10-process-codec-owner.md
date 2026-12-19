@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.0.3
+  version: 1.0.4
   owner: wotex-modbus
   updated: 2026-12-19
 ---
@@ -35,6 +35,28 @@ one startup waiter is admitted. `Host.stop/1` requests bounded cleanup and
 returns `:ok` or Implementation.Error. At most one stop waiter is retained.
 No automatic restart or fallback is scheduled. The consumer may override the
 temporary restart policy explicitly and must then allocate a fresh generation.
+
+Version 1.0.4 reserves one readiness call and one stop call per Host
+before mailbox submission. A concurrent call of the same kind now
+returns `overloaded` even if an earlier call is still waiting in the
+mailbox of a ready Host. The two controls never take a data slot or
+each other's slot. Controls accept only a live local Host. Invalid
+arguments return `invalid_configuration`. A missing Host or a local
+process without the control endpoint returns `codec_unavailable`
+without receiving a control request.
+
+The first reservation fixes the caller and operation. Allow at most one
+notification per reservation. If the caller dies between reservation
+and notification, the next contender of that kind signals the original
+reservation and returns `overloaded`. It cannot inherit the reply. There
+is no background polling for an abandoned reservation.
+
+A readiness reservation ends when the Host reports ready or terminates.
+After notification, a stop commits to one drain even if the caller exits.
+Its reservation stays occupied until the Host exits. Readiness during
+drain returns `instance_draining`. An old notification cannot affect a
+new reservation. A Host exit before a correlated reply returns
+`codec_unavailable` and confirms no resource release.
 
 Host implements `Codec.Executor.decode/4`; the consumer supplies `{Host, pid}`
 to the Runtime facade. The exact WMB.09 contract/schema, configuration and

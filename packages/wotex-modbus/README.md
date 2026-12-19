@@ -170,6 +170,14 @@ Calls, input and metadata locally before mailbox submission. One active decode
 reserves the data slot before mailbox submission. A concurrent decode
 returns `overloaded` even while the owner is paused. The elapsed request
 limit includes waiting for the owner to accept the call.
+
+Readiness and stop each have a separate slot. An overlapping call to
+`Host.await_ready/1` or `Host.stop/1` returns `overloaded` if another call
+of that kind is outstanding. Once notified, the Host still drains if the stop
+caller exits. If the caller exits before notifying it, the next stop caller
+signals that reservation and gets `overloaded`. Use the exact Host pid
+for both controls.
+
 The supplied clock and the local elapsed limit must both allow the
 response when the Host accepts it. Stop dispatch consumes cleanup time.
 Keep the resource unavailable if release cannot be confirmed.
