@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.43. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.44. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -334,3 +334,12 @@ coordinates, precision loss and payload-free producer failures. The same
 tests preserve exact millisecond points with trailing zeros. These fixtures
 exercise the consumer boundary. A new producer cohort still needs its own
 extracted-archive checks.
+
+## Wakeup admission and retirement
+
+R3 counts one active callback and every accepted pending cause against one
+limit. Publication must survive caller loss without leaking a slot. The
+driver recovers a missing signal from its own bounded queue. After a
+failure it must discard pending causes before accepting fresh work, and
+after closure neither timeout nor worker exit may reopen admission. A new
+driver requires a new handle. The consumer retains the durable ledger.

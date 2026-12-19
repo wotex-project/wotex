@@ -2,7 +2,7 @@ defmodule Wotex.Routines.Driver do
   @moduledoc "Explicit consumer-supervised bounded wakeup driver. Scheduling timers supply no semantic clock or execution authority."
 
   use GenServer
-  alias Wotex.Routines.{DriverHandle, Error}
+  alias Wotex.Routines.{DriverHandle, DriverInbox, Error}
 
   @fields [:id, :host, :context, :capacity, :poll_ms, :work_timeout_ms]
   @causes [:manual, :basis_changed, :poll]
@@ -29,19 +29,22 @@ defmodule Wotex.Routines.Driver do
     with :ok <- options(options), do: GenServer.start_link(__MODULE__, options)
   end
 
-  @doc "Retrieves a local handle with an explicit bounded call timeout."
+  @doc "Retrieves the handle of a local driver within the selected call timeout."
   @spec handle(term(), term()) :: {:ok, DriverHandle.t()} | {:error, Error.t()}
-  def handle(pid, timeout) when is_pid(pid) and node(pid) == node(), do: call(pid, :handle, timeout)
-  def handle(_, _), do: Error.refusal(:invalid_driver_handle)
+  def handle(pid, timeout) do
+    with {:ok, handle} <- DriverInbox.lookup(pid),
+         :ok <- call_timeout(timeout) do
+      call(handle, :handle, timeout)
+    end
+  end
 
-  @doc "Atomically admits a bounded wakeup before sending; saturation never queues accepted work."
+  @doc "Atomically publishes a bounded wakeup. A refused wakeup never occupies a queue slot."
   @spec notify(term(), term()) :: :ok | {:error, Error.t()}
   def notify(handle, cause) do
-    with :ok <- valid_handle(handle),
+    with :ok <- DriverInbox.validate(handle),
          true <- cause in @causes,
-         :ok <- acquire(handle) do
-      send(handle.pid, {handle.token, :notice, handle.counter, cause})
-      :ok
+         {:ok, wake} <- DriverInbox.publish(handle, cause) do
+      signal(wake)
     else
       false -> Error.refusal(:invalid_wakeup)
       error -> error
@@ -51,17 +54,38 @@ defmodule Wotex.Routines.Driver do
   @doc "Returns bounded operational counters, never private consumer context or semantic admission."
   @spec status(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def status(handle, timeout) do
-    with :ok <- valid_handle(handle), do: call(handle.pid, {handle.token, :status}, timeout)
+    with :ok <- DriverInbox.validate(handle),
+         :ok <- call_timeout(timeout) do
+      call(handle, :status, timeout)
+    end
   end
 
-  @doc "Closes admission and waits for active worker retirement without compensation or replay."
+  @doc "Permanently closes admission and waits for worker and driver retirement. A timeout does not reopen admission."
   @spec retire(term(), term()) :: :ok | {:error, Error.t()}
   def retire(handle, timeout) do
-    with :ok <- valid_handle(handle),
+    with :ok <- DriverInbox.validate(handle),
          :ok <- call_timeout(timeout) do
-      :atomics.put(handle.counter, 2, 1)
-      call(handle.pid, {handle.token, :retire}, timeout)
+      monitor = Process.monitor(handle.pid)
+
+      case DriverInbox.close(handle.counter) do
+        {:ok, wake} -> signal(wake)
+        {:error, _} -> :ok
+      end
+
+      receive do
+        {:DOWN, ^monitor, :process, _, :normal} -> :ok
+        {:DOWN, ^monitor, :process, _, _} -> Error.refusal(:retired_driver)
+      after
+        timeout ->
+          Process.demonitor(monitor, [:flush])
+          Error.refusal(:driver_call_timeout)
+      end
     end
+  end
+
+  defp signal(wake) do
+    send(wake, {:wake, wake})
+    :ok
   end
 
   defp options(options)
@@ -91,42 +115,13 @@ defmodule Wotex.Routines.Driver do
   defp polling?(nil), do: true
   defp polling?(value), do: is_integer(value) and value in 1..604_800_000
 
-  defp valid_handle(%DriverHandle{} = handle) when map_size(handle) == 5 do
-    valid =
-      is_pid(handle.pid) and node(handle.pid) == node() and is_reference(handle.token) and
-        is_reference(handle.counter) and
-        is_integer(handle.capacity) and handle.capacity in 1..64 and
-        :atomics.info(handle.counter).size == 2
-
-    if valid, do: :ok, else: Error.refusal(:invalid_driver_handle)
-  rescue
-    _ -> Error.refusal(:invalid_driver_handle)
-  end
-
-  defp valid_handle(_), do: Error.refusal(:invalid_driver_handle)
-
-  defp acquire(handle) do
-    cond do
-      not Process.alive?(handle.pid) or :atomics.get(handle.counter, 2) != 0 ->
-        Error.refusal(:retired_driver)
-
-      :atomics.add_get(handle.counter, 1, 1) <= handle.capacity ->
-        :ok
-
-      true ->
-        :atomics.sub(handle.counter, 1, 1)
-        Error.refusal(:wakeup_saturated)
-    end
-  end
-
-  defp call(pid, request, timeout) when is_integer(timeout) and timeout in 1..60_000 do
-    GenServer.call(pid, request, timeout)
+  defp call(handle, request, timeout) do
+    GenServer.call(handle.pid, {handle.token, request}, timeout)
   catch
     :exit, {:timeout, _} -> Error.refusal(:driver_call_timeout)
     :exit, _ -> Error.refusal(:retired_driver)
   end
 
-  defp call(_, _, _), do: Error.refusal(:invalid_call_timeout)
   defp call_timeout(timeout) when is_integer(timeout) and timeout in 1..60_000, do: :ok
   defp call_timeout(_), do: Error.refusal(:invalid_call_timeout)
 
@@ -135,61 +130,31 @@ defmodule Wotex.Routines.Driver do
   @spec init(map()) :: {:ok, map()}
   def init(options) do
     Process.flag(:trap_exit, true)
-    counter = :atomics.new(2, signed: false)
+    {handle, wake} = DriverInbox.new(options.capacity)
 
     state = %{
       options: options,
-      counter: counter,
-      token: make_ref(),
-      queue: :queue.new(),
+      handle: handle,
+      wake: wake,
       worker: nil,
-      retiring: nil,
-      poll: nil,
+      sweep: sweep(),
+      poll: poll(options.poll_ms),
       stats: %{completed: 0, failed: 0, timed_out: 0, dropped: 0}
     }
 
-    {:ok, poll(state)}
+    {:ok, state}
   end
 
   @impl GenServer
   @doc false
   @spec handle_call(term(), GenServer.from(), map()) :: tuple()
-  def handle_call(:handle, _, state) do
-    handle = %DriverHandle{
-      pid: self(),
-      token: state.token,
-      counter: state.counter,
-      capacity: state.options.capacity
-    }
-
-    {:reply, {:ok, handle}, state}
+  def handle_call({token, :handle}, _, %{handle: %{token: token}} = state) do
+    {:reply, {:ok, state.handle}, state}
   end
 
-  def handle_call({token, :status}, _, %{token: token} = state) do
-    status =
-      Map.merge(state.stats, %{
-        active: state.worker != nil,
-        pending: :queue.len(state.queue),
-        closed: :atomics.get(state.counter, 2) != 0
-      })
-
+  def handle_call({token, :status}, _, %{handle: %{token: token}} = state) do
+    status = Map.merge(state.stats, DriverInbox.status(state.handle.counter))
     {:reply, {:ok, status}, state}
-  end
-
-  def handle_call({token, :retire}, from, %{token: token, retiring: nil} = state) do
-    :atomics.put(state.counter, 2, 1)
-    cancel(state.poll)
-    state = drop(%{state | retiring: from, poll: nil})
-
-    case state.worker do
-      nil ->
-        {:stop, :normal, :ok, state}
-
-      worker ->
-        cancel(worker.timeout)
-        Process.exit(worker.pid, :kill)
-        {:noreply, %{state | worker: Map.put(worker, :phase, :retiring)}}
-    end
   end
 
   def handle_call(_, _, state), do: {:reply, Error.refusal(:invalid_driver_request), state}
@@ -197,71 +162,35 @@ defmodule Wotex.Routines.Driver do
   @impl GenServer
   @doc false
   @spec handle_info(term(), map()) :: tuple()
-  def handle_info({token, :notice, counter, cause}, %{token: token, counter: counter} = state)
-      when cause in @causes do
-    if :atomics.get(counter, 2) == 0 do
-      state = %{state | queue: :queue.in(cause, state.queue)}
-      {:noreply, next(state)}
-    else
-      :atomics.sub(counter, 1, 1)
-      {:noreply, count(state, :dropped)}
-    end
+  def handle_info({:wake, wake}, %{wake: wake} = state) do
+    next(%{state | wake: DriverInbox.rearm(state.handle.counter)})
   end
 
-  def handle_info({token, :poll}, %{token: token} = state) do
-    state = %{state | poll: nil}
+  def handle_info({:timeout, timer, :sweep}, %{sweep: timer} = state) when is_reference(timer) do
+    next(%{state | sweep: sweep()})
+  end
 
-    idle =
-      state.worker == nil and :queue.is_empty(state.queue) and :atomics.get(state.counter, 1) == 0
-
-    handle = %{pid: self(), counter: state.counter, capacity: state.options.capacity}
-
-    if idle and acquire(handle) == :ok do
-      state = start(state, :poll)
-      {:noreply, poll(state)}
-    else
-      {:noreply, poll(state)}
-    end
+  def handle_info({:timeout, timer, :poll}, %{poll: timer} = state) when is_reference(timer) do
+    next(%{state | poll: poll(state.options.poll_ms)}, true)
   end
 
   def handle_info(
-        {token, :result, work, result},
-        %{token: token, worker: %{work: work, phase: :running} = worker} = state
+        {:timeout, timer, :work},
+        %{worker: %{timeout: timer, phase: :running} = worker} = state
+      ) do
+    state = finish(state, :timed_out)
+    Process.exit(worker.pid, :kill)
+    {:noreply, %{state | worker: %{worker | phase: :timed_out}}}
+  end
+
+  def handle_info(
+        {:DOWN, monitor, :process, pid, reason},
+        %{worker: %{pid: pid, monitor: monitor} = worker} = state
       ) do
     cancel(worker.timeout)
-    Process.demonitor(worker.monitor, [:flush])
-    :atomics.sub(state.counter, 1, 1)
-    state = %{state | worker: nil}
-    state = if result == :ok, do: count(state, :completed), else: failed(state)
-    {:noreply, next(state)}
-  end
-
-  def handle_info(
-        {token, :timeout, work},
-        %{token: token, worker: %{work: work, phase: :running} = worker} = state
-      ) do
-    :atomics.put(state.counter, 2, 1)
-    Process.exit(worker.pid, :kill)
-    state = %{state | worker: Map.put(worker, :phase, :timed_out)}
-    state = count(state, :timed_out)
-    {:noreply, drop(state)}
-  end
-
-  def handle_info(
-        {:DOWN, monitor, :process, pid, _},
-        %{worker: %{pid: pid, monitor: monitor}} = state
-      ) do
-    :atomics.sub(state.counter, 1, 1)
-    state = %{state | worker: nil}
-
-    if state.retiring != nil do
-      GenServer.reply(state.retiring, :ok)
-      {:stop, :normal, state}
-    else
-      :atomics.put(state.counter, 2, 0)
-      state = failed(state)
-      {:noreply, next(state)}
-    end
+    outcome = if reason == :normal and worker.phase == :running, do: :completed, else: :failed
+    state = finish(%{state | worker: nil}, outcome)
+    next(state)
   end
 
   def handle_info(_, state), do: {:noreply, state}
@@ -270,9 +199,10 @@ defmodule Wotex.Routines.Driver do
   @doc false
   @spec terminate(term(), map()) :: :ok
   def terminate(_, state) do
-    :atomics.put(state.counter, 2, 1)
+    DriverInbox.close(state.handle.counter)
     cancel(state.poll)
-    if state.worker != nil, do: Process.exit(state.worker.pid, :kill)
+    cancel(state.sweep)
+    if state.worker, do: Process.exit(state.worker.pid, :kill)
     :ok
   end
 
@@ -284,42 +214,40 @@ defmodule Wotex.Routines.Driver do
         }
   def format_status(status), do: Map.put(status, :state, :private_consumer_state)
 
-  defp next(%{worker: nil, retiring: nil} = state) do
-    if :atomics.get(state.counter, 2) == 0 do
-      case :queue.out(state.queue) do
-        {{:value, cause}, queue} -> start(%{state | queue: queue}, cause)
-        {:empty, _} -> state
-      end
-    else
-      state
+  defp next(state, poll? \\ false) do
+    case DriverInbox.claim(state.handle.counter, poll?) do
+      :closed -> stop(state)
+      :idle -> {:noreply, state}
+      {:start, cause} -> {:noreply, start(state, cause)}
     end
   end
 
-  defp next(state), do: state
+  defp stop(%{worker: nil} = state), do: {:stop, :normal, state}
+  defp stop(%{worker: %{phase: :retiring}} = state), do: {:noreply, state}
 
-  defp failed(state) do
-    state
-    |> count(:failed)
-    |> drop()
+  defp stop(%{worker: worker} = state) do
+    cancel(state.poll)
+    cancel(state.sweep)
+    cancel(worker.timeout)
+    Process.exit(worker.pid, :kill)
+    {:noreply, %{state | worker: %{worker | phase: :retiring}, poll: nil, sweep: nil}}
   end
 
   defp start(state, cause) do
-    parent = self()
-    token = state.token
-    work = make_ref()
     options = state.options
+    timeout = :erlang.start_timer(options.work_timeout_ms, self(), :work)
 
+    # A worker's monitor is the single completion signal. The next callback
+    # cannot overlap a previous callback that already reported its result.
     {pid, monitor} =
       :erlang.spawn_opt(
         fn ->
-          result = invoke(options, cause)
-          send(parent, {token, :result, work, result})
+          if invoke(options, cause) != :ok, do: exit(:driver_work_failed)
         end,
         [:link, :monitor]
       )
 
-    timeout = Process.send_after(self(), {token, :timeout, work}, options.work_timeout_ms)
-    %{state | worker: %{pid: pid, monitor: monitor, work: work, timeout: timeout, phase: :running}}
+    %{state | worker: %{pid: pid, monitor: monitor, timeout: timeout, phase: :running}}
   end
 
   defp invoke(options, cause) do
@@ -333,11 +261,12 @@ defmodule Wotex.Routines.Driver do
     _, _ -> :error
   end
 
-  defp poll(%{options: %{poll_ms: nil}} = state), do: state
-  defp poll(%{retiring: from} = state) when from != nil, do: state
+  defp poll(nil), do: nil
+  defp poll(ms), do: :erlang.start_timer(ms, self(), :poll)
 
-  defp poll(state),
-    do: %{state | poll: Process.send_after(self(), {state.token, :poll}, state.options.poll_ms)}
+  # A producer may exit after its atomic publication and before signaling.
+  # This timer only recovers published work. It never issues a host poll.
+  defp sweep, do: :erlang.start_timer(100, self(), :sweep)
 
   defp cancel(nil), do: :ok
 
@@ -346,17 +275,14 @@ defmodule Wotex.Routines.Driver do
     :ok
   end
 
-  defp drop(state) do
-    size = :queue.len(state.queue)
-    if size > 0, do: :atomics.sub(state.counter, 1, size)
+  defp finish(state, outcome) do
+    dropped = DriverInbox.finish(state.handle.counter, outcome)
 
-    %{
-      state
-      | queue: :queue.new(),
-        stats: Map.update!(state.stats, :dropped, &min(@maximum, &1 + size))
-    }
+    stats =
+      state.stats
+      |> Map.update!(outcome, &min(@maximum, &1 + 1))
+      |> Map.update!(:dropped, &min(@maximum, &1 + dropped))
+
+    %{state | stats: stats}
   end
-
-  defp count(state, key),
-    do: %{state | stats: Map.update!(state.stats, key, &min(@maximum, &1 + 1))}
 end

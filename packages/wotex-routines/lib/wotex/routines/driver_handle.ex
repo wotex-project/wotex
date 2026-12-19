@@ -7,7 +7,7 @@ defmodule Wotex.Routines.DriverHandle do
   @type t :: %__MODULE__{
           pid: pid(),
           token: reference(),
-          counter: reference(),
+          counter: :ets.tid(),
           capacity: pos_integer()
         }
 end

@@ -3,7 +3,7 @@ defmodule Wotex.Routines.DriverTest do
 
   use ExUnit.Case, async: false
   import ExUnit.CaptureLog
-  alias Wotex.Routines.{Driver, DriverHandle, Error, TestDriverHost}
+  alias Wotex.Routines.{Driver, DriverHandle, DriverInbox, Error, TestDriverHost}
 
   setup do
     tag = make_ref()
@@ -53,7 +53,7 @@ defmodule Wotex.Routines.DriverTest do
     assert_receive {^tag, :entered, second, :basis_changed, _}
     send(second, :finish)
     assert %{completed: 2, pending: 0} = await(handle, &(&1.completed == 2))
-    assert :atomics.get(handle.counter, 1) == 0
+    assert %{active: false, pending: 0} = DriverInbox.status(handle.counter)
     assert :ok = Driver.retire(handle, 1000)
     assert {:error, %Error{code: :retired_driver}} = Driver.notify(handle, :manual)
   end
@@ -167,6 +167,234 @@ defmodule Wotex.Routines.DriverTest do
     refute_received {_, :entered, _, :basis_changed, _}
   end
 
+  test "a handle belongs to exactly one driver including its actual capacity", c do
+    {_, first} = start(%{c.options | capacity: 1})
+    {_, second} = start(c.options)
+
+    for changed <- [
+          %{first | capacity: second.capacity},
+          %{first | token: make_ref()},
+          %{first | token: second.token},
+          %{first | pid: second.pid},
+          %{first | counter: second.counter},
+          Map.put(first, :extra, true),
+          Map.put(Map.delete(first, :token), :extra, true)
+        ] do
+      assert {:error, %Error{code: :invalid_driver_handle}} = Driver.notify(changed, :manual)
+      assert {:error, %Error{code: :invalid_driver_handle}} = Driver.status(changed, 1000)
+      assert {:error, %Error{code: :invalid_driver_handle}} = Driver.retire(changed, 1000)
+    end
+
+    for handle <- [first, second] do
+      assert {:ok, %{active: false, pending: 0, closed: false}} = Driver.status(handle, 1000)
+      assert :ok = Driver.notify(handle, :manual)
+      assert_receive {_, :entered, pid, :manual, _}
+      send(pid, :finish)
+      await(handle, &(&1.completed == 1))
+    end
+  end
+
+  test "a retire request with a mismatched token never fences real work", c do
+    {_, handle} = start(c.options)
+    other = %{handle | token: make_ref()}
+    assert {:error, _} = Driver.retire(other, 1000)
+    assert :ok = Driver.notify(handle, :manual)
+    assert_receive {_, :entered, worker, :manual, _}
+    send(worker, :finish)
+    await(handle, &(&1.completed == 1))
+  end
+
+  test "a failed worker discards all accepted causes even before mailbox dispatch", c do
+    {pid, handle} = start(c.options)
+    assert :ok = Driver.notify(handle, :manual)
+    assert_receive {_, :entered, worker, :manual, _}
+    :sys.suspend(pid)
+
+    try do
+      monitor = Process.monitor(worker)
+      send(worker, :fail)
+      assert_receive {:DOWN, ^monitor, :process, ^worker, _}
+      assert :ok = Driver.notify(handle, :basis_changed)
+    after
+      :sys.resume(pid)
+    end
+
+    assert %{failed: 1, dropped: 1, active: false, pending: 0} =
+             await(handle, &(&1.failed == 1))
+
+    refute_received {_, :entered, _, :basis_changed, _}
+  end
+
+  test "replaying raw notices does not manufacture accepted wakeups", c do
+    {pid, handle} = start(c.options)
+    send(pid, {handle.token, :notice, handle.counter, :manual})
+    assert {:ok, %{active: false, pending: 0}} = Driver.status(handle, 1000)
+    refute_received {_, :entered, _, _, _}
+  end
+
+  test "the maximum queue sends one wake signal while the owner is suspended", c do
+    {pid, handle} = start(%{c.options | capacity: 64})
+    :sys.suspend(pid)
+    causes = for n <- 1..64, do: if(rem(n, 2) == 1, do: :manual, else: :basis_changed)
+
+    try do
+      for cause <- causes, do: assert(:ok == Driver.notify(handle, cause))
+
+      for _ <- 1..64 do
+        assert {:error, %Error{code: :wakeup_saturated}} = Driver.notify(handle, :poll)
+      end
+
+      assert {:messages, messages} = Process.info(pid, :messages)
+      assert [{:wake, _}] = Enum.filter(messages, &match?({:wake, _}, &1))
+      assert length(messages) <= 2
+    after
+      :sys.resume(pid)
+    end
+
+    for cause <- causes do
+      assert_receive {_, :entered, worker, ^cause, _}, 1000
+      send(worker, :finish)
+    end
+
+    assert %{pending: 0, active: false, failed: 0} = await(handle, &(&1.completed == 64))
+  end
+
+  test "concurrent publishers reuse exactly the released slots across failure cycles", c do
+    {pid, handle} = start(%{c.options | capacity: 64, work_timeout_ms: 60_000})
+
+    for cycle <- 1..3 do
+      assert :ok = Driver.notify(handle, :manual)
+      assert_receive {_, :entered, worker, :manual, _}, 1000
+      :sys.suspend(pid)
+
+      try do
+        results =
+          1..256
+          |> Task.async_stream(fn _ -> Driver.notify(handle, :basis_changed) end,
+            max_concurrency: 128,
+            ordered: false
+          )
+          |> Enum.frequencies()
+
+        assert results == %{{:ok, :ok} => 63, {:ok, Error.refusal(:wakeup_saturated)} => 193}
+
+        assert %{active: true, pending: 63} = DriverInbox.status(handle.counter)
+        send(worker, :fail)
+      after
+        :sys.resume(pid)
+      end
+
+      status = await(handle, &(&1.failed == cycle))
+      assert status.dropped == 63 * cycle
+      assert %{active: false, pending: 0, closed: false} = status
+      refute_received {_, :entered, _, :basis_changed, _}
+    end
+  end
+
+  test "a caller lost between publication and signaling leaves a recoverable wakeup", c do
+    {pid, handle} = start(%{c.options | capacity: 1})
+    :sys.suspend(pid)
+    owner = self()
+
+    wake =
+      try do
+        {publisher, monitor} =
+          spawn_monitor(fn ->
+            {:ok, wake} = DriverInbox.publish(handle, :basis_changed)
+            send(owner, {:published, wake})
+            Process.exit(self(), :kill)
+          end)
+
+        assert_receive {:published, wake}
+        assert_receive {:DOWN, ^monitor, :process, ^publisher, :killed}
+        assert {:error, %Error{code: :wakeup_saturated}} = Driver.notify(handle, :manual)
+        wake
+      after
+        :sys.resume(pid)
+      end
+
+    assert_receive {_, :entered, worker, :basis_changed, _}, 1000
+    send(worker, :finish)
+    await(handle, &(&1.completed == 1))
+
+    for _ <- 1..128, do: send(wake, {:wake, wake})
+    assert {:ok, %{completed: 1, active: false, pending: 0}} = Driver.status(handle, 1000)
+    assert :ok = Driver.notify(handle, :manual)
+    assert_receive {_, :entered, fresh, :manual, _}
+    send(fresh, :finish)
+    await(handle, &(&1.completed == 2))
+    refute_received {_, :entered, _, _, _}
+  end
+
+  test "caller timeout never cancels retirement or reopens admission after worker failure", c do
+    {pid, handle} = start(c.options)
+    driver = Process.monitor(pid)
+    assert :ok = Driver.notify(handle, :manual)
+    assert_receive {_, :entered, worker, :manual, _}
+    assert :ok = Driver.notify(handle, :basis_changed)
+    :sys.suspend(pid)
+
+    try do
+      monitor = Process.monitor(worker)
+      send(worker, :crash)
+      assert_receive {:DOWN, ^monitor, :process, ^worker, :killed}
+      assert {:error, %Error{code: :driver_call_timeout}} = Driver.status(handle, 5)
+      assert {:error, %Error{code: :driver_call_timeout}} = Driver.retire(handle, 5)
+      assert {:error, %Error{code: :retired_driver}} = Driver.notify(handle, :manual)
+      assert %{closed: true, pending: 0} = DriverInbox.status(handle.counter)
+    after
+      :sys.resume(pid)
+    end
+
+    assert_receive {:DOWN, ^driver, :process, ^pid, :normal}, 1000
+    refute_received {_, :entered, _, :basis_changed, _}
+    assert :ets.info(handle.counter) == :undefined
+    assert {:error, %Error{code: :retired_driver}} = Driver.retire(handle, 1000)
+    assert {:error, %Error{code: :retired_driver}} = DriverInbox.publish(handle, :manual)
+    assert {:error, %Error{code: :retired_driver}} = DriverInbox.close(handle.counter)
+  end
+
+  test "a closed driver retires even when its caller disappears before signaling", c do
+    {pid, handle} = start(c.options)
+    driver = Process.monitor(pid)
+    assert :ok = Driver.notify(handle, :manual)
+    assert_receive {_, :entered, worker, :manual, _}
+    work = Process.monitor(worker)
+    assert {:ok, _} = DriverInbox.close(handle.counter)
+    assert_receive {:DOWN, ^work, :process, ^worker, :killed}, 1000
+    assert_receive {:DOWN, ^driver, :process, ^pid, :normal}, 1000
+  end
+
+  test "a handle lookup leaves unrelated processes alone", c do
+    {_, handle} = start(c.options)
+    assert {:error, %Error{code: :invalid_driver_handle}} = Driver.handle(self(), 1000)
+    refute_received {:"$gen_call", _, _}
+    Process.put({DriverInbox, :handle}, %{handle | pid: self()})
+
+    assert {:error, %Error{code: :invalid_driver_handle}} =
+             Driver.retire(%{handle | pid: self()}, 1000)
+
+    assert {:ok, %{closed: false}} = Driver.status(handle, 1000)
+  end
+
+  test "automatic polling cannot displace an accepted manual wakeup", c do
+    {pid, handle} = start(%{c.options | capacity: 1, poll_ms: 60})
+    :sys.suspend(pid)
+
+    try do
+      Process.sleep(75)
+      assert :ok = Driver.notify(handle, :manual)
+    after
+      :sys.resume(pid)
+    end
+
+    assert_receive {_, :entered, worker, :manual, _}, 1000
+    assert {:ok, %{active: true, pending: 0}} = Driver.status(handle, 1000)
+    send(worker, :finish)
+    assert_receive {_, :entered, _, :poll, _}, 1000
+    assert :ok = Driver.retire(handle, 1000)
+  end
+
   test "malformed handles, unknown causes and invalid call bounds refuse", c do
     {pid, handle} = start(c.options)
 
@@ -183,7 +411,7 @@ defmodule Wotex.Routines.DriverTest do
     assert {:error, %Error{code: :invalid_wakeup}} = Driver.notify(handle, "manual")
     assert {:error, %Error{code: :invalid_call_timeout}} = Driver.status(handle, 0)
     assert {:error, %Error{code: :invalid_call_timeout}} = Driver.retire(handle, 0)
-    assert :atomics.get(handle.counter, 2) == 0
+    refute DriverInbox.status(handle.counter).closed
     assert {:error, %Error{code: :invalid_driver_handle}} = Driver.handle(nil, 1000)
     assert {:error, %Error{code: :invalid_driver_request}} = GenServer.call(pid, :unrecognized)
     send(pid, :unrecognized)
@@ -213,7 +441,7 @@ defmodule Wotex.Routines.DriverTest do
   defp await(_, _, _), do: flunk("driver lifecycle did not reach its expected state")
 
   defp await_closed(counter, attempts) when attempts > 0 do
-    if :atomics.get(counter, 2) == 1 do
+    if DriverInbox.status(counter).closed do
       :ok
     else
       Process.sleep(1)

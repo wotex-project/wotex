@@ -1,6 +1,6 @@
 # WRO.03 — Temporal calculation and consumer host
 
-Version: 0.2.18. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.19. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Calculation seam
 
@@ -225,9 +225,19 @@ registers no global name and creates no timer. The returned child uses transient
 
 Driver.start_link/1 is the child start seam. Driver.handle/2 takes its PID and
 an explicit positive call timeout, returning an opaque DriverHandle containing
-pid, token, counter and capacity. Driver.notify/2 admits only the closed causes
-manual, basis_changed or poll. Atomic capacity admission precedes mailbox
-submission; saturation returns an Error and creates no accepted queued work.
+pid, token, counter and capacity. The counter identifies a local, unnamed
+owner table. Every operation requires the exact live handle. Replacing a
+token, PID, table or capacity cannot admit work or retire a driver.
+
+Driver.notify/2 admits only manual, basis_changed or poll. A single atomic
+write records the cause and reserves capacity, including any active worker.
+Concurrent writes are ordered by successful publication. At capacity or after
+128 failed publication attempts, the driver returns wakeup_saturated without
+retaining that request. A one-shot process alias coalesces signals, which
+carry no work. A driver-owned 100 ms lifecycle timer checks for published
+work or retirement if the caller exits before signaling. This check issues
+no poll and cannot start a callback from an empty queue. Both mechanisms
+operate only for a consumer-started driver.
 The capacity bounds accepted work through this API; arbitrary direct messages
 and OS process/memory containment remain consumer host obligations. No cause
 carries a calendar original, clock confidence, grant, credential or transport
@@ -247,18 +257,26 @@ never catches up elapsed timer ticks. Poll/watchdog timers schedule lifecycle
 work only; they never supply trusted UTC/elapsed eligibility. A timeout kills
 the callback worker, drops pending notifications and waits for its DOWN before
 reuse; originals/committed or uncertain effects remain in the host ledger.
-Failures likewise drop pending work. No failed notification is automatically
-replayed. A fresh wakeup must recompute current eligibility and recover originals.
+The worker monitor supplies the sole completion signal on every path.
+Failures discard every pending cause at the failure transition, including
+published work whose signal has yet to arrive. No failed notification is
+automatically replayed. A fresh wakeup must recompute current eligibility and recover originals.
 
 Driver.status/2 reports bounded operational counts without exposing context.
 Driver.retire/2 closes admission, cancels polling, drops pending work, retires an
-active worker and acknowledges only after its DOWN; it creates no stop effect,
-compensation or root refund. A later explicit supervised restart receives a new
+active worker and acknowledges only after worker and driver termination.
+Closure survives caller loss, a call timeout and a racing worker failure or
+timeout. Retirement creates no stop effect, compensation or root refund. A later explicit supervised restart receives a new
 handle, while the host retains original/no-repeat history. Driver restart never
 reactivates restored definitions. Higher-risk response capacity is a separate
 host lane; this driver does not borrow it.
 
-Driver lifecycle evidence is `driver_test.exs`: bounded concurrent admission, FIFO wakeups, timeout/exception retirement, polling coalescence, parent death, private-state redaction and a result/retirement race. These instrumented callbacks do not establish the host transaction contract; real consumer store-race and composition/archive evidence remain separate obligations.
+`driver_test.exs` checks FIFO publication, 64 accepted causes while suspended,
+256 competing callers across repeated failures, an interrupted publisher,
+stale signals, substituted handles, retirement races, coalesced polling, owner
+loss and status redaction. These in-VM checks assume cooperating local code.
+Direct access to internal ETS rows lies outside the API. A host needs separate
+transaction and recovery evidence.
 
 ## Immutable provider join
 
