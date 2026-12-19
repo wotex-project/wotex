@@ -22,7 +22,8 @@ separately.
 - For optional implementations, supply the installed registration, exact
   deployment, current policy and consumer-owned generation. Revalidate each
   admission against fresh inputs before execution. Fence the old generation
-  until its resource cleanup is confirmed.
+  until its resource cleanup is confirmed. Keep an uncertain write or Action
+  outcome separate from that cleanup and never replay it automatically.
 - Run each trusted BEAM decoder under its own local Task.Supervisor with
   one child. Supply a nondecreasing clock of one kind throughout each
   call. A typed decoder result grants no authority.

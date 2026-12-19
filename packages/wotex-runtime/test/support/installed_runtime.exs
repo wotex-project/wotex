@@ -52,7 +52,6 @@ defmodule InstalledRuntime do
     api = %{"id" => "wotex.codec", "version" => "1.0.0"}
     binding = %{"id" => "beam-codec", "version" => "1.0.0"}
     contract = %{"id" => "consumer.json", "version" => "1.0.0", "sha256" => digest(@contract)}
-    enforcement = %{"id" => "consumer.tasks", "trust" => "trusted", "guarantees" => ["deadline"]}
 
     common = %{
       "id" => id,
@@ -69,6 +68,50 @@ defmodule InstalledRuntime do
         "format" => nil
       }
     }
+
+    register(deployment, common, api, binding, contract)
+  end
+
+  @spec store(map(), String.t()) :: map()
+  def store(deployment, format \\ "local.store.1") do
+    cell = %{
+      "direction" => "consumed",
+      "operation" => "readproperty",
+      "scheme" => "local",
+      "media_type" => "application/json",
+      "security_scheme" => "nosec"
+    }
+
+    permission = %{
+      "kind" => "store",
+      "resource" => "local.readings",
+      "operations" => ["read", "write"]
+    }
+
+    common = %{
+      "id" => "consumer.store",
+      "kind" => "beam_adapter",
+      "configuration_schema" => schema(),
+      "support" => [cell, Map.put(cell, "operation", "writeproperty")],
+      "requires" => [],
+      "permissions" => [permission],
+      "limits" => Map.put(@limits, "startup_ms", 1000),
+      "state" => %{
+        "scope" => "consumer_instance",
+        "continuity" => "explicit_loss",
+        "update_mode" => "stop_reopen",
+        "format" => format
+      }
+    }
+
+    api = %{"id" => "consumer.property", "version" => "1.0.0"}
+    binding = %{"id" => "consumer.store", "version" => "1.0.0"}
+    register(deployment, common, api, binding, nil)
+  end
+
+  defp register(deployment, common, api, binding, contract) do
+    id = common["id"]
+    enforcement = %{"id" => "consumer.local", "trust" => "trusted", "guarantees" => ["deadline"]}
 
     descriptor_bytes =
       Map.merge(common, %{
@@ -116,7 +159,7 @@ defmodule InstalledRuntime do
         Map.merge(decision, %{
           "schema" => "wotex.implementation-policy@1",
           "target" => @target,
-          "grants" => [],
+          "grants" => common["permissions"],
           "limits" => @limits,
           "enforcement" => enforcement,
           "security_status" => "allowed",

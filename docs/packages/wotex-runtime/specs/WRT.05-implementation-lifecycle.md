@@ -1,6 +1,6 @@
 # WRT.05: Admitted instance lifecycle and replacement
 
-Specification `WRT.05@1.1.1`. Package owner: `wotex_runtime`.
+Specification `WRT.05@1.1.2`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 This optional contract applies to instances admitted under WRT.04. It adds
 immutable lifecycle decisions and binding obligations, not a Runtime process
@@ -93,6 +93,13 @@ state/event/field combinations return `invalid_transition`. A transition into
 failed without an explicit cleanup result sets cleanup outcome to `:pending`;
 starting/ready keep null until cleanup begins. Stopped requires
 `:confirmed_local`; rejected before spawn has null cleanup outcome.
+
+Admitted, starting and ready values can have no prior failure reason. A
+receiving function rejects any non-null reason on these states as
+`invalid_instance`. Once a failure or drain records `effect_unknown`, later
+diagnostics MUST preserve that reason through failure and local cleanup.
+The separate cleanup outcome records confirmation or continuing uncertainty.
+A confirmed local stop cannot establish the result of an earlier write.
 
 `Lifecycle.to_map/1` returns these five fields as a string-keyed JSON-compatible
 map, using labels rather than atom conversion of external input. This API is
@@ -250,10 +257,13 @@ arbitrary native text never reaches public telemetry or errors.
 
 `test/wotex/runtime/implementation_lifecycle_test.exs` exercises the public
 constructor, complete state/event matrix, generation correlation, malformed
-values and preservation of uncertain effects through cleanup. Actual binding
-ownership, process cleanup and replacement acceptance remain open. Those tests
-must traverse the public Runtime and actual binding owner; pure transitions
-do not establish resource release. No conformance or hardware result is asserted.
+values and preservation of uncertain effects through cleanup. The disposable
+archive consumer in `test/support/installed_lifecycle.exs` and
+`test/support/installed_store_cases.exs` exercises supervised BEAM generation
+changes and an exclusive local store. It observes worker exits and interrupts a
+Property write after a local append and before acknowledgement. Native guardian
+custody, descendant cleanup, shared-daemon isolation and real device behavior
+require separate binding evidence.
 
 | Requirement | Required cases |
 |---|---|

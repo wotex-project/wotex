@@ -49,6 +49,8 @@ isolation. The binding owns those proofs and process custody. Ordinary
 ConsumedThing and ExposedThing use remains independent of descriptors.
 `Lifecycle.new/1` constructs a passive admitted instance. `Lifecycle.transition/2`
 applies generation-bound observations and keeps cleanup outcomes explicit.
+A later loss or cleanup diagnostic preserves an earlier `effect_unknown`,
+even after local resources are confirmed released.
 The consumer serializes routing; the binding verifies readiness and resource
 release. A stopped generation is terminal. Native execution remains under
 development.

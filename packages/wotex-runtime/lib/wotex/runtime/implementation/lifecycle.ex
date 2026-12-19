@@ -56,7 +56,7 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
          lifecycle
          | state: state,
            cleanup_outcome: cleanup,
-           reason: event.reason || lifecycle.reason
+           reason: reason(lifecycle.reason, event.reason)
        }}
     end
   end
@@ -152,7 +152,15 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
 
   defp next(_, _), do: failure(:invalid_transition)
 
+  # Local custody and delivery can settle separately. A later diagnostic
+  # cannot establish what happened at the device.
+  defp reason(:effect_unknown, _), do: :effect_unknown
+  defp reason(previous, current), do: current || previous
+
   defp reason?(reason), do: is_nil(reason) or reason in @reasons
+
+  defp outcome?(%{state: state} = value) when state in [:admitted, :starting, :ready],
+    do: is_nil(value.reason) and is_nil(value.cleanup_outcome)
 
   defp outcome?(%{state: :failed, cleanup_outcome: outcome}),
     do: outcome in [:pending, :confirmed_local, :unconfirmed]

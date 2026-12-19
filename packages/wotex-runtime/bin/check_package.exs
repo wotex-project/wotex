@@ -240,7 +240,10 @@ defmodule Wotex.Runtime.Check.Package do
 
     for {name, destination} <- [
           {"installed_runtime.exs", "support/installed_runtime.exs"},
-          {"installed_admission.exs", "test/installed_admission_test.exs"}
+          {"installed_admission.exs", "test/installed_admission_test.exs"},
+          {"installed_lifecycle.exs", "test/installed_lifecycle_test.exs"},
+          {"installed_store.exs", "support/installed_store.exs"},
+          {"installed_store_cases.exs", "test/installed_store_test.exs"}
         ] do
       source = Path.join([source_root, "test", "support", name])
       File.cp!(source, Path.join(consumer, destination))
@@ -251,6 +254,7 @@ defmodule Wotex.Runtime.Check.Package do
       Path.join(test_root, "test_helper.exs"),
       ~S"""
       Code.require_file("../support/installed_runtime.exs", __DIR__)
+      Code.require_file("../support/installed_store.exs", __DIR__)
       ExUnit.start()
       """
     )

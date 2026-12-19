@@ -167,6 +167,55 @@ defmodule Wotex.Runtime.ImplementationLifecycleTest do
              Lifecycle.transition(ready, %{event(ready, :failure) | cleanup_outcome: nil})
   end
 
+  test "a later diagnostic cannot overwrite an uncertain effect during loss or cleanup" do
+    {:ok, admitted} = Lifecycle.new(F.plan())
+    ready = step(step(admitted, :start), :ready)
+
+    for {state, type} <- [{ready, :failure}, {step(ready, :drain), :transport_lost}] do
+      {:ok, failed} = Lifecycle.transition(state, %{event(state, type) | reason: :effect_unknown})
+
+      for diagnostic <- [:owner_lost, :session_lost, :deadline_exceeded, :cleanup_unconfirmed] do
+        unconfirmed = cleanup(failed, :cleanup_failed, diagnostic)
+        assert unconfirmed.state == :failed
+        assert unconfirmed.cleanup_outcome == :unconfirmed
+
+        for previous <- [failed, unconfirmed] do
+          stopped = cleanup(previous, :cleanup_confirmed, diagnostic)
+          assert stopped.state == :stopped
+          assert stopped.cleanup_outcome == :confirmed_local
+          assert Lifecycle.to_map(stopped)["reason"] == "effect_unknown"
+        end
+      end
+    end
+
+    {:ok, draining} =
+      Lifecycle.transition(ready, %{event(ready, :revoke) | reason: :effect_unknown})
+
+    assert step(draining, :owner_lost).reason == :effect_unknown
+    assert step(draining, :transport_lost).reason == :effect_unknown
+  end
+
+  test "unreachable reasons cannot travel through admitted, starting or ready states" do
+    {:ok, admitted} = Lifecycle.new(F.plan())
+    starting = step(admitted, :start)
+
+    ready = step(starting, :ready)
+
+    for {state, type} <- [{admitted, :start}, {starting, :ready}, {ready, :drain}] do
+      forged = %{state | reason: :session_lost}
+      assert {:error, %Error{code: :invalid_instance}} = Lifecycle.to_map(forged)
+
+      assert {:error, %Error{code: :invalid_instance}} =
+               Lifecycle.transition(forged, event(state, type))
+    end
+  end
+
+  defp cleanup(previous, type, diagnostic) do
+    event = %{event(previous, type) | reason: diagnostic}
+    assert {:ok, %{reason: :effect_unknown} = next} = Lifecycle.transition(previous, event)
+    next
+  end
+
   defp event(lifecycle, type) do
     {reason, cleanup} =
       case type do
