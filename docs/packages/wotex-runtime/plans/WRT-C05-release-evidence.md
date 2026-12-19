@@ -60,7 +60,7 @@ The lane prints SHA-256 digests for both archives and the generated consumer
 lock. A successful run proves the inspected artifacts. It does not prove a Hex
 registry install or authorize publication.
 
-The [concurrent update results](../provenance/concurrent-updates-2026-12.md)
+The [concurrent update results](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-runtime/provenance/concurrent-updates-2026-12.md)
 cover both archive pairs under the two macOS toolchains and Linux arm64.
 
 ## Explicit verification lanes

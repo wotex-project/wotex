@@ -56,12 +56,15 @@ in the root `AGENTS.md`.
 - `bin/check_package.exs`: archive and minimal-consumer check;
   `bin/check_reference_consumer.exs`: the WRT-C04 reference consumer;
   `bin/check_boundary.exs`: the consumer-neutral source scan.
-- Specifications: `docs/packages/wotex-runtime/specs/` (WRT.01 to WRT.03 and
-  WRT-C02 to WRT-C06; `catalogue.yaml` owns status). Completion plan:
-  `docs/packages/wotex-runtime/plans/wotex-runtime-completion.md`.
+- Find WRT.01 through WRT.06 and the status catalogue in
+  `docs/packages/wotex-runtime/specs/`. The completion contract in
+  `docs/packages/wotex-runtime/plans/wotex-runtime-completion.md` covers
+  WRT-C01 through WRT-C09. The same directory has separate plans for
+  WRT-C02 through WRT-C06.
 - Test support in `test/support/`: `TDFactory` builds Thing Descriptions,
   `FakeTransport` and `FakeCredentials` implement the ports, `OpeningPort`
-  drives subscription establishment. There are no fixture files.
+  drives subscription establishment. The `installed_*.exs` files exercise
+  the archived library in an isolated consumer.
 
 ## Working on this package
 

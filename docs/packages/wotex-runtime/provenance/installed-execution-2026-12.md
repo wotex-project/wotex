@@ -114,8 +114,10 @@ archives.
 
 The current macOS repository gate ran `mix check --base HEAD` against
 `3d3742f9` before the commit, with 166 Runtime cases at 95.8% coverage
-and all 12 dependent fast checks passing. The minimum macOS lane passed
-the same 166 Runtime cases. The Linux guest ran the isolated consumers.
+and all 12 dependent fast checks passing. That comparison base has the
+same Git tree as `1c8d30efea949267ac826b070d8f320215c68771` in
+the current history. The minimum macOS lane passed the same 166 Runtime
+cases. The Linux guest ran the isolated consumers.
 These are local archive and trusted BEAM results. The fixed-root fixture
 has one writer, supplied time and disposable storage. Production trust,
 root rotation, power-loss recovery, native enforcement, independent device
