@@ -12,6 +12,7 @@ defmodule Wotex.Routines.ReceiptModelTest do
     Limits,
     Model,
     Profile,
+    ReceiptTrace,
     SourceTransitionOracle
   }
 
@@ -27,12 +28,13 @@ defmodule Wotex.Routines.ReceiptModelTest do
       |> File.read!()
       |> JSON.decode!()
 
-    scope =
+    vector =
       root
       |> Path.join("vectors/wro-04-receipt-prefix.json")
       |> File.read!()
       |> JSON.decode!()
-      |> Map.fetch!("scope")
+
+    scope = Map.fetch!(vector, "scope")
 
     {:ok, limits} = Limits.new(corpus["limits"])
 
@@ -93,6 +95,7 @@ defmodule Wotex.Routines.ReceiptModelTest do
       root: root,
       corpus: corpus,
       scope: scope,
+      graph: vector["runner"]["edges"],
       limits: limits,
       profile: profile,
       source: source,
@@ -220,6 +223,327 @@ defmodule Wotex.Routines.ReceiptModelTest do
     assert {:error, %Error{code: :stale_or_forged_model}} =
              Model.to_map(forged, c.profile, c.limits)
   end
+
+  @tag timeout: 120_000
+  test "the longest duplicate path keeps one proposal and refuses a further step", c do
+    budget = %{
+      "max_depth" => 256,
+      "max_transitions" => 257,
+      "max_states" => 2,
+      "max_output_bytes" => c.limits.data["max_bytes"]
+    }
+
+    exact = sample(c, List.duplicate("manual", 256)) |> rebudget(budget)
+    assert {:ok, result} = replay(c, exact)
+    assert length(result["transitions"]) == 256
+    assert [_] = Enum.flat_map(result["transitions"], & &1["proposals"])
+    assert result["reproduced"] == false
+    over = sample(c, List.duplicate("manual", 257)) |> rebudget(budget)
+    assert {:error, %Error{code: :analysis_bound}} = replay(c, over)
+  end
+
+  @tag timeout: 120_000
+  test "every independent graph edge replays under both Boolean literals and four properties", c do
+    schema =
+      c.root
+      |> Path.join("schemas/wro-04-receipt-trace.schema.json")
+      |> File.read!()
+      |> JSON.decode!()
+      |> ExJsonSchema.Schema.resolve()
+
+    assert length(c.graph) == 37
+    assert length(Enum.uniq(c.graph)) == 37
+    paths = paths(c.graph)
+    assert map_size(paths) == 12
+
+    digests = %{
+      false => "sha256:79ce74c8de0263c03f35ae53929c2a323e720d6fdb32aa6dd8ea34a52fbb9c81",
+      true => "sha256:382d72c9e1b7bdb096535ee7a4165cb7462360d4f4da96edf374a25a08b7ca2b"
+    }
+
+    for value <- [false, true], edge <- c.graph, property <- c.scope["claims"] do
+      labels = Enum.reverse([edge["event"] | Map.fetch!(paths, edge["from"])])
+      example = sample(c, labels, value, property)
+      assert example.model.data["model_digest"] == digests[value]
+      assert List.last(example.trace["edges"]) == edge
+      assert ExJsonSchema.Validator.validate(schema, example.trace) == :ok
+      assert {:ok, result} = replay(c, example)
+      assert result["trace_digest"] == example.trace["witness_digest"]
+      assert result["property"] == property
+      assert length(result["transitions"]) == length(labels)
+      assert result["reproduced"] == false
+      assert result["violation_step"] == nil
+    end
+  end
+
+  test "a fabricated acknowledgement completion and altered state components cannot match", c do
+    example = sample(c, ~w(manual held handoff ack))
+    assert {:ok, replay} = replay(c, example)
+    step = get_in(replay, ["transitions", Access.at(3), "run", "steps", Access.at(0)])
+    assert step["status"] == "handed_off"
+    assert step["receipts"]["protocol_response"]["outcome"] == "accepted"
+    refute step["receipts"]["reported_match"]
+
+    states = [
+      ["completed", 1, 1, true, "ack", true],
+      ["handed", 2, 1, true, "ack", false],
+      ["handed", 1, 0, true, "ack", false],
+      ["handed", 1, 1, false, "ack", false],
+      ["handed", 1, 1, true, "match", false],
+      ["handed", 1, 1, true, "ack", true],
+      ["handed", 1.0, 1, true, "ack", false]
+    ]
+
+    for state <- states do
+      forged = put_in(example, [:trace, "edges", Access.at(3), "to"], state)
+      assert {:error, %Error{code: :receipt_trace_mismatch}} = replay(c, forged)
+    end
+  end
+
+  test "an altered binding, witness digest, projection or unsupported scope refuses reuse", c do
+    example = sample(c, ~w(manual held handoff match))
+
+    for key <- Map.keys(example.trace["binding"]) do
+      forged = put_in(example.trace["binding"][key], digest("other"))
+      assert {:error, %Error{code: :stale_analysis_binding}} = replay(c, forged)
+    end
+
+    forged = put_in(example.request["runtime"]["executable_version"], "replaced")
+    assert {:error, %Error{code: :stale_analysis_binding}} = replay(c, forged)
+
+    old = put_in(example.trace["witness_digest"], digest("other"))
+    assert {:error, %Error{code: :stale_witness}} = replay(c, old)
+
+    shifted = put_in(example, [:trace, "edges", Access.at(1), "from"], hd(c.graph)["from"])
+    assert {:error, %Error{code: :receipt_trace_mismatch}} = replay(c, shifted)
+
+    scope =
+      c.root
+      |> Path.join("vectors/wro-04-proposal-prefix.json")
+      |> File.read!()
+      |> JSON.decode!()
+      |> Map.fetch!("scope")
+
+    {:ok, model} = Model.compile(example.model.data["program"], scope, c.profile, c.limits)
+    changed = %{example | model: model, request: request(model, example.request["time_basis"])}
+    assert {:error, %Error{code: :unsupported_model_scope}} = replay(c, changed)
+  end
+
+  test "rehashed frames cannot replace original, receipt, stage, clock, environment or event", c do
+    example = sample(c, ~w(manual held held handoff ack ack match))
+    assert {:ok, _} = replay(c, example)
+    frames = example.frames
+    later = rehash(example, Enum.map(frames, &put_in(&1["time"]["elapsed_ms"], 21)))
+
+    # The concrete sequence remains possible but no longer has the request's frozen time.
+    assert {:ok, _} =
+             Wotex.Routines.Witness.replay(
+               later.model.data["program"],
+               later.witness,
+               c.profile,
+               c.limits
+             )
+
+    assert {:error, %Error{code: :receipt_trace_mismatch}} = replay(c, later)
+
+    canary = "other:consumer"
+
+    changes = [
+      put_in(frames, [Access.at(1), "event", "original"], canary),
+      put_in(frames, [Access.at(2), "event", "ref"], canary),
+      put_in(frames, [Access.at(5), "event", "ref"], canary),
+      put_in(frames, [Access.at(1), "snapshot", "id"], canary),
+      put_in(frames, [Access.at(2), "time", "elapsed_ms"], 21),
+      put_in(frames, [Access.at(1), "event", "outcome"], "refused"),
+      put_in(frames, [Access.at(3), "event", "kind"], "cancel"),
+      put_in(frames, [Access.at(4), "event", "stage"], "local_queue"),
+      put_in(frames, [Access.at(0), "event", "program_digest"], digest(canary)),
+      put_in(frames, [Access.at(1), "event", "path"], [0]),
+      put_in(frames, [Access.at(0), "event", "extra"], canary),
+      put_in(frames, [Access.at(0), "snapshot", "active_programs"], []),
+      put_in(frames, [Access.at(0), "event"], %{}),
+      put_in(frames, [Access.at(3), "event"], nil),
+      put_in(frames, [Access.at(0)], nil)
+    ]
+
+    for change <- changes do
+      assert {:error, %Error{} = error} = replay(c, rehash(example, change))
+      refute inspect(error) =~ canary
+    end
+  end
+
+  test "closed trace, path counts, model bytes and the complete replay obey exact limits", c do
+    example = sample(c, ~w(manual manual held handoff ack match))
+    assert {:ok, result} = replay(c, example)
+    {:ok, bytes} = Wotex.JSON.encode(result)
+
+    bounds = %{
+      "max_states" => 6,
+      "max_depth" => 6,
+      "max_transitions" => 6,
+      "max_model_bytes" => byte_size(example.model.data["model_bytes"]),
+      "max_output_bytes" => byte_size(bytes)
+    }
+
+    assert {:ok, ^result} = replay(c, rebudget(example, bounds))
+
+    for {field, limit} <- bounds do
+      changed = rebudget(example, %{field => limit - 1})
+      assert {:error, %Error{code: :analysis_bound}} = replay(c, changed)
+    end
+
+    for changes <- [
+          %{"edges" => []},
+          %{"edges" => nil},
+          %{"property" => "other"},
+          %{"format" => "trace"},
+          %{"extra" => nil}
+        ] do
+      assert {:error, %Error{}} = replay(c, %{example | trace: Map.merge(example.trace, changes)})
+    end
+
+    extra = put_in(example, [:trace, "edges", Access.at(0), "extra"], true)
+    assert {:error, %Error{code: :unknown_field}} = replay(c, extra)
+    assert {:error, %Error{}} = replay(c, %{example | frames: tl(example.frames)})
+    assert {:error, %Error{}} = replay(c, %{example | frames: nil})
+  end
+
+  # Follow only the checked-in graph, independently of generated model syntax.
+  defp paths(graph) do
+    paths = %{hd(graph)["from"] => []}
+
+    Enum.reduce(1..5, paths, fn _, previous ->
+      Enum.reduce(graph, previous, fn edge, acc ->
+        case Map.fetch(previous, edge["from"]) do
+          {:ok, labels} -> Map.put_new(acc, edge["to"], [edge["event"] | labels])
+          :error -> acc
+        end
+      end)
+    end)
+  end
+
+  defp request(model, time) do
+    program = model.data["program"]
+    context = program["context"]
+
+    runtime = %{
+      "ex_maude_version" => "0.5.0",
+      "ex_maude_digest" => digest("selected package closure"),
+      "executable_digest" => digest("selected interpreter"),
+      "executable_version" => "3.5.1",
+      "parser_version" => "ex_maude.search-run.v3",
+      "backend" => "port"
+    }
+
+    limits = %{
+      "total_ms" => 1000,
+      "max_states" => 12,
+      "max_transitions" => 37,
+      "max_depth" => 16,
+      "max_model_bytes" => 65_536,
+      "max_output_bytes" => 65_536
+    }
+
+    binding = %{
+      "scope_digest" => model.data["scope_digest"],
+      "model_digest" => model.data["model_digest"],
+      "source_digest" => program["source_digest"],
+      "ir_digest" => program["ir_digest"],
+      "compiler_basis" => context["compiler_basis"],
+      "behaviour_digest" => hash(context["bases"]),
+      "mapping_digest" => hash(Map.take(context, ~w(registry bindings))),
+      "runtime_digest" => hash(runtime),
+      "policy_digest" => model.data["scope"]["policy_digest"],
+      "time_basis_digest" => hash(time),
+      "budget_digest" => hash(limits)
+    }
+
+    %{
+      "format" => "wotex.routines.analysis.request@1",
+      "binding" => binding,
+      "effective_limits" => limits,
+      "runtime" => runtime,
+      "time_basis" => time
+    }
+  end
+
+  defp sample(c, labels, value \\ false, property \\ "completion_evidence") do
+    source = put_in(c.source, ["steps", "input"], value)
+    {:ok, program} = Compiler.compile(source, c.context, c.profile, c.limits)
+    {:ok, model} = Model.compile(program, c.scope, c.profile, c.limits)
+    {snapshot, time} = inputs(c, program)
+    request = request(model, time)
+
+    edges =
+      Enum.map_reduce(labels, hd(c.graph)["from"], fn label, state ->
+        edge = Enum.find(c.graph, &(&1["from"] == state and &1["event"] == label))
+        {edge, Map.fetch!(edge, "to")}
+      end)
+      |> elem(0)
+
+    frames =
+      Enum.map(labels, fn label ->
+        %{"event" => event(c, program, label), "snapshot" => snapshot, "time" => time}
+      end)
+
+    witness = %{
+      "format" => "wotex.routines.witness@1",
+      "program_digest" => program.data["ir_digest"],
+      "source_digest" => program.data["source_digest"],
+      "compiler_basis" => program.data["context"]["compiler_basis"],
+      "initial" => %{"edge" => nil, "runs" => []},
+      "property" => property,
+      "max_originals" => 1,
+      "max_steps" => length(frames),
+      "frames" => frames
+    }
+
+    trace = %{
+      "format" => "wotex.routines.receipt.trace@1",
+      "binding" => request["binding"],
+      "property" => property,
+      "edges" => edges,
+      "witness_digest" => hash(witness)
+    }
+
+    %{model: model, request: request, trace: trace, frames: frames, witness: witness}
+  end
+
+  defp replay(c, example) do
+    ReceiptTrace.replay(
+      example.model,
+      example.request,
+      example.trace,
+      example.frames,
+      c.profile,
+      c.limits
+    )
+  end
+
+  defp rehash(example, frames) do
+    witness = %{example.witness | "frames" => frames}
+
+    %{
+      example
+      | trace: %{example.trace | "witness_digest" => hash(witness)},
+        frames: frames,
+        witness: witness
+    }
+  end
+
+  defp rebudget(example, changes) do
+    budget = Map.merge(example.request["effective_limits"], changes)
+    binding = %{example.trace["binding"] | "budget_digest" => hash(budget)}
+    request = %{example.request | "effective_limits" => budget, "binding" => binding}
+    %{example | request: request, trace: %{example.trace | "binding" => binding}}
+  end
+
+  defp hash(value) do
+    {:ok, bytes} = Wotex.JSON.encode(value)
+    digest(bytes)
+  end
+
+  defp digest(bytes), do: "sha256:" <> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
 
   defp parse(bytes) do
     Regex.scan(

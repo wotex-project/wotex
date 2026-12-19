@@ -3,35 +3,68 @@ defmodule Wotex.Routines.ReceiptModel do
 
   @phases ~w(proposed reserved handed completed refused failed unknown cancelled)
 
+  @fresh ["fresh", 0, 0, false, "none", false]
+  @proposed ["proposed", 1, 0, false, "none", false]
+  @reserved ["reserved", 1, 1, false, "none", false]
+  @refused ["refused", 1, 0, false, "none", true]
+  @handed ["handed", 1, 1, true, "none", false]
+  @handed_acked ["handed", 1, 1, true, "ack", false]
+  @completed ["completed", 1, 1, true, "match", true]
+  @failed ["failed", 1, 1, true, "none", true]
+  @unknown ["unknown", 1, 1, true, "none", true]
+  @cancelled ["cancelled", 1, 0, false, "none", true]
+  @cancelled_held ["cancelled", 1, 1, false, "none", true]
+  @unknown_acked ["unknown", 1, 1, true, "ack", true]
+
+  # Keep the emitted Maude rules and the checked labels on one finite relation.
+  @moves [
+    {"manual-first", "manual", @fresh, @proposed},
+    {"held", "held", @proposed, @reserved},
+    {"refused", "refused", @proposed, @refused},
+    {"handoff", "handoff", @reserved, @handed},
+    {"ack", "ack", @handed, @handed_acked},
+    {"ack-repeat", "ack", @handed_acked, @handed_acked},
+    {"match", "match", @handed, @completed},
+    {"match-after-ack", "match", @handed_acked, @completed},
+    {"failed", "failed", @handed, @failed},
+    {"unknown", "unknown", @handed, @unknown},
+    {"cancel-proposed", "cancel", @proposed, @cancelled},
+    {"cancel-reserved", "cancel", @reserved, @cancelled_held},
+    {"cancel-handed", "cancel", @handed, @unknown},
+    {"cancel-acked", "cancel", @handed_acked, @unknown_acked}
+  ]
+
+  @loops Enum.map(@phases, &{"manual-" <> &1, "manual", &1}) ++
+           Enum.map(~w(reserved handed), &{"held-repeat-" <> &1, "held", &1}) ++
+           [{"handoff-repeat", "handoff", "handed"}] ++
+           Enum.map(
+             ~w(completed refused failed unknown cancelled),
+             &{"cancel-" <> &1, "cancel", &1}
+           )
+
+  @doc false
+  @spec initial() :: nonempty_list(false | 0 | String.t())
+  def initial, do: @fresh
+
+  @doc false
+  @spec edge?(list(), term(), term()) :: boolean()
+  def edge?([phase | _] = from, event, to) do
+    Enum.any?(@moves, fn {_, label, first, last} ->
+      event === label and from === first and to === last
+    end) or
+      (from === to and
+         Enum.any?(@loops, fn {_, label, source} -> event === label and phase === source end))
+  end
+
   @doc false
   @spec bytes(boolean()) :: String.t()
   def bytes(value) do
-    rules = [
-      {"manual-first", "fresh, 0, 0, false, none, false", "proposed, 1, 0, false, none, false"},
-      {"held", "proposed, 1, 0, false, none, false", "reserved, 1, 1, false, none, false"},
-      {"refused", "proposed, 1, 0, false, none, false", "refused, 1, 0, false, none, true"},
-      {"handoff", "reserved, 1, 1, false, none, false", "handed, 1, 1, true, none, false"},
-      {"ack", "handed, 1, 1, true, none, false", "handed, 1, 1, true, ack, false"},
-      {"ack-repeat", "handed, 1, 1, true, ack, false", "handed, 1, 1, true, ack, false"},
-      {"match", "handed, 1, 1, true, none, false", "completed, 1, 1, true, match, true"},
-      {"match-after-ack", "handed, 1, 1, true, ack, false", "completed, 1, 1, true, match, true"},
-      {"failed", "handed, 1, 1, true, none, false", "failed, 1, 1, true, none, true"},
-      {"unknown", "handed, 1, 1, true, none, false", "unknown, 1, 1, true, none, true"},
-      {"cancel-proposed", "proposed, 1, 0, false, none, false",
-       "cancelled, 1, 0, false, none, true"},
-      {"cancel-reserved", "reserved, 1, 1, false, none, false",
-       "cancelled, 1, 1, false, none, true"},
-      {"cancel-handed", "handed, 1, 1, true, none, false", "unknown, 1, 1, true, none, true"},
-      {"cancel-acked", "handed, 1, 1, true, ack, false", "unknown, 1, 1, true, ack, true"}
-    ]
+    rules =
+      Enum.map(@moves, fn {label, _, first, last} ->
+        {label, Enum.join(first, ", "), Enum.join(last, ", ")}
+      end)
 
-    manual = Enum.map(@phases, &identity("manual-" <> &1, &1))
-    repeats = Enum.map(~w(reserved handed), &identity("held-repeat-" <> &1, &1))
-    handoff = identity("handoff-repeat", "handed")
-
-    stopped =
-      Enum.map(~w(completed refused failed unknown cancelled), &identity("cancel-" <> &1, &1))
-
+    repeats = Enum.map(@loops, fn {label, _, phase} -> identity(label, phase) end)
     literal = if value, do: "true", else: "false"
 
     """
@@ -44,7 +77,7 @@ defmodule Wotex.Routines.ReceiptModel do
       op state : Phase Nat Nat Bool Evidence Bool -> State [ctor] .
       op requested : -> Bool .
       eq requested = #{literal} .
-    #{Enum.map_join(rules ++ manual ++ repeats ++ [handoff] ++ stopped, "\n", &rule/1)}
+    #{Enum.map_join(rules ++ repeats, "\n", &rule/1)}
     endm
     """
   end

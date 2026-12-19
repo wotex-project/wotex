@@ -1,0 +1,170 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://wotex.io/contracts/routines/receipt-trace/v1",
+  "title": "A labelled receipt path bound to one concrete Witness",
+  "definitions": {
+    "state": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": [
+        {
+          "enum": [
+            "fresh",
+            "proposed",
+            "reserved",
+            "handed",
+            "completed",
+            "refused",
+            "failed",
+            "unknown",
+            "cancelled"
+          ]
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "enum": [
+            "none",
+            "ack",
+            "match"
+          ]
+        },
+        {
+          "type": "boolean"
+        }
+      ],
+      "additionalItems": false
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "receipt_edge": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/state"
+        },
+        "event": {
+          "enum": [
+            "manual",
+            "held",
+            "refused",
+            "handoff",
+            "ack",
+            "match",
+            "failed",
+            "unknown",
+            "cancel"
+          ]
+        },
+        "to": {
+          "$ref": "#/definitions/state"
+        }
+      },
+      "required": [
+        "from",
+        "event",
+        "to"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "wotex.routines.receipt.trace@1"
+    },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "scope_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "model_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "source_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "ir_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "compiler_basis": {
+          "$ref": "#/definitions/digest"
+        },
+        "behaviour_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "mapping_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "runtime_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "policy_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "time_basis_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "budget_digest": {
+          "$ref": "#/definitions/digest"
+        }
+      },
+      "required": [
+        "scope_digest",
+        "model_digest",
+        "source_digest",
+        "ir_digest",
+        "compiler_basis",
+        "behaviour_digest",
+        "mapping_digest",
+        "runtime_digest",
+        "policy_digest",
+        "time_basis_digest",
+        "budget_digest"
+      ],
+      "additionalProperties": false
+    },
+    "property": {
+      "enum": [
+        "proposal_once",
+        "held_spend_retained",
+        "completion_evidence",
+        "stopped_continuation"
+      ]
+    },
+    "witness_digest": {
+      "$ref": "#/definitions/digest"
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/receipt_edge"
+      },
+      "minItems": 1,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "format",
+    "binding",
+    "property",
+    "witness_digest",
+    "edges"
+  ],
+  "additionalProperties": false
+}

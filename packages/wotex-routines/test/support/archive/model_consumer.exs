@@ -5,7 +5,7 @@ defmodule ProposalModelArchiveConsumerTest do
 
   alias ArchiveModel.Workers
 
-  alias Wotex.Routines.{Analysis, Compiler, Error, Limits, Model, Profile, Witness}
+  alias Wotex.Routines.{Analysis, Compiler, Error, Limits, Model, Profile, ReceiptTrace, Witness}
 
   setup_all do
     root =
@@ -252,6 +252,7 @@ defmodule ProposalModelArchiveConsumerTest do
     assert {:ok, counter} = ExMaude.Verification.SearchRun.run(mutant, counter_query, options)
     assert length(counter.solutions) >= 1
     assert counter.model_digest != model.data["model_digest"]
+    check_acknowledgement(c, program, model, receipt, counter)
   end
 
   test "public receipt runner executes its own complete scope and preserves both requested literals",
@@ -403,6 +404,76 @@ defmodule ProposalModelArchiveConsumerTest do
       assert result.data["counts"] == %{"states" => nil, "transitions" => nil}
       Workers.clear(tag)
     end)
+  end
+
+  defp check_acknowledgement(c, program, model, receipt, mutant) do
+    request = analysis_request(model, receipt)
+    frame = frame(c, program)
+    event = Map.put(frame["event"], "path", [])
+    held = Map.merge(event, %{"kind" => "admission", "ref" => "permit:1", "outcome" => "held"})
+    handoff = Map.merge(event, %{"kind" => "handoff", "ref" => "handoff:1"})
+
+    ack =
+      Map.merge(event, %{
+        "kind" => "result",
+        "ref" => "ack:1",
+        "outcome" => "accepted",
+        "stage" => "protocol_response",
+        "report_contract" => nil
+      })
+
+    frames = [frame | Enum.map([held, handoff, ack], &%{frame | "event" => &1})]
+
+    states = [
+      ["fresh", 0, 0, false, "none", false],
+      ["proposed", 1, 0, false, "none", false],
+      ["reserved", 1, 1, false, "none", false],
+      ["handed", 1, 1, true, "none", false],
+      ["handed", 1, 1, true, "ack", false]
+    ]
+
+    edges =
+      Enum.zip([states, tl(states), ~w(manual held handoff ack)])
+      |> Enum.map(fn {from, to, label} -> %{"from" => from, "event" => label, "to" => to} end)
+
+    witness = %{
+      "format" => "wotex.routines.witness@1",
+      "property" => "completion_evidence",
+      "program_digest" => program.data["ir_digest"],
+      "source_digest" => program.data["source_digest"],
+      "compiler_basis" => program.data["context"]["compiler_basis"],
+      "initial" => %{"runs" => [], "edge" => nil},
+      "max_originals" => 1,
+      "max_steps" => 4,
+      "frames" => frames
+    }
+
+    trace = %{
+      "format" => "wotex.routines.receipt.trace@1",
+      "binding" => request["binding"],
+      "property" => "completion_evidence",
+      "witness_digest" => hash(witness),
+      "edges" => edges
+    }
+
+    assert {:ok, replay} = ReceiptTrace.replay(model, request, trace, frames, c.profile, c.limits)
+    assert {:ok, ^replay} = Witness.replay(program, witness, c.profile, c.limits)
+    assert replay["reproduced"] == false
+    step = get_in(replay, ["transitions", Access.at(3), "run", "steps", Access.at(0)])
+    assert step["status"] == "handed_off"
+    assert step["receipts"]["protocol_response"]["outcome"] == "accepted"
+    refute step["receipts"]["reported_match"]
+
+    changed = put_in(trace, ["binding", "model_digest"], mutant.model_digest)
+
+    assert {:error, %Error{code: :stale_analysis_binding}} =
+             ReceiptTrace.replay(model, request, changed, frames, c.profile, c.limits)
+
+    false_completion = ["completed", 1, 1, true, "ack", true]
+    changed = put_in(trace, ["edges", Access.at(3), "to"], false_completion)
+
+    assert {:error, %Error{code: :receipt_trace_mismatch}} =
+             ReceiptTrace.replay(model, request, changed, frames, c.profile, c.limits)
   end
 
   defp output_limit(request, bytes) do

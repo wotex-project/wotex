@@ -33,6 +33,9 @@ catalogue records implementation status separately.
   Preserve original coordinates and database basis, regenerate checked pages,
   and reproject after clock-generation changes. Output overflow refuses the
   whole result. Missing producer capability never falls back to availability.
+- For receipt-model paths, supply every concrete event, snapshot and frozen
+  time to `ReceiptTrace.replay/6`. Keep the request and its exact path binding
+  with the replay. A path match alone establishes no violation or approval.
 - Kernel proposals and analysis are inert. The consumer owns collection,
   admission, durable originals, policy, clocks, supervision and effects.
 - The normative specifications define the entire accepted programme; the

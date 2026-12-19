@@ -1,6 +1,10 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.26. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.27. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.27 adds [receipt trace correspondence](#receipt-trace-correspondence)
+to WRO04-T2 and WRO04-T3. The frozen model bytes, query and claims stay
+unchanged.
 
 Version 0.2.26 adds [installed interpreter retirement](#installed-interpreter-retirement)
 to the independent evidence required for WRO04-T4.
@@ -507,10 +511,74 @@ Boolean literals, its independent 12-state/37-edge oracle, distinct query/budget
 selection, queue expiry and state mutations for ACK completion, lost held spend,
 stopped roots and duplicate/missing state sets. The renewed archive consumer
 executes both literal values through Analysis.run/5; it keeps completed bounded
-results inconclusive. Wider receipt history/time/composition/complete-set and
-concrete witness translation obligations remain open.
+results inconclusive. The labelled replay below covers the frozen receipt
+prefix. Translation of wider histories, changing clocks, composition and
+complete sets remains open.
 The [receipt-runner cohort](../provenance/receipt-runner-2026-10.md) retains its
 exact source, archives, interpreter, lock and executed checks.
+
+## Receipt trace correspondence
+
+`Wotex.Routines.ReceiptTrace.replay(model, request, trace, frames, profile, limits)`
+checks one labelled path under `receipt-prefix@1`. Its Model and complete
+analysis Request are the values used by `Analysis.run/5`. Regenerate the
+Model, recompute all eleven binding subjects and require the trace to name
+that exact binding. A different scope, policy, installed mapping, runtime,
+time basis or budget requires a new trace. No interpreter, clock, store or
+device is consulted. The request's elapsed-time budget identifies the
+analysis run. The caller owns scheduling and any deadline for this pure
+replay.
+
+The closed `wotex.routines.receipt.trace@1` value has exactly `format`,
+`binding`, `property`, `witness_digest` and `edges`. Select one of the
+four receipt claims. Every edge supplies exactly `from`, `event` and `to`
+as in the independent graph in `priv/vectors/wro-04-receipt-prefix.json`.
+Each state is an ordered array of phase, proposal count, retained spend
+count, handoff, evidence and stopped root. Require integer counts and
+Boolean flags. Begin at `["fresh", 0, 0, false, "none", false]` and apply
+only the installed labelled rules. Include the initial state when counting
+distinct states. The path has 1–256 edges within the requested depth and
+transition bounds. The state, model-byte and replay-output bounds also
+apply. A path is independent of the order in which the interpreter visits
+states.
+
+Supply exactly one complete Witness frame per edge. Every frame has the
+same snapshot, one active Program, one original and the Request's frozen
+Time. Manual and cancel use the matching events. Held and refused use
+admission events. Handoff uses the handoff receipt. The ack and match
+labels require accepted protocol response and reported match receipts
+respectively. Failed and unknown require those outcomes at protocol
+response. A repeated label uses the identical event, including its
+reference. An unsupported event, changed clock or different original
+cannot be substituted. The consumer supplies every receipt and takes
+responsibility for its provenance.
+
+Construct a `wotex.routines.witness@1` with the selected property, current
+Program digest, source digest and compiler basis, empty initial runs,
+null edge, one permitted original, the exact frame count as `max_steps`
+and the supplied frames in order. Require the canonical digest of that
+Witness to equal `witness_digest` before replay. Call `Witness.replay/4`
+and compare the six state components and proposed Boolean at each step.
+Malformed inputs, divergent edges and concrete disagreement return a
+payload-free refusal. No partial replay is returned.
+
+Success returns the same `{:ok, replay}` as concrete replay. Its
+`trace_digest` must equal the trace's `witness_digest`. Retain the trace
+and Request with the replay to preserve their model and assumption
+binding. A successful comparison with `reproduced=false` establishes
+agreement on that path only. It cannot validate an abstract violation,
+authorize execution or establish a physical incident. A caller-supplied
+trace also cannot establish that an interpreter visited those states.
+
+Check the independent graph with both Boolean inputs and all four
+properties. The 256-step manual path must issue one proposal and remain
+within the selected limits. Refuse a 257th step. Rehashing a path with
+a different frozen time cannot bind it to the original Request even
+when concrete Witness replay succeeds. Run
+`bin/check_correspondence.exs --receipt` to check eight isolated replacements that change the proposal,
+acknowledgement, spend, terminal state, handoff, binding, time or digest.
+Require a passing baseline and at least one assertion failure for each
+replacement, with the same test count and no errors or skipped cases.
 
 ## Continuation correspondence successor
 

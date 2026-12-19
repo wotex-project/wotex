@@ -42,7 +42,23 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "defp gate(_, node, deadline, state), do: visit(node, deadline, state)"}
   ]
 
-  def run(["--child", replacement]) do
+  @receipt_mutations [
+    {"trace_literal", "receipt_trace.ex", "do: [literal], else: []", "do: [not literal], else: []"},
+    {"trace_ack", "receipt_trace.ex", "receipts[\"protocol_response\"]) -> \"ack\"",
+     "receipts[\"protocol_response\"]) -> \"match\""},
+    {"trace_spend", "receipt_trace.ex", "length(run[\"spent\"])", "0"},
+    {"trace_stopped", "receipt_trace.ex", "run[\"status\"] in @terminal",
+     "run[\"status\"] in @terminal and false"},
+    {"trace_handoff", "receipt_trace.ex", "receipts[\"handoff\"] != nil",
+     "receipts[\"handoff\"] == nil"},
+    {"trace_binding", "receipt_trace.ex", "trace[\"binding\"] === prepared.binding",
+     "Map.take(trace[\"binding\"], [\"model_digest\"]) == Map.take(prepared.binding, [\"model_digest\"])"},
+    {"trace_time", "receipt_trace.ex", " and frame[\"time\"] === environment.time", ""},
+    {"trace_digest", "receipt_trace.ex", "if digest == trace[\"witness_digest\"]",
+     "if is_binary(digest)"}
+  ]
+
+  def run(["--child", suite, replacement]) when suite in ~w(kernel receipt) do
     Application.load(:wotex_routines)
 
     if replacement != "baseline" do
@@ -59,15 +75,31 @@ defmodule Wotex.Routines.CorrespondenceCheck do
       formatters: [ExUnit.CLIFormatter, Wotex.Routines.CorrespondenceAssertions]
     )
 
-    Code.require_file("test/wotex/routines/correspondence_test.exs", root)
-    Code.require_file("test/wotex/routines/evaluation_test.exs", root)
+    if suite == "receipt" do
+      Code.require_file("test/wotex/routines/receipt_model_test.exs", root)
+    else
+      Code.require_file("test/wotex/routines/correspondence_test.exs", root)
+      Code.require_file("test/wotex/routines/evaluation_test.exs", root)
+    end
+
     result = ExUnit.run()
     IO.puts("CORRESPONDENCE_RESULT=" <> JSON.encode!(result))
     System.halt(if result.failures == 0, do: 0, else: 1)
   end
 
-  def run([]) do
-    baseline = execute("baseline")
+  def run([]), do: check("kernel", @mutations)
+  def run(["--receipt"]), do: check("receipt", @receipt_mutations)
+  def run(_), do: raise("usage: mix run --no-start bin/check_correspondence.exs [--receipt]")
+
+  defp check(suite, mutations) do
+    baseline = execute(suite, "baseline")
+    minimum = if suite == "receipt", do: 8, else: 17
+
+    ensure!(
+      complete?(baseline.result) and baseline.result["total"] >= minimum,
+      "incomplete baseline"
+    )
+
     ensure!(baseline.status == 0 and baseline.result["failures"] == 0, "baseline failed")
     IO.puts("baseline: #{baseline.result["total"]} tests passed")
 
@@ -77,43 +109,49 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     File.mkdir!(scratch)
 
     try do
-      Enum.each(@mutations, &mutation(&1, scratch, baseline.result["total"]))
+      Enum.each(mutations, &mutation(&1, scratch, suite, baseline.result["total"]))
     after
       File.rm_rf!(scratch)
     end
 
-    IO.puts("#{length(@mutations)} behavioral mutations caught by executed assertions")
+    IO.puts("#{length(mutations)} behavioral mutations caught by executed assertions")
   end
 
-  def run(_), do: raise("usage: mix run --no-start bin/check_correspondence.exs")
+  defp complete?(result) do
+    is_integer(result["total"]) and result["total"] > 0 and is_integer(result["failures"]) and
+      result["skipped"] == 0 and result["excluded"] == 0
+  end
 
-  defp mutation({name, filename, from, to}, scratch, total) do
+  defp mutation({name, filename, from, to}, scratch, suite, total) do
     source = File.read!(Path.expand("../lib/wotex/routines/#{filename}", __DIR__))
     ensure!(length(String.split(source, from)) == 2, "mutation site changed: #{name}")
     path = Path.join(scratch, filename)
     File.write!(path, String.replace(source, from, to, global: false))
-    run = execute(path)
+    run = execute(suite, path)
 
     ensure!(
-      run.status == 1 and run.result["total"] == total and run.result["failures"] > 0,
+      complete?(run.result) and run.status == 1 and run.result["total"] == total and
+        run.result["failures"] > 0,
       "mutation survived or harness failed: #{name}"
     )
 
     ensure!(
-      run.assertions["assertions"] > 0 and run.assertions["errors"] == 0,
+      run.assertions["assertions"] == run.result["failures"] and run.assertions["errors"] == 0,
       "mutation did not fail exclusively through assertions: #{name}"
     )
 
     IO.puts("#{name}: #{run.result["failures"]} asserting failures")
   end
 
-  defp execute(replacement) do
+  defp execute(suite, replacement) do
     executable = System.find_executable("elixir") || raise "Elixir executable unavailable"
     paths = Enum.flat_map(:code.get_path(), &["-pa", List.to_string(&1)])
-    arguments = paths ++ [Path.expand(__ENV__.file), "--child", replacement]
+    arguments = paths ++ [Path.expand(__ENV__.file), "--child", suite, replacement]
     task = Task.async(fn -> System.cmd(executable, arguments, stderr_to_stdout: true) end)
 
-    case Task.yield(task, 30_000) || Task.shutdown(task, :brutal_kill) do
+    timeout = if suite == "receipt", do: 150_000, else: 30_000
+
+    case Task.yield(task, timeout) || Task.shutdown(task, :brutal_kill) do
       {:ok, {output, status}} -> parse(output, status)
       _ -> raise "correspondence process timed out"
     end

@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.56. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.57. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -157,6 +157,22 @@ physical qualification remain consumer obligations. No release or dependency pin
 changes from this plan. The historical continuation run alone cannot determine
 the broader catalogue status. Use focused checks between logical commits and
 remove every disposable workspace on exit.
+
+## Receipt trace correspondence
+
+Exercise [labelled receipt replay](../specs/WRO.04-analysis-correspondence.md#receipt-trace-correspondence)
+against all 37 reachable edges, both source Booleans and all four
+properties. Derive paths from the independent graph and verify that
+the generated model bytes retain their identities. Reject stale bindings,
+rehashed command substitutions, changed receipt references, foreign
+originals, changed snapshots, shifted time, invalid edges and one-over
+limits. Repeat manual delivery through 256 steps with exactly one
+proposal, then refuse the next step. Require all eight receipt
+replacements in `bin/check_correspondence.exs --receipt` to fail by
+assertion after a complete passing baseline. In the installed consumer,
+compare a software acknowledgement with a changed model that wrongly
+marks it complete. Keep the replay and its analysis binding together.
+Neither path supplies consumer approval.
 
 ## Installed analysis consumer
 

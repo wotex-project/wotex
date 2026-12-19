@@ -61,6 +61,13 @@ This check leaves the package pin unchanged. Calculation grants no effect author
 
 `Wotex.Routines.AnalysisResult` keeps validity, findings, completion and admission separate. `Wotex.Routines.Witness.replay/4` checks a finite claimed counterexample against the pure kernel with explicit frames and retained originals. A nonviolating prefix supplies no universal safety proof; `Wotex.Routines.Model.compile/4` regenerates explicit frozen-time proposal and staged software-receipt projections. `Wotex.Routines.Analysis.run/5` runs the explicitly selected proposal or staged software-receipt prefix profile with a complete expected binding, an explicit interpreter and a queue-inclusive monotonic deadline. ExMaude is optional and pinned to exact Hex 0.5.0. Wider models and OS containment remain separate obligations. See the [analysis contract](../../docs/packages/wotex-routines/specs/WRO.04-analysis-correspondence.md).
 
+Use `Wotex.Routines.ReceiptTrace.replay/6` to check a labelled receipt path
+against its complete analysis request and explicit runtime frames. Keep the
+request and path with the returned Witness replay. The model accepts a
+protocol acknowledgement as an intermediate step. Only a matching report
+can complete the write. A matching path authenticates no receipt and grants
+no permission.
+
 ## Development
 
 `InputMapping.new/3` checks a consumer-installed exact scalar correspondence.
