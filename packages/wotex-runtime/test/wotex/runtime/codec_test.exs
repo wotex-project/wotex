@@ -190,6 +190,43 @@ defmodule Wotex.Runtime.CodecTest do
     assert {:error, %Error{}} = Result.validate(nil, call)
   end
 
+  test "executor refusals cannot substitute a different descriptor or instance" do
+    plan = F.plan()
+    descriptor = plan.admission.descriptor.sha256
+    key = plan.instance_key
+    caller = self()
+
+    invoke = fn error ->
+      executor = fn _, _, _ ->
+        send(caller, :invoked)
+        {:error, error}
+      end
+
+      result = Codec.decode(plan, <<1>>, %{}, context(), {Executor, executor})
+      assert_received :invoked
+      refute_received :invoked
+      result
+    end
+
+    for hash <- [nil, descriptor], instance <- [nil, key] do
+      error = Error.new(:output_limit, :decode, %{descriptor_sha256: hash, instance_key: instance})
+      assert {:error, ^error} = invoke.(error)
+    end
+
+    for {hash, instance} <- [
+          {F.hash("0"), nil},
+          {F.hash("0"), key},
+          {nil, %{key | consumer_scope: "foreign"}},
+          {descriptor, %{key | instance_id: "foreign"}},
+          {descriptor, %{key | generation: key.generation + 1}}
+        ] do
+      error = Error.new(:output_limit, :decode, %{descriptor_sha256: hash, instance_key: instance})
+      assert error.code == :output_limit
+      assert {:error, refused} = invoke.(error)
+      assert refused === Error.new(:correlation_failed, :output, %{})
+    end
+  end
+
   test "flat metadata and configuration, context and profile refusals invoke no callback" do
     owner = self()
 

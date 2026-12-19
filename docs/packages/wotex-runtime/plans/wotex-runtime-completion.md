@@ -1,6 +1,6 @@
 # Wotex Runtime completion contract
 
-Plan `WRT-C@1.6.3` governs package `wotex_runtime 0.1.0`. It defines durable
+Plan `WRT-C@1.6.4` governs package `wotex_runtime 0.1.0`. It defines durable
 requirements, not mutable approval or progress. Requirement changes need review
 and a plan revision; historical Git content remains immutable. The normative
 catalogue is `docs/packages/wotex-runtime/specs/catalogue.yaml`.
@@ -47,7 +47,7 @@ acquire an SDK dependency or native process manager.
 
 ## Optional implementation delivery
 
-WRT.04–05 at 1.1.2 and WRT.06 at 1.4.2 are optional contracts
+WRT.04–05 at 1.1.2 and WRT.06 at 1.4.3 are optional contracts
 with specified APIs and receipt formats. WRT.04 admission, WRT.05 lifecycle values and WRT.06's trusted BEAM
 codec seam are implemented; their native and independent-consumer qualification
 remain open in the package
@@ -91,6 +91,14 @@ Exercise a separate BEAM transport with a local store, including a denied
 open, format mismatch, exclusive acquisition, forced owner death during a
 write and a refused reopen. Verify that cleanup diagnostics never erase
 uncertainty about an earlier effect and that the file records one append.
+
+Exercise each optional error identity both alone and together. Admit absent
+or current fields and reject a foreign descriptor, scope, instance or
+generation without echoing it. Use the same frozen JSON vectors in a fresh
+consumer against both extracted libraries. Check complete result identity,
+literal canonical bytes, permanent refusals and worker exit for two
+independent instances. Reject a changed contract and an oversized request
+with zero task starts, then admit exactly 65,536 bytes once.
 
 Exercise a paused caller while a worker clock callback spans timer expiry.
 The decoder must remain unentered. Regress the supplied clock before entry
@@ -138,9 +146,11 @@ evidence remain explicit lanes recorded separately.
 | `public_release_candidate` | Prior gates, metadata/license/security, docs links, dependency installation and standards audit; no tracker/secret in archive | Publication permission or stable API |
 | `stable_api_candidate` | WRT-C06 compatibility matrix; supported-cell ambiguity closed; advertised bounds/recovery evidenced | Compatibility forever or universal WoT conformance |
 
-Existing `bin/check_package.exs` compiles unpacked source against prebuilt core
-BEAMs; it does not alone prove independent dependency installation or complete
-reference-consumer semantics. No new hook/script substitutes for ExUnit.
+`bin/check_package.exs` installs both unpacked archives as local path
+dependencies and compiles them in a fresh consumer build. It resolves the
+remaining dependencies and checks the resulting lock in a separate Mix
+invocation. Registry-only installation and the WRT-C04 reference consumer
+are separate evidence.
 
 ## Standards-claim matrix
 

@@ -59,7 +59,10 @@ development.
 calling an explicitly supplied executor. Results carry an inert typed tree
 and exact implementation, configuration, generation and request identities.
 `Codec.Value` preserves full 64-bit integers and normalized decimals without
-floating conversion. Result inspection omits decoded values.
+floating conversion. Result inspection omits decoded values. Executor errors
+may omit descriptor and instance identities. If either names a different
+implementation, scope or generation, the facade returns `correlation_failed`
+without forwarding the foreign details.
 
 `Wotex.Runtime.Codec.Beam` runs a registered trusted decoder under a separate
 local consumer-owned Task.Supervisor with `max_children: 1` per instance. Supply

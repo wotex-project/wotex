@@ -3,7 +3,9 @@ defmodule Wotex.Runtime.Codec do
   Explicit bounded decoding into inert, implementation-correlated values.
 
   The caller supplies an executor; descriptors never select a module. Validation
-  precedes exactly one callback. No retry, fallback or child startup is implicit.
+  precedes exactly one callback. Optional descriptor and instance identities
+  on executor refusals must match the admitted call. No retry, fallback or
+  child startup is implicit.
   """
   alias Wotex.Runtime.Codec.{Call, Grammar, Result}
   alias Wotex.Runtime.Implementation.Error
@@ -41,7 +43,7 @@ defmodule Wotex.Runtime.Codec do
           {:ok, result}
 
         {:error, %Error{} = error} ->
-          if Error.valid?(error), do: {:error, error}, else: failure(:protocol_fault, :decode)
+          refusal(error, call)
 
         _ ->
           failure(:protocol_fault, :decode)
@@ -54,5 +56,20 @@ defmodule Wotex.Runtime.Codec do
   end
 
   defp execute(_, _, _, _), do: failure(:protocol_fault, :admission)
+
+  defp refusal(error, call) do
+    cond do
+      not Error.valid?(error) ->
+        failure(:protocol_fault, :decode)
+
+      error.descriptor_sha256 not in [nil, call.plan.admission.descriptor.sha256] or
+          error.instance_key not in [nil, call.plan.instance_key] ->
+        failure(:correlation_failed, :output)
+
+      true ->
+        {:error, error}
+    end
+  end
+
   defp failure(code, phase), do: {:error, Error.new(code, phase, %{})}
 end

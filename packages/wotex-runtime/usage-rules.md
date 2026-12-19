@@ -26,4 +26,5 @@ separately.
   outcome separate from that cleanup and never replay it automatically.
 - Run each trusted BEAM decoder under its own local Task.Supervisor with
   one child. Supply a nondecreasing clock of one kind throughout each
-  call. A typed decoder result grants no authority.
+  call. Include only the current descriptor and instance identities in
+  executor errors, or omit both. A typed decoder result grants no authority.

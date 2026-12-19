@@ -1,6 +1,6 @@
 # WRT.06: Bounded, inert codec profile
 
-Specification `WRT.06@1.4.2`. Package owner: `wotex_runtime`.
+Specification `WRT.06@1.4.3`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 This optional profile defines deterministic decoding of explicit bytes and
 metadata into inert typed values. It is not a transport, device enrollment,
@@ -74,6 +74,13 @@ Malformed returns become `protocol_fault`; raised/exited/thrown callbacks become
 `codec_unavailable` without foreign text. It never silently retries or starts
 a native instance. Executor configuration references an explicitly owned host
 or trusted decoder; it contains no reusable credentials.
+
+The executor may omit either or both optional identity fields on an
+`Implementation.Error`. When present, `descriptor_sha256` and `instance_key`
+MUST match the admitted Call, including the consumer scope and generation.
+A malformed error returns `protocol_fault` in the decode phase. A well-formed
+error with a foreign identity returns `correlation_failed` in the output
+phase, dropping the supplied details. The facade never retries.
 
 The `Wotex.Runtime.Codec.Executor` behaviour has exactly `decode/4`:
 `(input_binary, metadata_map, Call, consumer_config)` ->
@@ -361,8 +368,14 @@ optional Modbus projection is specified separately by its owner in WMB.09.
 The generic `JSON` decoder is implemented under its owned specification.
 `test/wotex/runtime/codec_json_test.exs` compares complete values/canonical bytes
 against 57 independently generated literal JSON vectors, checks exact/one-over
-bounds and exercises the ordinary registered BEAM path. It does not qualify a
-network publisher or widen this profile's independent/native claims.
+bounds and exercises the ordinary registered BEAM path. The archive test in
+`test/support/installed_codec.exs` registers the hash of the frozen vector
+file as a local test contract. It checks every canonical value and refusal
+on two supervised instances. At 65,537 input bytes the facade must refuse
+before calling the executor, even though a direct call to the pure JSON
+decoder has a different size refusal. This evidence covers a trusted local
+decoder. Network publishers and independent native owners need separate
+qualification.
 
 Required evidence, stored under the package's `priv/` or `test/support/`:
 

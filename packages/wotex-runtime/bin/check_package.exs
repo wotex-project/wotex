@@ -241,6 +241,8 @@ defmodule Wotex.Runtime.Check.Package do
     for {name, destination} <- [
           {"installed_runtime.exs", "support/installed_runtime.exs"},
           {"installed_admission.exs", "test/installed_admission_test.exs"},
+          {"codec_json_vectors.json", "support/codec_json_vectors.json"},
+          {"installed_codec.exs", "test/installed_codec_test.exs"},
           {"installed_lifecycle.exs", "test/installed_lifecycle_test.exs"},
           {"installed_store.exs", "support/installed_store.exs"},
           {"installed_store_cases.exs", "test/installed_store_test.exs"}

@@ -18,7 +18,7 @@ defmodule InstalledRuntime do
   @scope "archive.consumer"
   @target "consumer.beam"
   @schema ~s({"additionalProperties":false,"type":"object"})
-  @contract "consumer.json/1\n1.2300 -> decimal 123 -2\n[1,] -> invalid_input\n"
+  @contract_sha256 "2ad13a796e4ac0c79f8e4fb82415722b288c22b3eec46810a221eace03933aec"
   @limits %{
     "startup_ms" => 0,
     "request_ms" => 1000,
@@ -51,7 +51,7 @@ defmodule InstalledRuntime do
   def install(deployment, id \\ "consumer.json") do
     api = %{"id" => "wotex.codec", "version" => "1.0.0"}
     binding = %{"id" => "beam-codec", "version" => "1.0.0"}
-    contract = %{"id" => "consumer.json", "version" => "1.0.0", "sha256" => digest(@contract)}
+    contract = %{"id" => "consumer.json", "version" => "1.0.0", "sha256" => @contract_sha256}
 
     common = %{
       "id" => id,
