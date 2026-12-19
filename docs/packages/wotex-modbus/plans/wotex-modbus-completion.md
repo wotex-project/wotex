@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.6. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.7. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -88,6 +88,12 @@ checksum. Require all loaded library modules to stay inside the consumer.
 Keep the captured bytes in the disposable workspace until the consumer
 has exited. The optional `--emit-exchange` argument emits the verified
 capture to a test caller. It grants no native execution authority.
+
+Hold the first clock sample past the startup ceiling. In separate
+cases hold current admission past that ceiling or a shorter Context
+deadline while the supplied clock stays fixed. Move the clock back or
+to expiry during admission. Require no driver claim, write or cleanup,
+and repeat the equality case from the installed consumer.
 
 Exercise backwards movement between hello and ready. With a fixed supplied
 clock, queue a valid ready, result or cleanup receipt before the timer and

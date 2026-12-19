@@ -18,8 +18,9 @@ catalogue records implementation status separately.
   byte/word order, sign convention and scale explicitly. Decoded values are
   inert; the projection grants no connection or write authority.
 - For process decoding, start one supervised Host per qualified driver.
-  Supply the exact admitted Plan and a current clock and policy. Wait for
-  ready before decoding. Submit bounded bytes and flat metadata through
+  Supply the exact admitted Plan. Clock and policy callbacks consume the
+  startup budget and must return promptly. Wait for ready before decoding.
+  Submit bounded bytes and flat metadata through
   `Wotex.Runtime.Codec.decode/5` one request at a time. Overlapping calls
   return `overloaded` without queuing. Readiness and stop each admit one
   outstanding call per Host. A submitted stop survives caller exit. Keep the grant

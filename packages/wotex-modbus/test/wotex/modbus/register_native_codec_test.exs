@@ -40,6 +40,13 @@ defmodule Wotex.Modbus.RegisterNativeCodecTest do
     assert context.builds.receipt["test_inputs"]["test/support/register_transcript.ex"] ==
              digest(File.read!("test/support/register_transcript.ex"))
 
+    sources = Path.wildcard("lib/wotex/modbus/register_codec/**/*.ex")
+    assert "lib/wotex/modbus/register_codec/host/control.ex" in sources
+
+    for source <- ["lib/wotex/modbus/register_codec.ex" | sources] do
+      assert context.builds.receipt["test_inputs"][source] == digest(File.read!(source))
+    end
+
     assert context.builds.receipt["contract"] == RegisterCodec.contract()
     assert context.builds.receipt["configuration_schema"] == RegisterCodec.configuration_schema()
 

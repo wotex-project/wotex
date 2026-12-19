@@ -91,6 +91,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   @impl GenServer
   def init(config) do
+    entered = System.monotonic_time(:microsecond)
     :ok = Slot.init()
     :ok = Control.init()
 
@@ -122,18 +123,22 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
       claimed: false
     }
 
-    {:ok, state, {:continue, :open}}
+    {:ok, state, {:continue, {:open, entered}}}
   end
 
   @impl GenServer
-  def handle_continue(:open, state) do
+  def handle_continue({:open, entered}, state) do
     config = state.config
+    context = config.value.context
 
-    with true <- Process.alive?(config.value.owner) and Process.alive?(config.driver_pid),
+    with :ok <- active(state),
+         {:ok, start, budget} <- Configuration.budget(config, context, "startup_ms"),
+         timed = admission_window(state, start, budget, entered, "startup_ms"),
+         :ok <- unexpired(timed),
          :ok <- Configuration.admit(config),
-         {:ok, start, budget} <- Configuration.budget(config, config.value.context, "startup_ms"),
-         :ok <- active(state) do
-      state = window(%{state | claimed: true}, start, budget)
+         {:ok, now} <- timely(timed, context),
+         :ok <- active(timed) do
+      state = %{timed | claimed: true, last_clock: now}
 
       case Configuration.driver(config, :open, [
              self(),
@@ -147,7 +152,6 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
       end
     else
       {:error, %Error{}} = error -> close(state, error)
-      _ -> close(state, failure(:owner_lost))
     end
   end
 
@@ -184,7 +188,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
          :ok <- Configuration.admit(state.config),
          {:ok, start, budget} <-
            Configuration.budget(state.config, call.context, "request_ms", state.last_clock),
-         timed = request_window(state, start, budget, entered),
+         timed = admission_window(state, start, budget, entered, "request_ms"),
          :ok <- unexpired(timed),
          frame = %{
            "v" => 1,
@@ -486,11 +490,11 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   # A valid frame can already be ahead of the timer message when the host
   # resumes. Keep the original elapsed cutoff through framing and admission.
-  # The consumer clock already includes time spent waiting for the host.
+  # The consumer clock can already include time spent waiting for the first sample.
   # Charge that time to the phase ceiling once, then intersect the cutoffs.
-  defp request_window(state, start, budget, entered) do
+  defp admission_window(state, start, budget, entered, kind) do
     timed = window(state, start, budget)
-    ceiling = entered + state.config.limits["request_ms"] * 1000
+    ceiling = entered + state.config.limits[kind] * 1000
     %{timed | cutoff: min(ceiling, timed.cutoff)}
   end
 

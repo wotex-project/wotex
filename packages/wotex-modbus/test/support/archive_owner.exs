@@ -33,7 +33,8 @@ defmodule Wotex.Modbus.ArchiveOwner do
       revoked = %{inputs | policy: denied}
       {:error, %Error{code: :security_denied}} = Admission.revalidate(original.admission, revoked)
 
-      refuse_open(supervisor, original, revoked)
+      refuse_open(supervisor, original, revoked, 100)
+      refuse_open(supervisor, original, inputs, 5_100)
       refuse_pending(supervisor, original, inputs, revoked)
       recover(supervisor)
     after
@@ -41,25 +42,32 @@ defmodule Wotex.Modbus.ArchiveOwner do
     end
   end
 
-  defp refuse_open(supervisor, plan, revoked) do
+  defp refuse_open(supervisor, plan, inputs, after_admission) do
     owner = self()
+    {:ok, clock} = Agent.start_link(fn -> 100 end)
+    now = fn -> Agent.get(clock, & &1) end
 
     current = fn ->
       send(owner, {:checking, self()})
 
       receive do
-        :continue -> revoked
+        :continue -> inputs
       after
         2000 -> raise "admission barrier timed out"
       end
     end
 
-    %{host: host, driver: driver} = start(supervisor, plan, current, :normal)
-    expect({:checking, host})
-    ref = Process.monitor(host)
-    send(host, :continue)
-    expect({:DOWN, ref, :process, host, :normal})
-    %{host: nil, resources: false} = GenServer.call(driver, :snapshot)
+    try do
+      %{host: host, driver: driver} = start(supervisor, plan, current, :normal, now)
+      expect({:checking, host})
+      ref = Process.monitor(host)
+      Agent.update(clock, fn _ -> after_admission end)
+      send(host, :continue)
+      expect({:DOWN, ref, :process, host, :normal})
+      %{host: nil, resources: false} = GenServer.call(driver, :snapshot)
+    after
+      Agent.stop(clock)
+    end
   end
 
   defp refuse_pending(supervisor, plan, inputs, revoked) do
@@ -170,7 +178,7 @@ defmodule Wotex.Modbus.ArchiveOwner do
     end
   end
 
-  defp start(supervisor, plan, current, mode) do
+  defp start(supervisor, plan, current, mode, now \\ fn -> 100 end) do
     {:ok, driver} =
       DynamicSupervisor.start_child(
         supervisor,
@@ -192,7 +200,7 @@ defmodule Wotex.Modbus.ArchiveOwner do
       context: context,
       driver: {RegisterProcessDriver, %{profile: profile}},
       current_inputs: current,
-      now: fn -> 100 end
+      now: now
     }
 
     {:ok, host} = DynamicSupervisor.start_child(supervisor, Host.child_spec(config))

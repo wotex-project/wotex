@@ -65,7 +65,8 @@ defmodule Wotex.Modbus.RegisterNativeCodec do
              test/support/register_process_fixture.ex test/support/register_process_driver.ex
              lib/wotex/modbus/register_codec.ex lib/wotex/modbus/register_codec/host.ex
              lib/wotex/modbus/register_codec/driver.ex lib/wotex/modbus/register_codec/host/configuration.ex
-             lib/wotex/modbus/register_codec/host/slot.ex mix.exs mix.lock
+             lib/wotex/modbus/register_codec/host/control.ex lib/wotex/modbus/register_codec/host/slot.ex
+             mix.exs mix.lock
              test/test_helper.exs priv/fixtures/register_codec/contract.json
              priv/fixtures/register_codec/configuration.schema.json),
           &{&1, digest(Path.join(package, &1))}

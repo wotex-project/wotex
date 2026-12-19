@@ -28,6 +28,7 @@ defmodule Wotex.Modbus.Check.Archive do
     "lib/wotex/modbus/register_codec/driver.ex",
     "lib/wotex/modbus/register_codec/host.ex",
     "lib/wotex/modbus/register_codec/host/configuration.ex",
+    "lib/wotex/modbus/register_codec/host/control.ex",
     "lib/wotex/modbus/register_codec/host/slot.ex"
   ]
 

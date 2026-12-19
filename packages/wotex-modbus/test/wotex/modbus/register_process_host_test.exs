@@ -107,6 +107,72 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     end
   end
 
+  test "time in the first clock callback counts before claiming the driver" do
+    f = fixture(start: false, plan_options: [limits: %{"startup_ms" => 40}])
+    delay_claim(f, :now)
+  end
+
+  test "time in admission counts against startup even with a stationary clock" do
+    f = fixture(start: false, plan_options: [limits: %{"startup_ms" => 40}])
+    delay_claim(f, :current_inputs)
+  end
+
+  test "a shorter Context bounds admission independently of the startup ceiling" do
+    delay_claim(fixture(start: false, deadline: 140), :current_inputs)
+  end
+
+  defp delay_claim(f, field) do
+    observer = self()
+    original = Map.fetch!(f.config, field)
+
+    callback = fn ->
+      unless Process.put({__MODULE__, field}, true) do
+        send(observer, {:before_claim, self()})
+
+        receive do
+          :resume -> :ok
+        end
+      end
+
+      original.()
+    end
+
+    host = start_supervised!({Host, Map.put(f.config, field, callback)})
+    ref = Process.monitor(host)
+    assert_receive {:before_claim, ^host}, 1_000
+    waiter = Task.async(fn -> Host.await_ready(host) end)
+    await_queue(host, 1)
+    Process.sleep(60)
+    send(host, :resume)
+
+    assert {:error, %Error{code: :codec_unavailable}} = Task.await(waiter)
+    assert_receive {:DOWN, ^ref, :process, ^host, :normal}, 1_000
+    refute GenServer.call(f.driver, :snapshot).resources
+    refute_received {:claimed, _, _, _}
+    refute_received {:write, _, _, _}
+    refute_received {:close, _, _, _}
+  end
+
+  test "the post-admission clock sample must still authorize the initial claim" do
+    for now <- [99, 140] do
+      f = fixture(start: false, plan_options: [limits: %{"startup_ms" => 40}])
+
+      check = fn ->
+        Agent.update(f.current, &%{&1 | now: now})
+        f.config.current_inputs.()
+      end
+
+      host = start_supervised!({Host, %{f.config | current_inputs: check}}, id: make_ref())
+      ref = Process.monitor(host)
+      assert {:error, %Error{}} = Host.await_ready(host)
+      assert_receive {:DOWN, ^ref, :process, ^host, _}, 1_000
+      refute GenServer.call(f.driver, :snapshot).resources
+      refute_received {:claimed, _, _, _}
+      refute_received {:write, _, _, _}
+      refute_received {:close, _, _, _}
+    end
+  end
+
   test "a paused Host retains one readiness call and one stop while another Host works" do
     f = fixture()
     other = fixture(generation: 2)
@@ -665,9 +731,25 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     refute GenServer.call(f.driver, :snapshot).resources
   end
 
-  test "ready cannot move backwards from hello even if it is later than startup" do
+  test "hello cannot move backwards from the claim sample" do
     f = fixture(mode: :hold_open, start: false)
     samples = start_supervised!({Agent, fn -> [100, 105, 104, 106, 107] end})
+    now = fn -> Agent.get_and_update(samples, fn [head | tail] -> {head, tail} end) end
+    host = start_supervised!({Host, %{f.config | now: now}})
+    waiter = Task.async(fn -> Host.await_ready(host) end)
+    sync(host)
+    emit(f, :opened)
+    assert {:error, %Error{code: :deadline_exceeded}} = Task.await(waiter)
+    assert_received {:claimed, _, ^host, _}
+    refute_received {:write, _, "hello", _}
+    assert_received {:write, _, "stop", nil}
+    assert_received {:close, _, _, _}
+    refute_received {:close, _, _, _}
+  end
+
+  test "ready cannot move backwards from hello even if it is later than startup" do
+    f = fixture(mode: :hold_open, start: false)
+    samples = start_supervised!({Agent, fn -> [100, 102, 105, 104, 106, 107] end})
     now = fn -> Agent.get_and_update(samples, fn [head | tail] -> {head, tail} end) end
     host = start_supervised!({Host, %{f.config | now: now}})
     waiter = Task.async(fn -> Host.await_ready(host) end)

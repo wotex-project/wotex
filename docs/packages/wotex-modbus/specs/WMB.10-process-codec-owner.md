@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.0.4
+  version: 1.0.5
   owner: wotex-modbus
   updated: 2026-12-19
 ---
@@ -36,7 +36,7 @@ returns `:ok` or Implementation.Error. At most one stop waiter is retained.
 No automatic restart or fallback is scheduled. The consumer may override the
 temporary restart policy explicitly and must then allocate a fresh generation.
 
-Version 1.0.4 reserves one readiness call and one stop call per Host
+Since version 1.0.4 the Host reserves one readiness call and one stop call per Host
 before mailbox submission. A concurrent call of the same kind now
 returns `overloaded` even if an earlier call is still waiting in the
 mailbox of a ready Host. The two controls never take a data slot or
@@ -145,6 +145,17 @@ A stationary supplied clock cannot extend a phase. Check the elapsed
 cutoff at acceptance even if a reply reached the mailbox before the timer.
 An expired ready or decode returns `deadline_exceeded` after confirmed
 cleanup. A late cleanup confirmation returns `cleanup_unconfirmed`.
+
+Version 1.0.5 charges startup from Host initialization after static
+validation. Time spent waiting for the first clock sample counts against
+the startup ceiling. Before reading current inputs, intersect the local
+cutoff with the remaining Context budget at that sample. Do not charge
+the same time twice. After admission, check both clocks again before
+claiming the driver. Refuse even a valid admission once either budget
+expires or the supplied clock moves backwards. Failure before claim
+calls neither open nor close. A readiness caller whose notification has
+not yet reached the Host observes `codec_unavailable` on Host exit.
+Callbacks must still return promptly. The Host cannot interrupt them.
 
 Start the cleanup cutoff before sampling the release clock or sending
 stop. Pass the driver the remaining whole milliseconds rounded up. If the

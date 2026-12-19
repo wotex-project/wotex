@@ -178,6 +178,11 @@ caller exits. If the caller exits before notifying it, the next stop caller
 signals that reservation and gets `overloaded`. Use the exact Host pid
 for both controls.
 
+Startup includes the initial clock and policy callbacks. Return promptly
+from both. A callback that runs past the startup limit prevents the
+Host from claiming the driver. A readiness call still in the mailbox
+when startup fails reports `codec_unavailable`.
+
 The supplied clock and the local elapsed limit must both allow the
 response when the Host accepts it. Stop dispatch consumes cleanup time.
 Keep the resource unavailable if release cannot be confirmed.
