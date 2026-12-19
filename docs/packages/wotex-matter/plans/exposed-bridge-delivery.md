@@ -86,6 +86,8 @@ policy, input, handler and result order for a light and temperature sensor.
 Exercise denial on another fabric and on a retired endpoint, all sixteen
 result slots, generation isolation, original deadline expiry with a blocked
 handler and explicit observation receipts. These are BEAM consumer checks.
+The [installed BEAM record](../provenance/installed-bridge-2026-12.md)
+covers these six cases on three toolchains and two sets of pinned archives.
 Native installation and independent controller qualification remain separate.
 
 The internal `wotex::matter::BridgeStorage` implements native custody. Its
