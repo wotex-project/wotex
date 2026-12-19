@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.50. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.51. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -16,8 +16,9 @@ or protocol package depends on routines.
 | R5 analysis | WRO.04 model scopes, result axes and evidence/correspondence | Independent concrete traces and behavioral mutations; unsupported/inconclusive cannot become admission |
 | R6 independent consumers | At least two real extracted-package archive consumers | Same generic corpus, private state/policy in each consumer, no cross-calls or consumer terminology in package |
 
-R1 constructor and schema tests pass; execution completion, fresh archive
-consumption and the dependent kernel stages remain obligations. ExBooking owns its generic producer API in its own
+R1 combines native constructor and schema checks with the
+[extracted basis and exchange profile](../decisions/paired-archive-consumers.md#basis-and-exchange).
+Use both consumers to check coupled resources and uncertain writes in R4. ExBooking owns its generic producer API in its own
 repository; ExMaude owns generic checker changes. No dependency version is
 selected by this document. Before each consuming stage select coherent public
 producer releases and verify the actual archive closure.
@@ -397,3 +398,14 @@ through collection and projection. Change its numeric type in one copy.
 Require both collection formats, arbitration and the complete v2 proof to
 refuse the mismatch. Include an independent claim made from separately
 successful Kernel transitions so the refusal cannot rely on stale digests.
+
+## Capability exchange in extracted consumers
+
+For R1 and R6, run `mix pkg wotex-routines run --no-start bin/check_archive.exs
+--composition-consumers`. Check the complete archive contents and require all
+17 source and 8 journal cases. In addition to public projection, require
+preservation of the raw sentinel, quality, receipt clock, replay and source
+epoch. Stage a protocol response below the reported-match threshold, then
+a separate uncertain write. No lost handoff may produce another proposal or
+refund the charge on its original. Keep this evidence separate from production
+host admission and installed report qualification.

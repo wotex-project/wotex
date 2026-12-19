@@ -1,7 +1,8 @@
 # WRO.01 — Capability and behaviour basis
 
-Version: 0.2.11. Updated: 2026-12-19. Status: accepted target.
-Implementation: closed basis and fact foundation implemented; execution joins partial.
+Version: 0.2.12. Updated: 2026-12-19. Status: accepted target.
+The closed basis, Fact exchange and bounded execution joins have native and
+extracted consumer tests. Installed qualification stays with the consumer.
 
 ## Scope and ownership
 
@@ -267,9 +268,16 @@ No arbitrary scripts or downloaded implementation are admitted by this basis.
 | WRO01-T4 | 05 | Coupled properties conflict; ACK alone never satisfies reported-match completion; uncertain absolute effect is not repeated |
 
 The constructor, schema, field-preservation and exact-conversion cases execute
-in the package's basis/schema tests. Runtime completion and repeat decisions
-join WRO.02 and remain separate obligations. Installed-host and physical qualification
-are separate consumer evidence. Standards vocabulary source:
+in the package's basis and schema tests. The
+[paired archive profile](../decisions/paired-archive-consumers.md#basis-and-exchange)
+also requires two independent consumers. The first checks public exchange and
+exact conversions. The second uses a private journal to check the installed
+completion and repeat contracts through WRO.02. It must keep the original
+charge after an uncertain absolute write even if the run is later cancelled.
+Two distinct Properties that share one actuator must conflict before a one-group
+cutoff. Changing the resource to an independent actuator permits selection.
+Installed clocks, report qualification and physical effects remain consumer
+evidence. The standards vocabulary follows
 [TD 1.1 Recommendation, 5 December 2023](https://www.w3.org/TR/2023/REC-wot-thing-description11-20231205/).
 
 ## External receipt metadata successor

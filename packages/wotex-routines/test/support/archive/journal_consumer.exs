@@ -45,8 +45,8 @@ defmodule PrivateCompositionJournal do
         basis = transition["basis"]
 
         cond do
-          state.revision != revision or basis["prior"] != prior(state) or
-            basis["snapshot"] != state.snapshot or basis["time"] != state.time ->
+          state.revision != revision or basis["prior"] !== prior(state) or
+            basis["snapshot"] !== state.snapshot or basis["time"] !== state.time ->
             {{:error, :stale}, state}
 
           state.policy != :allow ->
@@ -70,7 +70,7 @@ defmodule PrivateJournalArchiveConsumerTest do
 
   use ExUnit.Case, async: true
 
-  alias Wotex.Routines.{Arbitration, Collection, Compiler, Kernel, Limits, Profile}
+  alias Wotex.Routines.{Arbitration, Basis, Collection, Compiler, Kernel, Limits, Profile}
 
   setup do
     corpus =
@@ -248,12 +248,112 @@ defmodule PrivateJournalArchiveConsumerTest do
     }
 
     {:ok, other} = Compiler.compile(other_source, c.context, c.profile, c.limits)
-    programs = [c.program.data, other.data]
-    digests = Enum.map(programs, & &1["ir_digest"])
-    snapshot = %{c.snapshot | "active_programs" => digests}
+    result = arbitrate(c, other, c.snapshot, 1)
+    assert result["selected"] == []
+    assert Enum.map(result["decisions"], & &1["outcome"]) == ["conflict", "conflict"]
+  end
+
+  test "an uncertain absolute write keeps its charge across retries, cancellation and late evidence",
+       c do
+    assert c.basis["effects"]["repeat"] == "never"
+    first = commit(c, "manual")
+    assert [%{"input" => false, "step_original" => original}] = first["proposals"]
+    held = commit(c, "admission")
+    assert [%{"ref" => "held:1", "original" => ^original}] = held["run"]["spent"]
+    sent = commit(c, "handoff")
+    assert paths(sent) == []
+    queued = commit(c, "result", "local_queue")
+    assert queued["outcome"] == "running"
+    assert paths(queued) == []
+
+    c = Map.put(c, :uncertain, true)
+    unknown = commit(c, "result", "protocol_response")
+    assert unknown["outcome"] == "unknown"
+    assert paths(unknown) == []
+    assert unknown["run"]["spent"] === held["run"]["spent"]
+
+    for {kind, stage, outcome} <- [
+          {"manual", nil, "unknown"},
+          {"resume", nil, "unknown"},
+          {"result", "protocol_response", "unknown"},
+          {"cancel", nil, "cancelled"},
+          {"resume", nil, "cancelled"}
+        ] do
+      retained = commit(c, kind, stage)
+      assert retained["outcome"] == outcome
+      assert paths(retained) == []
+      assert retained["run"]["spent"] === held["run"]["spent"]
+      [effect] = Enum.filter(retained["run"]["steps"], &(&1["path"] == [0]))
+      assert effect["status"] == "unknown"
+      assert effect["original"] == original
+    end
+
+    state = PrivateCompositionJournal.read(c.owner)
+    late = event(c, "result", "reported_match")
+
+    assert {:error, %Wotex.Routines.Error{code: :out_of_order_receipt}} =
+             Kernel.advance(
+               c.program,
+               late,
+               state.snapshot,
+               state.time,
+               PrivateCompositionJournal.prior(state),
+               c.profile,
+               c.limits
+             )
+
+    assert PrivateCompositionJournal.read(c.owner) === state
+  end
+
+  test "two different Properties on different Things still conflict when they share an actuator",
+       c do
+    other = put_in(%{c.basis | "id" => "adjacent"}, ["affordance", "name"], "adjacent")
+    {:ok, digest} = Basis.semantic_digest(other, c.limits)
+    other = %{other | "semantic_digest" => digest}
+    ref = Map.take(other, ~w(id version semantic_digest))
+    base = Enum.find(c.context["registry"], &(&1["id"] == c.basis["id"]))
+    registry = [Map.put(ref, "requires", base["requires"]) | c.context["registry"]]
+    source = %{c.source | "id" => "adjacent", "steps" => %{effect("apply") | "input" => true}}
+
+    for resource <- ["cell:1", "cell:2"] do
+      binding = %{
+        "basis" => ref,
+        "thing_id" => "urn:cell:adjacent",
+        "resource_roles" => %{"target" => resource}
+      }
+
+      context = %{
+        c.context
+        | "bases" => [other | c.context["bases"]],
+          "registry" => registry,
+          "bindings" => %{"output" => binding}
+      }
+
+      assert {:ok, [^resource]} =
+               Basis.domains(other, binding["resource_roles"], registry, c.limits)
+
+      assert {:ok, compiled} = Compiler.compile(source, context, c.profile, c.limits)
+
+      snapshot = put_in(c.snapshot, ["binding_bases", "output", "profile_digest"], digest)
+      snapshot = %{snapshot | "resource_revisions" => %{"urn:cell:adjacent" => 1, resource => 1}}
+      result = arbitrate(c, compiled, snapshot, 2)
+
+      if resource == "cell:1" do
+        assert result["selected"] == []
+        assert Enum.map(result["decisions"], & &1["outcome"]) == ["conflict", "conflict"]
+      else
+        assert length(result["selected"]) == 1
+        refute Enum.any?(result["decisions"], &(&1["outcome"] == "conflict"))
+      end
+    end
+  end
+
+  defp arbitrate(c, other, snapshot, version) do
+    programs = [{c.program.data, c.snapshot}, {other.data, snapshot}]
+    digests = Enum.map(programs, fn {program, _} -> program["ir_digest"] end)
 
     entries =
-      Enum.map(programs, fn program ->
+      for {program, snapshot} <- programs do
         %{
           "program" => program,
           "event" => %{
@@ -261,18 +361,21 @@ defmodule PrivateJournalArchiveConsumerTest do
             "original" => "original:" <> program["source"]["id"],
             "program_digest" => program["ir_digest"]
           },
-          "snapshot" => snapshot,
+          "snapshot" => %{snapshot | "active_programs" => digests},
           "prior" => %{"original" => nil, "busy" => nil, "edge" => nil}
         }
-      end)
+      end
 
     input = %{
+      "format" => "wotex.routines.collection-input@2",
       "membership" => %{"generation" => "membership:1", "programs" => digests},
       "entries" => entries,
       "time" => c.time
     }
 
+    input = if version == 1, do: Map.delete(input, "format"), else: input
     assert {:ok, collection} = Collection.evaluate(input, c.profile, c.limits)
+    assert length(collection.data["proposals"]) == 2
 
     dispositions =
       Map.new(collection.data["proposals"], fn proposal ->
@@ -280,8 +383,7 @@ defmodule PrivateJournalArchiveConsumerTest do
       end)
 
     assert {:ok, result} = Arbitration.decide(collection, dispositions, 1, c.profile, c.limits)
-    assert result["selected"] == []
-    assert Enum.map(result["decisions"], & &1["outcome"]) == ["conflict", "conflict"]
+    result
   end
 
   defp prepare(c, kind, stage \\ nil) do
@@ -327,7 +429,8 @@ defmodule PrivateJournalArchiveConsumerTest do
           "path" => [0],
           "ref" => "result:" <> stage,
           "stage" => stage,
-          "outcome" => "accepted",
+          "outcome" =>
+            if(c[:uncertain] && stage == "protocol_response", do: "unknown", else: "accepted"),
           "report_contract" =>
             if(stage in ~w(correlated_report reported_match),
               do: c.basis["evidence"]["report_contract"],

@@ -19,6 +19,13 @@ defmodule CompositionArchiveIdentityTest do
           Wotex.Routines.Event,
           Wotex.Routines.Run,
           Wotex.Routines.Witness,
+          Wotex.Routines.Basis,
+          Wotex.Routines.Registry,
+          Wotex.Routines.Fact,
+          Wotex.Routines.Continuum,
+          Wotex.Routines.Unit,
+          Wotex.Routines.Transition,
+          Wotex.Routines.Decision,
           Wotex.JSON,
           WotexContinuum
         ] do
@@ -27,10 +34,11 @@ defmodule CompositionArchiveIdentityTest do
       assert module
              |> :code.which()
              |> List.to_string()
-             |> String.starts_with?(Path.join(root, "_build"))
+             |> String.starts_with?(Path.join(root, "_build") <> "/")
     end
 
     for app <- [:wotex, :wotex_continuum, :wotex_routines] do
+      assert Application.load(app) in [:ok, {:error, {:already_loaded, app}}]
       assert Application.spec(app, :mod) in [nil, []]
     end
   end

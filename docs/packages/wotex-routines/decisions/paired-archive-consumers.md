@@ -1,10 +1,10 @@
 # Paired composition archive consumer profile
 
-Version: 0.1.0. Updated: 2026-10-13. Accepted software acceptance profile;
-two isolated consumers pass against the cohort recorded in
-[provenance](../provenance/composition-archive-cohort.md).
+Version: 0.1.1. Updated: 2026-12-19. Accepted software acceptance profile.
+The [original cohort](../provenance/composition-archive-cohort.md) records
+the earlier composition cases.
 
-This profile executes WRO.02 composition and WRO.04 correspondence through two
+This profile executes WRO.01 exchange, WRO.02 composition and WRO.04 correspondence through two
 fresh independent Mix consumers of the same exact extracted archive cohort.
 It implements part of R6 in the owning completion contract. Neither consumer
 imports another consumer's modules or shares its private state or policy.
@@ -12,7 +12,8 @@ imports another consumer's modules or shares its private state or policy.
 The first consumer uses original-source AST references and a private retained
 run to compare finite manual composition traces through the public Compiler and
 Kernel. The corpus covers Boolean absolute output, scalar/absent predicate
-inputs, staged completion, sequence, parallel, waits/delays, child invocation,+cancellation, clock changes and removed definitions. Reference code belongs to
+inputs, staged completion, sequence, parallel, waits/delays, child invocation,
+cancellation, clock changes and removed definitions. Reference code belongs to
 the acceptance harness and is absent from the producer archive.
 
 The second consumer explicitly starts its own bounded journal owner and applies
@@ -41,3 +42,32 @@ missing/changed vectors, stale commit success, refunded spend, a chosen conflict
 winner or disagreement with the AST reference falsify this profile. Full model
 projection, additional independent semantic profiles and real consumer-host
 fault evidence remain separate completion obligations.
+
+## Basis and exchange
+
+Use the shipped `wro-01.json` vectors and the public libraries from the same
+extracted core, Continuum and Routines archives. Reject an unexpected member
+or byte difference. Compile and execute each consumer in a separate build
+without starting the library applications. Require a clean diagnostic list
+and a complete run with no failures, exclusions or skipped cases.
+
+The source consumer checks the five installed interaction contracts and
+their required imports. Exercise each quality against fresh, retained and
+replayed data, three continuity states and two source epochs. Keep all 72
+records distinct through Continuum exchange. Reject missing extension
+members, unrepresentable source instants and invalid contributor expiry.
+Compare affine conversion against hand-calculated values, including an
+inexact degree, voltage versus fraction and integer overflow.
+
+The private journal checks two independently installed Properties on
+different Things. Shared resource identity must prevent selection before
+the batch limit. Distinct resource identities must allow one group.
+An uncertain result during a write keeps the held original through
+repeated triggers, resume, duplicate evidence and cancellation. The run can
+be cancelled while the individual effect remains unknown. Reject a subsequent
+conflicting result and keep the original journal entry.
+
+The complete consumers require 17 source and 8 journal cases, each including
+the passive dependency check. This acceptance profile covers supplied data
+and simulated software receipts. Consumer authority and physical report
+qualification remain external.

@@ -3,14 +3,14 @@ package: "wotex_routines"
 completion_plan: "docs/plans/wotex-routines-completion.md"
 specifications:
   - id: "WRO.01"
-    version: "0.2.11"
+    version: "0.2.12"
     path: "docs/specs/WRO.01-capability-behaviour.md"
     implementation_status: "partial"
     standards: []
     requires: ["wotex:WTX.01", "wotex:WTX.02", "wotex:WTX.04", "wotex_continuum:WCT.02"]
     implementation_modules: ["Wotex.Routines.Limits", "Wotex.Routines.Registry", "Wotex.Routines.Unit", "Wotex.Routines.Basis", "Wotex.Routines.Fact", "Wotex.Routines.Continuum", "Wotex.Routines.Error"]
-    executable_evidence: ["test/wotex/routines/basis_test.exs", "test/wotex/routines/input_test.exs", "test/wotex/routines/schema_test.exs", "test/wotex/routines/input_execution_test.exs", "bin/check_archive.exs", "bin/check_application_free.exs", "test/wotex/routines/continuation_test.exs", "test/wotex/routines/continuation_schema_test.exs", "docs/provenance/bounded-continuation-2026-10.md"]
-    compatibility_classification: "Fact and Continuum exchange refuse nonzero sub-microsecond fractions or offsets outside the four-digit UTC year range. Extra fractional zeroes preserve the instant. Registered optional package with closed installed semantics, exact units and Continuum facts; no runtime authority. Kernel completion/repeat joins and independent consumer adoption remain obligations. Larger explicitly selected aggregate Limits are implemented with native ceiling/refusal and complete 16/32/64-member cases in the 59-test focused foundation. The bounded continuation successor passes two independent archive consumers, ten assertion-only mutation runs and all 15 owning checks: 241 tests at 95.5% coverage. Wider capability and consumer adoption remain separate obligations."
+    executable_evidence: ["test/support/archive/basis_exchange_consumer.exs", "test/support/archive/journal_consumer.exs", "test/support/archive/composition_run.exs", "test/wotex/routines/basis_test.exs", "test/wotex/routines/input_test.exs", "test/wotex/routines/schema_test.exs", "test/wotex/routines/input_execution_test.exs", "bin/check_archive.exs", "bin/check_application_free.exs", "test/wotex/routines/continuation_test.exs", "test/wotex/routines/continuation_schema_test.exs", "docs/provenance/bounded-continuation-2026-10.md"]
+    compatibility_classification: "Fact and Continuum exchange refuse nonzero sub-microsecond fractions or offsets outside the four-digit UTC year range. Extra fractional zeroes preserve the instant. Registered optional package with closed installed semantics, exact units and Continuum facts; no runtime authority. Independent extracted consumers check five interaction shapes, 72 exchange cases, coupled Properties, protocol response below completion and retained charge after an uncertain write. Larger explicitly selected aggregate Limits are implemented with native ceiling/refusal and complete 16/32/64-member cases in the 59-test focused foundation. The bounded continuation successor passes two independent archive consumers, ten assertion-only mutation runs and all 15 owning checks: 241 tests at 95.5% coverage. Wider capability and consumer adoption remain separate obligations."
   - id: "WRO.02"
     version: "0.2.34"
     path: "docs/specs/WRO.02-source-kernel.md"

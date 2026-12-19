@@ -49,6 +49,7 @@ defmodule Wotex.Routines.Check.Archive do
         File.rm_rf!(temporary)
 
         if opts[:host_consumer], do: IO.puts("host workspace cleanup: removed")
+        if opts[:composition_consumers], do: IO.puts("composition workspace cleanup: removed")
 
         if opts[:decision_consumers] || opts[:decision_time_consumers],
           do: IO.puts("decision workspace cleanup: removed")
@@ -582,12 +583,7 @@ defmodule Wotex.Routines.Check.Archive do
     consumer = Path.join(temporary, "consumer-host")
     File.mkdir!(consumer)
 
-    dependencies =
-      for app <- [:wotex, :wotex_continuum, :wotex_routines] do
-        path = Keyword.fetch!(paths, app)
-        verify_host_members!(app, path)
-        {app, [path: path, env: :prod, override: true]}
-      end
+    dependencies = verified_dependencies!(paths, "host")
 
     File.write!(Path.join(consumer, "mix.exs"), consumer_project(dependencies, [:mnesia]))
 
@@ -613,7 +609,15 @@ defmodule Wotex.Routines.Check.Archive do
     IO.puts("host consumer lock sha256: #{sha256(Path.join(consumer, "mix.lock"))}")
   end
 
-  defp verify_host_members!(app, path) do
+  defp verified_dependencies!(paths, family) do
+    for app <- [:wotex, :wotex_continuum, :wotex_routines] do
+      path = Keyword.fetch!(paths, app)
+      verify_members!(app, path, family)
+      {app, [path: path, env: :prod, override: true]}
+    end
+  end
+
+  defp verify_members!(app, path, family) do
     files = verify_extracted_source!({app, path})
     name = app |> Atom.to_string() |> String.replace("_", "-")
     source = Path.expand("../../" <> name, __DIR__)
@@ -626,16 +630,24 @@ defmodule Wotex.Routines.Check.Archive do
           do: Path.relative_to(file, source)
 
     unless Enum.sort(files) == Enum.sort([".formatter.exs" | @required] ++ expected),
-      do: throw({:archive, "host consumer member mismatch for #{name}"})
+      do: throw({:archive, "#{family} consumer member mismatch for #{name}"})
 
-    IO.puts("#{app} host consumer members verified: #{length(files)}")
+    IO.puts("#{app} #{family} consumer members verified: #{length(files)}")
   end
 
   defp composition_consumers!(archive, paths, temporary) do
+    dependencies = verified_dependencies!(paths, "composition")
+
     groups = [
-      {"source-trace", ["test/wotex/routines/correspondence_test.exs"],
-       ["test/support/source_truth_oracle.exs", "test/support/source_transition_oracle.exs"]},
-      {"private-journal", ["test/support/archive/journal_consumer.exs"], []}
+      {"source-trace",
+       [
+         "test/wotex/routines/correspondence_test.exs",
+         "test/support/archive/basis_exchange_consumer.exs"
+       ], ["test/support/source_truth_oracle.exs", "test/support/source_transition_oracle.exs"]},
+      {"private-journal",
+       [
+         "test/support/archive/journal_consumer.exs"
+       ], []}
     ]
 
     Enum.each(groups, fn {name, tests, support} ->
@@ -643,22 +655,18 @@ defmodule Wotex.Routines.Check.Archive do
       test_root = Path.join(consumer, "test")
       File.mkdir_p!(test_root)
 
-      dependencies =
-        Enum.map(paths, fn {app, path} ->
-          {app, [path: path, env: :prod, override: true]}
-        end)
-
       File.write!(Path.join(consumer, "mix.exs"), consumer_project(dependencies))
 
-      helper =
-        Enum.map(support, fn relative ->
-          support_root = Path.join(consumer, "support")
-          File.mkdir_p!(support_root)
-          copy_fixture!(relative, Path.join(support_root, Path.basename(relative)))
-          "Code.require_file(#{inspect("../support/" <> Path.basename(relative))}, __DIR__)\n"
-        end)
+      for relative <- support do
+        support_root = Path.join(consumer, "support")
+        File.mkdir_p!(support_root)
+        copy_fixture!(relative, Path.join(support_root, Path.basename(relative)))
+      end
 
-      File.write!(Path.join(test_root, "test_helper.exs"), ["ExUnit.start()\n" | helper])
+      copy_fixture!(
+        "test/support/archive/composition_run.exs",
+        Path.join(consumer, "composition_run.exs")
+      )
 
       Enum.each(Enum.with_index(tests), fn {relative, index} ->
         copy_fixture!(relative, Path.join(test_root, "consumer_#{index}_test.exs"))
@@ -682,7 +690,13 @@ defmodule Wotex.Routines.Check.Archive do
       IO.puts("composition consumer: #{name}")
       run!(["deps.get"], consumer, environment)
       run!(["compile", "--warnings-as-errors"], consumer, environment)
-      run!(["test", "--warnings-as-errors"], consumer, environment)
+
+      run!(
+        ["run", "--no-start", "--no-compile", "composition_run.exs", name],
+        consumer,
+        environment
+      )
+
       IO.puts("#{name} consumer lock sha256: #{sha256(Path.join(consumer, "mix.lock"))}")
     end)
   end
