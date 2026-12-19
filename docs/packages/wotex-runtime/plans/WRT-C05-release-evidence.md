@@ -6,7 +6,7 @@ maintainer action.
 
 ## Package archive
 
-The package lane requires the exact core archive:
+The build mode uses the exact core archive.
 
 ```bash
 WOTEX_CORE_ARCHIVE=/absolute/path/wotex-0.1.0.tar \
@@ -17,7 +17,25 @@ Under the sibling switch `WOTEX_PATH_DEPS=1` and with `WOTEX_CORE_ARCHIVE`
 unset, the checker builds the core archive from the declared `wotex` path
 dependency; this is how the package gate runs it.
 
-The checker builds and unpacks the Runtime archive, verifies the required
+To replay an existing pair, supply both absolute paths and lowercase
+SHA-256 digests. Leave `WOTEX_CORE_ARCHIVE` unset for this mode.
+
+```bash
+elixir bin/check_package.exs \
+  --archive "$RUNTIME_TAR" --sha256 "$RUNTIME_SHA256" \
+  --core-archive "$CORE_TAR" --core-sha256 "$CORE_SHA256"
+```
+
+The check reads each file once and verifies both digests before extraction
+or dependency resolution. Partial, mixed or incorrect selections fail.
+This mode never invokes a package build. Both modes verify the Hex envelope,
+internal checksum and regular-file inventory before writing any member.
+Runtime must match this checkout byte for byte. The Core archive has its
+own identity, required W3C schema and notice files, and package source
+inventory. The checker resolves no alternative Core checkout. Consumers
+obtain pins from a trusted source outside the checker.
+
+The checker unpacks the archives, verifies the required
 project, readme, changelog, license and notice files, runs the consumer-neutral
 source scan over the unpacked source, and rejects `docs/` (specifications are
 published through HexDocs, not the archive), local trackers, repository
@@ -28,8 +46,11 @@ treating the complete archive member list as a stable API.
 The checker then creates a separate Mix consumer from the unpacked Runtime and
 core archives. It resolves and locks external dependencies, compiles with
 warnings as errors, and exercises a supported ExposedThing dispatch and its
-typed missing-handler result. It also verifies that Runtime loads without an
-application callback and that its BEAM files come from the consumer build.
+typed missing-handler result. The consumer also exercises the codec wire
+grammar, admission, two decoder instances and stateful replacement. It
+runs all twelve cases without starting Core or Runtime, checks that neither
+declares an application callback and resolves the full BEAM inventories
+from the isolated build. Missing, skipped or excluded cases fail the check.
 
 The lane prints SHA-256 digests for both archives and the generated consumer
 lock. A successful run proves the inspected artifacts. It does not prove a Hex

@@ -1,6 +1,6 @@
 # Wotex Runtime completion contract
 
-Plan `WRT-C@1.6.4` governs package `wotex_runtime 0.1.0`. It defines durable
+Plan `WRT-C@1.6.5` governs package `wotex_runtime 0.1.0`. It defines durable
 requirements, not mutable approval or progress. Requirement changes need review
 and a plan revision; historical Git content remains immutable. The normative
 catalogue is `docs/packages/wotex-runtime/specs/catalogue.yaml`.
@@ -47,7 +47,7 @@ acquire an SDK dependency or native process manager.
 
 ## Optional implementation delivery
 
-WRT.04–05 at 1.1.2 and WRT.06 at 1.4.3 are optional contracts
+WRT.04 at 1.1.3, WRT.05 at 1.1.2 and WRT.06 at 1.4.3 are optional contracts
 with specified APIs and receipt formats. WRT.04 admission, WRT.05 lifecycle values and WRT.06's trusted BEAM
 codec seam are implemented; their native and independent-consumer qualification
 remain open in the package
@@ -151,6 +151,13 @@ dependencies and compiles them in a fresh consumer build. It resolves the
 remaining dependencies and checks the resulting lock in a separate Mix
 invocation. Registry-only installation and the WRT-C04 reference consumer
 are separate evidence.
+
+For cross-platform replay, run the same consumer against each explicitly
+pinned pair. Check both pins and the Hex envelopes, then compare Runtime
+members with the exact source bytes. Compile the pair in the consumer.
+Require the expected number of tests without skips or exclusions and
+verify that both library applications stay stopped. Record each archive
+hash and consumer lock separately, even when extracted source is identical.
 
 ## Standards-claim matrix
 

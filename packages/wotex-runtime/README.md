@@ -345,7 +345,11 @@ Credo, Doctor, `mix docs --warnings-as-errors`, tests with the coverage floor
 archive check. The archive check (`mix run --no-start bin/check_package.exs`)
 builds the Runtime archive and, under `WOTEX_PATH_DEPS=1`, a core archive from
 `packages/wotex`, inspects the Runtime archive, and runs a separate minimal
-consumer against both unpacked archives.
+consumer against both unpacked archives. The same check can replay a
+[pinned pair](../../docs/packages/wotex-runtime/plans/WRT-C05-release-evidence.md)
+using both absolute paths and SHA-256 digests. It verifies the package
+contents before compiling them in the consumer and checks that Core and
+Runtime stay stopped.
 
 Two lanes run only when invoked explicitly, from `packages/wotex-runtime`,
 with an exact core archive:

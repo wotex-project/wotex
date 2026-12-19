@@ -1,6 +1,6 @@
 # WRT.04: Optional implementation admission
 
-Specification `WRT.04@1.1.2`. Package owner: `wotex_runtime`.
+Specification `WRT.04@1.1.3`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 The uppercase MUST, MUST NOT, SHOULD and MAY state obligations of this optional
 profile. The A07 pure values are implemented; binding qualification remains open. WRT.01–03 consumers remain
@@ -329,8 +329,14 @@ The pure value cases execute in `test/wotex/runtime/implementation_admission_tes
 `test/wotex/runtime/implementation_boundary_test.exs` and
 `test/wotex/runtime/admission_consistency_test.exs`. The archive consumer in
 `test/support/installed_admission.exs` checks the trusted BEAM binding
-before supervised startup. Native pre-spawn checks, immutable deployment and
-target enforcement qualification remain required.
+before supervised startup. For a pinned installed pair, supply both package
+paths and both SHA-256 digests to the [package check](../plans/WRT-C05-release-evidence.md).
+Verify the exact bytes before compiling either library. Missing pins or a
+stale Runtime source inventory MUST fail without a local build fallback.
+Exercise the same public calls without starting either application. The
+consumer still pins the actual compiled BEAM inventory for admission.
+A package digest grants no execution authority. Native pre-spawn checks,
+immutable deployment and target enforcement qualification remain required.
 Fixtures/schema belong in `priv/` or `test/support/`, never
 runtime-readable `docs/`. One public-value test alone cannot prove safe spawn.
 

@@ -1,5 +1,9 @@
+Code.require_file("package_archive.exs", __DIR__)
+
 defmodule Wotex.Runtime.Check.Package do
   @moduledoc false
+
+  alias Wotex.Runtime.Check.PackageArchive
 
   @present [
     ".formatter.exs",
@@ -114,7 +118,7 @@ defmodule Wotex.Runtime.Check.Package do
 
     result =
       try do
-        verify(source_root, core_archive!(package_root), package_root)
+        verify(source_root, package_root)
       catch
         :throw, {:violation, message} -> {:violation, message}
       after
@@ -155,15 +159,41 @@ defmodule Wotex.Runtime.Check.Package do
     end
   end
 
-  defp verify(source_root, core_archive, package_root) do
-    runtime_archive = Path.join(package_root, "wotex_runtime-0.1.0.tar")
+  defp archives!(source, package_root) do
+    case PackageArchive.inputs(System.argv(), System.get_env("WOTEX_CORE_ARCHIVE")) do
+      :build ->
+        core = core_archive!(package_root)
+        runtime = Path.join(package_root, "wotex_runtime-0.1.0.tar")
+        run!("mix", ["hex.build", "--output", runtime], source)
+        {File.read!(runtime), File.read!(core)}
+
+      {:ok, runtime, core} ->
+        {runtime, core}
+
+      {:error, reason} ->
+        violation(reason)
+    end
+  end
+
+  defp members!(archive, kind) do
+    case PackageArchive.verify(archive, kind) do
+      {:ok, files} -> files
+      {:error, reason} -> violation(reason)
+    end
+  end
+
+  defp verify(source_root, package_root) do
+    {runtime_archive, core_archive} = archives!(source_root, package_root)
     unpacked = Path.join(package_root, "runtime")
     core = Path.join(package_root, "core")
     consumer = Path.join(package_root, "consumer")
 
-    run!("mix", ["hex.build", "--output", runtime_archive], source_root)
-    unpack!(runtime_archive, unpacked)
-    unpack!(core_archive, core)
+    runtime_files = members!(runtime_archive, :runtime)
+    core_files = members!(core_archive, :core)
+    write_archive!(runtime_files, unpacked)
+    write_archive!(core_files, core)
+
+    IO.puts("verified #{length(runtime_files)} Runtime and #{length(core_files)} core files")
 
     Enum.each(@present, &present!(unpacked, &1))
     Enum.each(@absent, &absent!(unpacked, &1))
@@ -179,32 +209,33 @@ defmodule Wotex.Runtime.Check.Package do
 
     run!("mix", ["deps.get"], consumer, environment)
     run!("mix", ["deps.get", "--check-locked"], consumer, environment)
-    run!("mix", ["test", "--warnings-as-errors"], consumer, environment)
+    run!("mix", ["compile", "--warnings-as-errors"], consumer, environment)
 
-    IO.puts("runtime archive sha256: #{digest(runtime_archive)}")
-    IO.puts("core archive sha256: #{digest(core_archive)}")
+    run!(
+      "mix",
+      ["test", "--no-start", "--no-compile", "--warnings-as-errors"],
+      consumer,
+      environment
+    )
+
+    unless File.read(Path.join(consumer, "suite-count")) == {:ok, "12"} do
+      violation("incomplete or active archive consumer")
+    end
+
+    IO.puts("runtime archive sha256: #{PackageArchive.sha256(runtime_archive)}")
+    IO.puts("core archive sha256: #{PackageArchive.sha256(core_archive)}")
     IO.puts("archive consumer lock sha256: #{digest(Path.join(consumer, "mix.lock"))}")
     IO.puts("archive contents and isolated consumer verified")
 
     :ok
   end
 
-  defp unpack!(archive, destination) do
-    outer = destination <> "-outer"
-    File.mkdir_p!(outer)
-    File.mkdir_p!(destination)
-    extract!(archive, outer, [])
-    extract!(Path.join(outer, "contents.tar.gz"), destination, [:compressed])
-  end
-
-  defp extract!(archive, destination, options) do
-    case :erl_tar.extract(
-           String.to_charlist(archive),
-           options ++ [{:cwd, String.to_charlist(destination)}]
-         ) do
-      :ok -> :ok
-      {:error, reason} -> violation("could not unpack exact archive: #{inspect(reason)}")
-    end
+  defp write_archive!(files, directory) do
+    Enum.each(files, fn {name, content} ->
+      target = Path.join(directory, List.to_string(name))
+      File.mkdir_p!(Path.dirname(target))
+      File.write!(target, content, [:exclusive])
+    end)
   end
 
   defp write_consumer!(consumer, runtime, core, source_root) do
@@ -255,9 +286,34 @@ defmodule Wotex.Runtime.Check.Package do
     File.write!(
       Path.join(test_root, "test_helper.exs"),
       ~S"""
+      apps = [:wotex, :wotex_runtime]
+
+      passive = fn ->
+        running = Application.started_applications() |> Enum.map(&elem(&1, 0))
+
+        for app <- apps do
+          false = app in running
+          true = Application.spec(app, :mod) in [nil, [], :undefined]
+        end
+      end
+
+      for app <- apps do
+        true = Application.load(app) in [:ok, {:error, {:already_loaded, app}}]
+      end
+
+      {:ok, _} = Application.ensure_all_started(:telemetry)
+      {:ok, _} = Application.ensure_all_started(:crypto)
+      passive.()
       Code.require_file("../support/installed_runtime.exs", __DIR__)
       Code.require_file("../support/installed_store.exs", __DIR__)
       ExUnit.start()
+
+      ExUnit.after_suite(fn
+        %{total: total, failures: 0, skipped: 0, excluded: 0} ->
+          passive.()
+          File.write!("suite-count", Integer.to_string(total))
+        _ -> :ok
+      end)
       """
     )
   end
