@@ -1,6 +1,6 @@
 # WRT.04: Optional implementation admission
 
-Specification `WRT.04@1.1.3`. Package owner: `wotex_runtime`.
+Specification `WRT.04@1.1.4`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 The uppercase MUST, MUST NOT, SHOULD and MAY state obligations of this optional
 profile. The A07 pure values are implemented; binding qualification remains open. WRT.01–03 consumers remain
@@ -335,8 +335,22 @@ Verify the exact bytes before compiling either library. Missing pins or a
 stale Runtime source inventory MUST fail without a local build fallback.
 Exercise the same public calls without starting either application. The
 consumer still pins the actual compiled BEAM inventory for admission.
-A package digest grants no execution authority. Native pre-spawn checks,
-immutable deployment and target enforcement qualification remain required.
+A package digest grants no execution authority.
+
+In the same isolated consumer, `test/support/installed_updates.exs` MUST check
+both signatures against the fixed consumer root through
+`test/support/installed_verifier.exs`. Bind the descriptor, installed BEAM
+deployment, target, scope, versions and expiry. Reject an unknown root, a
+missing clock, revoked or incomplete signers, old versions and mismatched
+identities. Refusal MUST preserve the prior version file. Reopening the exact
+current update is distinct from installing it again. A new reader must reject
+a different receipt at the same version. After an upgrade, trace zero task
+starts for the old admission and exactly one for the newly approved plan.
+
+This fixture covers a single writer in a disposable directory. It does not
+qualify root rotation, concurrent writers, power loss or a production feed.
+Native pre-spawn checks, immutable deployment and target enforcement
+qualification remain required.
 Fixtures/schema belong in `priv/` or `test/support/`, never
 runtime-readable `docs/`. One public-value test alone cannot prove safe spawn.
 
