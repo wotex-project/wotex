@@ -218,7 +218,7 @@ defmodule Wotex.Runtime.Check.Package do
       environment
     )
 
-    unless File.read(Path.join(consumer, "suite-count")) == {:ok, "12"} do
+    unless File.read(Path.join(consumer, "suite-count")) == {:ok, "16"} do
       violation("incomplete or active archive consumer")
     end
 
@@ -275,6 +275,8 @@ defmodule Wotex.Runtime.Check.Package do
           {"codec_json_vectors.json", "support/codec_json_vectors.json"},
           {"installed_codec.exs", "test/installed_codec_test.exs"},
           {"installed_lifecycle.exs", "test/installed_lifecycle_test.exs"},
+          {"installed_notifications.exs", "support/installed_notifications.exs"},
+          {"installed_notification_cases.exs", "test/installed_notifications_test.exs"},
           {"installed_store.exs", "support/installed_store.exs"},
           {"installed_store_cases.exs", "test/installed_store_test.exs"}
         ] do
@@ -305,6 +307,7 @@ defmodule Wotex.Runtime.Check.Package do
       {:ok, _} = Application.ensure_all_started(:crypto)
       passive.()
       Code.require_file("../support/installed_runtime.exs", __DIR__)
+      Code.require_file("../support/installed_notifications.exs", __DIR__)
       Code.require_file("../support/installed_store.exs", __DIR__)
       ExUnit.start()
 

@@ -109,6 +109,51 @@ defmodule InstalledRuntime do
     register(deployment, common, api, binding, nil)
   end
 
+  @spec notifications(map()) :: map()
+  def notifications(deployment) do
+    support =
+      for op <- ["observeproperty", "unobserveproperty"] do
+        %{
+          "direction" => "consumed",
+          "operation" => op,
+          "scheme" => "local",
+          "media_type" => "application/octet-stream",
+          "security_scheme" => "nosec"
+        }
+      end
+
+    permission = %{
+      "kind" => "service",
+      "resource" => "local.readings",
+      "operations" => ["listen", "release"]
+    }
+
+    common = %{
+      "id" => "consumer.notifications",
+      "kind" => "beam_adapter",
+      "configuration_schema" => schema(),
+      "support" => support,
+      "requires" => [],
+      "permissions" => [permission],
+      "limits" => %{
+        @limits
+        | "startup_ms" => 1000,
+          "frame_bytes" => 2,
+          "queue_bytes" => 2
+      },
+      "state" => %{
+        "scope" => "consumer_instance",
+        "continuity" => "explicit_loss",
+        "update_mode" => "stop_reopen",
+        "format" => nil
+      }
+    }
+
+    api = %{"id" => "consumer.property", "version" => "1.0.0"}
+    binding = %{"id" => "consumer.notifications", "version" => "1.0.0"}
+    register(deployment, common, api, binding, nil)
+  end
+
   defp register(deployment, common, api, binding, contract) do
     id = common["id"]
     enforcement = %{"id" => "consumer.local", "trust" => "trusted", "guarantees" => ["deadline"]}
@@ -160,7 +205,7 @@ defmodule InstalledRuntime do
           "schema" => "wotex.implementation-policy@1",
           "target" => @target,
           "grants" => common["permissions"],
-          "limits" => @limits,
+          "limits" => common["limits"],
           "enforcement" => enforcement,
           "security_status" => "allowed",
           "security_revision" => "review.1",

@@ -52,8 +52,11 @@ applies generation-bound observations and keeps cleanup outcomes explicit.
 A later loss or cleanup diagnostic preserves an earlier `effect_unknown`,
 even after local resources are confirmed released.
 The consumer serializes routing; the binding verifies readiness and resource
-release. A stopped generation is terminal. Native execution remains under
-development.
+release. A stopped generation is terminal. When two observations share a
+service, close only the departing owner's handle. A replacement observation
+needs a fresh identity and credentials. Report continuity loss to the old
+receiver. The archive consumer exercises these transitions on one OTP event
+manager. Native execution remains under development.
 
 `Wotex.Runtime.Codec.decode/5` admits bounded bytes and flat metadata before
 calling an explicitly supplied executor. In an executor, call

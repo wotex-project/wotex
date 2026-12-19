@@ -48,14 +48,14 @@ specifications:
     executable_evidence: ["test/wotex/runtime/implementation_admission_test.exs", "test/wotex/runtime/implementation_boundary_test.exs", "test/wotex/runtime/admission_consistency_test.exs", "bin/check_package.exs", "test/support/installed_runtime.exs", "test/support/installed_admission.exs", "bin/package_archive.exs", "test/wotex/runtime/package_archive_test.exs"]
     compatibility_classification: "closed bounded admission, registration, verification, trust, policy and plan constructors implemented; retained compatibility and deployment checks precede schema validation; pinned archive pairs verify the installed trusted BEAM path and current decisions; native pre-spawn integration and target qualification remain open; receipts do not perform verification"
   - id: "WRT.05"
-    version: "1.1.2"
+    version: "1.1.3"
     path: "docs/specs/WRT.05-implementation-lifecycle.md"
     implementation_status: "partial"
     standards: []
     requires: ["WRT.01", "WRT.04"]
     implementation_modules: ["Wotex.Runtime.Implementation.Lifecycle"]
-    executable_evidence: ["test/wotex/runtime/implementation_lifecycle_test.exs", "bin/check_package.exs", "test/support/installed_runtime.exs", "test/support/installed_lifecycle.exs", "test/support/installed_store.exs", "test/support/installed_store_cases.exs"]
-    compatibility_classification: "pure lifecycle construction, closed events, generation fencing and preservation of uncertain effects through cleanup implemented; installed BEAM generation switch and exclusive local store exercised; native custody, shared-daemon isolation and device replacement remain open; no generic process manager"
+    executable_evidence: ["test/wotex/runtime/implementation_lifecycle_test.exs", "bin/check_package.exs", "test/support/installed_runtime.exs", "test/support/installed_lifecycle.exs", "test/support/installed_store.exs", "test/support/installed_store_cases.exs", "test/support/installed_notifications.exs", "test/support/installed_notification_cases.exs"]
+    compatibility_classification: "pure lifecycle construction, closed events, generation fencing and preservation of uncertain effects through cleanup implemented; installed BEAM generation switch, exclusive local store and two independent observers on a shared OTP event manager exercised; native custody, physical daemon isolation and device replacement remain open; no generic process manager"
   - id: "WRT.06"
     version: "1.4.4"
     path: "docs/specs/WRT.06-bounded-codec.md"

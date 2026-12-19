@@ -1,6 +1,6 @@
 # WRT.05: Admitted instance lifecycle and replacement
 
-Specification `WRT.05@1.1.2`. Package owner: `wotex_runtime`.
+Specification `WRT.05@1.1.3`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 This optional contract applies to instances admitted under WRT.04. It adds
 immutable lifecycle decisions and binding obligations, not a Runtime process
@@ -261,8 +261,22 @@ values and preservation of uncertain effects through cleanup. The disposable
 archive consumer in `test/support/installed_lifecycle.exs` and
 `test/support/installed_store_cases.exs` exercises supervised BEAM generation
 changes and an exclusive local store. It observes worker exits and interrupts a
-Property write after a local append and before acknowledgement. Native guardian
-custody, descendant cleanup, shared-daemon isolation and real device behavior
+Property write after a local append and before acknowledgement.
+
+For a borrowed service, the installed consumer in
+`test/support/installed_notifications.exs` and
+`test/support/installed_notification_cases.exs` attaches two observations
+to one consumer-owned OTP event manager. Admit one pending two-byte report
+per handle. Check the generation, handle, sequence and current grant before
+taking the report. An older generation, a duplicate or a malformed report
+must never reach the decoder. A gap terminates the observation with
+`:session_lost`. Pause one owner with its credit in use. Drain it, revoke its
+grant or kill it and verify that the other observation still advances.
+Repeat owner loss after registration and before returning the handle.
+Confirm handler removal before recording local cleanup.
+
+These cases exercise a shared BEAM service. Native guardian custody,
+descendant cleanup, physical daemon isolation and real device behavior
 require separate binding evidence.
 
 | Requirement | Required cases |
