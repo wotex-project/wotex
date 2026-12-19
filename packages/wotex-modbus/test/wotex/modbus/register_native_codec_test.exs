@@ -18,7 +18,8 @@ defmodule Wotex.Modbus.RegisterNativeCodecTest do
   setup_all do
     parent = System.get_env("WOTEX_REGISTER_CODECS_WORKSPACE") || System.tmp_dir!()
     :absolute = Path.type(parent)
-    workspace = Path.join(parent, "register-codecs-#{System.unique_integer([:positive])}")
+    suffix = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
+    workspace = Path.join(parent, "register-codecs-" <> suffix)
     builds = RegisterNativeCodec.build!(workspace)
     Mix.shell().info("reference build receipts: #{Path.join(workspace, "reference-build.json")}")
 
@@ -32,6 +33,12 @@ defmodule Wotex.Modbus.RegisterNativeCodecTest do
        context do
     assert context.builds.receipt["executables"]["cpp"] !=
              context.builds.receipt["executables"]["rust"]
+
+    assert context.builds.receipt["runtime_modules"]["Elixir.Wotex.Runtime.Codec.Wire"] ==
+             digest(File.read!(:code.which(Wire)))
+
+    assert context.builds.receipt["test_inputs"]["test/support/register_transcript.ex"] ==
+             digest(File.read!("test/support/register_transcript.ex"))
 
     assert context.builds.receipt["contract"] == RegisterCodec.contract()
     assert context.builds.receipt["configuration_schema"] == RegisterCodec.configuration_schema()
@@ -259,6 +266,94 @@ defmodule Wotex.Modbus.RegisterNativeCodecTest do
           refusal(3, "unsupported_format")
         )
       end)
+    end
+  end
+
+  test "each program consumes the unmodified public Host stream with identical replies", context do
+    # The scripted owner has already retired before starting either reference.
+    # No native process runs under the fixture's synthetic enforcement decisions.
+    transcripts = Wotex.Modbus.RegisterTranscript.capture()
+
+    for program <- context.programs, transcript <- transcripts do
+      sequential(program, transcript)
+      coalesced(program, transcript)
+    end
+
+    exchanges = Enum.map(transcripts, &exchange_digest/1)
+
+    assert Enum.map(exchanges, &{&1["generation"], &1["writes"], &1["replies"]}) ==
+             [{3, 7, 6}, {4, 5, 4}]
+
+    record_exchanges(context.builds, exchanges)
+  end
+
+  defp exchange_digest(transcript) do
+    {requests, replies} = Enum.unzip(transcript)
+    replies = Enum.reject(replies, &is_nil/1)
+    {:ok, %{"generation" => generation}} = Wire.decode(hd(requests))
+
+    %{
+      "generation" => generation,
+      "writes" => length(requests),
+      "replies" => length(replies),
+      "stdin_sha256" => digest(requests),
+      "stdout_sha256" => digest(replies)
+    }
+  end
+
+  defp record_exchanges(builds, exchanges) do
+    workspace = Path.dirname(builds.cpp)
+    input = File.read!(Path.join(workspace, "reference-build.json"))
+    assert Jason.decode!(input) == builds.receipt
+
+    receipt = %{
+      "schema" => "wotex.register-codec-reference-exchange@1",
+      "repository_commit" => builds.receipt["repository_commit"],
+      "package_path" => builds.receipt["package_path"],
+      "reference_build_sha256" => digest(input),
+      "streams" => exchanges,
+      "languages" => ["cpp", "rust"],
+      "modes" => ["sequential", "coalesced"],
+      "outcome" => "byte-equal replies and successful stop on all streams",
+      "classification" => "functional transcript replay only"
+    }
+
+    path = Path.join(workspace, "reference-exchanges.json")
+    File.write!(path, Jason.encode!(receipt, pretty: true) <> "\n", [:exclusive])
+    assert Jason.decode!(File.read!(path)) == receipt
+    Mix.shell().info("reference exchange receipts: #{path}")
+  end
+
+  defp digest(data), do: :crypto.hash(:sha256, data) |> Base.encode16(case: :lower)
+
+  defp sequential(program, transcript) do
+    port = RegisterNativeCodec.start(program)
+
+    try do
+      for {request, expected} <- transcript do
+        assert RegisterNativeCodec.send_bytes(port, request)
+
+        if expected do
+          assert {_, ^expected} = RegisterNativeCodec.receive_frame(port)
+        else
+          assert 0 == RegisterNativeCodec.exit_status(port)
+        end
+      end
+    after
+      RegisterNativeCodec.close(port)
+    end
+  end
+
+  defp coalesced(program, transcript) do
+    port = RegisterNativeCodec.start(program)
+    {requests, replies} = Enum.unzip(transcript)
+    expected = IO.iodata_to_binary(Enum.reject(replies, &is_nil/1))
+
+    try do
+      assert RegisterNativeCodec.send_bytes(port, IO.iodata_to_binary(requests))
+      assert {^expected, 0} = RegisterNativeCodec.collect(port)
+    after
+      RegisterNativeCodec.close(port)
     end
   end
 

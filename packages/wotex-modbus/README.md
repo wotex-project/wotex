@@ -182,8 +182,10 @@ native and independent-language delivery remain open in the
 Two separately written C++ and Rust programs exercise the same contract through
 real stdin/stdout exchanges. Their reference lane checks canonical output,
 configuration hashes, all register widths/orders, sign/scale limits, framing and
-malformed-input refusal. It records source, dependency, compiler and executable
-digests. These programs are repository test assets and the ordinary archive
+malformed-input refusal. It also replays complete exchanges from a retired
+scripted Host through each program and compares the exact response bytes.
+The stream digests refer to the corresponding build receipt, which records
+the sources, Runtime modules, dependencies, compilers and executables. These programs are repository test assets and the ordinary archive
 excludes them. They qualify functional wire behavior on recorded targets;
 native custody, loader closure and clean offline adoption remain separate work.
 See the [independent codec specification](../../docs/packages/wotex-modbus/specs/WMB.11-independent-register-codecs.md)

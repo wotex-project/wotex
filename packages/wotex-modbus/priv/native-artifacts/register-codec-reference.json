@@ -22,6 +22,15 @@
     "first_party": [
       "test/native",
       "test/support/register_native_codec.ex",
+      "test/support/register_transcript.ex",
+      "test/support/register_codec_fixture.ex",
+      "test/support/register_process_fixture.ex",
+      "test/support/register_process_driver.ex",
+      "test/test_helper.exs",
+      "lib/wotex/modbus/register_codec.ex",
+      "lib/wotex/modbus/register_codec",
+      "mix.exs",
+      "mix.lock",
       "test/wotex/modbus/register_native_codec_test.exs",
       "priv/fixtures/register_codec"
     ],

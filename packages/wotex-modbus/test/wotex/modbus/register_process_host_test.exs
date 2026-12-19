@@ -946,6 +946,13 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     end
   end
 
+  test "the public Host emits complete, byte-preserving reference exchanges" do
+    [signed, reversed] = Wotex.Modbus.RegisterTranscript.capture()
+    assert length(signed) == 7
+    assert length(reversed) == 5
+    refute hd(signed) == hd(reversed)
+  end
+
   defp fixture(opts \\ []) do
     plan =
       RegisterProcessFixture.plan(

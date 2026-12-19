@@ -3,9 +3,9 @@ spec:
   id: WMB.11
   title: "Independent register codec reference programs"
   status: accepted
-  version: 1.0.1
+  version: 1.0.2
   owner: wotex-modbus
-  updated: 2026-10-08
+  updated: 2026-12-19
 ---
 
 # WMB.11 Independent register codec reference programs
@@ -70,6 +70,21 @@ orders, signed extrema, negative zero, scale normalization, refusals, repeated/
 cross-instance output, Unicode request ids, frame cuts, coalescing, parser/field/
 hash/version/counter faults and maximum/one-over bounds. SHA-256 checks include
 empty input, abc and multi-block payloads. Errors/stderr expose no canaries.
+
+Capture complete exchanges at the Host and scripted driver boundary. Exercise
+two generations with different register orders, UTF-8 request ids, successful
+decodes and deterministic refusals. Check literal results through the public
+codec API. Observe the Host exit and resource release before launching either
+reference. Send the original bytes, including hello, budgets, ids, sequence
+numbers, framing and stop, to each program one write at a time and again as a
+single stream. Compare all response bytes including LF. Stop must exit with
+status zero and no further output.
+
+The exchange receipt binds the request and response stream digests, counts,
+languages and replay modes to the exact build receipt. Include the capture
+harness, Host source and Runtime module identities in the build inputs.
+A scripted driver uses synthetic enforcement decisions. Never use these
+decisions to authorize a native process.
 
 Supported native reference targets mean functional executable cells, not a
 production enforcement profile. Record executed cells separately. Linux loader

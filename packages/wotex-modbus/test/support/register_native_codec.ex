@@ -59,9 +59,26 @@ defmodule Wotex.Modbus.RegisterNativeCodec do
       "test_inputs" =>
         Map.new(
           ~w(test/support/register_native_codec.ex test/wotex/modbus/register_native_codec_test.exs
+             test/support/register_transcript.ex test/support/register_codec_fixture.ex
+             test/support/register_process_fixture.ex test/support/register_process_driver.ex
+             lib/wotex/modbus/register_codec.ex lib/wotex/modbus/register_codec/host.ex
+             lib/wotex/modbus/register_codec/driver.ex lib/wotex/modbus/register_codec/host/configuration.ex
+             lib/wotex/modbus/register_codec/host/slot.ex mix.exs mix.lock
              test/test_helper.exs priv/fixtures/register_codec/contract.json
              priv/fixtures/register_codec/configuration.schema.json),
           &{&1, digest(Path.join(package, &1))}
+        ),
+      "runtime_modules" =>
+        Map.new(
+          [
+            Wotex.Runtime.Codec,
+            Wotex.Runtime.Codec.Call,
+            Wotex.Runtime.Codec.Wire,
+            Wotex.Runtime.Implementation.Admission,
+            Wotex.Runtime.Implementation.Descriptor,
+            Wotex.Runtime.Implementation.Plan
+          ],
+          &{Atom.to_string(&1), digest(:code.which(&1))}
         ),
       "contract" => RegisterCodec.contract(),
       "configuration_schema" => RegisterCodec.configuration_schema(),
