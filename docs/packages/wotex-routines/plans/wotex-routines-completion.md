@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.53. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.54. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -280,9 +280,14 @@ store. Exercise all 26 changes before reserve, claim and handoff, the three
 rollback positions at each of four stages, competing claimants and callback
 loss before and after the simulated send. Require one charge, no replay,
 retention of the original delay start and monotonic compaction of missed
-intervals. Fail on any omitted case or compilation diagnostic. Record the
-tested source, archive cohort, consumer fixture digests, lock, counts and
-cleanup. Installed host clocks, multiple owners and physical response remain
+intervals. Repeat in ten disposable writer VMs. Interrupt four transactions
+before commit and six completed steps including both sides of the simulated
+send. Reopen the same disk store in a fresh VM and compare every row to
+its expected digest. Reconcile under a new boot identity and verify in a
+second fresh VM. Require unchanged charge history and no replay after
+either restart. Fail on any omitted case, unexpected exit or compilation
+diagnostic. Record the tested source, archive cohort, consumer fixture
+digests, lock, counts and cleanup. Installed host clocks, multiple owners and physical response remain
 outside this profile.
 
 ## Guarded decision coverage

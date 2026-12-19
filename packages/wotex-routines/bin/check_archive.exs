@@ -588,7 +588,7 @@ defmodule Wotex.Routines.Check.Archive do
     File.write!(Path.join(consumer, "mix.exs"), consumer_project(dependencies, [:mnesia]))
 
     for name <-
-          ~w(decision_inputs decision_identity_consumer host_store host_inputs host_transaction host_consumer host_run) do
+          ~w(decision_inputs decision_identity_consumer host_store host_inputs host_transaction host_consumer host_run host_recovery host_recovery_run) do
       file = name <> ".exs"
       copy_fixture!("test/support/archive/" <> file, Path.join(consumer, file))
     end
@@ -606,7 +606,36 @@ defmodule Wotex.Routines.Check.Archive do
     run!(["deps.get"], consumer, environment)
     run!(["compile", "--warnings-as-errors"], consumer, environment)
     run!(["run", "--no-start", "--no-compile", "host_run.exs"], consumer, environment)
+    run_recovery!(consumer, environment)
     IO.puts("host consumer lock sha256: #{sha256(Path.join(consumer, "mix.lock"))}")
+  end
+
+  defp run_recovery!(consumer, environment) do
+    script = ["run", "--no-start", "--no-compile", "host_recovery_run.exs"]
+
+    for point <-
+          ~w(waiting reserve claim marked sent settled before-reserve before-claim before-handoff before-settle) do
+      {output, status} =
+        System.cmd("mix", script ++ ["interrupt", point],
+          cd: consumer,
+          env: environment,
+          stderr_to_stdout: true
+        )
+
+      IO.write(output)
+
+      unless status == 78 and File.regular?(Path.join(consumer, "interrupted-" <> point)) do
+        throw({:archive, "unexpected host interruption at " <> point <> " (#{status})"})
+      end
+    end
+
+    for check <- ["recover", "verify"] do
+      run!(List.insert_at(script, -1, check), consumer, environment)
+
+      unless File.read(Path.join(consumer, "host-" <> check <> "-count")) == {:ok, "10"} do
+        throw({:archive, "incomplete host " <> check})
+      end
+    end
   end
 
   defp verified_dependencies!(paths, family) do

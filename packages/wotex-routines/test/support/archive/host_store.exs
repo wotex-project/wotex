@@ -8,6 +8,25 @@ defmodule ArchiveHost.Store do
 
   @spec start!() :: :ok
   def start! do
+    directory = store_directory!()
+    File.mkdir!(directory)
+    :ok = :mnesia.create_schema([node()])
+    :ok = :mnesia.start()
+
+    {:atomic, :ok} =
+      :mnesia.create_table(@table, attributes: [:key, :value], disc_copies: [node()])
+
+    check_table!()
+  end
+
+  @spec recover!() :: :ok
+  def recover! do
+    true = File.regular?(Path.join(store_directory!(), "schema.DAT"))
+    :ok = :mnesia.start()
+    check_table!()
+  end
+
+  defp store_directory! do
     false = Node.alive?()
     :no = :mnesia.system_info(:is_running)
     root = System.fetch_env!("WOTEX_ROUTINES_CONSUMER_ROOT")
@@ -17,14 +36,11 @@ defmodule ArchiveHost.Store do
         Map.take(File.stat!(File.cwd!()), [:inode, :major_device])
 
     directory = Path.join(root, "store")
-    File.mkdir!(directory)
     Application.put_env(:mnesia, :dir, String.to_charlist(directory), persistent: true)
-    :ok = :mnesia.create_schema([node()])
-    :ok = :mnesia.start()
+    directory
+  end
 
-    {:atomic, :ok} =
-      :mnesia.create_table(@table, attributes: [:key, :value], disc_copies: [node()])
-
+  defp check_table! do
     :ok = :mnesia.wait_for_tables([@table], 5000)
     :disc_copies = :mnesia.table_info(@table, :storage_type)
     :ok
@@ -33,10 +49,7 @@ defmodule ArchiveHost.Store do
   @spec reopen!() :: :ok
   def reopen! do
     :stopped = :mnesia.stop()
-    :ok = :mnesia.start()
-    :ok = :mnesia.wait_for_tables([@table], 5000)
-    :disc_copies = :mnesia.table_info(@table, :storage_type)
-    :ok
+    recover!()
   end
 
   @spec stop!() :: :stopped
@@ -81,7 +94,8 @@ defmodule ArchiveHost.Store do
     end)
   end
 
-  @spec compare(term(), map(), map(), atom()) :: :ok | :stale | :rolled_back
+  @spec compare(term(), map(), map(), atom() | {:before_commit, (-> no_return())}) ::
+          :ok | :stale | :rolled_back
   def compare(id, expected, proposed, fault \\ :none) do
     transaction(fn ->
       case rows(id, :write) do
@@ -93,13 +107,16 @@ defmodule ArchiveHost.Store do
           if fault == :after_work, do: :mnesia.abort(:injected)
           write(id, :receipts, proposed.receipts)
           if fault == :after_receipt, do: :mnesia.abort(:injected)
-          :ok
+          before_commit(fault)
 
         _ ->
           :stale
       end
     end)
   end
+
+  defp before_commit({:before_commit, interrupt}), do: interrupt.()
+  defp before_commit(_), do: :ok
 
   defp rows(id, lock) do
     Map.new(@keys, fn key ->

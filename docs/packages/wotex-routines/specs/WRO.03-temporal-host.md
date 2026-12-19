@@ -1,6 +1,6 @@
 # WRO.03 — Temporal calculation and consumer host
 
-Version: 0.2.21. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.22. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Calculation seam
 
@@ -311,9 +311,28 @@ A clock correction cannot lower the considered-through ordinal.
 `bin/check_archive.exs --host-consumer` exercises WRO03-T2–T4 and VD-T11.
 The tests change store revisions between calculation and commit, race two
 claimants for the same original and force a rollback after each of three
-writes at four stages. The harness covers one software host and an
-explicit simulated clock. Multi-owner transfers, production deployment,
-oscillator quality and device outcomes need separate evidence.
+writes at four stages.
+
+For restart evidence, interrupt separate, non-distributed consumer VMs
+without gracefully stopping Mnesia. Four interruptions occur after the
+last row write and before transaction commit at reserve, claim, handoff
+and settlement. Six occur after synchronizing a waiting point, reservation,
+claim, handoff marker, simulated send or completed settlement. Require the
+complete four-row state at each boundary, including the last committed
+state before an interrupted transaction. The simulated send records a
+separate local observation. Its presence does not establish an effect.
+
+A new consumer VM must reconcile a marked handoff as unknown, whether
+or not it observed a send. Preserve an already settled result. Change the
+boot identity before considering further work. Refuse continuation of an
+old wait, reservation or claim, and never charge or dispatch the original
+again. A second fresh VM verifies the persisted decisions and repeats
+the refusal checks. An unexpected exit, missing checkpoint, changed row,
+extra charge or repeated send fails the check.
+
+The harness covers one software host and an explicit simulated clock.
+Power loss, multi-owner transfers, production deployment, oscillator
+quality and device outcomes need separate evidence.
 
 ## Immutable provider join
 
