@@ -1,6 +1,6 @@
 defmodule Wotex.Streams.Check.Archive do
   @moduledoc """
-  Builds the exact package archive, inspects its members, and exercises it
+  Builds a package archive or reads an explicitly pinned archive and exercises it
   through two isolated Mix consumers with no live source path dependency.
   """
 
@@ -16,34 +16,77 @@ defmodule Wotex.Streams.Check.Archive do
     File.mkdir!(workspace)
 
     try do
-      archive = Path.join(workspace, "wotex_streams-0.1.0.tar")
-      run!("mix", ["hex.build", "--output", archive], File.cwd!(), release_env())
-      contents = inspect_archive!(archive)
+      bytes = read_archive!(System.argv(), workspace)
+      members = inspect_archive!(bytes)
       extracted = Path.join(workspace, "extracted")
-      File.mkdir_p!(extracted)
 
-      :ok =
-        :erl_tar.extract({:binary, contents}, [:compressed, {:cwd, String.to_charlist(extracted)}])
+      # Only write the regular files already compared with this checkout.
+      for {name, content} <- members do
+        target = Path.join(extracted, List.to_string(name))
+        File.mkdir_p!(Path.dirname(target))
+        File.write!(target, content, [:exclusive])
+      end
 
-      for name <- ~w(rtp waveform) do
+      for {name, count} <- [{"rtp", 6}, {"waveform", 5}] do
         consumer = Path.join(workspace, name)
         write_consumer!(consumer, extracted, name)
         run!("mix", ["deps.get"], consumer, release_env())
-        run!("mix", ["test", "--warnings-as-errors"], consumer, release_env())
+        run!("mix", ["compile", "--warnings-as-errors"], consumer, release_env())
+
+        run!(
+          "mix",
+          ["test", "--no-start", "--no-compile", "--warnings-as-errors"],
+          consumer,
+          release_env()
+        )
+
+        unless File.read!(Path.join(consumer, "suite-count")) == Integer.to_string(count),
+          do: raise("incomplete #{name} consumer suite")
+
         IO.puts("#{name} consumer sha256=#{digest("test/support/#{name}_consumer.exs")}")
       end
 
-      IO.puts("wotex_streams archive sha256=#{digest(archive)}")
+      IO.puts("wotex_streams archive sha256=#{sha256(bytes)}")
       :ok
     after
       File.rm_rf!(workspace)
     end
   end
 
-  defp inspect_archive!(archive) do
-    {:ok, outer} = :erl_tar.extract(String.to_charlist(archive), [:memory])
-    {_, contents} = List.keyfind(outer, ~c"contents.tar.gz", 0)
-    {:ok, members} = :erl_tar.extract({:binary, contents}, [:compressed, :memory])
+  defp read_archive!([], workspace) do
+    path = Path.join(workspace, "wotex_streams-0.1.0.tar")
+    run!("mix", ["hex.build", "--output", path], File.cwd!(), release_env())
+    File.read!(path)
+  end
+
+  defp read_archive!(["--archive", path, "--sha256", pin], _) do
+    unless Path.type(path) == :absolute, do: invalid_arguments!()
+    bytes = File.read!(path)
+    unless sha256(bytes) == pin, do: raise("archive SHA-256 mismatch")
+    bytes
+  end
+
+  defp read_archive!(_, _), do: invalid_arguments!()
+  defp invalid_arguments!, do: raise("expected --archive ABSOLUTE_PATH --sha256 DIGEST")
+
+  defp inspect_archive!(bytes) do
+    outer = files!(bytes, [])
+    expected = ~w(CHECKSUM VERSION contents.tar.gz metadata.config)c
+
+    unless Enum.sort(Enum.map(outer, &elem(&1, 0))) == expected,
+      do: raise("invalid Hex archive inventory")
+
+    %{
+      ~c"CHECKSUM" => checksum,
+      ~c"VERSION" => "3",
+      ~c"metadata.config" => metadata,
+      ~c"contents.tar.gz" => contents
+    } = Map.new(outer)
+
+    unless Base.encode16(:crypto.hash(:sha256, ["3", metadata, contents])) == checksum,
+      do: raise("invalid Hex archive checksum")
+
+    members = files!(contents, [:compressed])
     names = Enum.map(members, fn {name, _} -> List.to_string(name) end)
 
     Enum.each(@required ++ ["lib/wotex/streams.ex"], fn path ->
@@ -66,7 +109,19 @@ defmodule Wotex.Streams.Check.Archive do
       unless File.read!(name) == bytes, do: raise("changed archive member")
     end
 
-    contents
+    members
+  end
+
+  defp files!(bytes, options) do
+    archive = {:binary, bytes}
+
+    with {:ok, entries} <- :erl_tar.table(archive, [:verbose | options]),
+         true <- Enum.all?(entries, &(elem(&1, 1) == :regular)),
+         {:ok, files} <- :erl_tar.extract(archive, [:memory | options]) do
+      files
+    else
+      _ -> raise "invalid Hex archive"
+    end
   end
 
   defp write_consumer!(consumer, extracted, name) do
@@ -100,7 +155,14 @@ defmodule Wotex.Streams.Check.Archive do
     end
     """)
 
-    File.write!(Path.join(consumer, "test/test_helper.exs"), "ExUnit.start()\n")
+    File.write!(Path.join(consumer, "test/test_helper.exs"), """
+    ExUnit.start(seed: 0, max_cases: 1)
+    ExUnit.after_suite(fn
+      %{total: total, failures: 0, skipped: 0, excluded: 0} ->
+        File.write!("suite-count", Integer.to_string(total))
+      _ -> :ok
+    end)
+    """)
 
     File.cp!("test/support/#{name}_consumer.exs", Path.join(consumer, "test/#{name}_test.exs"))
 
@@ -113,10 +175,19 @@ defmodule Wotex.Streams.Check.Archive do
 
       test "a passive archive consumer can validate the complete sample" do
         beam = Wotex.Streams |> :code.which() |> List.to_string() |> Path.expand()
-        assert String.starts_with?(beam, Path.expand("_build") <> "/")
+        assert Path.dirname(beam) == Path.expand("_build/test/lib/wotex_streams/ebin")
+        refute List.keymember?(Application.started_applications(), :wotex_streams, 0)
         refute Code.ensure_loaded?(ExCoveralls)
         assert Application.load(:wotex_streams) in [:ok, {:error, {:already_loaded, :wotex_streams}}]
         assert Application.spec(:wotex_streams, :mod) in [nil, [], :undefined]
+
+        for module <- Application.spec(:wotex_streams, :modules) do
+          assert {:module, ^module} = Code.ensure_loaded(module)
+          assert Path.dirname(List.to_string(:code.which(module))) == Path.dirname(beam)
+          source = List.to_string(module.module_info(:compile)[:source])
+          assert String.starts_with?(source, Path.expand("../extracted/lib") <> "/")
+        end
+
         path = Application.app_dir(:wotex_streams, "priv/vectors/session.json")
         v = JSON.decode!(File.read!(path))
         assert {:ok, limits} = Limits.new(v["limits"])
@@ -147,11 +218,15 @@ defmodule Wotex.Streams.Check.Archive do
     scrub =
       ~w(WOTEX_PATH_DEPS MIX_PATH ERL_LIBS MIX_BUILD_PATH MIX_BUILD_ROOT MIX_DEPS_PATH MIX_EXS MIX_TARGET)
 
-    [{"MIX_ENV", "test"} | Enum.map(scrub, &{&1, nil})]
+    [{"MIX_ENV", "test"}, {"HEX_OFFLINE", "1"} | Enum.map(scrub, &{&1, nil})]
   end
 
   defp digest(path) do
-    :sha256 |> :crypto.hash(File.read!(path)) |> Base.encode16(case: :lower)
+    path |> File.read!() |> sha256()
+  end
+
+  defp sha256(bytes) do
+    :sha256 |> :crypto.hash(bytes) |> Base.encode16(case: :lower)
   end
 end
 

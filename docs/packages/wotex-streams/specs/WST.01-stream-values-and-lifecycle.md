@@ -1,6 +1,6 @@
 # WST.01 — Neutral stream values, ports and delivery lifecycle
 
-Version: 0.2.4. Updated: 2026-12-19. Status: accepted target.
+Version: 0.2.5. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. The package catalogue lists the executable cases.
 
 ## Scope and ownership
@@ -211,6 +211,14 @@ after the selected protocol's own contract and exact peer/resource evidence exis
 
 All cases are obligations. The [completion plan](../plans/wotex-streams-completion.md)
 keeps session mechanics separate from processing and installed-device evidence.
+
+For WST01-T5 the checker builds locally by default. To test a single artifact
+on multiple hosts, supply `--archive ABSOLUTE_PATH --sha256 DIGEST` after
+`bin/check_archive.exs`. Select the producer's lowercase SHA-256 independently.
+Both consumers must use the selected bytes. An incomplete selection, wrong
+digest, failed Hex checksum or different inventory or contents must refuse
+before consumer compilation. No local rebuild can replace a supplied archive.
+The digest alone does not establish trust in the producer.
 
 ## Local session profile
 
