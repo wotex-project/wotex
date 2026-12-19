@@ -4,7 +4,8 @@ defmodule Wotex.Routines.ReceiptTrace do
 
   Supply the regenerated `Wotex.Routines.Model`, the full request used by
   `Wotex.Routines.Analysis.run/5`, a closed receipt trace and one concrete
-  event/snapshot/time frame per edge. Only `receipt-prefix@1` is supported.
+  event/snapshot/time frame per edge. Select either `receipt-prefix@1` or
+  `satisfaction-prefix@1` in the analysis scope.
 
   A `wotex.routines.receipt.trace@1` names the request's `binding`, a single
   `property`, the `witness_digest` and an ordered `edges` list. Each edge has
@@ -12,6 +13,12 @@ defmodule Wotex.Routines.ReceiptTrace do
   the phase, proposals issued, held spend count, handoff flag, evidence and
   stopped flag, in order. All frames share one original, snapshot and frozen
   time. Repeated events use the same receipt.
+
+  For the satisfaction profile, use `wotex.routines.satisfaction.trace@1`
+  with the same fields. Its additional event and evidence are both named
+  `satisfied`. A usable current Fact matching the requested Boolean must
+  be present throughout, even on a path with no satisfaction event. Unsent
+  completion retains any held spend and records no handoff.
 
   Pin the canonical digest of the complete Witness using the current program,
   source and compiler, empty initial runs, null edge, one permitted original
@@ -23,7 +30,16 @@ defmodule Wotex.Routines.ReceiptTrace do
   execution, authorize a proposal or establish a physical incident.
   """
 
-  alias Wotex.Routines.{Error, Limits, Profile, ReceiptModel, TraceReplay, Validation}
+  alias Wotex.Routines.{
+    Error,
+    Limits,
+    ObservationView,
+    Profile,
+    ReceiptModel,
+    Snapshot,
+    TraceReplay,
+    Validation
+  }
 
   @terminal ~w(completed refused failed unknown cancelled expired partial)
 
@@ -31,13 +47,41 @@ defmodule Wotex.Routines.ReceiptTrace do
   @spec replay(term(), term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, map()} | {:error, Error.t()}
   def replay(model, request, trace, frames, profile, limits) do
+    kind = kind(trace)
+
     with {:ok, input} <-
-           TraceReplay.prepare(:receipt, model, request, trace, frames, profile, limits),
+           TraceReplay.prepare(kind, model, request, trace, frames, profile, limits),
+         {:ok, relation} <- relation(kind, input),
          {:ok, states} <-
-           walk(Enum.zip(input.edges, input.frames), input.env, ReceiptModel.initial()),
+           walk(
+             Enum.zip(input.edges, input.frames),
+             Map.put(input.env, :edge?, relation),
+             ReceiptModel.initial()
+           ),
          {:ok, replay} <- TraceReplay.run(input, states),
          :ok <- compare(input.program, input.edges, replay["transitions"]) do
       {:ok, replay}
+    end
+  end
+
+  defp kind(%{"format" => "wotex.routines.satisfaction.trace@1"}), do: :satisfaction
+  defp kind(_), do: :receipt
+
+  defp relation(:receipt, _), do: {:ok, &ReceiptModel.edge?/3}
+
+  # The graph assumes a current match even on an ordinary receipt path.
+  # Check the frozen snapshot once, before accepting any of its edges.
+  defp relation(:satisfaction, input) do
+    node = input.program["ir"]["steps"]
+
+    with {:ok, profile} <- Profile.new(input.profile),
+         {:ok, snapshot} <-
+           Snapshot.for_program(input.env.snapshot, input.program, profile, input.limits) do
+      values = ObservationView.values(input.program, snapshot, input.env.time, input.limits)
+
+      if Map.get(values, node["binding"]) === {:known, node["input"]},
+        do: {:ok, &ReceiptModel.satisfaction_edge?/3},
+        else: Error.refusal(:unsupported_model_scope, "/snapshot/facts")
     end
   end
 
@@ -62,7 +106,7 @@ defmodule Wotex.Routines.ReceiptTrace do
     with :ok <- Validation.fields(edge, ~w(from event to), [], "/edges"),
          :ok <- Validation.fields(frame, ~w(event snapshot time), [], "/frames"),
          true <- edge["from"] === acc.last,
-         true <- ReceiptModel.edge?(acc.last, edge["event"], edge["to"]),
+         true <- environment.edge?.(acc.last, edge["event"], edge["to"]),
          true <- frame["snapshot"] === environment.snapshot and frame["time"] === environment.time,
          %{"original" => original} = event <- frame["event"],
          true <- original === environment.original and label(event) === edge["event"],
@@ -79,7 +123,7 @@ defmodule Wotex.Routines.ReceiptTrace do
     end
   end
 
-  defp label(%{"kind" => kind}) when kind in ~w(manual cancel handoff), do: kind
+  defp label(%{"kind" => kind}) when kind in ~w(manual cancel handoff satisfied), do: kind
   defp label(%{"kind" => "admission", "outcome" => kind}) when kind in ~w(held refused), do: kind
 
   defp label(%{"kind" => "result", "stage" => "reported_match", "outcome" => "accepted"}),
@@ -114,6 +158,7 @@ defmodule Wotex.Routines.ReceiptTrace do
 
     evidence =
       cond do
+        match?(%{"outcome" => "matched"}, receipts["satisfied"]) -> "satisfied"
         match?(%{"outcome" => "accepted"}, receipts["reported_match"]) -> "match"
         match?(%{"outcome" => "accepted"}, receipts["protocol_response"]) -> "ack"
         true -> "none"

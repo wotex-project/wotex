@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.60. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.61. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -186,6 +186,21 @@ stale Facts, conflicts and late satisfaction. Check both installed native
 queries, the one-under budgets and changed evidence. Require all ten
 isolated replacements in `bin/check_correspondence.exs --satisfaction`
 to fail through assertions after a complete passing baseline.
+
+## Satisfaction paths
+
+Check [concrete satisfaction replay](../specs/WRO.04-analysis-correspondence.md#satisfaction-trace-correspondence)
+on every independent edge for both Booleans, both Time grammars and
+all four claims. Rehash changed snapshots, clocks, references and
+receipts. A missing or unqualified Fact must invalidate the frozen
+assumption even on an ordinary handed path. Verify the exact 256-step
+limit and the refusal of an extra duplicate. Run the seven baseline
+cases and ten isolated replacements in
+`bin/check_correspondence.exs --satisfaction-trace`. Require assertion
+failures with no harness errors. Repeat the receipt and elapsed path
+suites using the same independent request builder. In the extracted
+consumer, compare both unsent outcomes to the concrete Witness, then
+remove the Fact and require refusal.
 
 ## Delay boundaries
 

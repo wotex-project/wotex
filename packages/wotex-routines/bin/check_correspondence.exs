@@ -125,8 +125,32 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "{:ok, %{run | \"steps\" => steps, \"spent\" => []}}"}
   ]
 
+  @satisfaction_trace_mutations [
+    {"fact_absent", "receipt_trace.ex",
+     "Map.get(values, node[\"binding\"]) === {:known, node[\"input\"]}",
+     "Map.has_key?(values, node[\"binding\"])"},
+    {"fact_boolean", "receipt_trace.ex",
+     "Map.get(values, node[\"binding\"]) === {:known, node[\"input\"]}",
+     "match?({:known, _}, Map.get(values, node[\"binding\"]))"},
+    {"fact_expiry", "observation_view.ex", "elapsed < fact[\"expires_ms\"]",
+     "elapsed <= fact[\"expires_ms\"]"},
+    {"fact_source", "observation_view.ex",
+     "fact[\"source_epoch\"] == expected[\"source_epoch\"] and", ""},
+    {"fact_replay", "observation_view.ex", "fact[\"replay\"] == \"fresh\" and", ""},
+    {"fact_clock", "observation_view.ex",
+     "fact[\"source_time_basis\"] == expected[\"source_time_basis\"] and\n         time[\"utc_low_ms\"]",
+     "time[\"utc_low_ms\"]"},
+    {"fact_frozen", "receipt_trace.ex", "frame[\"snapshot\"] === environment.snapshot and ", ""},
+    {"fact_duplicate", "receipt_trace.ex", "Map.get(acc.events, edge[\"event\"], event) === event",
+     "is_map(event)"},
+    {"fact_stage", "receipt_trace.ex", "receipts[\"satisfied\"]) -> \"satisfied\"",
+     "receipts[\"satisfied\"]) -> \"match\""},
+    {"fact_scope", "receipt_trace.ex", "&ReceiptModel.edge?/3",
+     "&ReceiptModel.satisfaction_edge?/3"}
+  ]
+
   def run(["--child", suite, replacement])
-      when suite in ~w(kernel receipt delay delay_trace satisfaction) do
+      when suite in ~w(kernel receipt delay delay_trace satisfaction satisfaction_trace) do
     Application.load(:wotex_routines)
 
     if replacement != "baseline" do
@@ -144,6 +168,9 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     )
 
     case suite do
+      "satisfaction_trace" ->
+        Code.require_file("test/wotex/routines/satisfaction_trace_test.exs", root)
+
       "satisfaction" ->
         Code.require_file("test/wotex/routines/satisfaction_model_test.exs", root)
 
@@ -169,13 +196,14 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   def run([]), do: check("kernel", @mutations)
   def run(["--receipt"]), do: check("receipt", @receipt_mutations)
   def run(["--delay"]), do: check("delay", @delay_mutations)
+  def run(["--satisfaction-trace"]), do: check("satisfaction_trace", @satisfaction_trace_mutations)
   def run(["--satisfaction"]), do: check("satisfaction", @satisfaction_mutations)
   def run(["--delay-trace"]), do: check("delay_trace", @delay_trace_mutations)
 
   def run(_),
     do:
       raise(
-        "usage: mix run --no-start bin/check_correspondence.exs [--receipt|--delay|--delay-trace|--satisfaction]"
+        "usage: mix run --no-start bin/check_correspondence.exs [--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace]"
       )
 
   defp check(suite, mutations) do
@@ -183,7 +211,14 @@ defmodule Wotex.Routines.CorrespondenceCheck do
 
     minimum =
       Map.fetch!(
-        %{"receipt" => 8, "kernel" => 17, "delay" => 2, "delay_trace" => 7, "satisfaction" => 4},
+        %{
+          "receipt" => 8,
+          "kernel" => 17,
+          "delay" => 2,
+          "delay_trace" => 7,
+          "satisfaction" => 4,
+          "satisfaction_trace" => 7
+        },
         suite
       )
 
@@ -244,7 +279,10 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     arguments = paths ++ [Path.expand(__ENV__.file), "--child", suite, replacement]
     task = Task.async(fn -> System.cmd(executable, arguments, stderr_to_stdout: true) end)
 
-    timeout = if suite in ~w(receipt delay delay_trace satisfaction), do: 150_000, else: 30_000
+    timeout =
+      if suite in ~w(receipt delay delay_trace satisfaction satisfaction_trace),
+        do: 150_000,
+        else: 30_000
 
     case Task.yield(task, timeout) || Task.shutdown(task, :brutal_kill) do
       {:ok, {output, status}} -> parse(output, status)

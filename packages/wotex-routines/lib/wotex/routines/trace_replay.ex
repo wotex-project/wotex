@@ -6,13 +6,23 @@ defmodule Wotex.Routines.TraceReplay do
   @fields ~w(format binding property witness_digest edges)
   @traces %{
     receipt: {"receipt-prefix@1", "wotex.routines.receipt.trace@1", :invalid_receipt_trace},
+    satisfaction:
+      {"satisfaction-prefix@1", "wotex.routines.satisfaction.trace@1", :invalid_receipt_trace},
     delay: {"delay-prefix@1", "wotex.routines.delay.trace@1", :invalid_delay_trace}
   }
 
-  # Bind every subject before a projection reads its path. Keep the two
+  # Bind every subject before a projection reads its path. Keep the
   # transition relations and their checks of the concrete result separate.
   @doc false
-  @spec prepare(:delay | :receipt, term(), term(), term(), term(), Profile.t(), Limits.t()) ::
+  @spec prepare(
+          :delay | :receipt | :satisfaction,
+          term(),
+          term(),
+          term(),
+          term(),
+          Profile.t(),
+          Limits.t()
+        ) ::
           {:ok, map()} | {:error, Error.t()}
   def prepare(kind, model, request, trace, frames, profile, limits) do
     {scope, format, invalid} = Map.fetch!(@traces, kind)

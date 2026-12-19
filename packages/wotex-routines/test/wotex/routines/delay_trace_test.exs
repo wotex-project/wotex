@@ -6,6 +6,9 @@ defmodule Wotex.Routines.DelayTraceTest do
   alias Wotex.Routines.{DelayTrace, Error, Model, ReceiptTrace, Witness, WitnessProperties}
   alias Wotex.Routines.Test.ContinuationFixtures, as: F
 
+  alias Wotex.Routines.Test.TraceFixtures, as: T
+
+  Code.require_file("../../support/trace_fixtures.exs", __DIR__)
   Code.require_file("../../support/continuation_fixtures.exs", __DIR__)
 
   setup_all do
@@ -65,7 +68,7 @@ defmodule Wotex.Routines.DelayTraceTest do
       assert :ok = ExJsonSchema.Validator.validate(ctx.schemas["delay-trace"], c.trace)
       assert :ok = ExJsonSchema.Validator.validate(ctx.schemas["witness"], c.witness)
       assert :ok = ExJsonSchema.Validator.validate(ctx.schemas["witness"], result)
-      assert result["trace_digest"] == hash(c.witness)
+      assert result["trace_digest"] == T.hash(c.witness)
       [_, _, due, _, stopped, again, resumed] = result["transitions"]
       assert [proposal] = due["proposals"]
       assert proposal["input"] == false
@@ -92,7 +95,7 @@ defmodule Wotex.Routines.DelayTraceTest do
             put_in(last, ["event", "kind"], "handoff"),
             %{last | "time" => Map.drop(time, ~w(utc_generation format))}
           ] do
-        forged = rehash(c, List.replace_at(c.frames, -1, changed))
+        forged = T.rehash(c, List.replace_at(c.frames, -1, changed))
         assert {:error, %Error{code: :delay_trace_mismatch}} = replay(forged)
       end
     end
@@ -101,7 +104,7 @@ defmodule Wotex.Routines.DelayTraceTest do
       c = sample(base, ["manual", "due", ending, "resume"])
       [_, due | _] = c.frames
       changed = List.replace_at(c.frames, -1, due)
-      assert {:error, %Error{code: :delay_trace_mismatch}} = replay(rehash(c, changed))
+      assert {:error, %Error{code: :delay_trace_mismatch}} = replay(T.rehash(c, changed))
     end
   end
 
@@ -117,13 +120,13 @@ defmodule Wotex.Routines.DelayTraceTest do
              ReceiptTrace.replay(c.model, c.request, c.trace, c.frames, c.profile, c.limits)
 
     for name <- Map.keys(c.trace["binding"]) do
-      trace = put_in(c.trace, ["binding", name], digest("different"))
+      trace = put_in(c.trace, ["binding", name], T.digest("different"))
       assert {:error, %Error{code: :stale_analysis_binding}} = replay(%{c | trace: trace})
     end
 
     changed = put_in(c.request, ["time_basis", "elapsed_ms"], c.time["elapsed_ms"] + 1)
     assert {:error, %Error{code: :stale_analysis_binding}} = replay(%{c | request: changed})
-    stale = Map.put(c.trace, "witness_digest", digest("other"))
+    stale = Map.put(c.trace, "witness_digest", T.digest("other"))
     assert {:error, %Error{code: :stale_witness}} = replay(%{c | trace: stale})
 
     for bad <- [
@@ -163,11 +166,11 @@ defmodule Wotex.Routines.DelayTraceTest do
     source = example(ctx, false, :legacy)
     labels = ~w(manual due cancel) ++ List.duplicate("resume", 253)
     budgets = %{"max_depth" => 256, "max_transitions" => 257, "max_output_bytes" => 8_388_608}
-    full = rebind(sample(source, labels), budgets)
+    full = T.rebind(sample(source, labels), budgets)
     assert {:ok, result} = replay(full)
     assert length(result["transitions"]) == 256
     assert List.last(result["transitions"])["run"]["status"] == "cancelled"
-    longer = rebind(sample(source, List.insert_at(labels, -1, "manual")), budgets)
+    longer = T.rebind(sample(source, List.insert_at(labels, -1, "manual")), budgets)
     assert {:error, %Error{code: :analysis_bound}} = replay(longer)
   end
 
@@ -191,11 +194,12 @@ defmodule Wotex.Routines.DelayTraceTest do
       "max_model_bytes" => byte_size(c.model.data["model_bytes"])
     }
 
-    exact = rebind(c, bounds)
+    exact = T.rebind(c, bounds)
     assert {:ok, ^result} = replay(exact)
 
     for {name, ceiling} <- bounds do
-      assert {:error, %Error{code: :analysis_bound}} = replay(rebind(exact, %{name => ceiling - 1}))
+      assert {:error, %Error{code: :analysis_bound}} =
+               replay(T.rebind(exact, %{name => ceiling - 1}))
     end
   end
 
@@ -240,7 +244,13 @@ defmodule Wotex.Routines.DelayTraceTest do
         else: Map.merge(c.time, %{"format" => "wotex.routines.time@2", "utc_generation" => "utc:1"})
 
     {:ok, model} = Model.compile(c.program, ctx.scope, c.profile, c.limits)
-    Map.merge(c, %{model: model, runner: ctx.runner, request: request(model, time), time: time})
+
+    Map.merge(c, %{
+      model: model,
+      runner: ctx.runner,
+      request: T.request(model, time, {20, 68, 524_288}),
+      time: time
+    })
   end
 
   defp sample(c, labels, property \\ "delay_not_early") do
@@ -266,29 +276,7 @@ defmodule Wotex.Routines.DelayTraceTest do
       end)
 
     {edges, frames} = Enum.unzip(pairs)
-    program = c.program.data
-
-    witness = %{
-      "format" => "wotex.routines.witness@1",
-      "program_digest" => program["ir_digest"],
-      "source_digest" => program["source_digest"],
-      "compiler_basis" => program["context"]["compiler_basis"],
-      "initial" => %{"edge" => nil, "runs" => []},
-      "property" => property,
-      "max_originals" => 1,
-      "max_steps" => length(frames),
-      "frames" => frames
-    }
-
-    trace = %{
-      "format" => "wotex.routines.delay.trace@1",
-      "binding" => c.request["binding"],
-      "property" => property,
-      "edges" => edges,
-      "witness_digest" => hash(witness)
-    }
-
-    Map.merge(c, %{trace: trace, frames: frames, witness: witness})
+    T.sample(c, "wotex.routines.delay.trace@1", edges, frames, property)
   end
 
   defp clock("epoch", time, _), do: %{time | "epoch" => "boot:2"}
@@ -310,68 +298,4 @@ defmodule Wotex.Routines.DelayTraceTest do
   end
 
   defp replay(c), do: DelayTrace.replay(c.model, c.request, c.trace, c.frames, c.profile, c.limits)
-
-  defp rehash(c, frames) do
-    witness = %{c.witness | "frames" => frames}
-    %{c | frames: frames, witness: witness, trace: %{c.trace | "witness_digest" => hash(witness)}}
-  end
-
-  defp rebind(c, changes) do
-    budget = Map.merge(c.request["effective_limits"], changes)
-    binding = %{c.trace["binding"] | "budget_digest" => hash(budget)}
-    request = %{c.request | "effective_limits" => budget, "binding" => binding}
-    %{c | request: request, trace: %{c.trace | "binding" => binding}}
-  end
-
-  defp request(model, time) do
-    program = model.data["program"]
-    context = program["context"]
-
-    runtime = %{
-      "ex_maude_version" => "0.5.0",
-      "ex_maude_digest" => digest("selected package closure"),
-      "executable_digest" => digest("selected interpreter"),
-      "executable_version" => "3.5.1",
-      "parser_version" => "ex_maude.search-run.v3",
-      "backend" => "port"
-    }
-
-    limits = %{
-      "total_ms" => 1000,
-      "max_states" => 20,
-      "max_transitions" => 68,
-      "max_depth" => 16,
-      "max_model_bytes" => 65_536,
-      "max_output_bytes" => 524_288
-    }
-
-    binding = %{
-      "scope_digest" => model.data["scope_digest"],
-      "model_digest" => model.data["model_digest"],
-      "source_digest" => program["source_digest"],
-      "ir_digest" => program["ir_digest"],
-      "compiler_basis" => context["compiler_basis"],
-      "behaviour_digest" => hash(context["bases"]),
-      "mapping_digest" => hash(Map.take(context, ~w(registry bindings))),
-      "runtime_digest" => hash(runtime),
-      "policy_digest" => model.data["scope"]["policy_digest"],
-      "time_basis_digest" => hash(time),
-      "budget_digest" => hash(limits)
-    }
-
-    %{
-      "format" => "wotex.routines.analysis.request@1",
-      "binding" => binding,
-      "effective_limits" => limits,
-      "runtime" => runtime,
-      "time_basis" => time
-    }
-  end
-
-  defp hash(value) do
-    {:ok, bytes} = Wotex.JSON.encode(value)
-    digest(bytes)
-  end
-
-  defp digest(bytes), do: "sha256:" <> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
 end

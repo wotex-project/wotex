@@ -58,11 +58,21 @@ defmodule Wotex.Routines.ReceiptModel do
   @doc false
   @spec edge?(list(), term(), term()) :: boolean()
   def edge?([phase | _] = from, event, to) do
-    Enum.any?(@moves, fn {_, label, first, last} ->
-      event === label and from === first and to === last
-    end) or
+    move?(@moves, from, event, to) or
       (from === to and
          Enum.any?(@loops, fn {_, label, source} -> event === label and phase === source end))
+  end
+
+  @doc false
+  @spec satisfaction_edge?(nonempty_list(), term(), term()) :: boolean()
+  def satisfaction_edge?(from, event, to) do
+    edge?(from, event, to) or move?(@satisfaction_moves, from, event, to)
+  end
+
+  defp move?(moves, from, event, to) do
+    Enum.any?(moves, fn {_, label, first, last} ->
+      event === label and from === first and to === last
+    end)
   end
 
   @doc false

@@ -36,6 +36,8 @@ catalogue records implementation status separately.
 - Select `satisfaction-prefix@1` only with a frozen, qualified Fact matching
   the requested Boolean. Check its id, source, age, value and report contract
   before using the model. An unsent completion retains any held spend.
+  Supply `wotex.routines.satisfaction.trace@1` to `ReceiptTrace.replay/6`
+  and preserve the matching Fact in every frame, including duplicates.
 - Select `delay-prefix@1` only for a manual delay followed by one Boolean
   write. Keep the requested Time and elapsed-clock identity with the result.
   Pass each labelled boundary and its exact frame to `DelayTrace.replay/6`.

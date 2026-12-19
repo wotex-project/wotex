@@ -83,10 +83,11 @@ Keep the full Witness and request with the returned replay.
 
 Use `Wotex.Routines.ReceiptTrace.replay/6` to check a labelled receipt path
 against its complete analysis request and explicit runtime frames. Keep the
-request and path with the returned Witness replay. The staged receipt model accepts a
-protocol acknowledgement as an intermediate step. Only a matching report
-can complete the write. A matching path authenticates no receipt and grants
-no permission.
+request and path with the returned Witness replay. A protocol
+acknowledgement leaves the write pending. For unsent satisfaction, use
+`wotex.routines.satisfaction.trace@1`. Supply the unchanged matching
+Fact in every snapshot, even after the step has completed. A matching
+path authenticates no receipt and grants no permission.
 
 ## Development
 

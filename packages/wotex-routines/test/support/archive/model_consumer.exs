@@ -95,6 +95,7 @@ defmodule ProposalModelArchiveConsumerTest do
       source: source,
       context: context,
       scope: scope,
+      fact: corpus["fact"],
       profile: profile,
       limits: limits,
       basis: basis
@@ -364,13 +365,14 @@ defmodule ProposalModelArchiveConsumerTest do
       assert "state(completed,1,1,false,satisfied,true)" in states
       assert "state(completed,1,1,true,match,true)" in states
 
-      request = analysis_request(model, identity)
+      {request, first} = satisfaction_case(c, program, analysis_request(model, identity))
       options = %{maude_path: path, deadline_ms: deadline}
       assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
       assert result.data["execution"] == "completed_bounded", inspect(result)
       assert result.data["counts"] == %{"states" => 14, "transitions" => 45}
       assert result.data["admission"] == "inconclusive"
       assert result.data["findings"] == []
+      check_satisfaction(c, program, model, request, first)
     end
   end
 
@@ -513,6 +515,126 @@ defmodule ProposalModelArchiveConsumerTest do
       assert result.data["counts"] == %{"states" => nil, "transitions" => nil}
       Workers.clear(tag)
     end)
+  end
+
+  defp satisfaction_case(c, program, request) do
+    first = frame(c, program)
+    {:ok, instant, _} = DateTime.from_iso8601(c.fact["source_time"])
+    utc = DateTime.to_unix(instant, :millisecond) + 500
+
+    time =
+      Map.merge(first["time"], %{
+        "format" => "wotex.routines.time@2",
+        "utc_generation" => "utc:1",
+        "elapsed_ms" => 20,
+        "utc_low_ms" => utc,
+        "utc_high_ms" => utc
+      })
+
+    fact = %{
+      c.fact
+      | "thing_id" => c.context["bindings"]["output"]["thing_id"],
+        "affordance_name" => c.basis["affordance"]["name"],
+        "value" => program.data["ir"]["steps"]["input"],
+        "unit" => nil,
+        "profile_digest" => c.basis["semantic_digest"],
+        "source_id" => "source:1"
+    }
+
+    snapshot =
+      first["snapshot"]
+      |> put_in(["facts", "output"], fact)
+      |> put_in(["binding_bases", "output", "source_time_basis"], fact["source_time_basis"])
+
+    request = put_in(request, ["binding", "time_basis_digest"], hash(time))
+    {%{request | "time_basis" => time}, %{first | "time" => time, "snapshot" => snapshot}}
+  end
+
+  defp check_satisfaction(c, program, model, request, first) do
+    manual = first["event"]
+
+    held =
+      Map.merge(manual, %{
+        "kind" => "admission",
+        "path" => [],
+        "ref" => "held:1",
+        "outcome" => "held"
+      })
+
+    satisfied =
+      Map.merge(manual, %{
+        "kind" => "satisfied",
+        "path" => [],
+        "ref" => "satisfied:1",
+        "fact_id" => c.fact["id"],
+        "report_contract" => c.basis["evidence"]["report_contract"]
+      })
+
+    fresh = ["fresh", 0, 0, false, "none", false]
+    proposed = ["proposed", 1, 0, false, "none", false]
+    reserved = ["reserved", 1, 1, false, "none", false]
+
+    for spend <- [0, 1] do
+      completed = ["completed", 1, spend, false, "satisfied", true]
+      prior = if spend == 0, do: proposed, else: reserved
+      charge = if spend == 0, do: [], else: [{proposed, "held", held, reserved}]
+
+      steps =
+        [{fresh, "manual", manual, proposed} | charge] ++
+          [
+            {prior, "satisfied", satisfied, completed},
+            {completed, "satisfied", satisfied, completed}
+          ]
+
+      frames = Enum.map(steps, fn {_, _, event, _} -> %{first | "event" => event} end)
+
+      edges =
+        Enum.map(steps, fn {from, event, _, to} ->
+          %{"from" => from, "event" => event, "to" => to}
+        end)
+
+      replay_satisfaction(c, program, model, request, {spend, frames, edges})
+    end
+  end
+
+  defp replay_satisfaction(c, program, model, request, {spend, frames, edges}) do
+    for property <- model.data["scope"]["claims"] do
+      witness = %{
+        "format" => "wotex.routines.witness@1",
+        "program_digest" => program.data["ir_digest"],
+        "source_digest" => program.data["source_digest"],
+        "compiler_basis" => program.data["context"]["compiler_basis"],
+        "initial" => %{"runs" => [], "edge" => nil},
+        "max_originals" => 1,
+        "max_steps" => length(frames),
+        "frames" => frames,
+        "property" => property
+      }
+
+      trace = %{
+        "format" => "wotex.routines.satisfaction.trace@1",
+        "binding" => request["binding"],
+        "property" => property,
+        "witness_digest" => hash(witness),
+        "edges" => edges
+      }
+
+      assert {:ok, replay} = ReceiptTrace.replay(model, request, trace, frames, c.profile, c.limits)
+      assert {:ok, ^replay} = Witness.replay(program, witness, c.profile, c.limits)
+      assert replay["reproduced"] == false
+      [done, duplicate] = Enum.take(replay["transitions"], -2)
+      assert done["run"] === duplicate["run"]
+      assert length(done["run"]["spent"]) == spend
+
+      assert [%{"receipts" => %{"satisfied" => %{"outcome" => "matched"}, "handoff" => nil}}] =
+               done["run"]["steps"]
+
+      missing = Enum.map(frames, &put_in(&1["snapshot"]["facts"]["output"], nil))
+      changed = %{trace | "witness_digest" => hash(%{witness | "frames" => missing})}
+
+      assert {:error, %Error{code: :unsupported_model_scope}} =
+               ReceiptTrace.replay(model, request, changed, missing, c.profile, c.limits)
+    end
   end
 
   defp check_delayed_path(c, model, program, request, pause, budget) do

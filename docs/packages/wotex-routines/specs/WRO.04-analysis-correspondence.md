@@ -1,6 +1,10 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.30. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.31. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.31 adds [satisfaction trace correspondence](#satisfaction-trace-correspondence)
+to WRO04-T2 and WRO04-T3. The four installed projections keep their
+model bytes, queries and bounds.
 
 Version 0.2.30 adds the [unsent satisfaction projection](#unsent-satisfaction-projection)
 to WRO04-T1 through WRO04-T3. The earlier projections keep their exact
@@ -805,3 +809,45 @@ changed handoff, initial charge, held spend, completion evidence,
 stopped flag and duplicate. Change the concrete Fact id, value,
 duplicate check and spend in isolation. Every replacement must reach an
 assertion failure after a passing baseline.
+
+## Satisfaction trace correspondence
+
+`ReceiptTrace.replay(model, request, trace, frames, profile, limits)`
+checks the [unsent satisfaction projection](#unsent-satisfaction-projection)
+with the same complete request, binding, edge list, Witness digest and
+concrete frames as [receipt replay](#receipt-trace-correspondence).
+Use `wotex.routines.satisfaction.trace@1` with
+`satisfaction-prefix@1`. Accept the label `satisfied` and evidence
+value `satisfied` in this pair only. A receipt trace cannot select the
+new edges, even if its binding and Witness digest have been recomputed.
+
+Before following the first edge, validate the entire first snapshot
+against the regenerated Program. Qualify its Fact for the bound Property
+at the request's frozen Time. Require the exact known Boolean input.
+Return `unsupported_model_scope` at `/snapshot/facts` when the snapshot
+is valid but the assumption fails. Apply this guard to every path,
+including a manual prefix with no satisfaction event and a path that
+finishes through the ordinary handoff and result stages.
+
+Keep the one active Program, snapshot, original and Time unchanged for
+every frame, including after a terminal step. A duplicate uses the same
+event. Check every concrete `satisfied` through the Kernel with its
+Fact id, report contract and immutable reference. The step must have
+matched satisfaction evidence without a handoff. Compare every proposal
+and every field of the six-element projected state. Retain the exact
+concrete Run in the Witness. A later cancellation can set the root
+status and reason to `cancelled` while the step remains completed,
+the root remains stopped and all receipts and spend remain intact.
+
+The [receipt path bounds](#receipt-trace-correspondence) apply without
+change. Return only the complete matching Witness replay. Neither
+model selection nor a trace match authenticates the Fact, proves a
+physical change or grants a write.
+
+Check each reachable edge with both inputs, both Time grammars and all
+four claims. Rehash changed frames to exercise the assumption itself.
+Compare the extracted consumer's held and unreserved paths with direct
+Witness replay, including an exact duplicate. Removing the Fact must
+invalidate both. Require separate asserting failures for changes to Fact
+presence, value, expiry, epoch, replay classification, source clock,
+snapshot equality, duplicate identity, evidence and profile selection.

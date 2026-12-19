@@ -3,6 +3,9 @@ defmodule Wotex.Routines.ReceiptModelTest do
 
   use ExUnit.Case, async: true
 
+  alias Wotex.Routines.Test.TraceFixtures, as: T
+  Code.require_file("../../support/trace_fixtures.exs", __DIR__)
+
   alias Wotex.Routines.{
     Analysis,
     Basis,
@@ -233,12 +236,12 @@ defmodule Wotex.Routines.ReceiptModelTest do
       "max_output_bytes" => c.limits.data["max_bytes"]
     }
 
-    exact = sample(c, List.duplicate("manual", 256)) |> rebudget(budget)
+    exact = sample(c, List.duplicate("manual", 256)) |> T.rebind(budget)
     assert {:ok, result} = replay(c, exact)
     assert length(result["transitions"]) == 256
     assert [_] = Enum.flat_map(result["transitions"], & &1["proposals"])
     assert result["reproduced"] == false
-    over = sample(c, List.duplicate("manual", 257)) |> rebudget(budget)
+    over = sample(c, List.duplicate("manual", 257)) |> T.rebind(budget)
     assert {:error, %Error{code: :analysis_bound}} = replay(c, over)
   end
 
@@ -304,14 +307,14 @@ defmodule Wotex.Routines.ReceiptModelTest do
     example = sample(c, ~w(manual held handoff match))
 
     for key <- Map.keys(example.trace["binding"]) do
-      forged = put_in(example.trace["binding"][key], digest("other"))
+      forged = put_in(example.trace["binding"][key], T.digest("other"))
       assert {:error, %Error{code: :stale_analysis_binding}} = replay(c, forged)
     end
 
     forged = put_in(example.request["runtime"]["executable_version"], "replaced")
     assert {:error, %Error{code: :stale_analysis_binding}} = replay(c, forged)
 
-    old = put_in(example.trace["witness_digest"], digest("other"))
+    old = put_in(example.trace["witness_digest"], T.digest("other"))
     assert {:error, %Error{code: :stale_witness}} = replay(c, old)
 
     shifted = put_in(example, [:trace, "edges", Access.at(1), "from"], hd(c.graph)["from"])
@@ -325,7 +328,13 @@ defmodule Wotex.Routines.ReceiptModelTest do
       |> Map.fetch!("scope")
 
     {:ok, model} = Model.compile(example.model.data["program"], scope, c.profile, c.limits)
-    changed = %{example | model: model, request: request(model, example.request["time_basis"])}
+
+    changed = %{
+      example
+      | model: model,
+        request: T.request(model, example.request["time_basis"], {12, 37, 65_536})
+    }
+
     assert {:error, %Error{code: :unsupported_model_scope}} = replay(c, changed)
   end
 
@@ -333,7 +342,7 @@ defmodule Wotex.Routines.ReceiptModelTest do
     example = sample(c, ~w(manual held held handoff ack ack match))
     assert {:ok, _} = replay(c, example)
     frames = example.frames
-    later = rehash(example, Enum.map(frames, &put_in(&1["time"]["elapsed_ms"], 21)))
+    later = T.rehash(example, Enum.map(frames, &put_in(&1["time"]["elapsed_ms"], 21)))
 
     # The concrete sequence remains possible but no longer has the request's frozen time.
     assert {:ok, _} =
@@ -357,7 +366,7 @@ defmodule Wotex.Routines.ReceiptModelTest do
       put_in(frames, [Access.at(1), "event", "outcome"], "refused"),
       put_in(frames, [Access.at(3), "event", "kind"], "cancel"),
       put_in(frames, [Access.at(4), "event", "stage"], "local_queue"),
-      put_in(frames, [Access.at(0), "event", "program_digest"], digest(canary)),
+      put_in(frames, [Access.at(0), "event", "program_digest"], T.digest(canary)),
       put_in(frames, [Access.at(1), "event", "path"], [0]),
       put_in(frames, [Access.at(0), "event", "extra"], canary),
       put_in(frames, [Access.at(0), "snapshot", "active_programs"], []),
@@ -367,7 +376,7 @@ defmodule Wotex.Routines.ReceiptModelTest do
     ]
 
     for change <- changes do
-      assert {:error, %Error{} = error} = replay(c, rehash(example, change))
+      assert {:error, %Error{} = error} = replay(c, T.rehash(example, change))
       refute inspect(error) =~ canary
     end
   end
@@ -385,10 +394,10 @@ defmodule Wotex.Routines.ReceiptModelTest do
       "max_output_bytes" => byte_size(bytes)
     }
 
-    assert {:ok, ^result} = replay(c, rebudget(example, bounds))
+    assert {:ok, ^result} = replay(c, T.rebind(example, bounds))
 
     for {field, limit} <- bounds do
-      changed = rebudget(example, %{field => limit - 1})
+      changed = T.rebind(example, %{field => limit - 1})
       assert {:error, %Error{code: :analysis_bound}} = replay(c, changed)
     end
 
@@ -422,57 +431,12 @@ defmodule Wotex.Routines.ReceiptModelTest do
     end)
   end
 
-  defp request(model, time) do
-    program = model.data["program"]
-    context = program["context"]
-
-    runtime = %{
-      "ex_maude_version" => "0.5.0",
-      "ex_maude_digest" => digest("selected package closure"),
-      "executable_digest" => digest("selected interpreter"),
-      "executable_version" => "3.5.1",
-      "parser_version" => "ex_maude.search-run.v3",
-      "backend" => "port"
-    }
-
-    limits = %{
-      "total_ms" => 1000,
-      "max_states" => 12,
-      "max_transitions" => 37,
-      "max_depth" => 16,
-      "max_model_bytes" => 65_536,
-      "max_output_bytes" => 65_536
-    }
-
-    binding = %{
-      "scope_digest" => model.data["scope_digest"],
-      "model_digest" => model.data["model_digest"],
-      "source_digest" => program["source_digest"],
-      "ir_digest" => program["ir_digest"],
-      "compiler_basis" => context["compiler_basis"],
-      "behaviour_digest" => hash(context["bases"]),
-      "mapping_digest" => hash(Map.take(context, ~w(registry bindings))),
-      "runtime_digest" => hash(runtime),
-      "policy_digest" => model.data["scope"]["policy_digest"],
-      "time_basis_digest" => hash(time),
-      "budget_digest" => hash(limits)
-    }
-
-    %{
-      "format" => "wotex.routines.analysis.request@1",
-      "binding" => binding,
-      "effective_limits" => limits,
-      "runtime" => runtime,
-      "time_basis" => time
-    }
-  end
-
   defp sample(c, labels, value \\ false, property \\ "completion_evidence") do
     source = put_in(c.source, ["steps", "input"], value)
     {:ok, program} = Compiler.compile(source, c.context, c.profile, c.limits)
     {:ok, model} = Model.compile(program, c.scope, c.profile, c.limits)
     {snapshot, time} = inputs(c, program)
-    request = request(model, time)
+    request = T.request(model, time, {12, 37, 65_536})
 
     edges =
       Enum.map_reduce(labels, hd(c.graph)["from"], fn label, state ->
@@ -486,27 +450,13 @@ defmodule Wotex.Routines.ReceiptModelTest do
         %{"event" => event(c, program, label), "snapshot" => snapshot, "time" => time}
       end)
 
-    witness = %{
-      "format" => "wotex.routines.witness@1",
-      "program_digest" => program.data["ir_digest"],
-      "source_digest" => program.data["source_digest"],
-      "compiler_basis" => program.data["context"]["compiler_basis"],
-      "initial" => %{"edge" => nil, "runs" => []},
-      "property" => property,
-      "max_originals" => 1,
-      "max_steps" => length(frames),
-      "frames" => frames
-    }
-
-    trace = %{
-      "format" => "wotex.routines.receipt.trace@1",
-      "binding" => request["binding"],
-      "property" => property,
-      "edges" => edges,
-      "witness_digest" => hash(witness)
-    }
-
-    %{model: model, request: request, trace: trace, frames: frames, witness: witness}
+    T.sample(
+      %{model: model, request: request},
+      "wotex.routines.receipt.trace@1",
+      edges,
+      frames,
+      property
+    )
   end
 
   defp replay(c, example) do
@@ -519,31 +469,6 @@ defmodule Wotex.Routines.ReceiptModelTest do
       c.limits
     )
   end
-
-  defp rehash(example, frames) do
-    witness = %{example.witness | "frames" => frames}
-
-    %{
-      example
-      | trace: %{example.trace | "witness_digest" => hash(witness)},
-        frames: frames,
-        witness: witness
-    }
-  end
-
-  defp rebudget(example, changes) do
-    budget = Map.merge(example.request["effective_limits"], changes)
-    binding = %{example.trace["binding"] | "budget_digest" => hash(budget)}
-    request = %{example.request | "effective_limits" => budget, "binding" => binding}
-    %{example | request: request, trace: %{example.trace | "binding" => binding}}
-  end
-
-  defp hash(value) do
-    {:ok, bytes} = Wotex.JSON.encode(value)
-    digest(bytes)
-  end
-
-  defp digest(bytes), do: "sha256:" <> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
 
   defp parse(bytes) do
     Regex.scan(
