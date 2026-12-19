@@ -20,7 +20,7 @@ defmodule Wotex.Routines.DelayTrace do
   proposal, establish a physical effect or prove anything about other paths.
   """
 
-  alias Wotex.Routines.{DelayModel, Error, Limits, Profile, TraceReplay, Validation}
+  alias Wotex.Routines.{DelayModel, Error, Limits, Profile, TraceReplay}
 
   @initial ["fresh", 0, 0]
 
@@ -41,37 +41,16 @@ defmodule Wotex.Routines.DelayTrace do
     ir = input.program["ir"]
     [delay, _] = ir["steps"]["steps"]
     relation = DelayModel.relation(delay["duration_ms"], ir["run_ms"])
-    state = %{last: @initial, time: input.env.time, states: MapSet.new([@initial])}
-    pairs = Enum.zip(input.edges, input.frames)
+    env = input.env
 
-    result =
-      Enum.reduce_while(pairs, state, fn {edge, frame}, acc ->
-        case step(edge, frame, acc, input.env, relation) do
-          {:ok, next} -> {:cont, next}
-          error -> {:halt, error}
-        end
-      end)
-
-    case result do
-      %{states: visited} -> {:ok, visited}
-      error -> error
-    end
-  end
-
-  defp step(edge, frame, acc, env, relation) do
-    with :ok <- Validation.fields(edge, ~w(from event to), [], "/edges"),
-         :ok <- Validation.fields(frame, ~w(event snapshot time), [], "/frames"),
-         true <- edge["from"] === acc.last,
-         true <- MapSet.member?(relation, {edge["event"], acc.last, edge["to"]}),
-         true <- frame["snapshot"] === env.snapshot,
-         %{"original" => original, "kind" => kind} <- frame["event"],
-         true <- original === env.original and kind === event_kind(edge["event"]),
-         true <- sample?(edge, frame["time"], acc.time, env.time) do
-      {:ok, %{last: edge["to"], time: frame["time"], states: MapSet.put(acc.states, edge["to"])}}
-    else
-      {:error, _} = error -> error
-      _ -> Error.refusal(:delay_trace_mismatch)
-    end
+    TraceReplay.walk(input, @initial, env.time, :delay_trace_mismatch, fn edge, frame, prior ->
+      if MapSet.member?(relation, {edge["event"], edge["from"], edge["to"]}) and
+           frame["snapshot"] === env.snapshot and
+           frame["event"]["kind"] === event_kind(edge["event"]) and
+           sample?(edge, frame["time"], prior, env.time),
+         do: {:ok, frame["time"]},
+         else: false
+    end)
   end
 
   defp event_kind(label) when label in ~w(manual cancel), do: label

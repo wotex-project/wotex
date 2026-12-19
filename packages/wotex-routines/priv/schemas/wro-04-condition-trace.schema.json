@@ -1,0 +1,169 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://wotex.io/contracts/routines/condition-trace/v1",
+  "title": "A labelled conditional proposal path bound to one concrete Witness",
+  "definitions": {
+    "state": {
+      "enum": [
+        [
+          "fresh",
+          0,
+          "none"
+        ],
+        [
+          "proposed",
+          1,
+          "met"
+        ],
+        [
+          "blocked",
+          0,
+          "unmet"
+        ],
+        [
+          "blocked",
+          0,
+          "unknown"
+        ],
+        [
+          "blocked",
+          1,
+          "unmet"
+        ],
+        [
+          "blocked",
+          1,
+          "unknown"
+        ],
+        [
+          "cancelled",
+          1,
+          "none"
+        ],
+        [
+          "cancelled",
+          0,
+          "none"
+        ]
+      ]
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "condition_edge": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/state"
+        },
+        "event": {
+          "enum": [
+            "cancel",
+            "manual",
+            "manual-met",
+            "manual-unknown",
+            "manual-unmet",
+            "resume",
+            "resume-met",
+            "resume-unknown",
+            "resume-unmet"
+          ]
+        },
+        "to": {
+          "$ref": "#/definitions/state"
+        }
+      },
+      "required": [
+        "from",
+        "event",
+        "to"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "wotex.routines.condition.trace@1"
+    },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "scope_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "model_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "source_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "ir_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "compiler_basis": {
+          "$ref": "#/definitions/digest"
+        },
+        "behaviour_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "mapping_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "runtime_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "policy_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "time_basis_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "budget_digest": {
+          "$ref": "#/definitions/digest"
+        }
+      },
+      "required": [
+        "scope_digest",
+        "model_digest",
+        "source_digest",
+        "ir_digest",
+        "compiler_basis",
+        "behaviour_digest",
+        "mapping_digest",
+        "runtime_digest",
+        "policy_digest",
+        "time_basis_digest",
+        "budget_digest"
+      ],
+      "additionalProperties": false
+    },
+    "property": {
+      "enum": [
+        "proposal_once",
+        "condition_required",
+        "stopped_continuation"
+      ]
+    },
+    "witness_digest": {
+      "$ref": "#/definitions/digest"
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/condition_edge"
+      },
+      "minItems": 1,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "format",
+    "binding",
+    "property",
+    "witness_digest",
+    "edges"
+  ],
+  "additionalProperties": false
+}

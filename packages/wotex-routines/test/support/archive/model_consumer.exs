@@ -9,6 +9,7 @@ defmodule ProposalModelArchiveConsumerTest do
     Analysis,
     AnalysisResult,
     Compiler,
+    ConditionTrace,
     DelayTrace,
     Error,
     Limits,
@@ -405,6 +406,8 @@ defmodule ProposalModelArchiveConsumerTest do
       assert result.data["admission"] == "inconclusive"
       check_completion(c, model, request, result)
 
+      check_condition_paths(c, program, model, request, op)
+
       changed = put_in(source, ["condition", "value"], 2001)
       assert {:ok, other} = Compiler.compile(changed, context, c.profile, c.limits)
 
@@ -614,19 +617,135 @@ defmodule ProposalModelArchiveConsumerTest do
     end)
   end
 
-  defp satisfaction_case(c, program, request) do
+  defp check_condition_paths(c, program, model, request, op) do
     first = frame(c, program)
-    {:ok, instant, _} = DateTime.from_iso8601(c.fact["source_time"])
+    time = observation_time(first["time"], c.fact)
+    basis = Map.take(c.fact, ~w(profile_digest source_id source_epoch source_time_basis))
+
+    snapshot =
+      first["snapshot"]
+      |> put_in(["binding_bases", "sensor"], basis)
+      |> put_in(["resource_revisions", c.fact["thing_id"]], 1)
+
+    {met, unmet} =
+      case op do
+        "eq" -> {2000, 2001}
+        "gt" -> {2001, 2000}
+        "lt" -> {1999, 2000}
+      end
+
+    readings = [nil, unmet, met, nil, met, nil, nil]
+    events = ~w(manual-unknown resume-unmet resume-met manual-unknown resume-met cancel resume)
+    proposed = ["proposed", 1, "met"]
+    stopped = ["cancelled", 1, "none"]
+
+    states = [
+      ["fresh", 0, "none"],
+      ["blocked", 0, "unknown"],
+      ["blocked", 0, "unmet"],
+      proposed,
+      ["blocked", 1, "unknown"],
+      proposed,
+      stopped,
+      stopped
+    ]
+
+    edges =
+      Enum.zip([states, tl(states), events])
+      |> Enum.map(fn {from, to, event} -> %{"from" => from, "event" => event, "to" => to} end)
+
+    frames =
+      readings
+      |> Enum.zip(events)
+      |> Enum.with_index(1)
+      |> Enum.map(fn {{value, event}, index} ->
+        sample =
+          if value,
+            do: %{c.fact | "value" => value, "id" => "sample:#{index}", "sequence" => index}
+
+        observed = put_in(snapshot["facts"]["sensor"], sample)
+        kind = hd(String.split(event, "-"))
+
+        %{
+          "time" => time,
+          "event" => %{first["event"] | "kind" => kind},
+          "snapshot" => %{observed | "id" => "snapshot:#{index}"}
+        }
+      end)
+
+    limits = %{request["effective_limits"] | "max_depth" => length(edges)}
+
+    binding = %{
+      request["binding"]
+      | "time_basis_digest" => hash(time),
+        "budget_digest" => hash(limits)
+    }
+
+    request = %{request | "time_basis" => time, "effective_limits" => limits, "binding" => binding}
+    replay_condition(c, program, model, request, {frames, edges})
+  end
+
+  defp replay_condition(c, program, model, request, {frames, edges}) do
+    for property <- model.data["scope"]["claims"] do
+      {trace, witness} = trace(program, request, "condition", property, {frames, edges})
+
+      assert {:ok, replay} =
+               ConditionTrace.replay(model, request, trace, frames, c.profile, c.limits)
+
+      assert {:ok, ^replay} = Witness.replay(program, witness, c.profile, c.limits)
+      refute replay["reproduced"]
+
+      assert Enum.map(replay["transitions"], &length(&1["proposals"])) == [0, 0, 1, 0, 0, 0, 0]
+      assert List.last(replay["transitions"])["outcome"] == "cancelled"
+
+      changed = put_in(frames, [Access.at(1), "snapshot", "facts", "sensor"], nil)
+      bound = %{trace | "witness_digest" => hash(%{witness | "frames" => changed})}
+
+      assert {:error, %Error{code: :condition_trace_mismatch}} =
+               ConditionTrace.replay(model, request, bound, changed, c.profile, c.limits)
+    end
+  end
+
+  defp trace(program, request, kind, property, {frames, edges}) do
+    witness = %{
+      "format" => "wotex.routines.witness@1",
+      "program_digest" => program.data["ir_digest"],
+      "source_digest" => program.data["source_digest"],
+      "compiler_basis" => program.data["context"]["compiler_basis"],
+      "initial" => %{"runs" => [], "edge" => nil},
+      "max_originals" => 1,
+      "max_steps" => length(frames),
+      "frames" => frames,
+      "property" => property
+    }
+
+    trace = %{
+      "format" => "wotex.routines.#{kind}.trace@1",
+      "binding" => request["binding"],
+      "property" => property,
+      "witness_digest" => hash(witness),
+      "edges" => edges
+    }
+
+    {trace, witness}
+  end
+
+  defp observation_time(time, fact) do
+    {:ok, instant, _} = DateTime.from_iso8601(fact["source_time"])
     utc = DateTime.to_unix(instant, :millisecond) + 500
 
-    time =
-      Map.merge(first["time"], %{
-        "format" => "wotex.routines.time@2",
-        "utc_generation" => "utc:1",
-        "elapsed_ms" => 20,
-        "utc_low_ms" => utc,
-        "utc_high_ms" => utc
-      })
+    Map.merge(time, %{
+      "format" => "wotex.routines.time@2",
+      "utc_generation" => "utc:1",
+      "elapsed_ms" => 20,
+      "utc_low_ms" => utc,
+      "utc_high_ms" => utc
+    })
+  end
+
+  defp satisfaction_case(c, program, request) do
+    first = frame(c, program)
+    time = observation_time(first["time"], c.fact)
 
     fact = %{
       c.fact
@@ -696,25 +815,7 @@ defmodule ProposalModelArchiveConsumerTest do
 
   defp replay_satisfaction(c, program, model, request, {spend, frames, edges}) do
     for property <- model.data["scope"]["claims"] do
-      witness = %{
-        "format" => "wotex.routines.witness@1",
-        "program_digest" => program.data["ir_digest"],
-        "source_digest" => program.data["source_digest"],
-        "compiler_basis" => program.data["context"]["compiler_basis"],
-        "initial" => %{"runs" => [], "edge" => nil},
-        "max_originals" => 1,
-        "max_steps" => length(frames),
-        "frames" => frames,
-        "property" => property
-      }
-
-      trace = %{
-        "format" => "wotex.routines.satisfaction.trace@1",
-        "binding" => request["binding"],
-        "property" => property,
-        "witness_digest" => hash(witness),
-        "edges" => edges
-      }
+      {trace, witness} = trace(program, request, "satisfaction", property, {frames, edges})
 
       assert {:ok, replay} = ReceiptTrace.replay(model, request, trace, frames, c.profile, c.limits)
       assert {:ok, ^replay} = Witness.replay(program, witness, c.profile, c.limits)
@@ -762,25 +863,7 @@ defmodule ProposalModelArchiveConsumerTest do
       |> Enum.map(fn {from, to, label} -> %{"from" => from, "event" => label, "to" => to} end)
 
     for claim <- ~w(proposal_once delay_not_early deadline_closed stopped_continuation) do
-      witness = %{
-        "format" => "wotex.routines.witness@1",
-        "property" => claim,
-        "program_digest" => program.data["ir_digest"],
-        "source_digest" => program.data["source_digest"],
-        "compiler_basis" => program.data["context"]["compiler_basis"],
-        "initial" => %{"runs" => [], "edge" => nil},
-        "max_originals" => 1,
-        "max_steps" => 5,
-        "frames" => frames
-      }
-
-      trace = %{
-        "format" => "wotex.routines.delay.trace@1",
-        "binding" => request["binding"],
-        "property" => claim,
-        "witness_digest" => hash(witness),
-        "edges" => edges
-      }
+      {trace, witness} = trace(program, request, "delay", claim, {frames, edges})
 
       assert {:ok, replay} = DelayTrace.replay(model, request, trace, frames, c.profile, c.limits)
       assert {:ok, ^replay} = Witness.replay(program, witness, c.profile, c.limits)
@@ -830,25 +913,7 @@ defmodule ProposalModelArchiveConsumerTest do
       Enum.zip([states, tl(states), ~w(manual held handoff ack)])
       |> Enum.map(fn {from, to, label} -> %{"from" => from, "event" => label, "to" => to} end)
 
-    witness = %{
-      "format" => "wotex.routines.witness@1",
-      "property" => "completion_evidence",
-      "program_digest" => program.data["ir_digest"],
-      "source_digest" => program.data["source_digest"],
-      "compiler_basis" => program.data["context"]["compiler_basis"],
-      "initial" => %{"runs" => [], "edge" => nil},
-      "max_originals" => 1,
-      "max_steps" => 4,
-      "frames" => frames
-    }
-
-    trace = %{
-      "format" => "wotex.routines.receipt.trace@1",
-      "binding" => request["binding"],
-      "property" => "completion_evidence",
-      "witness_digest" => hash(witness),
-      "edges" => edges
-    }
+    {trace, witness} = trace(program, request, "receipt", "completion_evidence", {frames, edges})
 
     assert {:ok, replay} = ReceiptTrace.replay(model, request, trace, frames, c.profile, c.limits)
     assert {:ok, ^replay} = Witness.replay(program, witness, c.profile, c.limits)
@@ -1025,25 +1090,7 @@ defmodule ProposalModelArchiveConsumerTest do
     ]
 
     for {frames, edges} <- paths, property <- ~w(proposal_once fixed_absolute_proposal) do
-      witness = %{
-        "format" => "wotex.routines.witness@1",
-        "program_digest" => program.data["ir_digest"],
-        "source_digest" => program.data["source_digest"],
-        "compiler_basis" => program.data["context"]["compiler_basis"],
-        "initial" => %{"edge" => nil, "runs" => []},
-        "max_originals" => 1,
-        "max_steps" => length(frames),
-        "frames" => frames,
-        "property" => property
-      }
-
-      trace = %{
-        "format" => "wotex.routines.proposal.trace@1",
-        "binding" => request["binding"],
-        "property" => property,
-        "witness_digest" => hash(witness),
-        "edges" => edges
-      }
+      {trace, witness} = trace(program, request, "proposal", property, {frames, edges})
 
       assert {:ok, replay} =
                ProposalTrace.replay(model, request, trace, frames, c.profile, c.limits)

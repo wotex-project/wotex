@@ -75,6 +75,14 @@ one Boolean output. False and unknown observations block new proposals.
 A true observation can start the write once. The `condition_required`
 Witness property checks the original observation at each emission.
 
+Check a labelled path with `Wotex.Routines.ConditionTrace.replay/6`.
+Supply the model, current request, `wotex.routines.condition.trace@1`,
+an ordered list of event, snapshot and Time frames, Profile and Limits.
+Keep one original and the same Time throughout. The observed Fact and
+snapshot id can change. A snapshot id always identifies the same sample.
+The path must agree with the full Witness even when a previous proposal
+is retained during a block. The caller establishes the source history.
+
 `Wotex.Routines.Analysis.run/5` requires the complete expected binding, an
 explicit interpreter and a monotonic deadline that includes queue time.
 A bounded search cannot authorize a write. ExMaude is optional and pinned

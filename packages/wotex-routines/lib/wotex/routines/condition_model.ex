@@ -47,6 +47,10 @@ defmodule Wotex.Routines.ConditionModel do
     """
   end
 
+  @doc false
+  @spec relation() :: MapSet.t()
+  def relation, do: MapSet.new(transitions())
+
   # Only the three classified observations enter Maude. The Program and
   # binding retain the exact operator, installed unit and comparison value.
   defp transitions do

@@ -1,6 +1,10 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.34. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.35. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.35 adds [conditional path checks](#conditional-path-correspondence)
+to WRO04-T2 and WRO04-T3. The projection, request, queries and Witness
+grammar stay unchanged.
 
 Version 0.2.34 adds a [conditional proposal projection](#conditional-proposal-projection)
 to WRO04-T1 through WRO04-T3. A changing integer Fact may make a
@@ -1055,3 +1059,49 @@ Repeat against the installed search and reject retained results when the
 comparison changes. Test the count, repeat, cancellation, observation,
 bound, literal and predicate checks through the isolated changes in
 `bin/check_correspondence.exs --condition`.
+
+## Conditional path correspondence
+
+Call `Wotex.Routines.ConditionTrace.replay/6` with a current
+`condition-prefix@1` model, its request, a
+`wotex.routines.condition.trace@1` trace, ordered concrete frames,
+Profile and Limits. The trace has exactly `format`, `binding`,
+`property`, `witness_digest` and `edges`. Use the eleven request
+subjects and a single declared claim. The installed
+`priv/schemas/wro-04-condition-trace.schema.json` checks the record
+shape. Regenerate the model and verify its request before reading edges.
+
+Start at `["fresh", 0, "none"]`. Each edge contains exactly `from`,
+`event` and `to` and must belong to the generated relation. The previous
+target is the next source. Keep integer counts exact. Use one frame with
+exactly `event`, `snapshot` and `time` per edge. A labelled event such as
+`resume-unknown` uses bare `resume` in the concrete frame. After cancellation
+only the bare event labels are legal. Every frame retains the same
+original, the requested Time and the one active Program.
+
+A new snapshot can replace only the observed Fact and the snapshot id.
+Repeated ids must identify strictly equal snapshots, including after
+intervening samples. The host supplies consistent Fact identities and
+qualifies the source history. The caller can supply a missing observation
+as a null Fact. A malformed record must refuse even when labelled unknown.
+
+Bind the digest of the complete canonical Witness with the selected
+property, empty runs, null initial edge, one permitted original and
+`max_steps` equal to the frame count. Check each concrete transition
+against the projected state. Recompute the three-way comparison with the
+independent transition evaluator while the run is live. Check the exact
+proposal descriptor, cumulative count, status, reason, root step and
+start time, empty spend and absence of receipts. In a blocked run an
+unstarted step stays unsent, while a proposed step retains its start.
+A cancelled step preserves the count without starting a replacement.
+
+Charge the initial and distinct visited states to `max_states`. Each
+edge consumes one transition and one depth level, including a self-loop.
+Accept one through 256 steps subject to the smaller effective limits.
+Bound the model bytes and the canonical bytes of the full replay result.
+On success return precisely the direct Witness result. Refuse mismatched
+steps as `condition_trace_mismatch`, a missing or misaligned path as
+`invalid_condition_trace`, and exceeded analysis budgets as
+`analysis_bound`. Keep request, scope, field, Witness and installation
+errors distinct. Return no partial path. A match grants no admission or
+physical-effect claim.

@@ -44,7 +44,10 @@ catalogue records implementation status separately.
   and preserve the matching Fact in every frame, including duplicates.
 - Select `condition-prefix@1` for one integer comparison and a fixed Boolean
   write. Keep the clock and expected source identity fixed. Supply the actual
-  observations to Witness replay. A stale input cannot trigger a proposal.
+  observations to `ConditionTrace.replay/6` with a
+  `wotex.routines.condition.trace@1` path. Give changed snapshots distinct
+  ids. Label stale readings `unknown` and false comparisons `unmet`.
+  Neither reading can trigger a proposal.
 - Select `delay-prefix@1` only for a manual delay followed by one Boolean
   write. Keep the requested Time and elapsed-clock identity with the result.
   Pass each labelled boundary and its exact frame to `DelayTrace.replay/6`.

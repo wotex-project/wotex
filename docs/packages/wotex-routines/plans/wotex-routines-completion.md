@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.64. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.65. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -174,6 +174,18 @@ and assertion failures for all fourteen isolated changes. Check each
 earlier profile with its own suite after changes to shared selection.
 In the model consumer, run all six choices of operator and literal through
 Maude and reject a changed threshold even when the abstract states match.
+
+For [conditional paths](../specs/WRO.04-analysis-correspondence.md#conditional-path-correspondence)
+compare direct and labelled Witness replay for each edge, operator,
+Boolean literal, Time grammar and claim. Exercise changed observations
+before and after a proposal, a reused snapshot id, disconnected edges,
+a cancelled run, rehashed substitutions and every exact size or count
+bound. Run `condition_trace_test.exs` and the isolated
+`bin/check_correspondence.exs --condition-trace` suite. Require eight
+unmodified cases and fifteen separate mutations caught through assertions.
+Use a fresh archive consumer to replay a seven-event history for each
+operator and literal after the installed search. Exchange a false reading
+for an absent one and rehash the full Witness. The path must refuse it.
 
 ## Proposal paths
 

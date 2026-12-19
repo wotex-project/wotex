@@ -5,6 +5,7 @@ defmodule Wotex.Routines.TraceReplay do
 
   @fields ~w(format binding property witness_digest edges)
   @traces %{
+    condition: {"condition-prefix@1", "wotex.routines.condition.trace@1", :invalid_condition_trace},
     proposal: {"proposal-prefix@1", "wotex.routines.proposal.trace@1", :invalid_proposal_trace},
     receipt: {"receipt-prefix@1", "wotex.routines.receipt.trace@1", :invalid_receipt_trace},
     satisfaction:
@@ -16,7 +17,7 @@ defmodule Wotex.Routines.TraceReplay do
   # transition relations and their checks of the concrete result separate.
   @doc false
   @spec prepare(
-          :delay | :proposal | :receipt | :satisfaction,
+          :condition | :delay | :proposal | :receipt | :satisfaction,
           term(),
           term(),
           term(),
@@ -62,49 +63,57 @@ defmodule Wotex.Routines.TraceReplay do
     end
   end
 
-  # All fixed-time projections bind every frame to one snapshot and
-  # original. Each model supplies its own relation and event labels.
+  # Every projection checks a connected path with one original. The
+  # projection-specific callback owns its memory (samples, events or time).
   @doc false
-  @spec frozen(map(), list(), (list(), term(), term() -> boolean()), (map() -> term()), atom()) ::
+  @spec walk(map(), list(), map(), atom(), (map(), map(), map() -> term())) ::
           {:ok, MapSet.t()} | {:error, Error.t()}
-  def frozen(input, initial, edge?, label, mismatch) do
-    environment = Map.merge(input.env, %{edge?: edge?, label: label, mismatch: mismatch})
-    pairs = Enum.zip(input.edges, input.frames)
-    state = %{last: initial, states: MapSet.new([initial]), events: %{}}
+  def walk(input, initial, memory, mismatch, accept) do
+    state = %{last: initial, states: MapSet.new([initial]), memory: memory}
+    check = %{original: input.env.original, mismatch: mismatch, accept: accept}
 
     result =
-      Enum.reduce_while(pairs, state, fn {edge, frame}, acc ->
-        case step(edge, frame, acc, environment) do
-          {:ok, next} -> {:cont, next}
-          error -> {:halt, error}
-        end
-      end)
+      input.edges
+      |> Enum.zip(input.frames)
+      |> Enum.reduce_while(state, fn {edge, frame}, acc -> step(edge, frame, acc, check) end)
 
     case result do
-      %{states: states} -> {:ok, states}
+      %{states: visited} -> {:ok, visited}
       error -> error
     end
   end
 
-  defp step(edge, frame, acc, environment) do
+  defp step(edge, frame, acc, check) do
     with :ok <- Validation.fields(edge, ~w(from event to), [], "/edges"),
          :ok <- Validation.fields(frame, ~w(event snapshot time), [], "/frames"),
          true <- edge["from"] === acc.last,
-         true <- environment.edge?.(acc.last, edge["event"], edge["to"]),
-         true <- frame["snapshot"] === environment.snapshot and frame["time"] === environment.time,
-         %{"original" => original} = event <- frame["event"],
-         true <- original === environment.original and environment.label.(event) === edge["event"],
-         true <- Map.get(acc.events, edge["event"], event) === event do
-      {:ok,
-       %{
-         last: edge["to"],
-         states: MapSet.put(acc.states, edge["to"]),
-         events: Map.put(acc.events, edge["event"], event)
-       }}
+         %{"original" => original} <- frame["event"],
+         true <- original === check.original,
+         {:ok, memory} <- check.accept.(edge, frame, acc.memory) do
+      states = MapSet.put(acc.states, edge["to"])
+      {:cont, %{last: edge["to"], states: states, memory: memory}}
     else
-      {:error, _} = error -> error
-      _ -> Error.refusal(environment.mismatch)
+      {:error, _} = error -> {:halt, error}
+      _ -> {:halt, Error.refusal(check.mismatch)}
     end
+  end
+
+  # Proposal, receipt and satisfaction paths freeze both time and snapshot.
+  @doc false
+  @spec frozen(map(), list(), (list(), term(), term() -> boolean()), (map() -> term()), atom()) ::
+          {:ok, MapSet.t()} | {:error, Error.t()}
+  def frozen(input, initial, edge?, label, mismatch) do
+    environment = input.env
+
+    walk(input, initial, %{}, mismatch, fn edge, frame, events ->
+      event = frame["event"]
+
+      if edge?.(edge["from"], edge["event"], edge["to"]) and
+           frame["snapshot"] === environment.snapshot and frame["time"] === environment.time and
+           label.(event) === edge["event"] and Map.get(events, edge["event"], event) === event,
+         do: {:ok, Map.put(events, edge["event"], event)},
+         else: false
+    end)
   end
 
   defp identity(

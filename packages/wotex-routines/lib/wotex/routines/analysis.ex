@@ -3,6 +3,11 @@ defmodule Wotex.Routines.Analysis do
   Executes regenerated models for conditional or unconditional proposals,
   receipts, satisfaction and delay under one deadline.
 
+  For a concrete path use `Wotex.Routines.ProposalTrace`,
+  `Wotex.Routines.ConditionTrace`, `Wotex.Routines.ReceiptTrace`
+  (receipts or satisfaction) or `Wotex.Routines.DelayTrace`.
+  Each checks a complete Witness against the bound model and request.
+
   The consumer owns the task, bounded queue and concurrency. Establish the VM
   monotonic deadline before queueing; preparation and both disposable searches
   share it. Results never authorize admission. ExMaude 0.5.0 is optional and the

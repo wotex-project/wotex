@@ -87,6 +87,41 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "if is_binary(digest)"}
   ]
 
+  @condition_trace_mutations [
+    {"condition_link", "trace_replay.ex", ~s|true <- edge["from"] === acc.last,|,
+     ~s|true <- is_list(edge["from"]),|},
+    {"condition_edge", "condition_trace.ex",
+     ~s|MapSet.member?(env.relation, {edge["event"], edge["from"], edge["to"]})|,
+     ~s|is_binary(edge["event"])|},
+    {"condition_original", "trace_replay.ex", ~s|original === check.original|,
+     ~s|is_binary(original)|},
+    {"condition_clock", "condition_trace.ex", ~s|frame["time"] === env.time|,
+     ~s|is_map(frame["time"])|},
+    {"condition_kind", "condition_trace.ex",
+     ~s|frame["event"]["kind"] === hd(String.split(edge["event"], "-"))|,
+     ~s|is_binary(frame["event"]["kind"])|},
+    {"condition_snapshot", "condition_trace.ex",
+     ~s|snapshot === Map.merge(env.snapshot, %{"id" => id, "facts" => expected})|,
+     ~s|is_map(snapshot) and is_map(expected)|},
+    {"condition_identity", "condition_trace.ex", ~s|Map.get(seen, id, fact) === fact|,
+     ~s|is_map(seen)|},
+    {"condition_reading", "condition_trace.ex", ~s|false => "unmet"|, ~s|false => "unknown"|},
+    {"condition_stale", "condition_trace.ex", ~s|"unknown" => "unknown"|, ~s|"unknown" => "unmet"|},
+    {"condition_count", "condition_trace.ex", ~s|before + length(tx["proposals"])|,
+     ~s|before + 2 * length(tx["proposals"])|},
+    {"condition_retained", "condition_trace.ex", ~s|"condition_blocked", "proposed"|,
+     ~s|"condition_blocked", "unsent"|},
+    {"condition_start", "condition_trace.ex", ~s|if(count == 1, do: time)|,
+     ~s|if(count == 1, do: time + 1)|},
+    {"condition_subject", "trace_replay.ex", ~s|trace["binding"] === prepared.binding|,
+     ~s|trace["binding"]["model_digest"] === prepared.binding["model_digest"]|},
+    {"condition_witness", "trace_replay.ex", ~s|if digest == trace["witness_digest"]|,
+     ~s|if is_binary(digest) and is_binary(trace["witness_digest"])|},
+    {"condition_depth", "trace_replay.ex",
+     ~s|min(256, min(budget["max_depth"], budget["max_transitions"]))|,
+     ~s|min(256, budget["max_transitions"])|}
+  ]
+
   @condition_mutations [
     {"condition_unknown", "condition_model.ex", "if truth == \"met\",", "if truth != \"unmet\","},
     {"condition_false", "condition_model.ex", "if truth == \"met\",", "if truth != \"unknown\","},
@@ -142,7 +177,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "origin[\"elapsed_ms\"] + offset + 1"},
     {"path_back", "delay_trace.ex", "prior[\"elapsed_ms\"] - 1", "prior[\"elapsed_ms\"] - 2"},
     {"path_generation", "delay_trace.ex", "time[key] != prior[key]", "time[key] == prior[key]"},
-    {"path_prior", "delay_trace.ex", "true <- edge[\"from\"] === acc.last,",
+    {"path_prior", "trace_replay.ex", "true <- edge[\"from\"] === acc.last,",
      "true <- is_list(edge[\"from\"]),"},
     {"path_budget", "trace_replay.ex", "MapSet.size(states) <= input.budget[\"max_states\"]",
      "MapSet.size(states) < input.budget[\"max_states\"]"},
@@ -198,7 +233,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "fact[\"source_time_basis\"] == expected[\"source_time_basis\"] and\n         time[\"utc_low_ms\"]",
      "time[\"utc_low_ms\"]"},
     {"fact_frozen", "trace_replay.ex", "frame[\"snapshot\"] === environment.snapshot and ", ""},
-    {"fact_duplicate", "trace_replay.ex", "Map.get(acc.events, edge[\"event\"], event) === event",
+    {"fact_duplicate", "trace_replay.ex", "Map.get(events, edge[\"event\"], event) === event",
      "is_map(event)"},
     {"fact_stage", "receipt_trace.ex", "receipts[\"satisfied\"]) -> \"satisfied\"",
      "receipts[\"satisfied\"]) -> \"match\""},
@@ -249,6 +284,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     "delay_trace" => {7, ~w(delay_trace), 150_000},
     "satisfaction" => {4, ~w(satisfaction_model), 150_000},
     "satisfaction_trace" => {7, ~w(satisfaction_trace), 150_000},
+    "condition_trace" => {8, ~w(condition_trace), 300_000},
     "condition" => {6, ~w(condition_model), 150_000},
     "completion" => {7, ~w(analysis_completion), 30_000}
   }
@@ -280,6 +316,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
 
   def run([]), do: check("kernel", @mutations)
   def run(["--proposal-trace"]), do: check("proposal_trace", @proposal_trace_mutations)
+  def run(["--condition-trace"]), do: check("condition_trace", @condition_trace_mutations)
   def run(["--condition"]), do: check("condition", @condition_mutations)
   def run(["--completion"]), do: check("completion", @completion_mutations)
   def run(["--receipt"]), do: check("receipt", @receipt_mutations)
@@ -291,7 +328,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   def run(_),
     do:
       raise(
-        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--condition|--completion]"
+        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--condition|--condition-trace|--completion]"
       )
 
   defp check(suite, mutations) do
