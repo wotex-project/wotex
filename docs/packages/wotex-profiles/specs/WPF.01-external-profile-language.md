@@ -1,6 +1,6 @@
 # WPF.01 — External device profiles and semantic descriptors
 
-Version: 0.2.3. Updated: 2026-10-13. Status: accepted target.
+Version: 0.2.4. Updated: 2026-12-19. Status: accepted target.
 Implementation: bounded v1 reader. Evidence: reader/structural-schema suites
 and two isolated archive consumers; WPF.02 closes selected-closure/selector
 checks separately.
@@ -138,6 +138,11 @@ sorted-key JSON encoding of the normalized value excluding annotations.
 This is not an RFC 8785 claim. Ordered arrays preserve their declared order;
 sets are validated sorted before hashing. Store/compiler/codec/qualification
 identities stay separate. A provenance string or matching hash proves no trust.
+
+The installed library declares OTP's `:crypto` dependency directly. Profile,
+definition and capture identities must be computable in a fresh consumer VM
+with application startup disabled and Routines and development tools absent.
+The dependency declaration does not change any digest input or wire format.
 
 ## Public results and failure
 

@@ -49,8 +49,20 @@ defmodule Wotex.Profiles.ArchiveConsumerTest do
 
   test "the library has no application callback or consumer-specific mechanics" do
     for app <- [:wotex_profiles, :wotex_runtime, :wotex] do
+      assert Application.load(app) in [:ok, {:error, {:already_loaded, app}}]
       assert Application.spec(app, :mod) in [nil, []]
+      refute List.keymember?(Application.started_applications(), app, 0)
     end
+
+    assert :crypto in Application.spec(:wotex_profiles, :applications)
+    refute Code.ensure_loaded?(Wotex.Routines.Input)
+    refute Code.ensure_loaded?(ExCoveralls)
+
+    assert Path.dirname(List.to_string(:code.which(Profile))) ==
+             Path.expand("_build/test/lib/wotex_profiles/ebin")
+
+    source = List.to_string(Profile.module_info(:compile)[:source])
+    assert String.starts_with?(source, Path.expand("../cohort/wotex-profiles/lib") <> "/")
 
     limits = Jason.decode!(File.read!("limits.json"))
     data = Jason.decode!(File.read!("definition.json"))

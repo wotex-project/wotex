@@ -12,9 +12,9 @@ defmodule Wotex.Profiles.Check.Archive do
   @spec main() :: :ok
   def main do
     version = Mix.Project.config()[:version]
-    suffix = Integer.to_string(System.unique_integer([:positive]))
+    suffix = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
     temporary = Path.join(System.tmp_dir!(), "wotex_profiles-archive-" <> suffix)
-    File.mkdir_p!(temporary)
+    File.mkdir!(temporary)
     archive = Path.join(temporary, "wotex_profiles-#{version}.tar")
 
     result =
@@ -44,7 +44,7 @@ defmodule Wotex.Profiles.Check.Archive do
   defp build!(archive, directory \\ File.cwd!()) do
     {output, status} =
       System.cmd("mix", ["hex.build", "--output", archive],
-        env: [{"WOTEX_PATH_DEPS", nil}, {"MIX_ENV", "prod"}],
+        env: environment("prod"),
         cd: directory,
         stderr_to_stdout: true
       )
@@ -137,7 +137,14 @@ defmodule Wotex.Profiles.Check.Archive do
         )
       )
 
-      for arguments <- [["deps.get"], ["deps.get", "--check-locked"], ["test"]] do
+      # Start a fresh VM after compilation. The compiler and development tools
+      # must not supply modules missing from the installed application graph.
+      for arguments <- [
+            ["deps.get"],
+            ["deps.get", "--check-locked"],
+            ["compile", "--warnings-as-errors"],
+            ["test", "--no-compile", "--no-start", "--warnings-as-errors"]
+          ] do
         run_consumer!(consumer, arguments, family)
       end
 
@@ -149,7 +156,7 @@ defmodule Wotex.Profiles.Check.Archive do
     dependencies =
       for name <- ~w(wotex wotex-runtime wotex-profiles) do
         app = String.replace(name, "-", "_")
-        "{:#{app}, path: #{inspect(Path.join(cohort, name))}, env: :dev, override: true}"
+        "{:#{app}, path: #{inspect(Path.join(cohort, name))}, env: :prod, override: true}"
       end
 
     """
@@ -167,11 +174,18 @@ defmodule Wotex.Profiles.Check.Archive do
       System.cmd("mix", arguments,
         cd: directory,
         stderr_to_stdout: true,
-        env: [{"WOTEX_PATH_DEPS", "1"}, {"MIX_ENV", "test"}, {"PROFILE_FAMILY", family}]
+        env: [{"PROFILE_FAMILY", family} | environment("test")]
       )
 
     IO.write(output)
     if status != 0, do: throw({:archive, "isolated consumer failed"})
+  end
+
+  defp environment(env) do
+    clear =
+      ~w(WOTEX_PATH_DEPS MIX_PATH ERL_LIBS MIX_BUILD_PATH MIX_BUILD_ROOT MIX_DEPS_PATH MIX_EXS MIX_TARGET)
+
+    [{"MIX_ENV", env} | Enum.map(clear, &{&1, nil})]
   end
 
   defp forbidden?(file) do

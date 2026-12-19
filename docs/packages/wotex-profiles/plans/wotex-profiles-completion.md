@@ -1,6 +1,6 @@
 # External profile-reader completion contract
 
-Version: 0.2.6. Updated: 2026-10-14. Status: accepted target.
+Version: 0.2.7. Updated: 2026-12-19. Status: accepted target.
 Implementation: bounded v1 reader/compiler/interpreter. Evidence: focused suites
 and two independent archive consumers; authoring v1 and the public Proposal
 representation are implemented. The qualified scalar routine join is owned by
@@ -15,8 +15,11 @@ are implemented. Bounded selected-closure compilation, explicit capture matching
 and report interpretation are implemented. Contract export, draft finalization,
 shared validation and explicit CLI adapters are implemented.
 The archive lane exercises reader, exact units, multi-channel compilation and
-report interpretation in two independent consumers. Authoring and consumer
-admission remain separate open obligations. See
+report interpretation in two independent consumers. Each compiles the extracted
+production dependencies, then runs the reader and authoring checks in a fresh
+VM with compilation and application startup disabled. Verify the library paths,
+the direct OTP dependency and the absence of Routines and coverage tooling.
+Consumer admission remains separate. See
 [reader evidence](../provenance/reader-2026-10.md) and
 [compiler/report evidence](../provenance/compilation-2026-10.md).
 

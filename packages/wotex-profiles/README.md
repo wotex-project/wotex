@@ -18,6 +18,9 @@ to compare selected custody records without implementing another closure walker.
 Wotex Profiles 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through Elixir
 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
 in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
+The library declares OTP's `:crypto` application for profile identities.
+Reading and compiling profiles works without installing Wotex Routines.
+
 Add it to your dependencies:
 
 ```elixir
