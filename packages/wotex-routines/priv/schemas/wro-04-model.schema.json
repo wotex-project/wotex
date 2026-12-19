@@ -2518,6 +2518,63 @@
             "policy_digest"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "const": "delay-prefix@1"
+            },
+            "purpose": {
+              "const": "software_delay_transitions_only"
+            },
+            "initial_history": {
+              "const": "no_existing_run"
+            },
+            "time_policy": {
+              "const": "elapsed_delay_boundary_samples"
+            },
+            "environment": {
+              "const": "manual_resume_cancel_one_original"
+            },
+            "claims": {
+              "const": [
+                "proposal_once",
+                "delay_not_early",
+                "deadline_closed",
+                "stopped_continuation"
+              ]
+            },
+            "omissions": {
+              "const": [
+                "authority",
+                "admission",
+                "handoff",
+                "receipts",
+                "other_time_samples",
+                "utc_progress",
+                "fact_changes",
+                "multi_original_overlap",
+                "complete_set_arbitration",
+                "physical_effects"
+              ]
+            },
+            "policy_digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "profile",
+            "purpose",
+            "initial_history",
+            "time_policy",
+            "environment",
+            "claims",
+            "omissions",
+            "policy_digest"
+          ],
+          "additionalProperties": false
         }
       ]
     },

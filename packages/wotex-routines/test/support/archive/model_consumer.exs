@@ -314,6 +314,54 @@ defmodule ProposalModelArchiveConsumerTest do
     end
   end
 
+  test "a delayed Boolean effect reaches the exact elapsed states with the installed runner", c do
+    vector =
+      :wotex_routines
+      |> :code.priv_dir()
+      |> List.to_string()
+      |> Path.join("vectors/wro-04-delay-prefix.json")
+      |> File.read!()
+      |> JSON.decode!()
+
+    for value <- [false, true], {pause, budget} <- [{2, 4}, {100, 1000}] do
+      steps = %{
+        "id" => "procedure",
+        "kind" => "sequence",
+        "steps" => [
+          %{"id" => "pause", "kind" => "delay", "duration_ms" => pause},
+          %{c.source["steps"] | "input" => value}
+        ]
+      }
+
+      source = %{c.source | "steps" => steps, "run_ms" => budget}
+      assert {:ok, program} = Compiler.compile(source, c.context, c.profile, c.limits)
+      assert {:ok, model} = Model.compile(program, vector["scope"], c.profile, c.limits)
+
+      query = %{
+        module: "ROUTINE-DELAY-PREFIX",
+        initial: "requested",
+        pattern: "B:Bool",
+        max_depth: 5,
+        max_solutions: 21
+      }
+
+      path = System.fetch_env!("WOTEX_ROUTINES_MAUDE_PATH")
+      deadline = System.monotonic_time(:millisecond) + 5000
+      native = [maude_path: path, timeout: 2000, max_response_bytes: 65_536, deadline_ms: deadline]
+
+      assert {:ok, identity} =
+               ExMaude.Verification.SearchRun.run(model.data["model_bytes"], query, native)
+
+      request = analysis_request(model, identity)
+      options = %{maude_path: path, deadline_ms: deadline}
+      assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
+      assert result.data["execution"] == "completed_bounded", inspect(result)
+      assert result.data["counts"] == %{"states" => 20, "transitions" => 68}
+      assert result.data["admission"] == "inconclusive"
+      assert result.data["findings"] == []
+    end
+  end
+
   test "a lost worker or caller releases the selected interpreter in either search", c do
     {program, model, request} = analysis_case(c)
     supervisor = start_supervised!({Task.Supervisor, max_children: 1})
@@ -637,7 +685,11 @@ defmodule ProposalModelArchiveConsumerTest do
     }
 
     {states, transitions, depth} =
-      if model.data["scope"]["profile"] == "receipt-prefix@1", do: {12, 37, 5}, else: {3, 5, 2}
+      case model.data["scope"]["profile"] do
+        "proposal-prefix@1" -> {3, 5, 2}
+        "receipt-prefix@1" -> {12, 37, 5}
+        "delay-prefix@1" -> {20, 68, 5}
+      end
 
     limits = %{
       "total_ms" => 5000,

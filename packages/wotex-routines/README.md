@@ -59,7 +59,19 @@ This optional seam needs ExBooking SP.09; the selected released 0.2.3 returns
 the [archive check](../../docs/packages/wotex-routines/specs/WRO.03-temporal-host.md#calendar-adapter-and-native-continuation).
 This check leaves the package pin unchanged. Calculation grants no effect authority.
 
-`Wotex.Routines.AnalysisResult` keeps validity, findings, completion and admission separate. `Wotex.Routines.Witness.replay/4` checks a finite claimed counterexample against the pure kernel with explicit frames and retained originals. A nonviolating prefix supplies no universal safety proof; `Wotex.Routines.Model.compile/4` regenerates explicit frozen-time proposal and staged software-receipt projections. `Wotex.Routines.Analysis.run/5` runs the explicitly selected proposal or staged software-receipt prefix profile with a complete expected binding, an explicit interpreter and a queue-inclusive monotonic deadline. ExMaude is optional and pinned to exact Hex 0.5.0. Wider models and OS containment remain separate obligations. See the [analysis contract](../../docs/packages/wotex-routines/specs/WRO.04-analysis-correspondence.md).
+`Wotex.Routines.AnalysisResult` keeps validity, findings, completion and
+admission separate. `Wotex.Routines.Witness.replay/4` checks a finite
+claimed counterexample against the pure kernel with explicit frames and
+retained originals.
+
+`Wotex.Routines.Model.compile/4` projects a single manual Boolean write.
+Choose a frozen proposal, staged software receipts or `delay-prefix@1`.
+The last profile models a delay followed by the write. It samples the
+delay and run boundaries, cancellation and changes to the elapsed clock.
+`Wotex.Routines.Analysis.run/5` requires the complete expected binding, an
+explicit interpreter and a monotonic deadline that includes queue time.
+A bounded search cannot authorize a write. ExMaude is optional and pinned
+to Hex 0.5.0. See the [analysis contract](../../docs/packages/wotex-routines/specs/WRO.04-analysis-correspondence.md).
 
 Use `Wotex.Routines.ReceiptTrace.replay/6` to check a labelled receipt path
 against its complete analysis request and explicit runtime frames. Keep the

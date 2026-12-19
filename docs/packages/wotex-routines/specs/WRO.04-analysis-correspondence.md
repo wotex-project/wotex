@@ -1,6 +1,10 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.27. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.28. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.28 adds the [delay and deadline projection](#delay-and-deadline-projection)
+to WRO04-T1 through WRO04-T3. The earlier projections keep their exact
+source restrictions, model bytes and query bounds.
 
 Version 0.2.27 adds [receipt trace correspondence](#receipt-trace-correspondence)
 to WRO04-T2 and WRO04-T3. The frozen model bytes, query and claims stay
@@ -624,3 +628,66 @@ records cover their own native revisions. Frozen Model and Analysis profiles ret
 their explicit unsupported boundaries. Independent decision verification
 does not extend the Model grammar, establish checker containment or grant
 consumer admission.
+
+## Delay and deadline projection
+
+The optional `delay-prefix@1` scope describes one manual original with no
+prior history. It accepts a parameter-free, unconditional sequence of a
+delay of D milliseconds and an absolute Boolean `writeproperty` effect.
+Use one binding, no definitions and `reported_match` completion. Let R be
+the root run budget in milliseconds. Require (2 ≤ D ≤ R − 2) and a
+binding deadline of at least R − D milliseconds. The root deadline then
+bounds the effect even at its earliest proposal. Reject all other programs
+with `unsupported_model_scope`. Keep both existing prefix models unchanged.
+
+Use the same eight scope fields as the earlier profiles. Set purpose to
+`software_delay_transitions_only`, initial history to `no_existing_run`,
+time policy to `elapsed_delay_boundary_samples` and environment to
+`manual_resume_cancel_one_original`. In order, the four claims are
+`proposal_once`, `delay_not_early`, `deadline_closed` and
+`stopped_continuation`. The ordered omissions are `authority`, `admission`,
+`handoff`, `receipts`, `other_time_samples`, `utc_progress`, `fact_changes`,
+`multi_original_overlap`, `complete_set_arbitration` and `physical_effects`.
+The policy digest is an explicit assumption. No fairness, periodic wake,
+queue service or physical timing guarantee is assumed.
+
+Keep one active Program, one immutable snapshot and the same original.
+The Request Time gives the starting elapsed coordinate. Require space for
+that coordinate plus R + 1 in the selected integer budget before search.
+Preserve the Time grammar, UTC interval and UTC generation. The offsets
+below are relative to the start, measured in elapsed milliseconds. No
+system clock supplies a sample.
+
+| Label | Input and resulting boundary |
+| --- | --- |
+| `manual` | Start at zero or repeat the original at its current sample. |
+| `start`, `early` | Resume at 0 or D − 1. Keep waiting. |
+| `due`, `last` | Resume at D or R − 1. Propose once, retaining the original proposal on later samples. |
+| `deadline`, `late` | Resume at R or R + 1. Expire without proposing, including a direct jump past the delay. |
+| `cancel` | Cancel at the current live coordinate. Stop without a new proposal. |
+| `epoch`, `generation` | Resume at the current live coordinate with only the corresponding elapsed identity changed. Expire with `clock_changed`. |
+| `back` | At a positive live offset, resume one millisecond earlier. Expire with `clock_regressed`. |
+| `resume` | After stopping, resume with the exact last input Time. Retain the stopped result. |
+
+A state has phase, offset and cumulative proposal count in that order.
+The initial state is `state(fresh, 0, 0)`. Only the first manual submission
+can leave it. Live phases are `waiting` and `proposed`. Only forward or
+equal named samples are allowed, apart from `back`. Terminal phases are
+`expired`, `cancelled`, `changed` and `regressed`. The offset is the last
+accepted elapsed offset, including R or R + 1 on deadline expiry. A
+regression retains the preceding offset. Only identical-time manual
+repeats and resumes follow a terminal state. The original effect's start
+time, deadline and input remain available in the concrete trace.
+
+Use the fixed `ROUTINE-DELAY-PREFIX` module, the initial state above,
+pattern `S:State`, depth 5 and solution limit 21. Check all 20 reachable
+states and the separate `requested` Boolean literal query. The 68 labelled
+edges count the complete declared relation including self-loops. Interpreter
+state enumeration alone cannot verify the edges. Compare each emitted rule
+and the public Kernel transition with the independent samples in
+`priv/vectors/wro-04-delay-prefix.json`. Check additional admitted D and R
+pairs. Require the baseline suite to pass before testing the ten changes in
+`bin/check_correspondence.exs --delay`. Count a change as detected only
+when a behavioral assertion fails. Compilation errors, crashes and timeouts
+cannot count. The existing eleven binding checks and result axes apply. A
+completed search remains inconclusive and cannot authorize a proposal.

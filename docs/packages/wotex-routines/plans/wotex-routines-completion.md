@@ -1,10 +1,10 @@
 # Optional routines completion contract
 
-Version: 0.2.57. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.58. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
-offline schemas and independent values are implemented. Closed source/IR regeneration, qualified snapshot evaluation and retained composition transitions are implemented with focused software evidence. Reported-edge qualification and complete provided-set collection/arbitration are implemented with focused traces. Independent source predicate and finite manual-transition references plus six behavioral mutations now pass. Scalar temporal pages, the direct optional calendar adapter and explicitly supervised driver lifecycle are implemented; the [published producer and single-owner archive cases](../provenance/temporal-software-2026-12.md) pass on both toolchains, including explicit immutable time-zone providers and restart reconciliation. Bounded concrete witness replay checks four declared runtime properties against retained transition records. Two independent composition archive harnesses pass against one exact extracted cohort. Frozen-time proposal and staged software-receipt Model projections are implemented with independent source/public kernel and native prefix correspondence; an explicit deadline-bound proposal and staged receipt-prefix runner is implemented with focused failure/binding checks. A disposable consumer owns a single-node transaction and recovery profile. Wider projections, containment and production host adoption remain open. No core
+offline schemas and independent values are implemented. Closed source/IR regeneration, qualified snapshot evaluation and retained composition transitions are implemented with focused software evidence. Reported-edge qualification and complete provided-set collection/arbitration are implemented with focused traces. Independent source predicate and finite manual-transition references plus six behavioral mutations now pass. Scalar temporal pages, the direct optional calendar adapter and explicitly supervised driver lifecycle are implemented; the [published producer and single-owner archive cases](../provenance/temporal-software-2026-12.md) pass on both toolchains, including explicit immutable time-zone providers and restart reconciliation. Bounded concrete witness replay checks four declared runtime properties against retained transition records. Two independent composition archive harnesses pass against one exact extracted cohort. Frozen-time proposal and staged software-receipt Model projections are implemented with independent source/public kernel and native prefix correspondence; the deadline-bound runner also accepts sampled elapsed delays before one manual effect. A disposable consumer owns a single-node transaction and recovery profile. Wider projections, containment and production host adoption remain open. No core
 or protocol package depends on routines.
 
 | Stage | Required artifact | Completion |
@@ -173,6 +173,20 @@ assertion after a complete passing baseline. In the installed consumer,
 compare a software acknowledgement with a changed model that wrongly
 marks it complete. Keep the replay and its analysis binding together.
 Neither path supplies consumer approval.
+
+## Delay boundaries
+
+Exercise the [delay model](../specs/WRO.04-analysis-correspondence.md#delay-and-deadline-projection)
+under both Time grammars and with both Boolean inputs. Compare the labelled
+rules and the public kernel against the independent graph at the minimum
+delay, a typical delay and a longer run. Reject a shortened effect deadline,
+an extra step, a stale binding and an unrepresentable final sample before
+starting the backend. Detect an early proposal, an open root deadline, a
+repeated proposal or lost clock expiry even when the state set alone looks
+plausible. Run `bin/check_correspondence.exs --delay` in the test
+environment. Require a passing baseline and ten isolated assertion failures
+covering the model, admission and kernel. Run the fixed state and literal
+searches from an extracted package.
 
 ## Installed analysis consumer
 

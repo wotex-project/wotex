@@ -16,7 +16,8 @@ defmodule Wotex.Routines.CorrespondenceAssertions do
   end
 
   def handle_cast({:suite_finished, _}, state) do
-    IO.puts("CORRESPONDENCE_ASSERTIONS=" <> JSON.encode!(state))
+    # Another formatter can finish a test with an unterminated progress dot.
+    IO.puts("\nCORRESPONDENCE_ASSERTIONS=" <> JSON.encode!(state))
     {:noreply, state}
   end
 
@@ -58,7 +59,28 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "if is_binary(digest)"}
   ]
 
-  def run(["--child", suite, replacement]) when suite in ~w(kernel receipt) do
+  @delay_mutations [
+    {"model_early", "delay_model.ex", "when at < delay, do:", "when at < delay - 1, do:"},
+    {"model_late", "delay_model.ex", "when at >= budget, do:", "when at > budget, do:"},
+    {"model_duplicate", "delay_model.ex", "sample(at, _, _, _), do: [\"proposed\", at, 1]",
+     "sample(at, count, _, _), do: [\"proposed\", at, count + 1]"},
+    {"model_generation", "delay_model.ex", "{\"generation\", current, [\"changed\", at, count]}",
+     "{\"generation\", current, current}"},
+    {"model_regression", "delay_model.ex", "{\"back\", current, [\"regressed\", at, count]}",
+     "{\"back\", current, [\"changed\", at, count]}"},
+    {"model_cancel", "delay_model.ex", "{\"cancel\", current, [\"cancelled\", at, count]}",
+     "{\"cancel\", current, [\"cancelled\", at, 0]}"},
+    {"model_deadline", "model.ex", "basis[\"timing\"][\"deadline_ms\"] >= budget - delay",
+     "basis[\"timing\"][\"deadline_ms\"] >= budget - delay - 1"},
+    {"kernel_early", "execution.ex", "state.time[\"elapsed_ms\"] >= ready,",
+     "state.time[\"elapsed_ms\"] >= ready - 1,"},
+    {"kernel_due", "execution.ex", "state.time[\"elapsed_ms\"] >= ready,",
+     "state.time[\"elapsed_ms\"] > ready,"},
+    {"kernel_clock", "kernel.ex", " or run[\"clock_generation\"] != time[\"clock_generation\"] ->",
+     " ->"}
+  ]
+
+  def run(["--child", suite, replacement]) when suite in ~w(kernel receipt delay) do
     Application.load(:wotex_routines)
 
     if replacement != "baseline" do
@@ -75,11 +97,16 @@ defmodule Wotex.Routines.CorrespondenceCheck do
       formatters: [ExUnit.CLIFormatter, Wotex.Routines.CorrespondenceAssertions]
     )
 
-    if suite == "receipt" do
-      Code.require_file("test/wotex/routines/receipt_model_test.exs", root)
-    else
-      Code.require_file("test/wotex/routines/correspondence_test.exs", root)
-      Code.require_file("test/wotex/routines/evaluation_test.exs", root)
+    case suite do
+      "delay" ->
+        Code.require_file("test/wotex/routines/delay_model_test.exs", root)
+
+      "receipt" ->
+        Code.require_file("test/wotex/routines/receipt_model_test.exs", root)
+
+      "kernel" ->
+        Code.require_file("test/wotex/routines/correspondence_test.exs", root)
+        Code.require_file("test/wotex/routines/evaluation_test.exs", root)
     end
 
     result = ExUnit.run()
@@ -89,11 +116,14 @@ defmodule Wotex.Routines.CorrespondenceCheck do
 
   def run([]), do: check("kernel", @mutations)
   def run(["--receipt"]), do: check("receipt", @receipt_mutations)
-  def run(_), do: raise("usage: mix run --no-start bin/check_correspondence.exs [--receipt]")
+  def run(["--delay"]), do: check("delay", @delay_mutations)
+
+  def run(_),
+    do: raise("usage: mix run --no-start bin/check_correspondence.exs [--receipt|--delay]")
 
   defp check(suite, mutations) do
     baseline = execute(suite, "baseline")
-    minimum = if suite == "receipt", do: 8, else: 17
+    minimum = Map.fetch!(%{"receipt" => 8, "kernel" => 17, "delay" => 2}, suite)
 
     ensure!(
       complete?(baseline.result) and baseline.result["total"] >= minimum,
@@ -104,7 +134,10 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     IO.puts("baseline: #{baseline.result["total"]} tests passed")
 
     scratch =
-      Path.join(System.tmp_dir!(), "routines-correspondence-#{System.unique_integer([:positive])}")
+      Path.join(
+        System.tmp_dir!(),
+        "routines-correspondence-#{Base.url_encode64(:crypto.strong_rand_bytes(12), padding: false)}"
+      )
 
     File.mkdir!(scratch)
 
@@ -149,7 +182,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     arguments = paths ++ [Path.expand(__ENV__.file), "--child", suite, replacement]
     task = Task.async(fn -> System.cmd(executable, arguments, stderr_to_stdout: true) end)
 
-    timeout = if suite == "receipt", do: 150_000, else: 30_000
+    timeout = if suite in ~w(receipt delay), do: 150_000, else: 30_000
 
     case Task.yield(task, timeout) || Task.shutdown(task, :brutal_kill) do
       {:ok, {output, status}} -> parse(output, status)

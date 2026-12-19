@@ -27,6 +27,7 @@ defmodule Wotex.Routines.AnalysisRequest do
          {:ok, query_profile} <- AnalysisProfile.select(model),
          :ok <- runtime(request["runtime"]),
          {:ok, time} <- Time.to_map(request["time_basis"], limits),
+         :ok <- time_domain(model, time, limits),
          {:ok, binding} <- binding(model, request, time, limits),
          :ok <- matches(binding, request["binding"]),
          {:ok, _} <- AnalysisResult.new(result(binding, request["effective_limits"]), limits) do
@@ -40,6 +41,13 @@ defmodule Wotex.Routines.AnalysisRequest do
        }}
     end
   end
+
+  defp time_domain(%{"scope" => %{"profile" => "delay-prefix@1"}} = model, time, limits) do
+    last = time["elapsed_ms"] + model["program"]["ir"]["run_ms"] + 1
+    Validation.integer(last, limits, "/time_basis/elapsed_ms")
+  end
+
+  defp time_domain(_, _, _), do: :ok
 
   defp runtime(data) do
     with :ok <- Validation.fields(data, @runtime),

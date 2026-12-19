@@ -33,6 +33,9 @@ catalogue records implementation status separately.
   Preserve original coordinates and database basis, regenerate checked pages,
   and reproject after clock-generation changes. Output overflow refuses the
   whole result. Missing producer capability never falls back to availability.
+- Select `delay-prefix@1` only for a manual delay followed by one Boolean
+  write. Keep the requested Time and elapsed-clock identity with the result.
+  The named samples cannot establish when a scheduler will run.
 - For receipt-model paths, supply every concrete event, snapshot and frozen
   time to `ReceiptTrace.replay/6`. Keep the request and its exact path binding
   with the replay. A path match alone establishes no violation or approval.

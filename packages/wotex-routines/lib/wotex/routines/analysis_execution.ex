@@ -119,7 +119,11 @@ defmodule Wotex.Routines.AnalysisExecution do
   end
 
   defp literal(%{solutions: [solution]}, model) do
-    expected = to_string(model["program"]["ir"]["steps"]["input"])
+    expected =
+      case model["program"]["ir"]["steps"] do
+        %{"kind" => "sequence", "steps" => [_, effect]} -> to_string(effect["input"])
+        effect -> to_string(effect["input"])
+      end
 
     if substitution(solution, "B:Bool") == expected,
       do: :ok,

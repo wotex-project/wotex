@@ -1,6 +1,6 @@
 defmodule Wotex.Routines.Analysis do
   @moduledoc """
-  Explicit, deadline-bound execution of regenerated inert proposal/receipt-prefix models.
+  Executes regenerated proposal, receipt and delay models under one deadline.
 
   The consumer owns the task, bounded queue and concurrency. Establish the VM
   monotonic deadline before queueing; preparation and both disposable searches

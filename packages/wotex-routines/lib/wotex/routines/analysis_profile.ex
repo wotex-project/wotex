@@ -1,7 +1,7 @@
 defmodule Wotex.Routines.AnalysisProfile do
   @moduledoc false
 
-  alias Wotex.Routines.Error
+  alias Wotex.Routines.{DelayModel, Error}
 
   @proposal %{
     module: "ROUTINE-PROPOSAL-PREFIX",
@@ -38,5 +38,11 @@ defmodule Wotex.Routines.AnalysisProfile do
   @spec select(map()) :: {:ok, map()} | {:error, Error.t()}
   def select(%{"scope" => %{"profile" => "proposal-prefix@1"}}), do: {:ok, @proposal}
   def select(%{"scope" => %{"profile" => "receipt-prefix@1"}}), do: {:ok, @receipt}
+
+  def select(%{"scope" => %{"profile" => "delay-prefix@1"}, "program" => %{"ir" => ir}}) do
+    delay = hd(ir["steps"]["steps"])["duration_ms"]
+    {:ok, DelayModel.profile(delay, ir["run_ms"])}
+  end
+
   def select(_), do: Error.refusal(:unsupported_analysis_scope)
 end

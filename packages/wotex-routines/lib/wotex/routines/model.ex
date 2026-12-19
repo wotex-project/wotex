@@ -2,13 +2,14 @@ defmodule Wotex.Routines.Model do
   @moduledoc """
   Inert, source-bound projections with explicit assumptions and omissions.
 
-  The supported profiles model one Boolean manual proposal prefix or staged
-  software-receipt prefix under frozen time. They do not model device behaviour
-  or prove execution safety. Unsupported source or scope refuses before generation.
+  The profiles cover one Boolean manual proposal, staged software receipts
+  under frozen time, or a delay followed by one proposal at sampled elapsed
+  times. Unsupported source or scope refuses before generation. A search
+  establishes neither device behaviour nor execution safety.
   Compilation starts no worker and reads no filesystem, clock or configuration.
   """
 
-  alias Wotex.Routines.{Compiler, Error, Limits, Profile, ReceiptModel, Validation}
+  alias Wotex.Routines.{Compiler, DelayModel, Error, Limits, Profile, ReceiptModel, Validation}
 
   @scope %{
     "profile" => "proposal-prefix@1",
@@ -30,23 +31,29 @@ defmodule Wotex.Routines.Model do
     "omissions" =>
       ~w(authority time_progress fact_changes multi_original_overlap complete_set_arbitration historical_receipts physical_effects)
   }
+  @delay_scope %{
+    "profile" => "delay-prefix@1",
+    "purpose" => "software_delay_transitions_only",
+    "initial_history" => "no_existing_run",
+    "time_policy" => "elapsed_delay_boundary_samples",
+    "environment" => "manual_resume_cancel_one_original",
+    "claims" => ~w(proposal_once delay_not_early deadline_closed stopped_continuation),
+    "omissions" =>
+      ~w(authority admission handoff receipts other_time_samples utc_progress fact_changes multi_original_overlap complete_set_arbitration physical_effects)
+  }
   @fields ~w(format program scope scope_digest model_bytes model_digest)
   @enforce_keys [:data]
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Regenerates a current Program and compiles only the explicitly supported proposal scope."
+  @doc "Regenerates a current Program and compiles only an explicitly supported scope."
   @spec compile(term(), term(), Profile.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def compile(program, scope, profile, limits) do
     with {:ok, program} <- Compiler.to_map(program, profile, limits),
          {:ok, scope, limits} <- Validation.admit(scope, limits, nil),
          :ok <- scope(scope),
-         {:ok, value} <- supported(program),
-         :ok <- receipt_threshold(program, scope),
+         {:ok, bytes} <- project(program, scope["profile"]),
          {:ok, scope_digest} <- Validation.hash(scope, limits) do
-      bytes =
-        if scope["profile"] == "receipt-prefix@1", do: ReceiptModel.bytes(value), else: bytes(value)
-
       data = %{
         "format" => "wotex.routines.model@1",
         "program" => program,
@@ -82,41 +89,65 @@ defmodule Wotex.Routines.Model do
   defp scope(data) do
     with :ok <- Validation.fields(data, ["policy_digest" | Map.keys(@scope)]),
          :ok <- Validation.digest(data["policy_digest"], "/policy_digest") do
-      if Map.drop(data, ["policy_digest"]) in [@scope, @receipt_scope],
+      if Map.drop(data, ["policy_digest"]) in [@scope, @receipt_scope, @delay_scope],
         do: :ok,
         else: Error.refusal(:unsupported_model_scope, "/scope")
     end
   end
 
-  defp receipt_threshold(program, %{"profile" => "receipt-prefix@1"}) do
-    if program["ir"]["steps"]["completion"] == "reported_match",
-      do: :ok,
-      else: Error.refusal(:unsupported_model_scope, "/program")
-  end
-
-  defp receipt_threshold(_, _), do: :ok
-
-  defp supported(program) do
+  defp project(program, name) do
     source = program["source"]
     ir = program["ir"]
-    effect = ir["steps"]
     context = program["context"]
 
     with true <- source["parameters"] == %{} and context["definitions"] == [],
          true <- length(source["bindings"]) == 1 and map_size(context["bindings"]) == 1,
          true <- ir["trigger"] == %{"kind" => "manual"} and ir["condition"] == [["literal", true]],
-         %{"kind" => "effect", "path" => [], "input" => value, "binding" => binding} <- effect,
+         %{"kind" => "effect", "input" => value, "binding" => binding} = effect <- effect(ir, name),
          true <- is_boolean(value),
+         true <- name == "proposal-prefix@1" or effect["completion"] == "reported_match",
          reference = context["bindings"][binding]["basis"],
          basis =
            Enum.find(context["bases"], &(Map.take(&1, ~w(id version semantic_digest)) == reference)),
          true <-
            basis["value"]["type"] == "boolean" and
              basis["affordance"]["operation"] == "writeproperty" do
-      {:ok, value}
+      render(name, ir, basis, value)
     else
       _ -> Error.refusal(:unsupported_model_scope, "/program")
     end
+  end
+
+  defp effect(
+         %{
+           "steps" => %{
+             "kind" => "sequence",
+             "path" => [],
+             "steps" => [
+               %{"kind" => "delay", "path" => [0]},
+               %{"path" => [1]} = effect
+             ]
+           }
+         },
+         "delay-prefix@1"
+       ),
+       do: effect
+
+  defp effect(%{"steps" => %{"path" => []} = effect}, name) when name != "delay-prefix@1",
+    do: effect
+
+  defp effect(_, _), do: nil
+
+  defp render("proposal-prefix@1", _, _, value), do: {:ok, bytes(value)}
+  defp render("receipt-prefix@1", _, _, value), do: {:ok, ReceiptModel.bytes(value)}
+
+  defp render("delay-prefix@1", ir, basis, value) do
+    delay = hd(ir["steps"]["steps"])["duration_ms"]
+    budget = ir["run_ms"]
+
+    if delay >= 2 and delay <= budget - 2 and basis["timing"]["deadline_ms"] >= budget - delay,
+      do: {:ok, DelayModel.bytes(value, delay, budget)},
+      else: Error.refusal(:unsupported_model_scope, "/program")
   end
 
   defp bytes(value) do

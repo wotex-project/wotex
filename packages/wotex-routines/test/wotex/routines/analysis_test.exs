@@ -413,6 +413,104 @@ defmodule Wotex.Routines.AnalysisTest do
     end
   end
 
+  test "elapsed samples bind both queries and reject counts, changed limits and overflow", c do
+    vector =
+      c.root
+      |> Path.join("vectors/wro-04-delay-prefix.json")
+      |> File.read!()
+      |> JSON.decode!()
+
+    steps = %{
+      "id" => "sequence",
+      "kind" => "sequence",
+      "steps" => [
+        %{"id" => "pause", "kind" => "delay", "duration_ms" => 100},
+        c.source["steps"]
+      ]
+    }
+
+    {:ok, program} =
+      Compiler.compile(%{c.source | "steps" => steps}, c.context, c.profile, c.limits)
+
+    {:ok, model} = Model.compile(program, vector["scope"], c.profile, c.limits)
+
+    request =
+      request(model)
+      |> put_in(["effective_limits", "max_states"], 20)
+      |> put_in(["effective_limits", "max_transitions"], 68)
+      |> put_in(["effective_limits", "max_depth"], 5)
+      |> rebind_budget()
+
+    assert {:ok, prepared} = AnalysisRequest.prepare(model, request, c.profile, c.limits)
+
+    states =
+      Enum.map(vector["runner"]["states"], fn row -> "state(" <> Enum.join(row, ",") <> ")" end)
+
+    c =
+      Map.merge(c, %{model: model, request: request, expected_states: states, expected_value: false})
+
+    assert {:ok, completed} =
+             execute(prepared, fn _, query, _ ->
+               send(self(), {:delay, query})
+               {:ok, receipt(c, query)}
+             end)
+
+    assert_receive {:delay,
+                    %{
+                      module: "ROUTINE-DELAY-PREFIX",
+                      initial: "state(fresh, 0, 0)",
+                      max_depth: 5,
+                      max_solutions: 21,
+                      pattern: "S:State"
+                    }}
+
+    assert_receive {:delay, %{initial: "requested", pattern: "B:Bool"}}
+    assert completed.data["execution"] == "completed_bounded"
+    assert completed.data["admission"] == "inconclusive"
+    assert completed.data["counts"] == %{"states" => 20, "transitions" => 68}
+
+    for mutation <- [
+          %{c | expected_value: true},
+          %{c | expected_states: tl(states)},
+          %{c | expected_states: ["state(proposed,99,1)" | tl(states)]}
+        ] do
+      assert {:ok, rejected} =
+               execute(prepared, fn _, query, _ -> {:ok, receipt(mutation, query)} end)
+
+      assert rejected.data["execution"] == "error"
+      assert rejected.data["reason"] == "correspondence_failed"
+    end
+
+    for key <- ~w(max_states max_transitions max_depth) do
+      changed = update_in(request, ["effective_limits", key], &(&1 - 1))
+
+      assert {:error, %Error{code: :stale_analysis_binding}} =
+               AnalysisRequest.prepare(model, changed, c.profile, c.limits)
+
+      {:ok, low} = AnalysisRequest.prepare(model, rebind_budget(changed), c.profile, c.limits)
+      assert {:ok, bounded} = execute(low, fn _, _, _ -> flunk("budget exceeded before search") end)
+      assert bounded.data["execution"] == "truncated"
+    end
+
+    last_start = c.limits.data["max_integer"] - 1001
+
+    for {at, valid} <- [{last_start, true}, {last_start + 1, false}] do
+      time = %{request["time_basis"] | "elapsed_ms" => at}
+
+      changed =
+        request
+        |> Map.put("time_basis", time)
+        |> put_in(["binding", "time_basis_digest"], hash(time))
+
+      if valid do
+        assert {:ok, _} = AnalysisRequest.prepare(model, changed, c.profile, c.limits)
+      else
+        assert {:error, %Error{code: :integer_overflow, path: "/time_basis/elapsed_ms"}} =
+                 Analysis.run(model, changed, options(), c.profile, c.limits)
+      end
+    end
+  end
+
   defp receipt_context(c) do
     vector =
       c.root
@@ -456,7 +554,14 @@ defmodule Wotex.Routines.AnalysisTest do
     solutions =
       if query.initial == "requested",
         do: [
-          %{substitution: %{"B:Bool" => to_string(c.model.data["program"]["ir"]["steps"]["input"])}}
+          %{
+            substitution: %{
+              "B:Bool" =>
+                to_string(
+                  Map.get(c, :expected_value, c.model.data["program"]["ir"]["steps"]["input"])
+                )
+            }
+          }
         ],
         else:
           Enum.map(
