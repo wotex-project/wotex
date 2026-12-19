@@ -1,7 +1,9 @@
 # WST.01 — Neutral stream values, ports and delivery lifecycle
 
 Version: 0.2.6. Updated: 2026-12-19. Status: accepted target.
-Implementation: partial. The package catalogue lists the executable cases.
+Implementation: implemented for the temporary local session profile.
+The [lifecycle checks](../provenance/local-lifecycle-2026-12.md) cover
+WST01-T1–T5. Each protocol profile has a separate qualification scope.
 
 ## Scope and ownership
 

@@ -1,7 +1,8 @@
 # Protocol-stream completion contract
 
 Version: 0.3.4. Updated: 2026-12-19. Status: accepted target.
-Implementation: partial. See the [package catalogue](../specs/catalogue.yaml) for executable cases.
+The [local session](../provenance/local-lifecycle-2026-12.md) is implemented.
+The [package catalogue](../specs/catalogue.yaml) records the separate protocol scopes.
 
 The first packet profile is an offline receiver for one opaque RTP track.
 Exercise independent datagrams, sender reports, refusal paths and supervised
