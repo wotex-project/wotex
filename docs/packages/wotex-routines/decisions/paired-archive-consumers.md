@@ -1,6 +1,6 @@
 # Paired composition archive consumer profile
 
-Version: 0.1.1. Updated: 2026-12-19. Accepted software acceptance profile.
+Version: 0.1.2. Updated: 2026-12-19. Accepted software acceptance profile.
 The [original cohort](../provenance/composition-archive-cohort.md) records
 the earlier composition cases.
 
@@ -67,7 +67,41 @@ repeated triggers, resume, duplicate evidence and cancellation. The run can
 be cancelled while the individual effect remains unknown. Reject a subsequent
 conflicting result and keep the original journal entry.
 
-The complete consumers require 17 source and 8 journal cases, each including
+The basis and manual composition subset requires 17 source and 8 journal cases, each including
 the passive dependency check. This acceptance profile covers supplied data
 and simulated software receipts. Consumer authority and physical report
 qualification remain external.
+
+## Scalar Event and slow Action
+
+Use `test/support/archive/composition_procedure.json` as inert public input to
+two separate Mix consumers. It supplies one source, a Profile, three bindings,
+a Time, a Snapshot without the compiled active-program digest and a rising
+Event Fact. Each consumer independently adds the digest of its compiled
+Program and uses the actual Routines archive identity for its compiler basis.
+The consumers share no helper for creating events, executing the procedure,
+computing expected results or retaining private state.
+
+1. Establish the false Event baseline at elapsed 20 ms. Supply the rising Event
+   at 30 ms. The scalar is measured in hundredths of a degree Celsius.
+   At 2399 and 2400 require no proposal. At 2401 and 2500 require exactly
+   one Action addressed to the supplied position binding, with input 650000
+   parts per million and the complete actuator and Thing domains.
+2. Keep the 180000 ms run duration, 15000 ms effect deadline and installed
+   120000 ms duration distinct. The shorter deadline must still apply.
+   An elapsed duration cannot qualify a report.
+3. Charge the proposed original once and keep it through handoff. Require
+   the complete pending collection to retain the reservation before handoff.
+   Local queue, protocol response and correlated report each leave the
+   original running. Complete only on the supplied reported match.
+4. Refuse an effect when an input clock or source epoch changes, a report
+   is replayed, continuity is lost or the sample is invalid or expired.
+   At elapsed 15030 ms retain the uncertain handoff and original charge.
+   Repeating the expired original produces no second proposal.
+
+The direct consumer checks each point through `Transition.verify/8`. The
+journal consumer uses `Collection.evaluate/3`, `Decision.new/3`,
+`Arbitration.decide/5` and `Decision.check/4`. Its expectation is computed
+from the declared threshold and its own journal. Run all 20 source and
+11 journal cases, including dependency identity. The synthetic accepted
+receipts establish neither report authenticity nor physical position.

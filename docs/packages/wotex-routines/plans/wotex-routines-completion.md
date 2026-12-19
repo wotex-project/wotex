@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.51. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.52. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -299,7 +299,7 @@ the complete combined verifier and maximal-work obligations remain open.
 
 The [path checks](../specs/verified-decision-v1.md#exact-conditional-paths)
 require the same integer identities in regenerated programs, prior runs
-and point claims. The decision corpus checks sixteen public Decision cases,
+and point claims. The decision corpus checks seventeen public Decision cases,
 including the full retained cut, and a separate four-case path suite.
 Keep valid control cases for each branch and both Time grammars. Require
 structured refusals before lookup for a changed coordinate, including after
@@ -403,9 +403,18 @@ successful Kernel transitions so the refusal cannot rely on stale digests.
 
 For R1 and R6, run `mix pkg wotex-routines run --no-start bin/check_archive.exs
 --composition-consumers`. Check the complete archive contents and require all
-17 source and 8 journal cases. In addition to public projection, require
+17 source and 8 journal cases in this subset. In addition to public projection, require
 preservation of the raw sentinel, quality, receipt clock, replay and source
 epoch. Stage a protocol response below the reported-match threshold, then
 a separate uncertain write. No lost handoff may produce another proposal or
 refund the charge on its original. Keep this evidence separate from production
 host admission and installed report qualification.
+
+## Shared procedure in two archives
+
+For R4 and R6, include the [scalar, Event and slow Action procedure](../decisions/paired-archive-consumers.md#scalar-event-and-slow-action)
+in the two extracted consumers. Require 20 source and 11 journal cases with
+no exclusions, skips or diagnostics. Bind the input bytes, compiler basis,
+consumer locks and runtime versions to the checked source commit. A passing
+direct transition cannot substitute for the independently retained journal
+and complete arbitration cut.

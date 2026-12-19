@@ -2,8 +2,8 @@
 
 expected =
   case family do
-    "source-trace" -> 17
-    "private-journal" -> 8
+    "source-trace" -> 20
+    "private-journal" -> 11
   end
 
 ExUnit.start(autorun: false, trace: true, seed: 0)

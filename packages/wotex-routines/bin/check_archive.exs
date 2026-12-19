@@ -642,11 +642,13 @@ defmodule Wotex.Routines.Check.Archive do
       {"source-trace",
        [
          "test/wotex/routines/correspondence_test.exs",
-         "test/support/archive/basis_exchange_consumer.exs"
+         "test/support/archive/basis_exchange_consumer.exs",
+         "test/support/archive/procedure_source_consumer.exs"
        ], ["test/support/source_truth_oracle.exs", "test/support/source_transition_oracle.exs"]},
       {"private-journal",
        [
-         "test/support/archive/journal_consumer.exs"
+         "test/support/archive/journal_consumer.exs",
+         "test/support/archive/procedure_journal_consumer.exs"
        ], []}
     ]
 
@@ -663,10 +665,9 @@ defmodule Wotex.Routines.Check.Archive do
         copy_fixture!(relative, Path.join(support_root, Path.basename(relative)))
       end
 
-      copy_fixture!(
-        "test/support/archive/composition_run.exs",
-        Path.join(consumer, "composition_run.exs")
-      )
+      for file <- ~w(composition_procedure.json composition_run.exs) do
+        copy_fixture!("test/support/archive/" <> file, Path.join(consumer, file))
+      end
 
       Enum.each(Enum.with_index(tests), fn {relative, index} ->
         copy_fixture!(relative, Path.join(test_root, "consumer_#{index}_test.exs"))

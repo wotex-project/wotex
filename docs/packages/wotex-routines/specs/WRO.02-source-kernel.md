@@ -1,6 +1,6 @@
 # WRO.02 — Bounded routine source and pure kernel
 
-Version: 0.2.34. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.35. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Inputs, outputs and authority
 
@@ -396,6 +396,16 @@ execution. An old format never accepts a new operator by accident.
 | WRO02-T5 | 01–06 | Independent archive consumers execute the same scalar/event/slow-actuator procedure without shared private modules, schema or consumer terminology |
 
 Implemented software evidence now includes `kernel_test.exs`: explicit receipt ordering, full due confidence, elapsed reevaluation, sticky branches, bound invocations, no-repeat spend, partial joins and post-handoff cancellation. Reported-edge qualification now has executable `edge_test.exs` traces. Complete-set collection/arbitration is exercised in `arbitration_test.exs`; the later continuation and independent archive sections below supply their scoped evidence; wider consumer-host adoption remains open.
+
+### Shared archive procedure
+
+For WRO02-T5, both [composition consumers](../decisions/paired-archive-consumers.md#scalar-event-and-slow-action)
+use the same source, bindings, clock, profile, scalar Fact and Event samples.
+The direct consumer checks individual transitions. The journal consumer
+rebuilds the pending collection and supplies its own dispositions, retained
+history and batch limit. They must agree on the threshold, Action input,
+resource identity, charged original and completion threshold. The consumer
+qualifies actual reports and any permitted physical effect.
 
 ### Closed reported-edge retention
 

@@ -1,0 +1,210 @@
+{
+  "source": {
+    "format": "wotex.routines.source@1",
+    "profile": "bounded-composition@1",
+    "id": "controlled-position",
+    "revision": "1",
+    "parameters": {},
+    "bindings": [
+      "position",
+      "signal",
+      "temperature"
+    ],
+    "trigger": {
+      "kind": "edge",
+      "binding": "signal",
+      "direction": "rising",
+      "debounce_ms": 0,
+      "cooldown_ms": 25,
+      "hysteresis": null
+    },
+    "condition": {
+      "op": "gt",
+      "binding": "temperature",
+      "value": 2400
+    },
+    "steps": {
+      "kind": "effect",
+      "id": "adjust",
+      "binding": "position",
+      "input": 650000,
+      "completion": "reported_match"
+    },
+    "overlap": "reject",
+    "run_ms": 180000
+  },
+  "profile": {
+    "source_bytes": 65536,
+    "source_depth": 32,
+    "expanded_nodes": 64,
+    "predicate_nodes": 64,
+    "invocation_depth": 4,
+    "parallel_width": 4,
+    "effects": 16,
+    "waits": 16,
+    "active_definitions": 64,
+    "active_runs": 64,
+    "pending_work": 64,
+    "run_ms": 86400000
+  },
+  "bindings": {
+    "signal": {
+      "basis": {
+        "id": "example.event",
+        "version": "1",
+        "semantic_digest": "sha256:e6438dfa2dc1a46ef9e552a56792f5527874ea6783e1c5ea50d35c989dde658a"
+      },
+      "thing_id": "urn:sample:signal",
+      "resource_roles": {}
+    },
+    "temperature": {
+      "basis": {
+        "id": "example.scalar",
+        "version": "1",
+        "semantic_digest": "sha256:ce4f001727d316aee807ccef0a278c9e70ba03c68e2600e7854713abf3367b2d"
+      },
+      "thing_id": "urn:sample:temperature",
+      "resource_roles": {}
+    },
+    "position": {
+      "basis": {
+        "id": "example.slow",
+        "version": "1",
+        "semantic_digest": "sha256:7bdc2d38e4319acb5e86d69d766367b6298dbd12f689e7d0f84a742165acf427"
+      },
+      "thing_id": "urn:sample:position",
+      "resource_roles": {
+        "target": "drive:1"
+      }
+    }
+  },
+  "time": {
+    "format": "wotex.routines.time@2",
+    "epoch": "boot:1",
+    "elapsed_ms": 20,
+    "clock_generation": "clock:one",
+    "utc_generation": "utc:one",
+    "utc_low_ms": 1791874800500,
+    "utc_high_ms": 1791874800500
+  },
+  "snapshot": {
+    "id": "observation:1",
+    "membership_generation": "members:1",
+    "resource_revisions": {
+      "urn:sample:signal": 1,
+      "urn:sample:temperature": 1,
+      "urn:sample:position": 1,
+      "drive:1": 1
+    },
+    "binding_bases": {
+      "signal": {
+        "profile_digest": "sha256:e6438dfa2dc1a46ef9e552a56792f5527874ea6783e1c5ea50d35c989dde658a",
+        "source_id": "sensor:signal",
+        "source_epoch": "connection:1",
+        "source_time_basis": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "temperature": {
+        "profile_digest": "sha256:ce4f001727d316aee807ccef0a278c9e70ba03c68e2600e7854713abf3367b2d",
+        "source_id": "sensor:temperature",
+        "source_epoch": "connection:1",
+        "source_time_basis": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      },
+      "position": {
+        "profile_digest": "sha256:7bdc2d38e4319acb5e86d69d766367b6298dbd12f689e7d0f84a742165acf427",
+        "source_id": "sensor:position",
+        "source_epoch": "connection:1",
+        "source_time_basis": "sha256:5555555555555555555555555555555555555555555555555555555555555555"
+      }
+    },
+    "facts": {
+      "position": null,
+      "temperature": {
+        "id": "temperature:1",
+        "thing_id": "urn:sample:temperature",
+        "affordance_type": "property",
+        "affordance_name": "scalar",
+        "value": 2500,
+        "unit": {
+          "dimension": "temperature",
+          "name": "centidegree-C",
+          "scale_n": 1,
+          "scale_d": 100,
+          "offset_n": 27315,
+          "offset_d": 100,
+          "min": -27315,
+          "max": 100000
+        },
+        "quality": "usable",
+        "source_id": "sensor:temperature",
+        "source_epoch": "connection:1",
+        "sequence": 1,
+        "source_time": "2026-10-13T07:00:00Z",
+        "received_at": null,
+        "receipt_epoch": "boot:1",
+        "receipt_ms": 10,
+        "profile_digest": "sha256:ce4f001727d316aee807ccef0a278c9e70ba03c68e2600e7854713abf3367b2d",
+        "replay": "fresh",
+        "continuity": "continuous",
+        "expires_ms": 1010,
+        "derivation_digest": null,
+        "contributors": [],
+        "source_class": "device_report",
+        "source_time_trust": "trusted",
+        "source_time_basis": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "source_uncertainty_ms": 10
+      },
+      "signal": {
+        "id": "signal:1",
+        "thing_id": "urn:sample:signal",
+        "affordance_type": "event",
+        "affordance_name": "event",
+        "value": false,
+        "unit": null,
+        "quality": "usable",
+        "source_id": "sensor:signal",
+        "source_epoch": "connection:1",
+        "sequence": 1,
+        "source_time": "2026-10-13T07:00:00Z",
+        "received_at": null,
+        "receipt_epoch": "boot:1",
+        "receipt_ms": 10,
+        "profile_digest": "sha256:e6438dfa2dc1a46ef9e552a56792f5527874ea6783e1c5ea50d35c989dde658a",
+        "replay": "fresh",
+        "continuity": "continuous",
+        "expires_ms": 1010,
+        "derivation_digest": null,
+        "contributors": [],
+        "source_class": "device_report",
+        "source_time_trust": "trusted",
+        "source_time_basis": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "source_uncertainty_ms": 10
+      }
+    }
+  },
+  "rise": {
+    "id": "signal:2",
+    "thing_id": "urn:sample:signal",
+    "affordance_type": "event",
+    "affordance_name": "event",
+    "value": true,
+    "unit": null,
+    "quality": "usable",
+    "source_id": "sensor:signal",
+    "source_epoch": "connection:1",
+    "sequence": 2,
+    "source_time": "2026-10-13T07:00:00Z",
+    "received_at": null,
+    "receipt_epoch": "boot:1",
+    "receipt_ms": 20,
+    "profile_digest": "sha256:e6438dfa2dc1a46ef9e552a56792f5527874ea6783e1c5ea50d35c989dde658a",
+    "replay": "fresh",
+    "continuity": "continuous",
+    "expires_ms": 1010,
+    "derivation_digest": null,
+    "contributors": [],
+    "source_class": "device_report",
+    "source_time_trust": "trusted",
+    "source_time_basis": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "source_uncertainty_ms": 10
+  }
+}
