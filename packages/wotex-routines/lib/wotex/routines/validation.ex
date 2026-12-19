@@ -145,27 +145,24 @@ defmodule Wotex.Routines.Validation do
   @doc false
   @spec timestamp(term(), String.t()) :: {:ok, String.t()} | {:error, Error.t()}
   def timestamp(value, path) do
-    case instant(value) do
-      {:ok, time} -> {:ok, DateTime.to_iso8601(time)}
-      :error -> Error.refusal(:invalid_timestamp, path)
-    end
+    with {:ok, time} <- instant(value, path), do: {:ok, DateTime.to_iso8601(time)}
   end
 
   # DateTime silently truncates after six places and can shift a four-digit
   # year outside that range. Only extra zeroes preserve the exact instant.
   @doc false
-  @spec instant(term()) :: {:ok, DateTime.t()} | :error
-  def instant(value) when is_binary(value) do
+  @spec instant(term(), String.t()) :: {:ok, DateTime.t()} | {:error, Error.t()}
+  def instant(value, path) when is_binary(value) do
     with true <- Regex.match?(~r/\A[0-9]{4}-/, value),
          false <- Regex.match?(~r/[.,][0-9]{6}0*[1-9]/, value),
          {:ok, %{year: year} = time, _} when year in 0..9999 <- DateTime.from_iso8601(value) do
       {:ok, time}
     else
-      _ -> :error
+      _ -> Error.refusal(:invalid_timestamp, path)
     end
   end
 
-  def instant(_), do: :error
+  def instant(_, path), do: Error.refusal(:invalid_timestamp, path)
 
   @doc false
   @spec iri(term(), String.t()) :: checked()

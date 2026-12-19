@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.48. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.49. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -379,3 +379,12 @@ validation and the public Continuum wire exchange. Reject any nonzero discarded
 fraction before normalizing the input, including a changed observation time on
 a received proposal. Check the same condition in each embedded Fact schema
 and in external metadata. Keep null receipt UTC independent of this rule.
+
+## Calendar and civil window precision
+
+For R3, check a one-microsecond horizon across a zone offset and preserve it
+after a second request validation. Reject a shifted endpoint before provider
+dispatch, even when truncation would leave an increasing horizon. Apply the
+same check to a calendar DTSTART after regenerating its schedule digest.
+The temporal schema checks the fractional precision of all five fields.
+Native admission also checks the UTC year and the order of the endpoints.

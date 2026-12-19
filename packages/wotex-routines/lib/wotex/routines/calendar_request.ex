@@ -13,7 +13,12 @@ defmodule Wotex.Routines.CalendarRequest do
           cursor: CalendarCursor.t() | nil
         }
 
-  @doc "Checks a calendar schedule, canonical finite query, explicit database module and cursor envelope."
+  @doc """
+  Checks a calendar schedule, finite query, explicit database module and cursor.
+
+  Both offset-bearing endpoints must normalize to years 0000–9999 with no
+  sub-microsecond remainder. The half-open window must be strictly increasing.
+  """
   @spec new(term(), term(), term(), term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(schedule, query, database, cursor, limits) do
     with {:ok, limits} <- Limits.new(limits),
@@ -43,16 +48,14 @@ defmodule Wotex.Routines.CalendarRequest do
   defp query(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, nil),
          :ok <- Validation.fields(data, ~w(from until limit work_limit)),
-         {:ok, from} <- Validation.timestamp(data["from"], "/from"),
-         {:ok, until} <- Validation.timestamp(data["until"], "/until"),
-         {:ok, left, _} <- DateTime.from_iso8601(from),
-         {:ok, right, _} <- DateTime.from_iso8601(until),
+         {:ok, from} <- Validation.instant(data["from"], "/from"),
+         {:ok, until} <- Validation.instant(data["until"], "/until"),
          :ok <- Validation.integer(data["limit"], limits, "/limit", 1),
          :ok <- Validation.integer(data["work_limit"], limits, "/work_limit", 1),
          true <-
-           DateTime.compare(left, right) == :lt and data["limit"] <= 1024 and
+           DateTime.compare(from, until) == :lt and data["limit"] <= 1024 and
              data["work_limit"] <= 100_000 do
-      {:ok, %{data | "from" => from, "until" => until}}
+      {:ok, %{data | "from" => DateTime.to_iso8601(from), "until" => DateTime.to_iso8601(until)}}
     else
       false -> Error.refusal(:invalid_calendar_query)
       error -> error

@@ -50,6 +50,59 @@ defmodule Wotex.Routines.CalendarTest do
     %{limits: limits, schedule: schedule, query: query, time: time}
   end
 
+  test "calendar horizons and DTSTART reject inexact instants before dispatch", c do
+    database = Calendar.UTCOnlyTimeZoneDatabase
+
+    schema =
+      :wotex_routines
+      |> :code.priv_dir()
+      |> List.to_string()
+      |> Path.join("schemas/wro-03-temporal.schema.json")
+      |> File.read!()
+      |> JSON.decode!()
+      |> ExJsonSchema.Schema.resolve()
+
+    exact = %{
+      c.query
+      | "from" => "2026-10-13T08:00:00.123456000+01:00",
+        "until" => "2026-10-13T07:00:00.123457Z"
+    }
+
+    assert :ok == ExJsonSchema.Validator.validate(schema, exact)
+    assert :ok == ExJsonSchema.Validator.validate(schema, c.schedule.data)
+    assert {:ok, request} = CalendarRequest.new(c.schedule, exact, database, nil, c.limits)
+    assert request.query["from"] == "2026-10-13T07:00:00.123456Z"
+    assert request.query["until"] == "2026-10-13T07:00:00.123457Z"
+    assert CalendarRequest.current(request, c.limits) === {:ok, request}
+
+    for {field, text} <- [
+          {"from", "2026-10-13T07:00:00.1234561Z"},
+          {"until", "2026-10-13T07:00:00.1234570001Z"},
+          {"from", "0000-01-01T00:00:00+01:00"},
+          {"until", "9999-12-31T23:59:59-01:00"}
+        ] do
+      path = "/" <> field
+      query = Map.put(exact, field, text)
+
+      assert {:error, %Error{code: :invalid_timestamp, path: ^path}} =
+               CalendarRequest.new(c.schedule, query, database, nil, c.limits)
+
+      assert {:error, %Error{code: :invalid_timestamp, path: ^path}} =
+               CalendarRequest.current(%{request | query: query}, c.limits)
+
+      raw = Map.put(c.schedule.data, "dtstart", text)
+      assert {:ok, digest} = Schedule.semantic_digest(raw, c.limits)
+
+      if String.contains?(text, ".") do
+        assert {:error, _} = ExJsonSchema.Validator.validate(schema, query)
+        assert {:error, _} = ExJsonSchema.Validator.validate(schema, raw)
+      end
+
+      assert {:error, %Error{code: :invalid_timestamp, path: "/dtstart"}} =
+               Schedule.new(%{raw | "definition_digest" => digest}, c.limits)
+    end
+  end
+
   test "the exact published producer refuses the missing API without an availability fallback", c do
     assert {:ok, request} =
              CalendarRequest.new(

@@ -11,6 +11,38 @@ defmodule Wotex.Routines.CivilTest do
     F.load()
   end
 
+  test "civil windows retain one exact microsecond and reject truncation", c do
+    database = Calendar.UTCOnlyTimeZoneDatabase
+
+    exact = %{
+      c.query
+      | "from" => "2026-07-13T10:00:00.000001000+01:00",
+        "until" => "2026-07-13T09:00:00.000002Z"
+    }
+
+    assert :ok == ExJsonSchema.Validator.validate(c.schema, exact)
+    assert {:ok, request} = CivilRequest.new(c.schedule, exact, database, c.limits)
+    assert request.query["from"] == "2026-07-13T09:00:00.000001Z"
+    assert request.query["until"] == "2026-07-13T09:00:00.000002Z"
+    assert CivilRequest.current(request, c.limits) === {:ok, request}
+
+    for {field, text} <- [
+          {"from", "2026-07-13T09:00:00.0000011Z"},
+          {"until", "2026-07-13T09:00:00.00000201Z"},
+          {"from", "2026-07-13T10:00:00,0000011+01:00"}
+        ] do
+      query = Map.put(exact, field, text)
+
+      assert {:error, %Error{code: :invalid_civil_query}} =
+               CivilRequest.new(c.schedule, query, database, c.limits)
+
+      assert {:error, %Error{code: :invalid_civil_query}} =
+               CivilRequest.current(%{request | query: query}, c.limits)
+
+      assert {:error, _} = ExJsonSchema.Validator.validate(c.schema, query)
+    end
+  end
+
   test "the explicit civil schedule accepts the frozen contract vector", c do
     assert {:ok, schedule} = Schedule.new(c.schedule, c.limits)
     assert schedule.data == c.schedule

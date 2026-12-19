@@ -11,8 +11,9 @@ defmodule Wotex.Routines.CivilRequest do
   The query has exactly the string keys `"first_date"`, `"days"`, `"from"` and
   `"until"`. The first date is an ISO `YYYY-MM-DD`; days is an integer 1–366 and its
   complete inclusive local span must fit years 0000–9999. Both UTC-window boundaries are
-  offset-bearing ISO timestamps, normalized to UTC with fractional precision
-  preserved, within the same year range and strictly increasing. The local span
+  offset-bearing ISO timestamps, normalized to UTC with exact microsecond
+  precision, within the same year range and strictly increasing. Nonzero digits
+  beyond six decimal places refuse the query. The local span
   and the half-open UTC window are independent; neither supplies defaults for
   the other. Input JSON and provider context obey the selected Limits.
 
@@ -74,12 +75,13 @@ defmodule Wotex.Routines.CivilRequest do
          {:ok, date} <- date(data["first_date"]),
          :ok <- Validation.integer(data["days"], limits, "/days", 1),
          true <- data["days"] <= 366 and Date.diff(~D[9999-12-31], date) >= data["days"] - 1,
-         {:ok, from} <- timestamp(data["from"]),
-         {:ok, until} <- timestamp(data["until"]),
+         {:ok, from} <- Validation.instant(data["from"], "/from"),
+         {:ok, until} <- Validation.instant(data["until"], "/until"),
          true <- DateTime.compare(from, until) == :lt do
       {:ok, %{data | "from" => DateTime.to_iso8601(from), "until" => DateTime.to_iso8601(until)}}
     else
       false -> Error.refusal(:invalid_civil_query)
+      {:error, %Error{code: :invalid_timestamp}} -> Error.refusal(:invalid_civil_query)
       error -> error
     end
   end
@@ -92,14 +94,4 @@ defmodule Wotex.Routines.CivilRequest do
   end
 
   defp date(_), do: Error.refusal(:invalid_civil_query)
-
-  defp timestamp(<<a, b, c, d, ?-, _::binary>> = value)
-       when a in ?0..?9 and b in ?0..?9 and c in ?0..?9 and d in ?0..?9 do
-    case DateTime.from_iso8601(value) do
-      {:ok, %{year: year} = datetime, _} when year in 0..9999 -> {:ok, datetime}
-      _ -> Error.refusal(:invalid_civil_query)
-    end
-  end
-
-  defp timestamp(_), do: Error.refusal(:invalid_civil_query)
 end

@@ -184,6 +184,7 @@
             },
             "dtstart": {
               "type": "string",
+              "pattern": "^[0-9]{4}-(?!.*[.,][0-9]{6}0*[1-9])",
               "minLength": 1,
               "maxLength": 65536
             },
@@ -532,11 +533,13 @@
       "properties": {
         "from": {
           "type": "string",
+          "pattern": "^[0-9]{4}-(?!.*[.,][0-9]{6}0*[1-9])",
           "minLength": 1,
           "maxLength": 65536
         },
         "until": {
           "type": "string",
+          "pattern": "^[0-9]{4}-(?!.*[.,][0-9]{6}0*[1-9])",
           "minLength": 1,
           "maxLength": 65536
         },
@@ -573,11 +576,13 @@
         },
         "from": {
           "type": "string",
+          "pattern": "^[0-9]{4}-(?!.*[.,][0-9]{6}0*[1-9])",
           "minLength": 1,
           "maxLength": 65536
         },
         "until": {
           "type": "string",
+          "pattern": "^[0-9]{4}-(?!.*[.,][0-9]{6}0*[1-9])",
           "minLength": 1,
           "maxLength": 65536
         }

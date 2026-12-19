@@ -1,6 +1,6 @@
 # WRO.03 — Temporal calculation and consumer host
 
-Version: 0.2.20. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.21. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Calculation seam
 
@@ -158,8 +158,12 @@ and before a retained page can yield a fresh wire value.
 `CalendarRequest.new(schedule, query, database, cursor, limits)` accepts a
 calendar Schedule, closed query (from/until offset-bearing ISO timestamps,
 limit 1–1024, work_limit 1–100000), an explicit existing TimeZoneDatabase module or checked ExBooking.TimeZoneProvider
-and null or the returned CalendarCursor. Query bounds normalize to UTC and are
-increasing. The request has exactly schedule, query, database and cursor;
+and null or the returned CalendarCursor. Both query endpoints and the supplied
+DTSTART must fit years 0000–9999 before and after the offset conversion. Accept
+additional zeroes after six fractional digits and refuse any nonzero remainder
+with `invalid_timestamp` at the corresponding field. The Schedule digest binds
+the supplied DTSTART spelling. Query bounds normalize to UTC and must be
+strictly increasing. The request has exactly schedule, query, database and cursor;
 caller-built native requests are revalidated. No string becomes a module/atom.
 CalendarCursor has exactly basis_digest, clock_generation and producer_cursor.
 The final member is the native SP.08 continuation, never an invented wire token.
@@ -368,8 +372,10 @@ ordinal, cursor or defaults are invented for this operation.
 The query has exactly first_date (`YYYY-MM-DD`, ISO years 0000–9999), days
 (integer 1–366), from and until (explicit offset-bearing ISO DateTimes). The
 whole inclusive local span must fit that year range. Normalize UTC boundaries
-while retaining fractional precision, require from < until and reject normalized
-UTC coordinates outside those years. The local span and UTC horizon are
+while retaining exact microseconds. Reject any nonzero sub-microsecond
+remainder with `invalid_civil_query`, including during native request
+revalidation. Require from < until and reject normalized UTC coordinates
+outside those years. The local span and UTC horizon are
 independent. JSON Limits apply to all inputs. A selected database is an existing
 Calendar.TimeZoneDatabase module with both callbacks, or a valid immutable
 ExBooking.TimeZoneProvider with 0–1048576 binary context bytes, also bounded by
