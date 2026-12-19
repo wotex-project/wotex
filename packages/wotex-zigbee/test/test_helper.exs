@@ -1,5 +1,6 @@
 Code.require_file("support/serial_peer.ex", __DIR__)
 Code.require_file("support/fake_uart.ex", __DIR__)
+Code.require_file("support/pty_uart.ex", __DIR__)
 Code.require_file("support/controlled_serial.ex", __DIR__)
 Code.require_file("support/startup_serial.ex", __DIR__)
 Code.require_file("support/binding_serial.ex", __DIR__)

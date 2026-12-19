@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.6.0. The catalogue is authoritative for implementation status.
+Version: 1.6.1. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -119,6 +119,17 @@ identifies why raw NV commands and a source-default restart increment do not
 satisfy backup/restore. `backup_boundary_test.exs` executes refusal at the
 ordinary host boundary; it supplies no successful snapshot/restore evidence.
 The exact firmware/build and its isolation/counter procedure remain necessary.
+
+### Independent serial fixture
+
+Run `mix pkg wotex-zigbee test test/wotex/zigbee/serial_pty_test.exs` on
+macOS or Linux with Python 3 and a working pseudoterminal facility. The
+Python standard library peer allocates its own pair. The test substitutes
+the discovery table, then uses the real `Circuits.UART` driver. The peer
+checks exact MT request bytes, holds the reply across a refused second
+request and checks slave closure without extra writes. The owner and both
+serial processes must terminate. No host USB inventory, radio transmission,
+credential or physical device is involved.
 
 ## Required for WZG.01 completion
 

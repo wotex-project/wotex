@@ -1,6 +1,6 @@
 # WZG.03 — Coordinator and device evidence
 
-Version: 0.2.0-target. The catalogue records executed and missing evidence.
+Version: 0.2.1-target. The catalogue records executed and missing evidence.
 
 ## Cohort identity
 
@@ -9,6 +9,15 @@ Record host architecture/OS/runtime, serial adapter, coordinator chip/revision, 
 ## Required lanes
 
 **WZG3-01.** A byte-fixture lane covers framing, checksums, finite queues, malformed replies and reordering. An independently implemented scripted NCP peer checks that the host and fixture are not simply repeating the same encoder assumptions. A live coordinator lane checks startup, negotiation, commands, reports, USB loss and restart. A physical-device lane checks a mains-powered endpoint and a sleepy sensor under WAN isolation.
+
+For the independent software lane, run the actual serial adapter and UART
+driver on a private pseudoterminal. Supply only the peer's newly allocated
+slave to synthetic discovery. Compare literal requests and reject extra
+bytes before release. Cover fragmented peer writes, malformed checksum,
+indications before the response, bounded overflow, version drift, missing or
+unrelated responses, disconnection, owner loss and fresh negotiation. Record
+host and adapter versions. Keep this result separate from real USB identity,
+firmware, radio, device or continuity evidence.
 
 **WZG3-02.** Exercise node interview, standard attributes, manufacturer-specific opaque attributes, reporting, bind/configure errors and source identity. Test NCP reset separately from new-network formation. Power interruption, duplicate replies, slow consumers and stale operation handles must not trigger unwanted network administration.
 
