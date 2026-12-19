@@ -19,7 +19,8 @@ report interpretation in two independent consumers. Each compiles the extracted
 production dependencies, then runs the reader and authoring checks in a fresh
 VM with compilation and application startup disabled. Verify the library paths,
 the direct OTP dependency and the absence of Routines and coverage tooling.
-Consumer admission remains separate. See
+Consumer admission remains separate. See the
+[standalone identity and consumer results](../provenance/standalone-identities-2026-12.md),
 [reader evidence](../provenance/reader-2026-10.md) and
 [compiler/report evidence](../provenance/compilation-2026-10.md).
 
