@@ -7,6 +7,8 @@ catalogue records implementation status separately.
   name resolution and interface selection.
 - Create a finite configuration before explicitly opening a socket. Close the
   socket on shutdown and supervise its owner process if needed.
+- Pass the opaque handle unchanged. Obtain a fresh handle from each replacement
+  owner. Numeric limits and scope indices must be integers.
 - Supply finite deadlines. A successful send proves only local OS acceptance.
 - Admit broadcast and multicast explicitly. Enabling multicast requires an
   explicit `multicast_interface` for egress. Join each receive group on a

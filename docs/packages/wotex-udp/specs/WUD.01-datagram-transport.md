@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.6.0-target. The catalogue records implementation status and
+Version: 0.6.1-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -41,6 +41,13 @@ The first public seam has `Wotex.UDP.Endpoint.bind/3`, `unicast/3`,
 `{:error, %Wotex.UDP.Error{}}`. `Wotex.UDP.Handle` is opaque; the epoch is
 validated by the owner. This API is a development contract, not an
 interoperability or release claim.
+
+Configuration construction reads at most the twelve distinct option keys and
+one failing entry. Unknown or repeated keys, malformed tails and missing or
+extra configuration fields return `invalid_config`. Opening checks the full
+configuration before starting an owner. Endpoint and configuration predicates
+return false on malformed input. IPv4 accepts only integer zero for its scope.
+If a socket address declares a family, it must agree with the address tuple.
 
 `multicast: true` requires `multicast_interface:` in `Wotex.UDP.Config.new/1`.
 An IPv4 socket takes a concrete unicast interface address; an IPv6 socket takes
@@ -90,7 +97,11 @@ admission is saturated. An arbitrary process or malformed selector returns
 `invalid_handle`; a dead owner returns `owner_lost`. Receiving boundaries compare
 all opaque handle fields with that record before reserving admission. A changed
 epoch returns `stale_handle`; substituted limits/queue identity or extra fields return
-`invalid_handle` and cannot modify the live queue.
+`invalid_handle` and cannot modify the live queue. Equality includes numeric
+type. All seven operations check the live handle before validating arguments,
+so a substituted limit cannot change the result of a payload size check.
+`Handle.max_datagram_bytes/1` also compares the full handle to the live
+owner record. A changed, stale or stopped handle returns `:error`.
 
 Socket waits use OTP's asynchronous select API with one active operation.
 The owner monitors each caller when it claims the published request. Caller

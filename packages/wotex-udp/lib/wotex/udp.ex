@@ -32,7 +32,15 @@ defmodule Wotex.UDP do
 
   @doc "Explicitly starts and links one socket owner, returning its opaque handle."
   @spec open(Config.t()) :: result(Handle.t())
-  def open(%Config{} = config) do
+  def open(config) do
+    if Config.valid?(config) do
+      start_owner(config)
+    else
+      {:error, %Error{kind: :invalid_config, operation: :open, reason: nil}}
+    end
+  end
+
+  defp start_owner(config) do
     case Owner.start(config) do
       {:ok, owner} ->
         Process.link(owner)
@@ -67,21 +75,7 @@ defmodule Wotex.UDP do
   @doc "Sends one binary datagram before a finite timeout, without retry."
   @spec send(Handle.t(), Endpoint.t(), binary(), non_neg_integer()) :: :ok | {:error, Error.t()}
   def send(handle, destination, data, timeout) do
-    maximum = Handle.max_datagram_bytes(handle)
-
-    cond do
-      maximum == :error ->
-        {:error, %Error{kind: :invalid_handle, operation: :send, reason: nil}}
-
-      not is_binary(data) ->
-        {:error, %Error{kind: :invalid_datagram, operation: :send, reason: nil}}
-
-      byte_size(data) > maximum ->
-        {:error, %Error{kind: :datagram_too_large, operation: :send, reason: nil}}
-
-      true ->
-        Owner.call(handle, :send, [destination, data, timeout])
-    end
+    Owner.call(handle, :send, [destination, data, timeout])
   end
 
   @doc "Receives one complete bounded datagram and its untrusted source."

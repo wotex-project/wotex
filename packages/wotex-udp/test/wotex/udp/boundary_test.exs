@@ -8,6 +8,58 @@ defmodule Wotex.UDP.BoundaryTest do
   alias Wotex.UDP
   alias Wotex.UDP.{Admission, Backend, Config, Endpoint, Error}
 
+  test "incomplete and extended configurations fail before binding" do
+    {:ok, local} = Endpoint.bind({127, 0, 0, 1}, 0)
+    {:ok, config} = Config.new(local: local)
+
+    refute Config.valid?(nil)
+    assert {:error, %Error{kind: :invalid_config}} = UDP.open(nil)
+    assert {:error, %Error{kind: :invalid_config}} = Config.new([{:local, local} | :tail])
+
+    for field <- Map.keys(Map.from_struct(config)),
+        altered <- [
+          Map.delete(config, field),
+          Map.put(Map.delete(config, field), :other, 1)
+        ] do
+      refute Config.valid?(altered)
+      assert {:error, %Error{kind: :invalid_config}} = UDP.open(altered)
+    end
+
+    extended = Map.put(config, :unknown, "config-canary")
+    refute Config.valid?(extended)
+    assert {:error, %Error{kind: :invalid_config, reason: nil}} = UDP.open(extended)
+  end
+
+  test "address family, integer scope and endpoint shape survive revalidation" do
+    address = {127, 0, 0, 1}
+    {:ok, local} = Endpoint.bind(address, 0)
+    {:ok, config} = Config.new(local: local)
+    {:ok, handle} = UDP.open(config)
+    on_exit(fn -> UDP.close(handle) end)
+
+    refute Endpoint.valid?(nil)
+    assert {:error, %Error{kind: :invalid_endpoint}} = Endpoint.bind(address, 0, scope_id: 0.0)
+
+    assert {:error, %Error{kind: :invalid_endpoint}} =
+             Endpoint.unicast(address, 1, [{:scope_id, 0} | :tail])
+
+    for family <- [:inet6, nil, :unsupported] do
+      assert {:error, %Error{kind: :invalid_endpoint}} =
+               Endpoint.from_sockaddr(%{addr: address, port: 1, family: family})
+    end
+
+    for altered <- [
+          Map.put(local, :scope_id, 0.0),
+          Map.put(local, :extra, true)
+          | Enum.map(Map.keys(Map.from_struct(local)), &Map.delete(local, &1))
+        ] do
+      refute Endpoint.valid?(altered)
+      assert {:error, %Error{kind: :invalid_config}} = Config.new(local: altered)
+      assert {:error, %Error{kind: :invalid_endpoint}} = UDP.send(handle, altered, <<>>, 0)
+      assert {:error, %Error{kind: :invalid_endpoint}} = UDP.join(handle, altered, address)
+    end
+  end
+
   test "invalid values and unknown address families never open a socket" do
     {:ok, local} = Endpoint.bind({127, 0, 0, 1}, 0)
     {:ok, config} = Config.new(local: local)

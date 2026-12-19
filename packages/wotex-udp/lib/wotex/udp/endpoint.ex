@@ -49,7 +49,7 @@ defmodule Wotex.UDP.Endpoint do
   def multicast(address, port, options \\ []), do: build(address, port, :multicast, options)
 
   @doc "Returns whether a value still satisfies the endpoint constructor contract."
-  @spec valid?(t()) :: boolean()
+  @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{address: address, port: port, kind: kind, scope_id: scope} = endpoint) do
     case build(address, port, kind, scope_id: scope) do
       {:ok, ^endpoint} -> true
@@ -57,18 +57,29 @@ defmodule Wotex.UDP.Endpoint do
     end
   end
 
+  def valid?(_), do: false
+
   @doc "Converts an Erlang socket source address into a validated endpoint."
   @spec from_sockaddr(map()) :: {:ok, t()} | {:error, Error.t()}
   def from_sockaddr(%{addr: address, port: port} = socket_address) do
     options = [scope_id: Map.get(socket_address, :scope_id, 0)]
 
+    with {:ok, %{family: family} = endpoint} <- source_endpoint(address, port, options),
+         ^family <- Map.get(socket_address, :family, family) do
+      {:ok, endpoint}
+    else
+      _ -> invalid()
+    end
+  end
+
+  def from_sockaddr(_), do: invalid()
+
+  defp source_endpoint(address, port, options) do
     case build(address, port, :unicast, options) do
       {:ok, endpoint} -> {:ok, endpoint}
       _ -> build(address, port, :bind, options)
     end
   end
-
-  def from_sockaddr(_), do: invalid()
 
   @doc "Converts an endpoint to an Erlang socket address map."
   @spec sockaddr(t()) :: map()
@@ -78,16 +89,12 @@ defmodule Wotex.UDP.Endpoint do
   def sockaddr(%__MODULE__{address: address, port: port, family: :inet6, scope_id: scope}),
     do: %{family: :inet6, addr: address, port: port, scope_id: scope}
 
-  defp build(address, port, kind, options) do
-    scope =
-      if is_list(options) and Keyword.keyword?(options),
-        do: Keyword.get(options, :scope_id, 0),
-        else: :invalid
+  defp build(address, port, kind, []), do: construct(address, port, kind, 0)
+  defp build(address, port, kind, scope_id: scope), do: construct(address, port, kind, scope)
+  defp build(_, _, _, _), do: invalid()
 
+  defp construct(address, port, kind, scope) do
     with {:ok, family} <- family(address),
-         true <-
-           is_list(options) and Keyword.keyword?(options) and
-             Keyword.keys(options) in [[], [:scope_id]],
          true <- is_integer(port) and port >= 0 and port <= 65_535,
          true <- kind == :bind or port > 0,
          true <- scope_valid?(address, family, scope),
@@ -122,7 +129,7 @@ defmodule Wotex.UDP.Endpoint do
 
   defp valid_part?(part, max), do: is_integer(part) and part >= 0 and part <= max
 
-  defp scope_valid?(_, :inet, scope), do: scope == 0
+  defp scope_valid?(_, :inet, scope), do: scope === 0
 
   defp scope_valid?(address, :inet6, scope) do
     is_integer(scope) and scope >= 0 and scope <= 4_294_967_295 and

@@ -35,7 +35,7 @@ defmodule Wotex.UDP.Owner do
 
   @doc "Calls an operation only when its handle matches the live owner epoch."
   @spec call(Handle.t(), atom(), [term()]) :: term()
-  def call(%Handle{owner: owner} = handle, operation, args) do
+  def call(%Handle{owner: owner, epoch: _} = handle, operation, args) do
     with {:ok, {current, config}} <- metadata(owner),
          :ok <- same_handle(handle, current),
          :ok <- validate(config, operation, args) do
@@ -123,7 +123,7 @@ defmodule Wotex.UDP.Owner do
   defp metadata(_), do: error(:invalid_handle, :owner)
 
   defp same_handle(%Handle{epoch: epoch} = handle, %Handle{epoch: epoch} = current) do
-    if handle == current, do: :ok, else: error(:invalid_handle, :owner)
+    if handle === current, do: :ok, else: error(:invalid_handle, :owner)
   end
 
   defp same_handle(_, _), do: error(:stale_handle, :owner)
@@ -405,6 +405,9 @@ defmodule Wotex.UDP.Owner do
       true -> validate_timeout(config, timeout)
     end
   end
+
+  defp validate(_, :send, [_, data, _]) when not is_binary(data),
+    do: error(:invalid_datagram, :send)
 
   defp validate(config, :recv, [timeout]), do: validate_timeout(config, timeout)
 

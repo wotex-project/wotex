@@ -6,6 +6,41 @@ defmodule Wotex.UDP.TransportTest do
   alias Wotex.UDP
   alias Wotex.UDP.{Admission, Config, Endpoint, Error, Handle}
 
+  test "every operation checks exact limit types before socket or queue access" do
+    {:ok, handle} = open_local()
+    on_exit(fn -> UDP.close(handle) end)
+    {:ok, bound} = UDP.local(handle)
+    {:ok, group} = Endpoint.multicast({239, 1, 2, 3}, bound.port)
+    assert :ok = UDP.send(handle, bound, <<42>>, 100)
+
+    limits = [:max_datagram_bytes, :max_queued_send_bytes, :max_pending_calls, :max_timeout_ms]
+
+    assert Handle.max_datagram_bytes(handle) == 1_472
+    assert Handle.max_datagram_bytes(nil) == :error
+
+    for field <- limits do
+      altered = Map.update!(handle, field, &(&1 * 1.0))
+
+      assert Handle.max_datagram_bytes(altered) == :error
+      assert {:error, %Error{kind: :invalid_handle}} = UDP.local(altered)
+      assert {:error, %Error{kind: :invalid_handle}} = UDP.send(altered, bound, <<0>>, 100)
+      assert {:error, %Error{kind: :invalid_handle}} = UDP.send(altered, bound, :malformed, 100)
+      assert {:error, %Error{kind: :invalid_handle}} = UDP.recv(altered, 0)
+      assert {:error, %Error{kind: :invalid_handle}} = UDP.recv_batch(altered, 1, 0)
+      assert {:error, %Error{kind: :invalid_handle}} = UDP.join(altered, group, {127, 0, 0, 1})
+      assert {:error, %Error{kind: :invalid_handle}} = UDP.leave(altered, group, {127, 0, 0, 1})
+      assert {:error, %Error{kind: :invalid_handle}} = UDP.close(altered)
+      assert Admission.usage(handle.admission) == 0
+    end
+
+    assert {:error, %Error{kind: :invalid_handle}} = UDP.local(Map.delete(handle, :epoch))
+    assert {:ok, ^handle} = UDP.handle(handle.owner)
+    assert {:ok, %{data: <<42>>, source: ^bound}} = UDP.recv(handle, 100)
+    assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 0)
+    assert :ok = UDP.close(handle)
+    assert Handle.max_datagram_bytes(handle) == :error
+  end
+
   test "construction is inert and addresses are validated" do
     assert {:ok, local} = Endpoint.bind({127, 0, 0, 1}, 0)
     assert {:ok, %Config{local: ^local}} = Config.new(local: local)
@@ -154,6 +189,7 @@ defmodule Wotex.UDP.TransportTest do
     on_exit(fn -> UDP.close(handle) end)
 
     stale = %Handle{handle | epoch: make_ref()}
+    assert Handle.max_datagram_bytes(stale) == :error
     assert {:error, %Error{kind: :stale_handle}} = UDP.local(stale)
     assert {:ok, %Endpoint{}} = UDP.local(handle)
   end

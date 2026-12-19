@@ -22,18 +22,22 @@ defmodule Wotex.UDP.Config do
   alias Wotex.UDP.{Endpoint, Error}
 
   @enforce_keys [:local]
-  defstruct local: nil,
-            max_datagram_bytes: 1_472,
-            receive_buffer_bytes: 65_536,
-            max_batch_datagrams: 32,
-            max_pending_calls: 32,
-            max_queued_send_bytes: 65_536,
-            max_timeout_ms: 60_000,
-            unicast_hops: 64,
-            multicast_hops: 1,
-            broadcast: false,
-            multicast: false,
-            multicast_interface: nil
+  @defaults [
+    local: nil,
+    max_datagram_bytes: 1_472,
+    receive_buffer_bytes: 65_536,
+    max_batch_datagrams: 32,
+    max_pending_calls: 32,
+    max_queued_send_bytes: 65_536,
+    max_timeout_ms: 60_000,
+    unicast_hops: 64,
+    multicast_hops: 1,
+    broadcast: false,
+    multicast: false,
+    multicast_interface: nil
+  ]
+  @options Keyword.keys(@defaults)
+  defstruct @defaults
 
   @type t :: %__MODULE__{
           local: Endpoint.t(),
@@ -52,41 +56,34 @@ defmodule Wotex.UDP.Config do
 
   @doc "Validates a finite configuration and rejects unknown or duplicate options."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
-  def new(options) when is_list(options) do
-    allowed = [
-      :local,
-      :max_datagram_bytes,
-      :receive_buffer_bytes,
-      :max_batch_datagrams,
-      :max_pending_calls,
-      :max_queued_send_bytes,
-      :max_timeout_ms,
-      :unicast_hops,
-      :multicast_hops,
-      :broadcast,
-      :multicast,
-      :multicast_interface
-    ]
+  def new(options) do
+    case collect(options, %{}) do
+      :invalid ->
+        invalid()
 
-    if Keyword.keyword?(options) and
-         Enum.all?(Keyword.keys(options), &(&1 in allowed)) and
-         length(Keyword.keys(options)) == length(Enum.uniq(Keyword.keys(options))) do
-      config = struct(__MODULE__, options)
-
-      if valid?(config), do: {:ok, config}, else: invalid()
-    else
-      invalid()
+      fields ->
+        %__MODULE__{} = config = struct(__MODULE__, fields)
+        if valid?(config), do: {:ok, config}, else: invalid()
     end
   end
 
-  def new(_), do: invalid()
+  # A list can contribute at most one entry per supported key. Stop at the
+  # first duplicate or invalid tail without traversing the remaining input.
+  defp collect([{key, value} | rest], seen) when key in @options and not is_map_key(seen, key),
+    do: collect(rest, Map.put(seen, key, value))
 
-  @doc "Returns whether a configuration still satisfies all finite bounds."
-  @spec valid?(t()) :: boolean()
-  def valid?(%__MODULE__{} = config) do
-    match?(%Endpoint{kind: :bind}, config.local) and Endpoint.valid?(config.local) and
+  defp collect([], seen), do: seen
+  defp collect(_, _), do: :invalid
+
+  @doc "Returns whether a configuration has exactly the declared fields and finite bounds."
+  @spec valid?(term()) :: boolean()
+  def valid?(%__MODULE__{} = config) when map_size(config) == length(@options) + 1 do
+    Enum.all?(@options, &Map.has_key?(config, &1)) and
+      match?(%Endpoint{kind: :bind}, config.local) and Endpoint.valid?(config.local) and
       bounds_valid?(config) and options_valid?(config) and multicast_interface_valid?(config)
   end
+
+  def valid?(_), do: false
 
   defp bounds_valid?(config) do
     in_range?(config.max_datagram_bytes, 1, 65_507) and
