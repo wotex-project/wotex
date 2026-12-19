@@ -21,6 +21,10 @@ defmodule Wotex.BLE.BlueZ.Connection do
   receiver delivery; retirement consumes only that stream's remaining records
   before the connection returns the contiguous cumulative prefix.
 
+  Calls wait for at most the remaining interaction budget, a second of local
+  cleanup and a 100 ms scheduling allowance. A missing write reply leaves the
+  effect unknown. Missing close confirmation returns `:cleanup_timeout`.
+
   Owner death, fatal bridge output, peer loss and expired active work close
   the connection generation. Cleanup has a one-second local grace and never
   reconnects or powers an adapter. Cooperative native close has 500 ms plus
@@ -46,6 +50,9 @@ defmodule Wotex.BLE.BlueZ.Connection do
 
   alias Wotex.BLE.{Error, NativeOwnership, Procedure, Session}
 
+  # One second for local cleanup plus the 100 ms owner scheduling allowance.
+  @reply_grace 1_100
+
   @derive {Inspect, only: [:pid, :generation]}
   @enforce_keys [:pid, :reference, :generation]
   defstruct [:pid, :reference, :generation]
@@ -54,10 +61,12 @@ defmodule Wotex.BLE.BlueZ.Connection do
   @doc "Opens the explicit peer, with no link to the caller during fallible startup."
   @spec connect(term()) :: {:ok, t()} | {:error, Error.t()}
   def connect(options) do
+    started = now()
+
     with {:ok, options} <- Options.new(options),
-         {:ok, pid} <-
-           GenServer.start(__MODULE__, Map.put(options, :deadline, now() + options.timeout)) do
-      call(pid, :open)
+         deadline = started + options.timeout,
+         {:ok, pid} <- GenServer.start(__MODULE__, Map.put(options, :deadline, deadline)) do
+      call(pid, :open, deadline)
     end
   end
 
@@ -80,8 +89,10 @@ defmodule Wotex.BLE.BlueZ.Connection do
   def discover(%__MODULE__{pid: pid, reference: reference, generation: 1}, options, timeout)
       when is_pid(pid) and is_reference(reference) and is_integer(timeout) and
              timeout in 1..60_000 do
+    deadline = now() + timeout
+
     with {:ok, parameters} <- Options.discovery(options) do
-      call(pid, {reference, "discover", parameters, now() + timeout})
+      call(pid, {reference, "discover", parameters, deadline})
     end
   end
 
@@ -95,9 +106,11 @@ defmodule Wotex.BLE.BlueZ.Connection do
   def request(%__MODULE__{pid: pid, reference: reference, generation: 1}, message, timeout)
       when is_pid(pid) and is_reference(reference) and is_integer(timeout) and
              timeout >= 1 and timeout <= 60_000 do
+    deadline = now() + timeout
+
     with {:ok, operation, parameters} <- Procedure.parameters(message) do
       if NativeOwnership.local_alive?(pid),
-        do: call(pid, {reference, operation, parameters, now() + timeout}),
+        do: call(pid, {reference, operation, parameters, deadline}),
         else: {:error, Error.new(:disconnected)}
     end
   end
@@ -108,8 +121,10 @@ defmodule Wotex.BLE.BlueZ.Connection do
   @spec pair(term(), term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def pair(%__MODULE__{pid: pid, reference: reference, generation: 1}, request, timeout)
       when is_pid(pid) and is_reference(reference) do
+    started = now()
+
     with {:ok, policy} <- Pairing.options(request, timeout) do
-      call(pid, {reference, :pair, policy, now() + policy.timeout})
+      call(pid, {reference, :pair, policy, started + policy.timeout})
     end
   end
 
@@ -126,9 +141,11 @@ defmodule Wotex.BLE.BlueZ.Connection do
   @doc "Starts a receiver-owned stream through this persistent sender."
   @spec subscribe(term(), term(), term()) :: {:ok, Wotex.BLE.Subscription.t()} | {:error, Error.t()}
   def subscribe(handle, request, timeout) do
+    started = now()
+
     with true <- handle?(handle),
          {:ok, config} <- Stream.options(request, timeout, self()) do
-      call(handle.pid, {handle.reference, :subscribe, config, now() + config.timeout})
+      call(handle.pid, {handle.reference, :subscribe, config, started + config.timeout})
     else
       false -> {:error, Error.new(:invalid_handle)}
       error -> error
@@ -459,16 +476,24 @@ defmodule Wotex.BLE.BlueZ.Connection do
     :ok
   end
 
-  defp call(pid, request) do
-    GenServer.call(pid, request, :infinity)
+  defp call(pid, {_, _, _, deadline} = request), do: call(pid, request, deadline)
+  defp call(pid, request), do: call(pid, request, now())
+
+  defp call(pid, _, _) when node(pid) != node(), do: {:error, Error.new(:invalid_handle)}
+
+  defp call(pid, request, deadline) do
+    GenServer.call(pid, request, max(deadline - now(), 0) + @reply_grace)
   catch
-    :exit, _ -> {:error, lost_call(request)}
+    :exit, {:timeout, _} -> {:error, lost_call(request, :timeout)}
+    :exit, _ -> {:error, lost_call(request, :disconnected)}
   end
 
-  defp lost_call({_, operation, _, _}) when operation in ["write", "write_command"],
-    do: Error.unknown_effect(Error.new(:disconnected))
+  defp lost_call({_, :close}, :timeout), do: Error.new(:cleanup_timeout)
 
-  defp lost_call(_), do: Error.new(:disconnected)
+  defp lost_call({_, operation, _, _}, code) when operation in ["write", "write_command"],
+    do: Error.unknown_effect(Error.new(code))
+
+  defp lost_call(_, code), do: Error.new(code)
 
   defp retained?(state) do
     NativeOwnership.retained?(state.options.owner, state.pending[state.active])

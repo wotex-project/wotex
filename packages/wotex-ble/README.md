@@ -101,7 +101,9 @@ host and runtime guardian. Supply a validated `Wotex.BLE.Peer`, `bus_address` an
 explicit connection mode. The `owner` must be a local process and defaults to
 the caller. Keep both alive through startup. An expired startup or a lost
 participant prevents the next step, including guardian launch or session
-delivery. The owner retains the session after startup.
+delivery. The owner retains the session after startup. Persistent BlueZ calls
+wait up to the remaining deadline plus one second for cleanup and 100 ms
+for scheduling. A missing close confirmation reports `:cleanup_timeout`.
 
 `discover/2` returns paginated characteristic values;
 `Wotex.BLE.Characteristic.address/1` preserves an exact discovery generation.

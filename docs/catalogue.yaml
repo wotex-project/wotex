@@ -92,7 +92,7 @@ packages:
     catalogue: "docs/packages/wotex-ble/specs/catalogue.yaml"
     specifications:
       - id: "WBL.01"
-        version: "1.2.0"
+        version: "1.2.1"
         implementation_status: "implemented"
         path: "docs/packages/wotex-ble/specs/WBL.01-library-contract.md"
       - id: "WBL.02"

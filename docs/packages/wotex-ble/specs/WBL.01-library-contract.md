@@ -3,9 +3,9 @@ spec:
   id: WBL.01
   title: "Software implementation rules"
   status: accepted
-  version: 1.2.0
+  version: 1.2.1
   owner: wotex-ble
-  updated: 2026-10-20
+  updated: 2026-12-19
 ---
 
 # WBL.01 Software implementation rules
@@ -108,6 +108,14 @@ to that deadline. Expired queued work sends no request. Use a finite cleanup
 grace of at most 1000 ms after a failed interaction; report timeout without
 claiming an unacknowledged mutation did not happen. A live stream has separate
 establishment and per-renewal deadlines; its overall lifetime is owner-controlled.
+
+For persistent BlueZ, cap the public call even if the BEAM connection
+cannot process its own timers. Wait at most the remaining interaction
+budget plus 1000 ms for cleanup and 100 ms for local scheduling. Session
+lookup and explicit close have only the latter two allowances. A missing
+close reply reports `:cleanup_timeout`. For a write awaiting a BEAM reply,
+a timeout leaves the effect unknown. An expired request later dequeued by
+the connection must never reach the native sender.
 
 One session generation has at most 64 admitted pending requests, including the
 active request. Reject excess admission with `:busy`; do not grow an unbounded

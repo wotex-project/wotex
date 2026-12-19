@@ -433,6 +433,67 @@ defmodule Wotex.BLE.DBusBridgeTest do
     end
   end
 
+  test "a suspended connection cannot keep public callers past the cleanup allowance" do
+    {session, record} = connect("procedure")
+    session = %{session | timeout: 20}
+    owner = session.handle.pid
+    monitor = Process.monitor(owner)
+    policy = %{capability: :display_yes_no, agent: {__MODULE__, {self(), :accept, nil}}}
+    :ok = :sys.suspend(owner)
+
+    replies =
+      try do
+        [
+          fn -> BLE.discover(session) end,
+          fn -> BLE.health_check(session) end,
+          fn -> BLE.read(session, target()) end,
+          fn -> BLE.pair(session, policy) end,
+          fn -> BLE.subscribe(session, %{address: target()}) end,
+          fn -> Connection.session(owner) end,
+          fn -> BLE.write(session, target(), <<1>>) end,
+          fn -> BLE.write(session, target(), <<2>>, write_mode: :without_response) end,
+          fn -> BLE.disconnect(session) end
+        ]
+        |> Enum.map(&Task.async/1)
+        |> Task.yield_many(1_800)
+        |> Enum.map(&elem(&1, 1))
+      after
+        :ok = :sys.resume(owner)
+      end
+
+    for result <- Enum.take(replies, 6) do
+      assert {:ok, {:error, %Error{code: :timeout, effect: :none}}} = result
+    end
+
+    for result <- Enum.slice(replies, 6, 2) do
+      assert {:ok, {:error, %Error{code: :timeout, effect: :unknown, retryable: false}}} = result
+    end
+
+    assert {:ok, {:error, %Error{code: :cleanup_timeout}}} = List.last(replies)
+    assert_receive {:DOWN, ^monitor, :process, ^owner, :normal}, 1_100
+    assert operations(record) == ["open", "close"]
+    assert :ok = BLE.disconnect(session)
+  end
+
+  test "a missing BEAM reply bounds an already submitted write without replay" do
+    {session, record} = connect("procedure_timeout")
+    owner = session.handle.pid
+    monitor = Process.monitor(owner)
+    task = Task.async(fn -> BLE.write(session, target(), <<42>>, timeout: 500) end)
+    eventually(fn -> Enum.any?(calls(record), &Map.has_key?(&1, "submitted")) end)
+    :ok = :sys.suspend(owner)
+
+    try do
+      assert {:ok, {:error, %Error{code: :timeout, effect: :unknown, retryable: false}}} =
+               Task.yield(task, 2_200)
+    after
+      :ok = :sys.resume(owner)
+    end
+
+    assert_receive {:DOWN, ^monitor, :process, ^owner, :normal}, 1_100
+    assert operations(record) == ["open", "write", "close"]
+  end
+
   test "WBL-C03 queued write expiration has no effect and an expired ACK cannot succeed" do
     {session, record} = connect("procedure_timeout")
     active = spawn(fn -> BLE.read(session, target()) end)

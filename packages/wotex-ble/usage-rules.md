@@ -7,7 +7,8 @@ separately.
 - Use the first-party persistent BlueZ client with an explicit peer, bus,
   native executable and guardian identity. Choose owned or borrowed link
   lifecycle explicitly. Keep the local owner and initiating caller alive
-  through startup. Loading the package starts none of them.
+  through startup. A BlueZ close timeout leaves cleanup unconfirmed.
+  Loading the package starts no transport.
 - Select CoreBluetooth explicitly on macOS with its own Peer, fresh generation,
   system pairing policy and verified native artifacts. Keep the owner and
   caller alive through discovery. Choose permission-request policy explicitly

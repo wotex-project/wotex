@@ -1,6 +1,6 @@
 # Wotex BLE completion contract
 
-Plan version: 1.11.3. Package baseline: 0.1.0.
+Plan version: 1.11.4. Package baseline: 0.1.0.
 
 The [WBL.08 successor](../specs/WBL.08-write-modes-and-native-hosts.md) is partial.
 Its explicit BlueZ modes, command flag/current-MTU admission and native queue
@@ -117,6 +117,12 @@ The concrete software scope, API and state-machine decisions are in
 [WBL.04](../specs/WBL.04-software-contract.md). Follow the
 [ordered implementation sequence](software-implementation.md) for required
 software fixtures, vector traceability, validation and local commits.
+
+Apply [the WBL-C03 deadline](../specs/WBL.01-library-contract.md)
+at both ends of a persistent BlueZ call. Suspend the BEAM connection before
+admission and after the peer records a write. Verify finite results for
+lookup, discovery, health, read, both write modes, pairing, subscription and
+close. Inspect the peer's input after resuming for late requests or replay.
 
 The mandatory target also includes [WBL.05 standalone API and preservation](../specs/WBL.05-standalone-client-and-preservation.md).
 The ordered software plan assigns its N requirements and concrete F cases to
