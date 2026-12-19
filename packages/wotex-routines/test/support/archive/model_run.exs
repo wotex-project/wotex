@@ -12,6 +12,6 @@ end
 
 closure = ArchiveModel.Custody.snapshot()
 System.put_env("WOTEX_ROUTINES_MODEL_CLOSURE", closure)
-%{total: 10, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
+%{total: 11, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
 ^closure = ArchiveModel.Custody.snapshot()
 File.write!("model-completed", closure, [:exclusive])

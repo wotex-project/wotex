@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://wotex.io/contracts/routines/model/v1",
-  "title": "Inert proposal prefix model",
+  "title": "Inert source-bound prefix models",
   "definitions": {
     "reference": {
       "type": "object",
@@ -2482,6 +2482,60 @@
             },
             "environment": {
               "const": "manual_staged_receipts_one_original"
+            },
+            "claims": {
+              "const": [
+                "proposal_once",
+                "held_spend_retained",
+                "completion_evidence",
+                "stopped_continuation"
+              ]
+            },
+            "omissions": {
+              "const": [
+                "authority",
+                "time_progress",
+                "fact_changes",
+                "multi_original_overlap",
+                "complete_set_arbitration",
+                "historical_receipts",
+                "physical_effects"
+              ]
+            },
+            "policy_digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "profile",
+            "purpose",
+            "initial_history",
+            "time_policy",
+            "environment",
+            "claims",
+            "omissions",
+            "policy_digest"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "const": "satisfaction-prefix@1"
+            },
+            "purpose": {
+              "const": "unsent_satisfaction_and_receipts_only"
+            },
+            "initial_history": {
+              "const": "no_existing_run"
+            },
+            "time_policy": {
+              "const": "frozen_before_deadline"
+            },
+            "environment": {
+              "const": "manual_staged_receipts_frozen_matching_fact"
             },
             "claims": {
               "const": [

@@ -511,10 +511,65 @@ defmodule Wotex.Routines.AnalysisTest do
     end
   end
 
-  defp receipt_context(c) do
+  test "satisfaction preserves both unsent outcomes without letting either stand for a handoff",
+       c do
+    c = receipt_context(c, "satisfaction")
+
+    assert {:ok, result} =
+             execute(c.prepared, fn _, query, _ ->
+               send(self(), {:satisfaction_query, query})
+               {:ok, receipt(c, query)}
+             end)
+
+    assert_receive {:satisfaction_query,
+                    %{
+                      module: "ROUTINE-SATISFACTION-PREFIX",
+                      initial: "state(fresh, 0, 0, false, none, false)",
+                      max_depth: 5,
+                      max_solutions: 15
+                    }}
+
+    assert_receive {:satisfaction_query,
+                    %{
+                      module: "ROUTINE-SATISFACTION-PREFIX",
+                      initial: "requested",
+                      pattern: "B:Bool"
+                    }}
+
+    assert result.data["execution"] == "completed_bounded"
+    assert result.data["counts"] == %{"states" => 14, "transitions" => 45}
+    assert result.data["admission"] == "inconclusive"
+    assert result.data["findings"] == []
+
+    for {key, value} <- [{"max_states", 13}, {"max_transitions", 44}, {"max_depth", 4}] do
+      request = rebind_budget(put_in(c.request, ["effective_limits", key], value))
+      {:ok, prepared} = AnalysisRequest.prepare(c.model, request, c.profile, c.limits)
+      assert {:ok, limited} = execute(prepared, fn _, _, _ -> flunk("budget exceeded") end)
+      assert limited.data["execution"] == "truncated"
+      assert limited.data["counts"] == %{"states" => nil, "transitions" => nil}
+    end
+
+    for replacement <- [
+          "1,true,match,true",
+          "1,true,satisfied,true",
+          "0,false,satisfied,true",
+          "1,false,ack,true",
+          "1,false,satisfied,false"
+        ] do
+      changed =
+        Enum.map(c.expected_states, &String.replace(&1, "1,false,satisfied,true", replacement))
+
+      backend = fn _, query, _ -> {:ok, receipt(%{c | expected_states: changed}, query)} end
+      assert {:ok, failed} = execute(c.prepared, backend)
+      assert failed.data["reason"] == "correspondence_failed"
+      assert failed.data["counts"] == %{"states" => nil, "transitions" => nil}
+    end
+  end
+
+  defp receipt_context(c, prefix \\ "receipt") do
     vector =
       c.root
-      |> Path.join("vectors/wro-04-receipt-prefix.json")
+      |> Path.join("vectors/wro-04-#{prefix}-prefix.json")
       |> File.read!()
       |> JSON.decode!()
 
@@ -523,9 +578,9 @@ defmodule Wotex.Routines.AnalysisTest do
 
     request =
       request(model)
-      |> put_in(["effective_limits", "max_states"], 12)
-      |> put_in(["effective_limits", "max_transitions"], 37)
-      |> put_in(["effective_limits", "max_depth"], 5)
+      |> put_in(["effective_limits", "max_states"], vector["runner"]["state_count"])
+      |> put_in(["effective_limits", "max_transitions"], vector["runner"]["labelled_edge_count"])
+      |> put_in(["effective_limits", "max_depth"], vector["runner"]["max_depth"])
       |> rebind_budget()
 
     {:ok, prepared} = AnalysisRequest.prepare(model, request, c.profile, c.limits)

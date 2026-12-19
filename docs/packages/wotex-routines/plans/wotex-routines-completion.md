@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.59. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.60. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -173,6 +173,19 @@ assertion after a complete passing baseline. In the installed consumer,
 compare a software acknowledgement with a changed model that wrongly
 marks it complete. Keep the replay and its analysis binding together.
 Neither path supplies consumer approval.
+
+## Unsent satisfaction
+
+Compare the [matching Fact projection](../specs/WRO.04-analysis-correspondence.md#unsent-satisfaction-projection)
+with the independent 14-state graph. Expand the 34 schematic rules and
+check all 45 edges for both Booleans under each Time grammar. The
+staged receipt profile keeps its earlier model and query. Require both
+unreserved and held completion without handoff, with the original spend
+and immutable satisfaction reference. Refuse missing, mismatched and
+stale Facts, conflicts and late satisfaction. Check both installed native
+queries, the one-under budgets and changed evidence. Require all ten
+isolated replacements in `bin/check_correspondence.exs --satisfaction`
+to fail through assertions after a complete passing baseline.
 
 ## Delay boundaries
 

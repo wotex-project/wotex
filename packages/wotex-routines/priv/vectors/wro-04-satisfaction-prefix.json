@@ -1,0 +1,1006 @@
+{
+  "format": "wotex.routines.model.vector@1",
+  "scope": {
+    "profile": "satisfaction-prefix@1",
+    "purpose": "unsent_satisfaction_and_receipts_only",
+    "initial_history": "no_existing_run",
+    "time_policy": "frozen_before_deadline",
+    "environment": "manual_staged_receipts_frozen_matching_fact",
+    "claims": [
+      "proposal_once",
+      "held_spend_retained",
+      "completion_evidence",
+      "stopped_continuation"
+    ],
+    "omissions": [
+      "authority",
+      "time_progress",
+      "fact_changes",
+      "multi_original_overlap",
+      "complete_set_arbitration",
+      "historical_receipts",
+      "physical_effects"
+    ],
+    "policy_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "runner": {
+    "oracle": "Breadth-first traversal of one manual original, immutable receipt stages and a current matching Fact. No model or runtime code.",
+    "module": "ROUTINE-SATISFACTION-PREFIX",
+    "initial": "state(fresh, 0, 0, false, none, false)",
+    "max_depth": 5,
+    "max_solutions": 15,
+    "state_count": 14,
+    "labelled_edge_count": 45,
+    "states": [
+      [
+        "fresh",
+        0,
+        0,
+        false,
+        "none",
+        false
+      ],
+      [
+        "proposed",
+        1,
+        0,
+        false,
+        "none",
+        false
+      ],
+      [
+        "cancelled",
+        1,
+        0,
+        false,
+        "none",
+        true
+      ],
+      [
+        "completed",
+        1,
+        0,
+        false,
+        "satisfied",
+        true
+      ],
+      [
+        "reserved",
+        1,
+        1,
+        false,
+        "none",
+        false
+      ],
+      [
+        "refused",
+        1,
+        0,
+        false,
+        "none",
+        true
+      ],
+      [
+        "cancelled",
+        1,
+        1,
+        false,
+        "none",
+        true
+      ],
+      [
+        "completed",
+        1,
+        1,
+        false,
+        "satisfied",
+        true
+      ],
+      [
+        "handed",
+        1,
+        1,
+        true,
+        "none",
+        false
+      ],
+      [
+        "unknown",
+        1,
+        1,
+        true,
+        "none",
+        true
+      ],
+      [
+        "handed",
+        1,
+        1,
+        true,
+        "ack",
+        false
+      ],
+      [
+        "completed",
+        1,
+        1,
+        true,
+        "match",
+        true
+      ],
+      [
+        "failed",
+        1,
+        1,
+        true,
+        "none",
+        true
+      ],
+      [
+        "unknown",
+        1,
+        1,
+        true,
+        "ack",
+        true
+      ]
+    ],
+    "edges": [
+      {
+        "from": [
+          "fresh",
+          0,
+          0,
+          false,
+          "none",
+          false
+        ],
+        "event": "manual",
+        "to": [
+          "proposed",
+          1,
+          0,
+          false,
+          "none",
+          false
+        ]
+      },
+      {
+        "from": [
+          "proposed",
+          1,
+          0,
+          false,
+          "none",
+          false
+        ],
+        "event": "manual",
+        "to": [
+          "proposed",
+          1,
+          0,
+          false,
+          "none",
+          false
+        ]
+      },
+      {
+        "from": [
+          "proposed",
+          1,
+          0,
+          false,
+          "none",
+          false
+        ],
+        "event": "cancel",
+        "to": [
+          "cancelled",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "proposed",
+          1,
+          0,
+          false,
+          "none",
+          false
+        ],
+        "event": "satisfied",
+        "to": [
+          "completed",
+          1,
+          0,
+          false,
+          "satisfied",
+          true
+        ]
+      },
+      {
+        "from": [
+          "proposed",
+          1,
+          0,
+          false,
+          "none",
+          false
+        ],
+        "event": "held",
+        "to": [
+          "reserved",
+          1,
+          1,
+          false,
+          "none",
+          false
+        ]
+      },
+      {
+        "from": [
+          "proposed",
+          1,
+          0,
+          false,
+          "none",
+          false
+        ],
+        "event": "refused",
+        "to": [
+          "refused",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "cancelled",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ],
+        "event": "manual",
+        "to": [
+          "cancelled",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "cancelled",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ],
+        "event": "cancel",
+        "to": [
+          "cancelled",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "completed",
+          1,
+          0,
+          false,
+          "satisfied",
+          true
+        ],
+        "event": "manual",
+        "to": [
+          "completed",
+          1,
+          0,
+          false,
+          "satisfied",
+          true
+        ]
+      },
+      {
+        "from": [
+          "completed",
+          1,
+          0,
+          false,
+          "satisfied",
+          true
+        ],
+        "event": "cancel",
+        "to": [
+          "completed",
+          1,
+          0,
+          false,
+          "satisfied",
+          true
+        ]
+      },
+      {
+        "from": [
+          "completed",
+          1,
+          0,
+          false,
+          "satisfied",
+          true
+        ],
+        "event": "satisfied",
+        "to": [
+          "completed",
+          1,
+          0,
+          false,
+          "satisfied",
+          true
+        ]
+      },
+      {
+        "from": [
+          "reserved",
+          1,
+          1,
+          false,
+          "none",
+          false
+        ],
+        "event": "manual",
+        "to": [
+          "reserved",
+          1,
+          1,
+          false,
+          "none",
+          false
+        ]
+      },
+      {
+        "from": [
+          "reserved",
+          1,
+          1,
+          false,
+          "none",
+          false
+        ],
+        "event": "cancel",
+        "to": [
+          "cancelled",
+          1,
+          1,
+          false,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "reserved",
+          1,
+          1,
+          false,
+          "none",
+          false
+        ],
+        "event": "satisfied",
+        "to": [
+          "completed",
+          1,
+          1,
+          false,
+          "satisfied",
+          true
+        ]
+      },
+      {
+        "from": [
+          "reserved",
+          1,
+          1,
+          false,
+          "none",
+          false
+        ],
+        "event": "held",
+        "to": [
+          "reserved",
+          1,
+          1,
+          false,
+          "none",
+          false
+        ]
+      },
+      {
+        "from": [
+          "reserved",
+          1,
+          1,
+          false,
+          "none",
+          false
+        ],
+        "event": "handoff",
+        "to": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ]
+      },
+      {
+        "from": [
+          "refused",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ],
+        "event": "manual",
+        "to": [
+          "refused",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "refused",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ],
+        "event": "cancel",
+        "to": [
+          "refused",
+          1,
+          0,
+          false,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "cancelled",
+          1,
+          1,
+          false,
+          "none",
+          true
+        ],
+        "event": "manual",
+        "to": [
+          "cancelled",
+          1,
+          1,
+          false,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "cancelled",
+          1,
+          1,
+          false,
+          "none",
+          true
+        ],
+        "event": "cancel",
+        "to": [
+          "cancelled",
+          1,
+          1,
+          false,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "completed",
+          1,
+          1,
+          false,
+          "satisfied",
+          true
+        ],
+        "event": "manual",
+        "to": [
+          "completed",
+          1,
+          1,
+          false,
+          "satisfied",
+          true
+        ]
+      },
+      {
+        "from": [
+          "completed",
+          1,
+          1,
+          false,
+          "satisfied",
+          true
+        ],
+        "event": "cancel",
+        "to": [
+          "completed",
+          1,
+          1,
+          false,
+          "satisfied",
+          true
+        ]
+      },
+      {
+        "from": [
+          "completed",
+          1,
+          1,
+          false,
+          "satisfied",
+          true
+        ],
+        "event": "satisfied",
+        "to": [
+          "completed",
+          1,
+          1,
+          false,
+          "satisfied",
+          true
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ],
+        "event": "manual",
+        "to": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ],
+        "event": "cancel",
+        "to": [
+          "unknown",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ],
+        "event": "held",
+        "to": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ],
+        "event": "handoff",
+        "to": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ],
+        "event": "ack",
+        "to": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ],
+        "event": "match",
+        "to": [
+          "completed",
+          1,
+          1,
+          true,
+          "match",
+          true
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ],
+        "event": "failed",
+        "to": [
+          "failed",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "none",
+          false
+        ],
+        "event": "unknown",
+        "to": [
+          "unknown",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "unknown",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ],
+        "event": "manual",
+        "to": [
+          "unknown",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "unknown",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ],
+        "event": "cancel",
+        "to": [
+          "unknown",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ],
+        "event": "manual",
+        "to": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ],
+        "event": "cancel",
+        "to": [
+          "unknown",
+          1,
+          1,
+          true,
+          "ack",
+          true
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ],
+        "event": "held",
+        "to": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ],
+        "event": "handoff",
+        "to": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ],
+        "event": "ack",
+        "to": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ]
+      },
+      {
+        "from": [
+          "handed",
+          1,
+          1,
+          true,
+          "ack",
+          false
+        ],
+        "event": "match",
+        "to": [
+          "completed",
+          1,
+          1,
+          true,
+          "match",
+          true
+        ]
+      },
+      {
+        "from": [
+          "completed",
+          1,
+          1,
+          true,
+          "match",
+          true
+        ],
+        "event": "manual",
+        "to": [
+          "completed",
+          1,
+          1,
+          true,
+          "match",
+          true
+        ]
+      },
+      {
+        "from": [
+          "completed",
+          1,
+          1,
+          true,
+          "match",
+          true
+        ],
+        "event": "cancel",
+        "to": [
+          "completed",
+          1,
+          1,
+          true,
+          "match",
+          true
+        ]
+      },
+      {
+        "from": [
+          "failed",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ],
+        "event": "manual",
+        "to": [
+          "failed",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "failed",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ],
+        "event": "cancel",
+        "to": [
+          "failed",
+          1,
+          1,
+          true,
+          "none",
+          true
+        ]
+      },
+      {
+        "from": [
+          "unknown",
+          1,
+          1,
+          true,
+          "ack",
+          true
+        ],
+        "event": "manual",
+        "to": [
+          "unknown",
+          1,
+          1,
+          true,
+          "ack",
+          true
+        ]
+      },
+      {
+        "from": [
+          "unknown",
+          1,
+          1,
+          true,
+          "ack",
+          true
+        ],
+        "event": "cancel",
+        "to": [
+          "unknown",
+          1,
+          1,
+          true,
+          "ack",
+          true
+        ]
+      }
+    ]
+  }
+}

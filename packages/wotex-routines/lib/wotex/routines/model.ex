@@ -3,9 +3,10 @@ defmodule Wotex.Routines.Model do
   Inert, source-bound projections with explicit assumptions and omissions.
 
   The profiles cover one Boolean manual proposal, staged software receipts
-  under frozen time, or a delay followed by one proposal at sampled elapsed
-  times. Unsupported source or scope refuses before generation. A search
-  establishes neither device behaviour nor execution safety.
+  with or without unsent satisfaction under frozen time, or a delay followed
+  by one proposal at sampled elapsed times. Unsupported source or scope
+  refuses before generation. A search establishes neither device behaviour
+  nor execution safety.
   Compilation starts no worker and reads no filesystem, clock or configuration.
   """
 
@@ -30,6 +31,12 @@ defmodule Wotex.Routines.Model do
     "claims" => ~w(proposal_once held_spend_retained completion_evidence stopped_continuation),
     "omissions" =>
       ~w(authority time_progress fact_changes multi_original_overlap complete_set_arbitration historical_receipts physical_effects)
+  }
+  @satisfaction_scope %{
+    @receipt_scope
+    | "profile" => "satisfaction-prefix@1",
+      "purpose" => "unsent_satisfaction_and_receipts_only",
+      "environment" => "manual_staged_receipts_frozen_matching_fact"
   }
   @delay_scope %{
     "profile" => "delay-prefix@1",
@@ -89,9 +96,14 @@ defmodule Wotex.Routines.Model do
   defp scope(data) do
     with :ok <- Validation.fields(data, ["policy_digest" | Map.keys(@scope)]),
          :ok <- Validation.digest(data["policy_digest"], "/policy_digest") do
-      if Map.drop(data, ["policy_digest"]) in [@scope, @receipt_scope, @delay_scope],
-        do: :ok,
-        else: Error.refusal(:unsupported_model_scope, "/scope")
+      if Map.drop(data, ["policy_digest"]) in [
+           @scope,
+           @receipt_scope,
+           @satisfaction_scope,
+           @delay_scope
+         ],
+         do: :ok,
+         else: Error.refusal(:unsupported_model_scope, "/scope")
     end
   end
 
@@ -140,6 +152,9 @@ defmodule Wotex.Routines.Model do
 
   defp render("proposal-prefix@1", _, _, value), do: {:ok, bytes(value)}
   defp render("receipt-prefix@1", _, _, value), do: {:ok, ReceiptModel.bytes(value)}
+
+  defp render("satisfaction-prefix@1", _, _, value),
+    do: {:ok, ReceiptModel.satisfaction_bytes(value)}
 
   defp render("delay-prefix@1", ir, basis, value) do
     delay = hd(ir["steps"]["steps"])["duration_ms"]

@@ -324,6 +324,56 @@ defmodule ProposalModelArchiveConsumerTest do
     end
   end
 
+  test "the installed runner distinguishes unsent matches from handed reports", c do
+    vector =
+      :wotex_routines
+      |> :code.priv_dir()
+      |> List.to_string()
+      |> Path.join("vectors/wro-04-satisfaction-prefix.json")
+      |> File.read!()
+      |> JSON.decode!()
+
+    query = %{
+      module: "ROUTINE-SATISFACTION-PREFIX",
+      initial: "state(fresh, 0, 0, false, none, false)",
+      pattern: "S:State",
+      max_depth: 5,
+      max_solutions: 15
+    }
+
+    path = System.fetch_env!("WOTEX_ROUTINES_MAUDE_PATH")
+    expected = Enum.map(vector["runner"]["states"], &("state(" <> Enum.join(&1, ",") <> ")"))
+
+    for value <- [false, true] do
+      source = put_in(c.source, ["steps", "input"], value)
+      assert {:ok, program} = Compiler.compile(source, c.context, c.profile, c.limits)
+      assert {:ok, model} = Model.compile(program, vector["scope"], c.profile, c.limits)
+      deadline = System.monotonic_time(:millisecond) + 5000
+      native = [maude_path: path, timeout: 2000, max_response_bytes: 65_536, deadline_ms: deadline]
+
+      assert {:ok, identity} =
+               ExMaude.Verification.SearchRun.run(model.data["model_bytes"], query, native)
+
+      assert identity.termination == :completed_declared_bound
+
+      states =
+        Enum.map(identity.solutions, &String.replace(&1.substitution["S:State"], ~r/\s+/, ""))
+
+      assert Enum.sort(states) == Enum.sort(expected)
+      assert "state(completed,1,0,false,satisfied,true)" in states
+      assert "state(completed,1,1,false,satisfied,true)" in states
+      assert "state(completed,1,1,true,match,true)" in states
+
+      request = analysis_request(model, identity)
+      options = %{maude_path: path, deadline_ms: deadline}
+      assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
+      assert result.data["execution"] == "completed_bounded", inspect(result)
+      assert result.data["counts"] == %{"states" => 14, "transitions" => 45}
+      assert result.data["admission"] == "inconclusive"
+      assert result.data["findings"] == []
+    end
+  end
+
   test "a delayed Boolean effect reaches the exact elapsed states with the installed runner", c do
     vector =
       :wotex_routines
@@ -765,6 +815,7 @@ defmodule ProposalModelArchiveConsumerTest do
       case model.data["scope"]["profile"] do
         "proposal-prefix@1" -> {3, 5, 2}
         "receipt-prefix@1" -> {12, 37, 5}
+        "satisfaction-prefix@1" -> {14, 45, 5}
         "delay-prefix@1" -> {20, 68, 5}
       end
 

@@ -65,9 +65,11 @@ claimed counterexample against the pure kernel with explicit frames and
 retained originals.
 
 `Wotex.Routines.Model.compile/4` projects a single manual Boolean write.
-Choose a frozen proposal, staged software receipts or `delay-prefix@1`.
-The last profile models a delay followed by the write. It samples the
-delay and run boundaries, cancellation and changes to the elapsed clock.
+Choose a frozen proposal or staged software receipts. If a current Fact
+already matches the requested value, `satisfaction-prefix@1` also models
+completion before handoff. A held reservation stays charged. Use
+`delay-prefix@1` for a delay followed by the write. It samples the delay
+and run boundaries, cancellation and changes to the elapsed clock.
 `Wotex.Routines.Analysis.run/5` requires the complete expected binding, an
 explicit interpreter and a monotonic deadline that includes queue time.
 A bounded search cannot authorize a write. ExMaude is optional and pinned
@@ -81,7 +83,7 @@ Keep the full Witness and request with the returned replay.
 
 Use `Wotex.Routines.ReceiptTrace.replay/6` to check a labelled receipt path
 against its complete analysis request and explicit runtime frames. Keep the
-request and path with the returned Witness replay. The model accepts a
+request and path with the returned Witness replay. The staged receipt model accepts a
 protocol acknowledgement as an intermediate step. Only a matching report
 can complete the write. A matching path authenticates no receipt and grants
 no permission.

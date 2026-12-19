@@ -10,6 +10,8 @@ defmodule Wotex.Routines.ReceiptModel do
   @handed ["handed", 1, 1, true, "none", false]
   @handed_acked ["handed", 1, 1, true, "ack", false]
   @completed ["completed", 1, 1, true, "match", true]
+  @satisfied ["completed", 1, 0, false, "satisfied", true]
+  @satisfied_held ["completed", 1, 1, false, "satisfied", true]
   @failed ["failed", 1, 1, true, "none", true]
   @unknown ["unknown", 1, 1, true, "none", true]
   @cancelled ["cancelled", 1, 0, false, "none", true]
@@ -32,6 +34,13 @@ defmodule Wotex.Routines.ReceiptModel do
     {"cancel-reserved", "cancel", @reserved, @cancelled_held},
     {"cancel-handed", "cancel", @handed, @unknown},
     {"cancel-acked", "cancel", @handed_acked, @unknown_acked}
+  ]
+
+  @satisfaction_moves [
+    {"satisfied-proposed", "satisfied", @proposed, @satisfied},
+    {"satisfied-reserved", "satisfied", @reserved, @satisfied_held},
+    {"satisfied-repeat", "satisfied", @satisfied, @satisfied},
+    {"satisfied-repeat-held", "satisfied", @satisfied_held, @satisfied_held}
   ]
 
   @loops Enum.map(@phases, &{"manual-" <> &1, "manual", &1}) ++
@@ -58,9 +67,17 @@ defmodule Wotex.Routines.ReceiptModel do
 
   @doc false
   @spec bytes(boolean()) :: String.t()
-  def bytes(value) do
+  def bytes(value), do: render(value, "RECEIPT", "none ack match", @moves)
+
+  @doc false
+  @spec satisfaction_bytes(boolean()) :: String.t()
+  def satisfaction_bytes(value) do
+    render(value, "SATISFACTION", "none ack match satisfied", @moves ++ @satisfaction_moves)
+  end
+
+  defp render(value, name, evidence, moves) do
     rules =
-      Enum.map(@moves, fn {label, _, first, last} ->
+      Enum.map(moves, fn {label, _, first, last} ->
         {label, Enum.join(first, ", "), Enum.join(last, ", ")}
       end)
 
@@ -68,12 +85,12 @@ defmodule Wotex.Routines.ReceiptModel do
     literal = if value, do: "true", else: "false"
 
     """
-    mod ROUTINE-RECEIPT-PREFIX is
+    mod ROUTINE-#{name}-PREFIX is
       protecting NAT .
       protecting BOOL .
       sorts Phase Evidence State .
       ops fresh proposed reserved handed completed refused failed unknown cancelled : -> Phase [ctor] .
-      ops none ack match : -> Evidence [ctor] .
+      ops #{evidence} : -> Evidence [ctor] .
       op state : Phase Nat Nat Bool Evidence Bool -> State [ctor] .
       op requested : -> Bool .
       eq requested = #{literal} .

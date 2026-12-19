@@ -1,6 +1,10 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.29. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.30. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.30 adds the [unsent satisfaction projection](#unsent-satisfaction-projection)
+to WRO04-T1 through WRO04-T3. The earlier projections keep their exact
+environments, model bytes and query bounds.
 
 Version 0.2.29 binds a [delay path](#delay-trace-correspondence) to one
 complete concrete Witness. It adds checks for proposals before a delay
@@ -738,3 +742,66 @@ Run's root deadline. Both use the last elapsed coordinate accepted by
 the Run. A trace that disagrees with the model returns a refusal instead
 of a replay result. A matching path returns the complete Witness replay.
 It proves neither backend execution nor the absence of other paths.
+
+## Unsent satisfaction projection
+
+Use `satisfaction-prefix@1` for one manual, unconditional Boolean
+`writeproperty` effect with `reported_match` completion. It has the
+[source and receipt restrictions](#staged-software-receipt-projection)
+of the staged prefix and one additional environmental assumption. A
+single current Fact for the effect binding already matches the requested
+Boolean. Freeze that Fact, its source, epoch and clock basis, the snapshot,
+the original and the Time before the first deadline. The assumption
+requires the same identity, continuity, freshness, quality, unit, value
+and report contract as the concrete satisfaction rule. The consumer must
+check it before applying this projection to a run. A missing, stale,
+unknown or different value cannot support it.
+
+Keep the eight scope fields and the exact ordered claims and omissions of
+`receipt-prefix@1`. Change only these three constants.
+
+| Field | Value |
+| --- | --- |
+| `profile` | `satisfaction-prefix@1` |
+| `purpose` | `unsent_satisfaction_and_receipts_only` |
+| `environment` | `manual_staged_receipts_frozen_matching_fact` |
+
+Retain all 37 staged edges. A matching Fact alone leaves the ordinary
+proposal and receipt paths available. Only a separate `satisfied` event
+can complete an unsent step. Accept it at the root path in the proposed
+or reserved phase, with the frozen Fact id, the installed report contract
+and one immutable reference. Leave the proposal count at one. Retain the
+held admission and its spend when present. Create no handoff, queue,
+protocol or report receipt. Keep the two completed states distinct from
+each other and from a handed step completed by a report.
+
+| Source phase | Completed state in phase, proposal, spend, handoff, evidence, stopped order |
+| --- | --- |
+| proposed | `completed, 1, 0, false, satisfied, true` |
+| reserved | `completed, 1, 1, false, satisfied, true` |
+
+For each new state, manual, cancellation and an exact duplicate
+`satisfied` leave the state unchanged. This duplicate is the only
+post-terminal receipt in the profile. A conflicting event, a new
+satisfaction after handoff or a change to the frozen inputs has no
+accepted edge. No inferred device effect or authorization follows.
+
+The public runner selects `ROUTINE-SATISFACTION-PREFIX`, the staged
+initial tuple, pattern `S:State`, depth five and solution limit 15.
+Require all 14 distinct states and compare the second `requested`
+query with the source Boolean. The 34 schematic rules expand to 45
+labelled edges including self-loops. These are counts of the declared
+graph. Reject a smaller state, transition or depth budget before either
+search. Use the same identity, truncation, timeout and correspondence
+checks as for staged receipts. A complete result has counts 14 and 45,
+no findings and inconclusive admission.
+
+Expand each emitted rule independently against the states in
+`priv/vectors/wro-04-satisfaction-prefix.json`. Check the full labelled
+relation and every transition through the public Kernel under both
+Boolean inputs and both Time grammars. Check the real state and literal
+queries from an extracted installation. Retain separate runs with a
+changed handoff, initial charge, held spend, completion evidence,
+stopped flag and duplicate. Change the concrete Fact id, value,
+duplicate check and spend in isolation. Every replacement must reach an
+assertion failure after a passing baseline.

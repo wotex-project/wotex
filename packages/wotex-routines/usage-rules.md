@@ -33,6 +33,9 @@ catalogue records implementation status separately.
   Preserve original coordinates and database basis, regenerate checked pages,
   and reproject after clock-generation changes. Output overflow refuses the
   whole result. Missing producer capability never falls back to availability.
+- Select `satisfaction-prefix@1` only with a frozen, qualified Fact matching
+  the requested Boolean. Check its id, source, age, value and report contract
+  before using the model. An unsent completion retains any held spend.
 - Select `delay-prefix@1` only for a manual delay followed by one Boolean
   write. Keep the requested Time and elapsed-clock identity with the result.
   Pass each labelled boundary and its exact frame to `DelayTrace.replay/6`.

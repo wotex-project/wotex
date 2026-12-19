@@ -34,10 +34,27 @@ defmodule Wotex.Routines.AnalysisProfile do
       ])
   }
 
+  @satisfaction %{
+    @receipt
+    | module: "ROUTINE-SATISFACTION-PREFIX",
+      solutions: 15,
+      transitions: 45,
+      states:
+        MapSet.union(
+          @receipt.states,
+          MapSet.new([
+            "state(completed,1,0,false,satisfied,true)",
+            "state(completed,1,1,false,satisfied,true)"
+          ])
+        )
+  }
+
   @doc false
   @spec select(map()) :: {:ok, map()} | {:error, Error.t()}
   def select(%{"scope" => %{"profile" => "proposal-prefix@1"}}), do: {:ok, @proposal}
   def select(%{"scope" => %{"profile" => "receipt-prefix@1"}}), do: {:ok, @receipt}
+
+  def select(%{"scope" => %{"profile" => "satisfaction-prefix@1"}}), do: {:ok, @satisfaction}
 
   def select(%{"scope" => %{"profile" => "delay-prefix@1"}, "program" => %{"ir" => ir}}) do
     delay = hd(ir["steps"]["steps"])["duration_ms"]
