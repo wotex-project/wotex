@@ -321,6 +321,8 @@ Cover truncation by the interpreter, a combined result exceeding the output
 limit after two completed searches, and deadline exhaustion during the
 literal search. No outcome grants execution authority.
 
+The [executed consumer record](../provenance/analysis-worker-retirement-2026-12.md)
+identifies six fresh installations and the exact inputs used in each.
 These checks observe individual processes on a host with `ps`. They do not
 establish descendant containment, hard memory or file limits, immutable
 installation custody or the semantics of wider model projections.
