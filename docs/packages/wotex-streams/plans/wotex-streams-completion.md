@@ -29,7 +29,8 @@ type. The captured headers and reports are test inputs. Neither the
 library nor the installed tests need an FFmpeg executable. Live peers
 and physical processing require separate evidence.
 
-The eighth RTP case compares five [processing outcomes](../specs/WST.02-protocol-profile-allocation.md#independent-consumer-processing)
+The [eighth RTP case](../provenance/consumer-processing-2026-12.md)
+compares five [processing outcomes](../specs/WST.02-protocol-profile-allocation.md#independent-consumer-processing)
 in the extracted consumer. Require identical histories across all five,
 including four full and four empty queue observations per session.
 Compare the complete bytes rendered in memory with an independent
