@@ -1,6 +1,6 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
-Version: 0.2.6. Updated: 2026-12-19. Status: accepted target.
+Version: 0.2.7. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. The offline RTP receiver and RTSP control review
 have separate registrations and fixtures. The binary data channel
 has a selected contract.
@@ -148,12 +148,12 @@ Loss/retransmission/reassembly and deadline rules preserve gap/unknown outcomes.
 WST.01 guard/ownership cleanup applies, with the exact protocol's remote tail
 and cancellation behavior. No unknown handoff becomes a second PLAY/start.
 
-## Selected WebRTC data channel, version 1.0.0
+## Selected WebRTC data channel, version 1.0.1
 
 The [binary message contract](data-channel-v1.md) defines the WST02-T3
 cell for a browser receiving data from a native peer. It requires a
-current direct UDP pair, an authenticated negotiation and an exclusive
-session. The host owns the two peers and their private signaling.
+current direct UDP pair, an authenticated negotiation, connected
+transports at both peers and an exclusive session. The host owns the two peers and their private signaling.
 
 ## Selected RTSP control review, version 1.0.0
 

@@ -1,7 +1,10 @@
 # Receiving a WebRTC binary message
 
-Version: 1.0.0. Accepted on 2026-12-19 for
+Version: 1.0.1. Accepted on 2026-12-19 for
 [WST.02](WST.02-protocol-profile-allocation.md#profile-allocations), case WST02-T3.
+
+Version 1.0.1 requires a separate current native observation. Reject
+an incomplete 1.0.0 record even if the browser receives every byte.
 
 ## One direct channel
 
@@ -94,7 +97,14 @@ are strings except explicit integers, nulls and the association map.
 | `negotiation` | `answerer` = `firefox-153.9.0esr`, `offerer` = `aiortc-1.14.0`, `signaling` = `stable`, `sections` = 1, `transport` = `UDP/DTLS/SCTP`, `format` = `webrtc-datachannel`, `offer_setup` = `actpass`, `answer_setup` = `active`, `offer_port` and `answer_port` = 5000, `offer_max` = 65536, `answer_max` = 1073741823 |
 | `path` | `ice` = `connected` or `completed`, `nominated` = 1, `state` = `succeeded`, `local` and `remote` = `host`, `protocol` = `udp`, `servers` = 0 |
 | `transport` | `connection`, `dtls` and `sctp` = `connected`, `fingerprint` = `sha-256-verified`, `role` = `client` |
+| `native` | `connection`, `dtls` and `sctp` = `connected`, `ice` = `completed`, `signaling` = `stable`, `channel` = `open` |
 | `channel` | `count` = 1, `id` = 1, `label` = `wotex`, `protocol` = `wotex.binary.v1`, `state` = `open`, `opening` = `dcep`, `order` = `ordered`, `max_retransmits` and `max_lifetime_ms` = null |
+
+Use the native peer's authenticated control path to check the same
+connection and channel. Require both peer observations under the same
+approval. Bound the expiry by the lifetime of the earlier observation.
+Reject a missing native observation or failed ICE even if Firefox
+reports success and the message digest matches.
 
 Both application sections must agree on transport and format. The
 ports above are SCTP ports. Check the actual UDP pair separately.
