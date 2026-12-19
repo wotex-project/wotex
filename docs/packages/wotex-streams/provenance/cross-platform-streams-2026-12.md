@@ -76,3 +76,13 @@ both pinned archives.
 The inspected formats are the offline plain RTP receiver and the local
 waveform port. The software runs supply no live negotiation, protected
 media, remote release, physical synchronization or rendering evidence.
+
+## Locating the original files
+
+Each pair of commits has the same Git tree. The results above retain the
+revision identifiers used during the runs.
+
+| Recorded revision | Commit in the current history |
+| --- | --- |
+| `2b4aa7546a3f` | `7b032e683cf5b163fac0b153119d5882c98fd0ff` |
+| `7552a885df58` | `24c4f0753bacd86a874e7340dad4544d63116923` |

@@ -6,6 +6,9 @@ The Routines, core and Continuum package trees were unchanged across the
 checks. The selected scope is the closed v1 basis in
 [WRO.01](../specs/WRO.01-capability-behaviour.md).
 
+Commit `e1f95ff5971ccb4a91778c88f22f35aa34406a82` contains the same
+Git tree as the tested revision.
+
 ## Results
 
 The checks ran on macOS 27.2.1 arm64 with Elixir 1.20.2 / OTP 29.0.4 and

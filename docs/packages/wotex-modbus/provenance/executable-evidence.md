@@ -119,6 +119,9 @@ for `packages/wotex-modbus` passed all seven tests in
 macOS 27.2.1 on `aarch64-apple-darwin`, Apple clang version 21.0.0 (clang-2100.4.1.1)
 and rustc 1.97.1 (8bab26f4f 2026-07-14).
 
+Commit `14f51f26118b8a77bff951ca2daeac267ca3933d` contains the same
+Git tree as the tested revision.
+
 For the [independent exchange case](../specs/WMB.11-independent-register-codecs.md),
 the public codec caller observed the expected decimal values and refusals.
 The capture checked the Host exit and release of its scripted driver before

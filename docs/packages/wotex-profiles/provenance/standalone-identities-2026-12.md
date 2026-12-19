@@ -3,6 +3,9 @@
 Version 0.1.0, 2026-12-19. Source commit `35cf09fd270a5a3f28d42132f12083e220b698e4`,
 `packages/wotex-profiles` and the independent consumers in `packages/wotex-routines`.
 
+Commit `e8ae53f6764fa56edb055c228c3df1bd9c9440e7` contains the same
+Git tree as the tested revision.
+
 On macOS arm64, Elixir 1.18.4 with OTP 27.3.4.18 and Elixir 1.20.2 with
 OTP 29.0.4 produced the same archives, locks and outcomes. Before the fix,
 an installed register reader without Routines could fail on OTP 27 when

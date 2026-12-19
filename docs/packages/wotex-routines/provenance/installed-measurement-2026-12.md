@@ -7,6 +7,9 @@ was `packages/wotex-routines` at repository commit
 `172b841f82bef0631cf151f4d42b72579a54c744` with the sibling archives below.
 The archive check compared the extracted source against that checkout.
 
+Commit `57f6f77e360f039c950b195c95d4280097150853` contains the same
+Git tree as the tested revision.
+
 ## Checks before reading
 
 Each host compiled in a separate VM, then ran its test without compilation

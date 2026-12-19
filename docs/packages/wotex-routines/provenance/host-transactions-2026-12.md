@@ -5,6 +5,9 @@ ran against `packages/wotex-routines` at commit
 `4859bf08ea3f50842342b59f1f89b65233feb469`. The command below ran from the repository root.
 The minimum toolchain used its own test build directory.
 
+Commit `44180ee52d4eb7b96a1c9fae667b6c4410245ff3` contains the same
+Git tree as the tested revision.
+
 ```sh
 mix pkg wotex-routines run --no-start bin/check_archive.exs --host-consumer
 ```

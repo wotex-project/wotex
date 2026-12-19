@@ -4,6 +4,9 @@ Version 0.1.0, 2026-12-19. Checked `packages/wotex-streams` at commit
 `eeaf70f066d123fd0a31d51b22ce9639c6163a4f`, tree
 `5e5ed4888c303831dcf00d5ca5cede71eba93ce7`.
 
+Commit `08f8c696f4193205562e1de90273fce578c48bb2` contains the same
+Git tree as the tested revision.
+
 ## What the two consumers checked
 
 The [registration contract](../specs/WST.02-protocol-profile-allocation.md)

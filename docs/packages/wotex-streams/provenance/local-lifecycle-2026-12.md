@@ -79,3 +79,13 @@ reader and the explicit signed waveform sink. A worker exit says nothing
 about a remote effect. Supervisors still own resource assignment between
 sessions. Live negotiation, protected media, hardware and rendering
 require their own protocol and consumer evidence.
+
+## Locating the original files
+
+Each pair of commits has the same Git tree. The results above retain the
+revision identifiers used during the runs.
+
+| Recorded revision | Commit in the current history |
+| --- | --- |
+| `17b9364e6501` | `cf53e5502cc6c6d4211d0cbedd8227a887c89c1a` |
+| `14ededce3ac0` | `acdc9d47ec8d0f047d8acdd4db3cb06e4fab38f2` |

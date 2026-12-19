@@ -83,3 +83,13 @@ control utility or test peer ships in the package.
 These results cover reported socket failures and software link changes.
 They do not qualify physical network churn, device permissions or silent
 route changes. The consumer still owns independent interface monitoring.
+
+## Locating the original files
+
+Each pair of commits has the same Git tree. The results above retain the
+revision identifiers used during the runs.
+
+| Recorded revision | Commit in the current history |
+| --- | --- |
+| `3b9ba943a95c` | `ca8a76d337276cdda67baaf7a7853f2a67f57045` |
+| `9b8744b4cb1e` | `9977b0079f9149e243c89449c8633d007fa4ce1b` |

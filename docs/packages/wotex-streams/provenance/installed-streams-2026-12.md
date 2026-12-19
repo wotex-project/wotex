@@ -6,6 +6,9 @@ At repository commit `578c466f0fe8bc527890fd48024bcbf178f4ade0` the
 [offline packet receiver](../specs/WST.02-protocol-profile-allocation.md).
 Both toolchains produced the same archive on 2026-12-19.
 
+Commit `e6e773eef0fc04249044896b5c55172674bba7d0` contains the same
+Git tree as the tested revision.
+
 | Elixir | Erlang/OTP | Package tests | Installed RTP consumer | Installed waveform consumer |
 | --- | --- | --- | --- | --- |
 | 1.18.4 | 27.3.4.18 | 41 passed | 6 passed | 5 passed |

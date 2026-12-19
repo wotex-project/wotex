@@ -5,6 +5,9 @@ from `packages/wotex-routines` at commit
 `7492a410abbec06df1f76a86a050c830dfb6fec9`. The command ran on Elixir 1.20.2
 and Erlang/OTP 29.0.4.
 
+Commit `654afd3653d3ed1a47dfe49f2aca1ee0071bda50` contains the same
+Git tree as the tested revision.
+
 ```sh
 mix pkg wotex-routines run --no-start bin/check_archive.exs --decision-consumers --decision-time-consumers
 ```

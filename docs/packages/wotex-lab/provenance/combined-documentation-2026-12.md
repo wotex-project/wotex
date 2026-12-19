@@ -40,3 +40,14 @@ the mount path.
 
 This run exercised local directories. Archive installation, public deployment
 and assistive-technology qualification require separate checks.
+
+## Locating the original files
+
+Each pair of commits has the same Git tree. The results above retain the
+revision identifiers used during the runs.
+
+| Recorded revision | Commit in the current history |
+| --- | --- |
+| `126cf3800bb9` | `bb48f5d1e6e1ec5f88eaee090c88442c36f0482a` |
+| `987f0db25367` | `89a9338de59f6b38f74ddc57f350d6a5997208a6` |
+| `721ea9d3f111` | `28c5d440b74b57c94c858c2748fa4dc13201bae6` |

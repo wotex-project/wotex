@@ -7,6 +7,9 @@ focused tests in `test/wotex/routines/{witness,receipt_model,input_execution_sch
 Each also passed nine cases in a fresh installed consumer with the pinned
 Maude 3.5.1 executable. No case was skipped or excluded.
 
+Commit `f7109b84baa876b45d9d3ea7e419c79d62b744e2` contains the same
+Git tree as the tested revision.
+
 ## What the tests established
 
 The independent vector has 12 reachable states and 37 distinct labelled

@@ -8,6 +8,9 @@ excluded checks. Each installation used its own build and VM. The command
 below ran from the repository root with the separately provisioned Maude
 3.5.1 executable. The minimum toolchain used its own test build directory.
 
+Commit `c821bd4afb77e9dd18535dfd0cd5239986378035` contains the same
+Git tree as the tested revision.
+
 ```sh
 EX_MAUDE_BUILD_CNODE=0 mix pkg wotex-routines run --no-start bin/check_archive.exs \
   --model-consumer --maude-path "$MAUDE" \

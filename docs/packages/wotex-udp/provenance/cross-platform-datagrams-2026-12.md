@@ -79,3 +79,13 @@ on hosts without that measurement.
 These observations apply to isolated loopback. They do not establish
 physical interface churn, WLAN delivery or behavior on every kernel and
 network configuration.
+
+## Locating the original files
+
+Each pair of commits has the same Git tree. The results above retain the
+revision identifiers used during the runs.
+
+| Recorded revision | Commit in the current history |
+| --- | --- |
+| `20d9f0d1b6c8` | `1003d9fc29e20675b4f482d9ca04bac0ab397dd0` |
+| `7552a885df58` | `24c4f0753bacd86a874e7340dad4544d63116923` |

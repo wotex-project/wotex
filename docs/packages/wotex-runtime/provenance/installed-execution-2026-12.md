@@ -7,6 +7,9 @@ consumer supplied registration, policy, trust, time and supervision.
 
 The source commit is `214c4407149727d628f605182fa4afb3c93d11e5`.
 
+Commit `051f5ff02bec3b5c36cd224a62b64110281f24c6` contains the same
+Git tree as the tested revision.
+
 | Package path | Git tree |
 | --- | --- |
 | `packages/wotex-runtime` | `5e2c85d90aa34ff0ac05e25b19a630c2768bfea1` |

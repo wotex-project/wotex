@@ -6,6 +6,9 @@ ran against `packages/wotex-udp` at commit
 Each toolchain ran the package tests once and the installed consumer in three
 fresh directories. All runs had zero failures, skips and exclusions.
 
+Commit `5ee7dc3fd0b6170a3ba67cf96f3561330a9375ca` contains the same
+Git tree as the tested revision.
+
 | Elixir | Erlang/OTP | Package tests | Consumer cases per run | Archive members compared |
 | --- | --- | ---: | ---: | ---: |
 | 1.18.4 | 27.3.4.18 | 59 | 8 | 16 |

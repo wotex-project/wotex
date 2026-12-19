@@ -8,6 +8,9 @@ consumer selected [ExBooking 0.3.1](https://hex.pm/packages/ex_booking/0.3.1)
 by its exact archive digest. The host consumer owned a private disk-backed
 Mnesia store and had no calendar dependency.
 
+Commit `0041cb331cbf69f0450c52c1e97b81212b13ee58` contains the same
+Git tree as the tested revision.
+
 | Elixir and OTP | Package | Calendar | Civil | Host | Interrupted writers | Fresh readers |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1.18.4 and 27.3.4.18 | 355 | 10 | 11 | 15 | 10 | 2 |

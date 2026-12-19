@@ -7,6 +7,9 @@ the runs. Each toolchain used its own build tree on macOS 27.2.1 arm64.
 The counts below are **per toolchain**. Elixir 1.20.2 / OTP 29.0.4 and Elixir
 1.18.4 / OTP 27.3.4.18 agreed on all counts and installed identities.
 
+Commit `e84d28ed5f46e02ea4f8e9db6fde02aab15045aa` contains the same
+Git tree as the tested revision.
+
 The [verified decision contract](../specs/verified-decision-v1.md) concerns
 the complete **supplied** membership. The tests do not discover omitted host
 definitions, establish trusted time or grant authority to act.
