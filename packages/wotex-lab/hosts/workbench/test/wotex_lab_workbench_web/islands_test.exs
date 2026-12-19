@@ -84,10 +84,12 @@ defmodule WotexLabWorkbenchWeb.IslandsTest do
   end
 
   test "the HEEx boundary keeps one semantic fallback beside the ignored mount root" do
-    {:ok, chart} = Chart.new(series: [%{name: "room", points: [{0, 1}]}])
+    {:ok, chart} = Chart.new(title: "Room temperature", series: [%{name: "room", points: [{0, 1}]}])
     html = render_component(&Harness.render/1, chart: chart)
 
     assert html =~ ~s(data-wotex-island="chart")
+    assert html =~ ~s(tabindex="-1")
+    assert html =~ ~s(aria-label="Room temperature view")
     assert html =~ ~s(phx-hook="WotexLabSvelteIsland")
     assert html =~ ~s(phx-update="ignore")
     assert html =~ ~s(id="native-fallback")

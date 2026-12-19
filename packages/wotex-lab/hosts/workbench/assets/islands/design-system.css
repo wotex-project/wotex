@@ -9,6 +9,11 @@
     box-sizing: inherit;
   }
 
+  [data-wotex-island]:focus-visible {
+    outline: 2px solid var(--wotex-semantic-color-focus);
+    outline-offset: 2px;
+  }
+
   [data-wotex-island-state="mounted"] > [data-wotex-island-fallback],
   [data-wotex-island-state]:not([data-wotex-island-state="mounted"]) > [data-wotex-island-mount] {
     display: none;

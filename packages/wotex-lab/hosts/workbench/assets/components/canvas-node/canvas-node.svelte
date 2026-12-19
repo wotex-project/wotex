@@ -44,6 +44,7 @@
     <Button
       unstyled
       class="nodrag nopan wl-canvas-icon"
+      data-wotex-focus-key={data.id}
       type="button"
       aria-label={`Actions for ${data.title}`}
       onclick={openMenu}

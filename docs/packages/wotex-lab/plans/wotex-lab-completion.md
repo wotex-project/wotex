@@ -1,7 +1,14 @@
 # Wotex Lab completion contract
 
-Plan version: 1.30.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.31.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.31 extends WLB-C13 to disconnect during lazy loading, asynchronous
+validation and rendering. Keep the last accepted view during a rejected
+update and request one full snapshot. Exercise keyboard recovery on
+a real board and all three live catalogue fixtures at the four profile
+boundaries. Check the focused control, the new generation, the fallback
+handoff and exact event counts. Moving focus away cancels recovery.
 
 Version 1.30 extends WLB-C13 to keyboard and touch journeys across
 599, 600, 839 and 840 pixel containers. Check the visible focus target,

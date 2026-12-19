@@ -158,6 +158,8 @@ defmodule WotexLabWorkbenchWeb.Islands do
     ~H"""
     <section
       id={@id}
+      tabindex="-1"
+      aria-label={(@props["title"] || @props["label"] || "Thing board") <> " view"}
       data-wotex-island={@component}
       data-wotex-island-state="loading"
       data-wotex-design-system

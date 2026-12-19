@@ -1,7 +1,24 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.34.3. Contract: accepted. Implementation status:
+Specification version: 0.34.4. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.34.4 ties each in-flight island import, validation and render
+to its connection. Disconnect immediately retires those callbacks.
+A reconnect requests one full snapshot, even during the first import.
+The mounted component retains its last valid display while an invalid
+update awaits resynchronization. Both navigation and commands wait for
+an accepted snapshot. Apply the same byte limit to every inline update.
+
+When focus is inside a mounted island at disconnect, the named section
+receives focus before the semantic fallback appears. After recovery,
+restore the same control or its unique replacement by key only while
+the section still owns focus. A removed or disabled control leaves focus
+on the section. Recovery must neither issue a command nor scroll the
+page. Keep the last measured canvas size while the fallback is visible.
+Reconnect must preserve the viewport and an unsaved node move. An arrow
+move in the grid selects its new cell once. Initial focus and explicit
+activation remain separate interactions.
 
 Version 0.34.3 requires the live Workbench to preserve the same draft,
 focus target and pending Action through keyboard and touch journeys at all

@@ -2,25 +2,43 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 import { createIslandHook, type IslandHookContext, type IslandRuntime } from "$lib/islands/hook.ts"
-import type { FullSnapshot, IslandModule, IslandTransport, JsonValue } from "$lib/islands/types.ts"
+import type {
+  FullSnapshot,
+  IslandModule,
+  IslandTransport,
+  JsonValue,
+  PatchEnvelope,
+} from "$lib/islands/types.ts"
 
-const snapshot = (
+const {
+  snapshot,
+  patch: transition,
+  next_payload: expected,
+} = (
   JSON.parse(
     readFileSync(new URL("../../test/support/island_protocol.json", import.meta.url), "utf8"),
-  ) as { transition: { snapshot: FullSnapshot } }
-).transition.snapshot
+  ) as {
+    transition: {
+      snapshot: FullSnapshot
+      patch: PatchEnvelope
+      next_payload: Record<string, JsonValue>
+    }
+  }
+).transition
 
 const fixture = () => {
   const boundary = { dataset: {} as Record<string, string> }
   const handlers = new Map<string, (value: unknown) => void>()
   const events: { name: string; payload: unknown }[] = []
   const connected: boolean[] = []
+  const navigation: string[] = []
+  const updates: Record<string, JsonValue>[] = []
   const readiness: (() => void)[] = []
   let mounts = 0
   let unmounts = 0
   let transport: IslandTransport | undefined
   const instance = {
-    update: () => undefined,
+    update: (payload: Record<string, JsonValue>) => updates.push(payload),
 
     setConnected: (value: boolean) => {
       connected.push(value)
@@ -41,6 +59,9 @@ const fixture = () => {
   }
   const context = {
     el: element,
+    liveSocket: {
+      execJS: (_element: Element, command: string) => navigation.push(command),
+    },
 
     pushEvent: (name: string, payload: unknown, reply?: (value: JsonValue) => void) => {
       events.push({ name, payload })
@@ -80,6 +101,8 @@ const fixture = () => {
     events,
     connected,
     instance,
+    navigation,
+    updates,
 
     whenConnected: () =>
       new Promise<void>((resolve) => {
@@ -220,4 +243,204 @@ test("concurrent initial snapshots share one mounted component", async () => {
   assert.equal(state.boundary.dataset.wotexIslandState, "mounted")
   await Reflect.apply(hook.destroyed, state.context, [])
   assert.equal(state.counts().unmounts, 1)
+})
+
+const snapshotEvent = `wotex:island:${snapshot.instance_id}:snapshot`
+const patchEvent = `wotex:island:${snapshot.instance_id}:patch`
+
+test("reconnect retires an unfinished import and subscribes before accepting a new snapshot", async () => {
+  const state = fixture()
+  const loading = Promise.withResolvers<void>()
+  const loaded = Promise.withResolvers<void>()
+  const firstLoad = state.runtime.load
+  state.runtime.load = () => async () => {
+    loading.resolve()
+    await loaded.promise
+    return { default: () => undefined } as unknown as IslandModule
+  }
+  const hook = createIslandHook(state.runtime)
+  const pending = Reflect.apply(hook.mounted, state.context, [])
+  await loading.promise
+  Reflect.apply(hook.disconnected, state.context, [])
+  state.runtime.load = firstLoad
+  Reflect.apply(hook.reconnected, state.context, [])
+  loaded.resolve()
+  await pending
+  assert.equal(state.counts().mounts, 0)
+  assert.equal(state.boundary.dataset.wotexIslandState, "loading")
+  assert.equal(state.handlers.size, 2)
+  assert.equal(state.events.length, 1)
+  await state.handlers.get(snapshotEvent)?.({ ...snapshot, generation: "1" })
+  assert.equal(state.counts().mounts, 1)
+  assert.equal(state.transport().connected(), true)
+  assert.equal(state.boundary.dataset.wotexIslandState, "mounted")
+  await Reflect.apply(hook.destroyed, state.context, [])
+})
+
+test("loss during the first render leaves the fallback in control until resync", async () => {
+  const state = fixture()
+  const started = Promise.withResolvers<void>()
+  const rendered = Promise.withResolvers<void>()
+  state.runtime.tick = () => {
+    started.resolve()
+    return rendered.promise
+  }
+  const hook = createIslandHook(state.runtime)
+  const pending = Reflect.apply(hook.mounted, state.context, [])
+  await started.promise
+  Reflect.apply(hook.disconnected, state.context, [])
+  rendered.resolve()
+  await pending
+  assert.equal(state.boundary.dataset.wotexIslandState, "disconnected")
+  assert.equal(state.transport().connected(), false)
+  Reflect.apply(hook.reconnected, state.context, [])
+  await state.handlers.get(snapshotEvent)?.(snapshot)
+  assert.equal(state.boundary.dataset.wotexIslandState, "mounted")
+  assert.deepEqual(state.counts(), { mounts: 1, unmounts: 0 })
+  await Reflect.apply(hook.destroyed, state.context, [])
+})
+
+test("retired handlers and in-flight validation cannot reopen a reconnected transport", async () => {
+  const state = fixture()
+  const hook = createIslandHook(state.runtime)
+  await Reflect.apply(hook.mounted, state.context, [])
+  const oldSnapshot = state.handlers.get(snapshotEvent)
+  const oldPatch = state.handlers.get(patchEvent)
+  assert.ok(oldSnapshot && oldPatch)
+  const delayed = oldSnapshot({ ...snapshot, generation: "42" })
+  Reflect.apply(hook.disconnected, state.context, [])
+  state.transport().navigate("patch", "/paused")
+  await oldSnapshot(snapshot)
+  await oldPatch({})
+  await Reflect.apply(hook.updated, state.context, [])
+  assert.equal(state.boundary.dataset.wotexIslandState, "disconnected")
+  assert.equal(state.events.length, 0)
+  Reflect.apply(hook.reconnected, state.context, [])
+  Reflect.apply(hook.reconnected, state.context, [])
+  await delayed
+  await oldSnapshot({ ...snapshot, generation: "43" })
+  await oldPatch({})
+  await state.handlers.get(patchEvent)?.({})
+  state.transport().navigate("patch", "/waiting")
+  assert.equal(state.boundary.dataset.wotexIslandState, "loading")
+  assert.equal(state.transport().connected(), false)
+  assert.deepEqual(state.navigation, [])
+  assert.deepEqual(state.updates, [])
+  assert.equal(state.events.length, 1)
+  await state.handlers.get(snapshotEvent)?.({ ...snapshot, generation: "1" })
+  assert.equal(state.transport().connected(), true)
+  assert.deepEqual(state.updates, [snapshot.payload])
+  state.transport().navigate("patch", "/ready")
+  assert.equal(state.navigation.length, 1)
+  await Reflect.apply(hook.destroyed, state.context, [])
+  assert.equal(state.handlers.size, 0)
+})
+
+test("malformed full and inline updates keep the last view and share one resync", async () => {
+  const state = fixture()
+  const hook = createIslandHook(state.runtime)
+  await Reflect.apply(hook.mounted, state.context, [])
+  const receive = state.handlers.get(snapshotEvent)
+  const patch = state.handlers.get(patchEvent)
+  assert.ok(receive && patch)
+  for (const invalid of [
+    {},
+    { ...snapshot, instance_id: "elsewhere" },
+    { ...snapshot, payload_digest: "0".repeat(64) },
+  ]) {
+    await receive(invalid)
+    assert.equal(state.boundary.dataset.wotexIslandState, "mounted")
+    assert.equal(state.transport().connected(), false)
+    await assert.rejects(state.transport().push("select", { key: "one" }), /disconnected/)
+    assert.equal(state.events.length, 1)
+  }
+  await patch({})
+  assert.deepEqual(state.updates, [])
+  assert.equal(state.events.length, 1)
+  assert.equal(state.events[0].name, `wotex:island:${snapshot.instance_id}:resync`)
+  await receive(snapshot)
+  assert.equal(state.transport().connected(), true)
+  const oversized = Buffer.from(JSON.stringify(snapshot) + " ".repeat(32768)).toString("base64url")
+  for (const encoded of [oversized, "invalid", "invalid"]) {
+    state.context.el.dataset.wotexIslandSnapshot = encoded
+    await Reflect.apply(hook.updated, state.context, [])
+    assert.equal(state.events.length, 2)
+    assert.deepEqual(state.updates, [snapshot.payload])
+    assert.equal(state.boundary.dataset.wotexIslandState, "mounted")
+  }
+  await receive({ ...snapshot, revision: "1" })
+  assert.equal(state.transport().connected(), true)
+  await patch({})
+  await patch({})
+  await receive(snapshot)
+  assert.equal(state.events.length, 3)
+  assert.equal(state.transport().connected(), false)
+  await receive({ ...snapshot, revision: "1" })
+  assert.equal(state.transport().connected(), true)
+  await Reflect.apply(hook.destroyed, state.context, [])
+})
+
+test("duplicate revisions do not render twice or accumulate non-removable subscriptions", async () => {
+  const state = fixture()
+  delete state.context.removeHandleEvent
+  let subscriptions = 0
+  const register = state.context.handleEvent
+  state.context.handleEvent = (name, callback) => {
+    subscriptions += 1
+    return register(name, callback)
+  }
+  const hook = createIslandHook(state.runtime)
+  await Reflect.apply(hook.mounted, state.context, [])
+  const receive = state.handlers.get(snapshotEvent)
+  assert.ok(receive)
+  await receive(snapshot)
+  assert.deepEqual(state.updates, [])
+  for (const generation of ["1", "2", "3"]) {
+    Reflect.apply(hook.disconnected, state.context, [])
+    await receive(snapshot)
+    Reflect.apply(hook.reconnected, state.context, [])
+    const next = { ...snapshot, generation }
+    await receive(next)
+    await receive(next)
+    assert.equal(state.transport().connected(), true)
+    assert.equal(state.updates.length, Number(generation))
+    assert.equal(state.events.length, Number(generation))
+    assert.equal(subscriptions, 2)
+  }
+  await Reflect.apply(hook.destroyed, state.context, [])
+  await receive({ ...snapshot, generation: "4" })
+  assert.equal(state.updates.length, 3)
+})
+
+test("a valid snapshot for another declared component never mounts", async () => {
+  const state = fixture()
+  state.context.el.dataset.wotexIslandComponent = "chart"
+  const hook = createIslandHook(state.runtime)
+  await Reflect.apply(hook.mounted, state.context, [])
+  assert.equal(state.boundary.dataset.wotexIslandState, "failed")
+  assert.equal(state.counts().mounts, 0)
+  assert.equal(state.handlers.size, 0)
+  await Reflect.apply(hook.destroyed, state.context, [])
+})
+
+test("a late patch cannot modify the display or request a snapshot on a new connection", async () => {
+  const state = fixture()
+  const hook = createIslandHook(state.runtime)
+  await Reflect.apply(hook.mounted, state.context, [])
+  const receive = state.handlers.get(patchEvent)
+  assert.ok(receive)
+  const pending = receive(transition)
+  const corrupted = receive({ ...transition, payload_digest: "0".repeat(64) })
+  Reflect.apply(hook.disconnected, state.context, [])
+  Reflect.apply(hook.reconnected, state.context, [])
+  await Promise.all([pending, corrupted])
+  await state.handlers.get(patchEvent)?.(transition)
+  assert.equal(state.events.length, 1)
+  assert.deepEqual(state.updates, [])
+  await state.handlers.get(snapshotEvent)?.(snapshot)
+  await state.handlers.get(patchEvent)?.(transition)
+  await state.handlers.get(patchEvent)?.(transition)
+  assert.deepEqual(state.updates, [snapshot.payload, expected])
+  assert.equal(state.events.length, 1)
+  await Reflect.apply(hook.destroyed, state.context, [])
 })

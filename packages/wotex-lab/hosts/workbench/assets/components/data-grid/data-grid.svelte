@@ -61,12 +61,7 @@
     event.preventDefault()
     activeRow = nextRow
     activeColumn = nextColumn
-    const selected = rows[nextRow]
-    if (selected) {
-      if (!disabled) {
-        onselect?.(selected.key)
-      }
-    }
+    // The destination cell's focus handler owns selection, including pointer input.
     void focusCell()
   }
 

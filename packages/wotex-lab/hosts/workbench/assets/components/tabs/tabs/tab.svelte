@@ -30,6 +30,7 @@
   id={`${id}-tab-${tab.id}`}
   type="button"
   role="tab"
+  data-wotex-focus-key={tab.id}
   aria-selected={selected}
   aria-controls={`${id}-panel-${tab.id}`}
   tabindex={selected ? 0 : -1}

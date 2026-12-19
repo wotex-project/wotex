@@ -32,6 +32,7 @@
 <!-- biome-ignore lint/a11y/useSemanticElements: Explicit ARIA grid semantics preserve the roving-cell interaction model. -->
 <div
   role="gridcell"
+  data-wotex-focus-key={JSON.stringify([row.key, column.key])}
   aria-colindex={columnIndex + 1}
   tabindex={active ? 0 : -1}
   data-wotex-grid-cell={`${rowIndex}:${columnIndex}`}

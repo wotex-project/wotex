@@ -91,21 +91,7 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
       |> visit("/storybook/islands")
       |> mounted()
 
-    # Count island events only. An explicit selection must increment the counter
-    # before the same observer can establish that resizing sends nothing.
-    conn
-    |> evaluate("""
-    (() => {
-      const send = WebSocket.prototype.send;
-      window.islandEvents = 0;
-      WebSocket.prototype.send = function (message) {
-        if (typeof message === 'string' && message.includes('wotex:island:') && message.includes(':event')) {
-          window.islandEvents++;
-        }
-        return send.call(this, message);
-      };
-    })()
-    """)
+    watch_events(conn)
 
     tabs = fixture("navigation-tabs")
 
@@ -174,6 +160,108 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
     assert_handoff(conn, false)
     after_mount = snapshots(conn)
 
+    assert_fresh(before, after_mount)
+
+    assert_clean_browser()
+  end
+
+  test "reconnect restores only the active control without another island event", %{conn: conn} do
+    command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 1440, height: 900}})
+
+    for width <- [599, 600, 839, 840] do
+      conn = mounted(visit(conn, "/storybook/islands"))
+      watch_events(conn)
+
+      for {id, source, key, focus, expected} <- [
+            {"reporting-chart", "tbody tr:first-child .wl-island-chart-inspect", "Enter",
+             ".wl-island-chart-inspect:focus", 1},
+            {"data-grid", "[role=gridcell][tabindex='0']", "ArrowRight",
+             "[role=gridcell][aria-colindex='2']:focus", 2},
+            {"navigation-tabs", "[role=tab][aria-selected=true]", "ArrowRight",
+             "[role=tab]:nth-child(2):focus[aria-selected=true]", 1}
+          ] do
+        resize_fixtures(conn, width)
+        reconnect_control(conn, fixture(id), source, key, focus, expected)
+      end
+
+      assert_clean_browser()
+    end
+  end
+
+  test "moving to a fallback control cancels pending focus recovery", %{conn: conn} do
+    tabs = fixture("navigation-tabs")
+    boundary = tabs <> " [data-wotex-island]"
+    header = tabs <> " header button"
+
+    conn = mounted(visit(conn, "/storybook/islands"))
+    watch_events(conn)
+
+    conn
+    |> press(tabs <> " [role=tab][tabindex='0']", "ArrowRight")
+    |> assert_has(tabs <> " [role=tab]:focus[aria-selected=true]")
+    |> evaluate("window.liveSocket.disconnect()")
+    |> assert_has(boundary <> "[data-wotex-island-state=disconnected]:focus")
+    |> press(boundary, "Shift+Tab")
+    |> assert_has(header <> ":focus")
+    |> evaluate("window.liveSocket.connect()")
+    |> mounted()
+    |> assert_has(header <> ":focus")
+
+    assert value(conn, "window.islandEvents") == 1
+    assert_clean_browser()
+  end
+
+  defp reconnect_control(conn, task, source, key, focus, expected) do
+    scope = task <> " [data-wotex-connected=true] "
+    before = value(conn, "window.islandEvents")
+
+    conn
+    |> press(scope <> source, key)
+    |> assert_has(scope <> focus)
+
+    origin = value(conn, "document.activeElement.dataset.wotexFocusKey")
+    assert is_binary(origin) and origin != ""
+    assert value(conn, "window.islandEvents") == before + expected
+    initial = snapshots(conn)
+
+    conn
+    |> evaluate("window.liveSocket.disconnect()")
+    |> assert_has(task <> " [data-wotex-island-state=disconnected][aria-label]:focus")
+    |> assert_has(task <> " [data-semantic-fallback]")
+
+    assert_handoff(conn, true)
+    assert value(conn, "getComputedStyle(document.activeElement).outlineWidth") == "2px"
+    assert value(conn, "window.islandEvents") == before + expected
+
+    conn
+    |> evaluate("window.liveSocket.connect()")
+    |> mounted()
+    |> assert_has(scope <> focus)
+
+    assert_handoff(conn, false)
+    assert value(conn, "document.activeElement.dataset.wotexFocusKey") == origin
+    assert value(conn, "window.islandEvents") == before + expected
+    assert_fresh(initial, snapshots(conn))
+  end
+
+  defp watch_events(conn) do
+    # Count island events only. An explicit selection must increment the counter
+    # before the same observer can establish that resizing sends nothing.
+    evaluate(conn, """
+    (() => {
+      const send = WebSocket.prototype.send;
+      window.islandEvents = 0;
+      WebSocket.prototype.send = function (message) {
+        if (typeof message === 'string' && message.includes('wotex:island:') && message.includes(':event')) {
+          window.islandEvents++;
+        }
+        return send.call(this, message);
+      };
+    })()
+    """)
+  end
+
+  defp assert_fresh(before, after_mount) do
     assert Enum.map(after_mount, & &1["instance_id"]) == Enum.map(before, & &1["instance_id"])
 
     for {old, new} <- Enum.zip(before, after_mount) do
@@ -181,8 +269,6 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
       assert new["payload_digest"] == old["payload_digest"]
       assert new["capabilities"] == old["capabilities"]
     end
-
-    assert_clean_browser()
   end
 
   @tag blocked_chunks: true

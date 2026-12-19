@@ -38,6 +38,23 @@ defmodule WotexLabWorkbenchWeb.E2E.IslandReconnectTest do
       |> assert_path("/")
       |> assert_has(@canvas <> "[data-wotex-island-state='mounted']")
 
+    target = ".svelte-flow__node[data-id='thing-thermostat']"
+    expression = "document.querySelector(\"#{target}\").style.transform"
+    {:ok, start} = Frame.evaluate(conn.frame_id, expression: expression, timeout: 5_000)
+    press(conn, target, "Enter")
+    press(conn, target, "ArrowRight")
+    {:ok, moved} = Frame.evaluate(conn.frame_id, expression: expression, timeout: 5_000)
+    assert is_binary(moved) and moved != "" and moved != start
+    viewport = "getComputedStyle(document.querySelector('.svelte-flow__viewport')).transform"
+    {:ok, position} = Frame.evaluate(conn.frame_id, expression: viewport, timeout: 5_000)
+
+    node = "[data-id='thing-thermostat'] [aria-label='Actions for Thermostat']"
+
+    conn
+    |> press(node, "Escape")
+    |> assert_has(node <> ":focus")
+
+    evaluate(conn, "void (window.canvasControl = document.activeElement)")
     before = snapshot(conn)
     {:ok, %{room: room}} = Sessions.verify(token)
     runs = Room.runs(room)
@@ -46,11 +63,15 @@ defmodule WotexLabWorkbenchWeb.E2E.IslandReconnectTest do
 
     conn
     |> evaluate("window.liveSocket.disconnect()", fn _ -> :ok end)
-    |> assert_has(@canvas <> "[data-wotex-island-state='disconnected']")
+    |> assert_has(@canvas <> "[data-wotex-island-state='disconnected']:focus")
     |> evaluate("window.liveSocket.connect()", fn _ -> :ok end)
     |> assert_has("[data-phx-main].phx-connected")
     |> assert_has(@canvas <> "[data-wotex-island-state='mounted']")
     |> assert_has(".svelte-flow__node[data-id='thing-thermostat']")
+    |> assert_has(node <> ":focus")
+    |> evaluate("window.canvasControl === document.activeElement", fn same -> assert same end)
+    |> evaluate(expression, fn transform -> assert transform == moved end)
+    |> evaluate(viewport, fn transform -> assert transform == position end)
     |> click_button("Actions for Thermostat")
     |> click("[role='menuitem']", "Inspect")
     |> assert_has("[aria-label='Thing inspector']")

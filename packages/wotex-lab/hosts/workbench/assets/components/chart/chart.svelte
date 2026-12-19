@@ -71,6 +71,7 @@
                   unstyled
                   type="button"
                   class={`${prefix}-chart-inspect`}
+                  data-wotex-focus-key={point.key}
                   onclick={inspect(point.key)}
                 >
                   {point.label}

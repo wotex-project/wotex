@@ -1,5 +1,6 @@
 import { mount, tick, unmount } from "svelte"
 import { decodeBase64Url } from "$lib/islands/canonical.ts"
+import { createIslandFocus } from "$lib/islands/focus.ts"
 import {
   buildEvent,
   createIslandState,
@@ -8,6 +9,7 @@ import {
 } from "$lib/islands/protocol.ts"
 import { islandLoader } from "$lib/islands/registry.ts"
 import type {
+  FullSnapshot,
   IslandInstance,
   IslandLoader,
   IslandTransport,
@@ -89,43 +91,68 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
     throw new Error("island mount is outside its boundary")
   }
 
+  const focus = createIslandFocus(mountRoot, boundary)
   let instance: IslandInstance | undefined
   let state: ReturnType<typeof createIslandState> | undefined
   let connected = true
   let ready = false
   let destroyed = false
+  let resyncPending = false
+  let epoch = 0
   let eventReferences: unknown[] = []
   let lastInline = ""
 
+  const current = (session: number) => !destroyed && connected && session === epoch
+
+  const canSend = () => connected && ready && !destroyed && !focus.restoring()
+
+  const inlineSnapshot = (encoded: string) => {
+    if (Math.floor((encoded.length * 3) / 4) > limits.inlineSnapshotBytes) {
+      throw new Error("inline island snapshot is too large")
+    }
+    return decodeBase64Url(encoded)
+  }
+
   const start = async () => {
+    const session = epoch
     boundary.dataset.wotexIslandState = "loading"
     try {
       const encoded = mountRoot.dataset.wotexIslandSnapshot
       if (encoded) {
-        if (Math.floor((encoded.length * 3) / 4) > limits.inlineSnapshotBytes) {
-          throw new Error("inline island snapshot is too large")
-        }
         lastInline = encoded
-        await mountSnapshot(decodeBase64Url(encoded))
+        await mountSnapshot(inlineSnapshot(encoded), session)
       } else {
         subscribe()
-        requestResync()
+        requestResync(session)
       }
     } catch {
-      if (!destroyed) {
+      if (current(session)) {
         boundary.dataset.wotexIslandState = "failed"
       }
     }
   }
 
   const refresh = async () => {
-    if (destroyed) {
+    if (!connected) {
       return
     }
     const encoded = mountRoot.dataset.wotexIslandSnapshot
     if (encoded && encoded !== lastInline) {
       lastInline = encoded
-      await receiveFull(decodeBase64Url(encoded))
+      try {
+        await receiveFull(inlineSnapshot(encoded), epoch)
+      } catch {
+        rejectUpdate(epoch)
+      }
+    }
+  }
+
+  const unsubscribe = () => {
+    if (hook.removeHandleEvent) {
+      for (const reference of eventReferences) {
+        hook.removeHandleEvent(reference)
+      }
+      eventReferences = []
     }
   }
 
@@ -135,12 +162,22 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
     }
     connected = nextConnected
     ready = false
-    instance?.setConnected?.(false)
+    resyncPending = false
     if (!connected) {
+      epoch++
+      unsubscribe()
+      // A validation awaiting its digest may still finish. Retire its mutable
+      // state along with its callbacks, retaining only the last accepted view.
+      if (state) {
+        state = sessionState(state.snapshot(), epoch)
+      }
+      focus.park()
+      instance?.setConnected?.(false)
       boundary.dataset.wotexIslandState = "disconnected"
     } else {
       boundary.dataset.wotexIslandState = "loading"
-      requestResync()
+      subscribe()
+      requestResync(epoch)
     }
   }
 
@@ -151,10 +188,7 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
     destroyed = true
     connected = false
     ready = false
-    for (const reference of eventReferences) {
-      hook.removeHandleEvent?.(reference)
-    }
-    eventReferences = []
+    unsubscribe()
     if (instance) {
       await runtime.unmount(instance)
     }
@@ -167,102 +201,153 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
     if (!instanceId || eventReferences.length > 0) {
       return
     }
+    const session = epoch
+
+    // A runtime without removal keeps one subscription for the hook lifetime.
+    const source = () => (hook.removeHandleEvent ? session : epoch)
+
     eventReferences.push(
-      hook.handleEvent(`wotex:island:${instanceId}:snapshot`, (value) => receiveFull(value)),
-      hook.handleEvent(`wotex:island:${instanceId}:patch`, (value) => receivePatch(value)),
+      hook.handleEvent(`wotex:island:${instanceId}:snapshot`, (value) =>
+        receiveFull(value, source()),
+      ),
+      hook.handleEvent(`wotex:island:${instanceId}:patch`, (value) =>
+        receivePatch(value, source()),
+      ),
     )
   }
 
-  const requestResync = () => {
+  const requestResync = (session: number) => {
     const instanceId = mountRoot.dataset.wotexIslandInstance
-    if (connected && instanceId) {
-      pushHookEvent(`wotex:island:${instanceId}:resync`, {})
+    if (!current(session) || !instanceId || resyncPending) {
+      return
+    }
+    resyncPending = true
+    if (ready) {
+      focus.park()
+      ready = false
+      instance?.setConnected?.(false)
+    }
+    pushHookEvent(`wotex:island:${instanceId}:resync`, {})
+  }
+
+  const rejectUpdate = (session: number) => {
+    if (!current(session)) {
+      return
+    }
+    if (!instance) {
+      boundary.dataset.wotexIslandState = "rejected"
+    }
+    requestResync(session)
+  }
+
+  const sessionState = (snapshot: FullSnapshot, session: number) =>
+    createIslandState(snapshot, () => requestResync(session))
+
+  const mounted = async (session: number, previous?: ReturnType<typeof focus.capture>) => {
+    await runtime.tick()
+    if (current(session) && ready) {
+      boundary.dataset.wotexIslandState = "mounted"
+      focus.restore(previous)
     }
   }
 
-  const mountSnapshot = async (value: unknown) => {
+  const mountSnapshot = async (value: unknown, session: number) => {
     const snapshot = await validateFullSnapshot(value)
-    if (destroyed) {
+    if (!current(session)) {
       return
     }
     if (snapshot.instance_id !== mountRoot.dataset.wotexIslandInstance) {
       throw new Error("wrong island instance")
+    }
+    const expected = mountRoot.dataset.wotexIslandComponent
+    if (expected && snapshot.component !== expected) {
+      throw new Error("wrong island component")
     }
     const loader = runtime.load(snapshot.component)
     if (!loader) {
       throw new Error("unregistered island component")
     }
     const module = await loader()
-    if (destroyed) {
+    if (!current(session)) {
       return
     }
     if (state) {
-      await replaceSnapshot(snapshot)
+      await replaceSnapshot(snapshot, session)
       return
     }
     const transport: IslandTransport = {
-      connected: () => connected && ready,
+      connected: canSend,
 
       navigate: (kind, href) => navigate(kind, href),
 
       push: (event, payload, commandId) => push(event, payload, commandId),
     }
-    state = createIslandState(snapshot, requestResync)
-    ready = connected
-    instance = runtime.mount(module.default, {
-      target: mountRoot,
-      props: {
-        payload: snapshot.payload,
-        transport,
-      },
-    }) as IslandInstance
-    subscribe()
-    await runtime.tick()
-    if (!destroyed) {
-      boundary.dataset.wotexIslandState = "mounted"
+    ready = true
+    try {
+      instance = runtime.mount(module.default, {
+        target: mountRoot,
+        props: {
+          payload: snapshot.payload,
+          transport,
+        },
+      }) as IslandInstance
+    } catch (error) {
+      ready = false
+      throw error
     }
+    state = sessionState(snapshot, session)
+    resyncPending = false
+    subscribe()
+    await mounted(session)
   }
 
-  const receiveFull = async (value: unknown) => {
-    if (destroyed) {
+  const receiveFull = async (value: unknown, session: number) => {
+    if (!current(session)) {
       return
     }
     try {
       if (!state) {
-        await mountSnapshot(value)
+        await mountSnapshot(value, session)
       } else {
-        await replaceSnapshot(value)
+        await replaceSnapshot(value, session)
       }
     } catch {
-      if (!destroyed) {
-        boundary.dataset.wotexIslandState = "rejected"
-      }
+      rejectUpdate(session)
     }
   }
 
-  const replaceSnapshot = async (value: unknown) => {
+  const replaceSnapshot = async (value: unknown, session: number) => {
+    const previous = state?.snapshot()
     await state?.replace(value)
-    if (destroyed || !state) {
+    if (!current(session) || !state) {
       return
     }
-    instance?.update?.(state.snapshot().payload)
-    ready = connected
-    instance?.setConnected?.(ready)
-    boundary.dataset.wotexIslandState = "mounted"
+    const next = state.snapshot()
+    if (ready && next.generation === previous?.generation && next.revision === previous.revision) {
+      return
+    }
+    const origin = focus.capture()
+    instance?.update?.(next.payload)
+    resyncPending = false
+    ready = true
+    instance?.setConnected?.(true)
+    await mounted(session, origin)
   }
 
-  const receivePatch = async (value: unknown) => {
-    if (destroyed) {
+  const receivePatch = async (value: unknown, session: number) => {
+    if (!current(session) || !ready) {
       return
     }
     const result = await state?.patch(value)
-    if (!destroyed && result === "applied" && state) {
+    if (current(session) && ready && result === "applied" && state) {
+      const origin = focus.capture()
       instance?.update?.(state.snapshot().payload)
+      await mounted(session, origin)
     }
   }
 
   const push = (event: string, payload: Record<string, JsonValue>, commandId?: string) => {
-    if (destroyed || !connected || !ready || !state) {
+    if (!canSend() || !state) {
       return Promise.reject(new Error("island is disconnected"))
     }
     const envelope = buildEvent(state.snapshot(), event, payload, commandId)
@@ -287,7 +372,7 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
   }
 
   const navigate = (kind: "navigate" | "patch", href: string) => {
-    if (destroyed) {
+    if (!canSend()) {
       return
     }
     if (!href.startsWith("/") || href.startsWith("//")) {

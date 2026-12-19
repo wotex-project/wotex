@@ -657,8 +657,12 @@ export const createCanvasState = ({
       return width
     },
 
+    // Showing the semantic fallback hides this subtree. Keep the last measured
+    // extent so the flow, its unsaved viewport and focus targets stay mounted.
     set width(value: number) {
-      width = value
+      if (value > 0) {
+        width = value
+      }
     },
 
     get height() {
@@ -666,7 +670,9 @@ export const createCanvasState = ({
     },
 
     set height(value: number) {
-      height = value
+      if (value > 0) {
+        height = value
+      }
     },
 
     get menu() {
