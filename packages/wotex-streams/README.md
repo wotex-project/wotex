@@ -71,6 +71,36 @@ receipts. If cleanup is unconfirmed, hold the exclusive grant until the
 consumer verifies release. For each direction and stream epoch, only a
 repeat of the latest accepted sequence increments the duplicate count.
 
+## Receiving a paired Sendspin stream
+
+Use `Wotex.Streams.Sendspin` for one existing core v1 connection with
+[aiosendspin 10.0.2](https://pypi.org/project/aiosendspin/10.0.2/).
+The host owns the paired software peers, exclusive buffered source,
+single-player group and clock filter. Keep all credentials, native
+identifiers and playback resources in that host.
+
+```elixir
+ports = %{observe: observe, project: project, release: release}
+{:ok, config} = Wotex.Streams.Sendspin.install(pin, descriptor, limits, approval, ports)
+child = Wotex.Streams.Session.child_spec(Map.merge(options, config))
+```
+
+See `priv/vectors/sendspin.json` for example private references and
+track values. Verify the registration independently. Grant the session
+exclusive custody before open. Observe current state from both peers
+at each guard and project the server timestamp onto the session clock
+with the synchronized player filter. Release only this local attachment
+on close.
+
+After local start, use `Wotex.Streams.Sendspin.ingest/5` for each
+authenticated type-4 body. Preserve the 13-byte header and 1,200 stereo
+sample pairs of 16-bit little-endian PCM at 48 kHz. A successful offer
+returns timing metadata to the producer. The receiver gets the 4,800
+sample bytes and releases normal session credit. The host still owns
+the server's full 4,813-byte accounting and any rendering. A change of
+pairing, group, source, stream or clock requires fresh approval and new
+epochs. Even a group that reports playing can have an ended stream.
+
 ## Receiving a WebRTC data channel
 
 Use `Wotex.Streams.WebRTC` with an already open, privately negotiated

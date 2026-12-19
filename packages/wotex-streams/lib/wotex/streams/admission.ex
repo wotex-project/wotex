@@ -17,7 +17,8 @@ defmodule Wotex.Streams.Admission do
          true <- template?(options.initial_status) do
       with :ok <- profile(options),
            :ok <- Wotex.Streams.RTP.check(options),
-           do: Wotex.Streams.WebRTC.check(options)
+           :ok <- Wotex.Streams.WebRTC.check(options),
+           do: Wotex.Streams.Sendspin.check(options)
     else
       _ -> Schema.error("invalid_input")
     end

@@ -1,0 +1,138 @@
+{
+  "id": "urn:wotex:streams:sendspin:player",
+  "version": "1.0.0",
+  "source": [
+    "Sendspin/spec@ee8aad9660fc57345e726a888486f47f66a41f97",
+    "Sendspin/aiosendspin@d024f53895cdb6d13d804c8343ecdf3659dfbe62"
+  ],
+  "roles": [
+    "urn:wotex:streams:audio"
+  ],
+  "directions": [
+    "receive"
+  ],
+  "operations": [
+    "close",
+    "open",
+    "renew",
+    "start",
+    "status"
+  ],
+  "parameter_schema": {
+    "approval": [
+      "descriptor",
+      "basis",
+      "session_epoch",
+      "stream_epoch",
+      "clock_epoch",
+      "association"
+    ],
+    "association": [
+      "connection_ref",
+      "helper_ref",
+      "server_ref",
+      "player_ref",
+      "pairing_ref",
+      "group_ref",
+      "source_ref",
+      "stream_ref",
+      "clock_ref",
+      "server_clock_epoch"
+    ],
+    "reference": "hex[32]",
+    "ports": [
+      "observe/2",
+      "project/3",
+      "release/2"
+    ]
+  },
+  "format_contracts": [
+    {
+      "encoding": "pcm_s16le",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames_per_chunk": 1200,
+      "type": 4,
+      "header_bytes": 13,
+      "order": [
+        "left",
+        "right"
+      ],
+      "flags": []
+    }
+  ],
+  "security_contract": {
+    "observation": {
+      "connection": {
+        "helper": "aiosendspin-10.0.2",
+        "core": 1,
+        "state": "connected",
+        "pattern": "KKpsk2",
+        "suite": "25519_ChaChaPoly_SHA256",
+        "pairing": "long_term",
+        "activities": [
+          "playback"
+        ],
+        "active_roles": [
+          "player@v1"
+        ]
+      },
+      "group": {
+        "state": "playing",
+        "source": "exclusive",
+        "takeover": "none"
+      },
+      "player": {
+        "availability": "available",
+        "clock": "synchronized",
+        "buffer_capacity": 131072,
+        "required_lead_time_ms": 300,
+        "min_buffer_ms": 20,
+        "output_delay_ms": 0
+      },
+      "stream": {
+        "starts": 1,
+        "clears": 0,
+        "ends": 0,
+        "codec": "pcm",
+        "sample_rate": 48000,
+        "channels": 2,
+        "bit_depth": 16,
+        "codec_header": null
+      }
+    },
+    "association": "exact",
+    "members": [
+      "player_ref"
+    ],
+    "trust": "consumer"
+  },
+  "timing_contract": {
+    "rate_n": 1000000,
+    "rate_d": 1,
+    "chunk_us": 25000,
+    "max_sequence_step": 40,
+    "max_age_us": 250000,
+    "max_projection_us": 2000000,
+    "saturated_send_ahead": [
+      0,
+      4294967295
+    ]
+  },
+  "resource_contract": {
+    "max_packet_bytes": 4813,
+    "max_payload_bytes": 4800,
+    "tracks": 1,
+    "connections": 1,
+    "groups": 1,
+    "players": 1,
+    "sources": 1
+  },
+  "lifecycle_contract": {
+    "retries": 0,
+    "cleanup": "local",
+    "remote_tail": "unknown",
+    "session": "wotex.stream@1",
+    "reconnect": "new_session"
+  }
+}

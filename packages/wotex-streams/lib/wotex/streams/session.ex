@@ -22,6 +22,8 @@ defmodule Wotex.Streams.Session do
     Lifecycle,
     Port,
     Schema,
+    Sendspin,
+    WebRTC,
     Worker
   }
 
@@ -121,6 +123,11 @@ defmodule Wotex.Streams.Session do
   defp detach(:receive, {:packet, kind, packet, peer, epoch, receipt}),
     do: {:packet, kind, :binary.copy(packet), :binary.copy(peer), epoch, receipt}
 
+  defp detach(:receive, {:sendspin, body, connection, epoch, receipt}) do
+    {:sendspin, :binary.copy(body), Budget.detach(connection), Budget.detach(epoch),
+     Budget.detach(receipt)}
+  end
+
   defp detach(op, frame) when op in [:send, :receive],
     do: Map.update!(frame, "payload", &:binary.copy/1)
 
@@ -129,15 +136,27 @@ defmodule Wotex.Streams.Session do
   defp validate(_, :release, ref) when is_reference(ref), do: :ok
   defp validate(_, :release, _), do: Schema.error("invalid_input")
   defp validate(c, :control, value), do: validated(Control.new(value, c.limits))
-  defp validate(%{rtp: true} = c, :receive, value), do: Packet.validate(value, c.limits)
+  defp validate(%{ingress: :rtp} = c, :receive, value), do: Packet.validate(value, c.limits)
+
+  defp validate(%{ingress: :sendspin} = c, :receive, value),
+    do: Sendspin.Packet.validate(value, c.limits)
+
   defp validate(c, _, value), do: validated(Frame.new(value, c.descriptor, c.limits))
   defp validated({:ok, _}), do: :ok
   defp validated(error), do: error
 
+  defp ingress({Receiver, _}), do: :rtp
+  defp ingress({Sendspin.Receiver, _}), do: :sendspin
+  defp ingress(_), do: :frame
+
   @impl GenServer
   def init(options) do
     Process.flag(:trap_exit, true)
-    options = Wotex.Streams.WebRTC.attach(options, self())
+
+    options =
+      options
+      |> WebRTC.attach(self())
+      |> Sendspin.attach(self())
 
     roles = %{
       control: options.owner,
@@ -155,7 +174,7 @@ defmodule Wotex.Streams.Session do
     table = :ets.new(__MODULE__, [:set, :public])
 
     meta = %{
-      rtp: match?({Receiver, _}, options.binding),
+      ingress: ingress(options.binding),
       roles: roles,
       limits: options.limits,
       descriptor: options.descriptor,
@@ -225,8 +244,11 @@ defmodule Wotex.Streams.Session do
     end
   end
 
-  defp dispatch(%{meta: %{rtp: true}} = state, :receive, value, deadline),
+  defp dispatch(%{meta: %{ingress: :rtp}} = state, :receive, value, deadline),
     do: Receiver.receive_packet(state, value, deadline)
+
+  defp dispatch(%{meta: %{ingress: :sendspin}} = state, :receive, value, deadline),
+    do: Sendspin.Receiver.receive_chunk(state, value, deadline)
 
   defp dispatch(state, op, frame, deadline) do
     case Delivery.admit(state, frame, op) do

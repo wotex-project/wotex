@@ -1,0 +1,228 @@
+{
+  "sdk": {
+    "name": "aiosendspin",
+    "version": "10.0.2",
+    "revision": "d024f53895cdb6d13d804c8343ecdf3659dfbe62",
+    "core": 1,
+    "pattern": "KKpsk2"
+  },
+  "current": {
+    "activities": [
+      "playback"
+    ],
+    "announced": true,
+    "available": true,
+    "bits": 16,
+    "capacity": 131072,
+    "channels": 2,
+    "clears": 0,
+    "clients": 1,
+    "codec": "pcm",
+    "connected": true,
+    "delay": 0,
+    "encrypted": true,
+    "ends": 0,
+    "formats": 1,
+    "group_count": 1,
+    "header": false,
+    "helper": "10.0.2",
+    "lead": 300,
+    "legacy": false,
+    "long_term": true,
+    "members": [
+      true
+    ],
+    "minimum": 20,
+    "negotiated": [
+      "player@v1"
+    ],
+    "online": true,
+    "paired": true,
+    "playback": "playing",
+    "rate": 48000,
+    "report": "playing",
+    "roles": [
+      "player@v1"
+    ],
+    "same_group": true,
+    "same_player": true,
+    "same_server": true,
+    "source": true,
+    "starts": 1,
+    "suite": "25519_ChaChaPoly_SHA256",
+    "synchronized": true
+  },
+  "runs": [
+    {
+      "mode": "close",
+      "transmitted_us": 546160077102,
+      "groups": [
+        [
+          "stopped",
+          1
+        ],
+        [
+          "playing",
+          1
+        ]
+      ],
+      "chunks": [
+        {
+          "header": "040000007f29b1f80900048e70",
+          "payload_sha256": "d80a72fb8a1401400fab6133f57a0c8fbf094b2c9406ea39e61be18afec66f96",
+          "packet_sha256": "67c8b95306f7f0173f964133c787cfe07b90db139fd4a8d36809115ab0f0fa5d",
+          "assigned_us": 546160375817,
+          "send_ahead_us": 298608,
+          "callback_us": 546160078346,
+          "play_us": 546160375724
+        },
+        {
+          "header": "040000007f29b259b10004e6ae",
+          "payload_sha256": "81b6462a90274760aed703dd4bf67d2077031376093be6440e939956f9fbdf20",
+          "packet_sha256": "7dd7201a5db1fcc98e2d7a01d4a8e533ea2541b9260bd01870bbe0a18ab98a9f",
+          "assigned_us": 546160400817,
+          "send_ahead_us": 321198,
+          "callback_us": 546160079718,
+          "play_us": 546160400715
+        }
+      ],
+      "change": {
+        "ends": 1,
+        "source": false
+      },
+      "events": {
+        "clears": 0,
+        "ends": 1,
+        "frames": 2,
+        "groups": 2,
+        "starts": 1
+      },
+      "end_roles": [
+        [
+          "player"
+        ]
+      ]
+    },
+    {
+      "mode": "withdraw",
+      "transmitted_us": 546160314760,
+      "groups": [
+        [
+          "stopped",
+          1
+        ],
+        [
+          "playing",
+          1
+        ],
+        [
+          "stopped",
+          1
+        ]
+      ],
+      "chunks": [
+        {
+          "header": "040000007f29b5952a00048aee",
+          "payload_sha256": "d80a72fb8a1401400fab6133f57a0c8fbf094b2c9406ea39e61be18afec66f96",
+          "packet_sha256": "c5ee7d7bb1e11d8c7a1af5d1c0ab6b54a84b77e5fff8ee4388385a10f79c32bb",
+          "assigned_us": 546160612650,
+          "send_ahead_us": 297710,
+          "callback_us": 546160315633,
+          "play_us": 546160612529
+        },
+        {
+          "header": "040000007f29b5f6d20004e396",
+          "payload_sha256": "81b6462a90274760aed703dd4bf67d2077031376093be6440e939956f9fbdf20",
+          "packet_sha256": "a171c63440ae1083b5f401355bb2a61f893bec9457f34412217dddcae24c78f5",
+          "assigned_us": 546160637650,
+          "send_ahead_us": 320406,
+          "callback_us": 546160317377,
+          "play_us": 546160637459
+        }
+      ],
+      "change": {
+        "activities": [],
+        "available": false,
+        "ends": 1,
+        "playback": "stopped",
+        "report": "stopped",
+        "source": false
+      },
+      "events": {
+        "clears": 0,
+        "ends": 1,
+        "frames": 2,
+        "groups": 3,
+        "starts": 1
+      },
+      "end_roles": [
+        [
+          "player"
+        ]
+      ]
+    },
+    {
+      "mode": "move",
+      "transmitted_us": 546160550804,
+      "groups": [
+        [
+          "stopped",
+          1
+        ],
+        [
+          "playing",
+          1
+        ],
+        [
+          "stopped",
+          1
+        ],
+        [
+          "stopped",
+          2
+        ]
+      ],
+      "chunks": [
+        {
+          "header": "040000007f29b9306500048c3e",
+          "payload_sha256": "d80a72fb8a1401400fab6133f57a0c8fbf094b2c9406ea39e61be18afec66f96",
+          "packet_sha256": "dd6079105b9bb8c9613b420bbdb8f66d8c1d13e3b33ebd8699e84b0ef7fa20e9",
+          "assigned_us": 546160848997,
+          "send_ahead_us": 298046,
+          "callback_us": 546160551697,
+          "play_us": 546160848889
+        },
+        {
+          "header": "040000007f29b9920d0004e43d",
+          "payload_sha256": "81b6462a90274760aed703dd4bf67d2077031376093be6440e939956f9fbdf20",
+          "packet_sha256": "340c904cf1ed887c51f7f0aa7fe228783287593ffe0990f514e7d2b388e9e627",
+          "assigned_us": 546160873997,
+          "send_ahead_us": 320573,
+          "callback_us": 546160553545,
+          "play_us": 546160873811
+        }
+      ],
+      "change": {
+        "activities": [],
+        "ends": 1,
+        "group_count": 2,
+        "playback": "stopped",
+        "report": "stopped",
+        "same_group": false,
+        "source": false
+      },
+      "events": {
+        "clears": 0,
+        "ends": 1,
+        "frames": 2,
+        "groups": 4,
+        "starts": 1
+      },
+      "end_roles": [
+        [
+          "player"
+        ]
+      ]
+    }
+  ]
+}

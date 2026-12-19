@@ -1,7 +1,7 @@
 defmodule Wotex.Streams.Check.Archive do
   @moduledoc """
   Builds a package archive or reads an explicitly pinned archive and exercises it
-  through four isolated Mix consumers with no live source path dependency.
+  through five isolated Mix consumers with no live source path dependency.
   """
 
   @prefix "wotex-streams-archive."
@@ -27,7 +27,13 @@ defmodule Wotex.Streams.Check.Archive do
         File.write!(target, content, [:exclusive])
       end
 
-      for {name, count} <- [{"rtp", 8}, {"waveform", 6}, {"rtsp", 6}, {"webrtc", 7}] do
+      for {name, count} <- [
+            {"rtp", 8},
+            {"waveform", 6},
+            {"rtsp", 6},
+            {"webrtc", 7},
+            {"sendspin", 7}
+          ] do
         consumer = Path.join(workspace, name)
         write_consumer!(consumer, extracted, name)
         run!("mix", ["deps.get"], consumer, release_env())
@@ -167,6 +173,21 @@ defmodule Wotex.Streams.Check.Archive do
     }
   end
 
+  defp identities("sendspin", extracted) do
+    implementation =
+      for path <- ~w(sendspin.ex sendspin/packet.ex sendspin/receiver.ex) do
+        File.read!(Path.join([extracted, "lib/wotex/streams", path]))
+      end
+
+    %{
+      "implementation" => :sha256 |> :crypto.hash(implementation) |> Base.encode16(case: :lower),
+      "peer" => digest("test/support/sendspin_peer.json"),
+      "session" => digest("test/support/sendspin_session.exs"),
+      "schema" => digest(Path.join(extracted, "priv/schemas/sendspin.json")),
+      "vectors" => digest(Path.join(extracted, "priv/vectors/sendspin.json"))
+    }
+  end
+
   defp identities("waveform", extracted) do
     %{
       "implementation" => digest("test/support/waveform_consumer.exs"),
@@ -211,15 +232,16 @@ defmodule Wotex.Streams.Check.Archive do
       IO.puts("offline client sha256=#{pins["client"]}")
     end
 
-    if name == "webrtc" do
+    if name in ~w(webrtc sendspin) do
       File.mkdir!(Path.join(consumer, "support"))
 
-      for input <- ~w(webrtc_peer.json webrtc_session.exs) do
+      for input <- ["#{name}_peer.json", "#{name}_session.exs"] do
         File.cp!("test/support/#{input}", Path.join(consumer, "support/#{input}"))
       end
 
-      IO.puts("data channel peer sha256=#{pins["peer"]}")
-      IO.puts("data channel session sha256=#{pins["session"]}")
+      label = if name == "webrtc", do: "data channel", else: "paired player"
+      IO.puts("#{label} peer sha256=#{pins["peer"]}")
+      IO.puts("#{label} session sha256=#{pins["session"]}")
     end
 
     File.cp!("test/support/#{name}_consumer.exs", Path.join(consumer, "test/#{name}_test.exs"))

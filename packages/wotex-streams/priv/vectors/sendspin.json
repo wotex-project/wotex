@@ -1,0 +1,118 @@
+{
+  "approval": {
+    "descriptor": {
+      "format": "wotex.stream@1",
+      "id": "11111111111111111111111111111111",
+      "revision": "9",
+      "profile": {
+        "id": "urn:wotex:streams:sendspin:player",
+        "version": "1.0.0",
+        "sha256": "c791916ab55b7b8121bee99958780875b58bad9f6806ade860103e2689d277ce"
+      },
+      "direction": "receive",
+      "custody_ref": "local-port-4",
+      "requires": [],
+      "tracks": [
+        {
+          "id": "22222222222222222222222222222222",
+          "role": "urn:wotex:streams:audio",
+          "format_ref": {
+            "id": "urn:wotex:streams:sendspin:player:pcm",
+            "version": "1.0.0",
+            "sha256": "c791916ab55b7b8121bee99958780875b58bad9f6806ade860103e2689d277ce"
+          },
+          "clock": {
+            "epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9",
+            "rate_n": 1000000,
+            "rate_d": 1
+          },
+          "maximum_frame_bytes": 4800
+        }
+      ]
+    },
+    "basis": "33333333333333333333333333333333",
+    "session_epoch": "66666666666666666666666666666666",
+    "stream_epoch": "44444444444444444444444444444444",
+    "clock_epoch": "55555555555555555555555555555555",
+    "association": {
+      "connection_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0",
+      "helper_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+      "server_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+      "player_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3",
+      "pairing_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4",
+      "group_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
+      "source_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa6",
+      "stream_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7",
+      "clock_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8",
+      "server_clock_epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9"
+    }
+  },
+  "observation": {
+    "association": {
+      "connection_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0",
+      "helper_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+      "server_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+      "player_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3",
+      "pairing_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa4",
+      "group_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa5",
+      "source_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa6",
+      "stream_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa7",
+      "clock_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa8",
+      "server_clock_epoch": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9"
+    },
+    "connection": {
+      "helper": "aiosendspin-10.0.2",
+      "core": 1,
+      "state": "connected",
+      "pattern": "KKpsk2",
+      "suite": "25519_ChaChaPoly_SHA256",
+      "pairing": "long_term",
+      "activities": [
+        "playback"
+      ],
+      "active_roles": [
+        "player@v1"
+      ]
+    },
+    "group": {
+      "state": "playing",
+      "source": "exclusive",
+      "takeover": "none",
+      "members": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa3"
+      ]
+    },
+    "player": {
+      "availability": "available",
+      "clock": "synchronized",
+      "buffer_capacity": 131072,
+      "required_lead_time_ms": 300,
+      "min_buffer_ms": 20,
+      "output_delay_ms": 0
+    },
+    "stream": {
+      "starts": 1,
+      "clears": 0,
+      "ends": 0,
+      "codec": "pcm",
+      "sample_rate": 48000,
+      "channels": 2,
+      "bit_depth": 16,
+      "codec_header": null
+    }
+  },
+  "chunks": [
+    {
+      "index": 0,
+      "header_hex": "0400000000000f4240000493e0",
+      "payload_sha256": "d80a72fb8a1401400fab6133f57a0c8fbf094b2c9406ea39e61be18afec66f96",
+      "body_sha256": "ceab5f511576ac174511d5857b9cae96eb6537fc4795dd754008ebf780c53119"
+    },
+    {
+      "index": 1,
+      "header_hex": "0400000000000fa3e80004f588",
+      "payload_sha256": "81b6462a90274760aed703dd4bf67d2077031376093be6440e939956f9fbdf20",
+      "body_sha256": "b6f3060acbffb7cf1107ebe8f0f5bde5582e3f5638938d971a357d394fcb56d0"
+    }
+  ]
+}

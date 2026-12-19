@@ -1,8 +1,9 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
 Version: 0.2.8. Updated: 2026-12-19. Status: accepted target.
-Implementation: partial. The offline RTP receiver, RTSP control review
-and binary data channel have separate registrations and fixtures.
+Implementation: partial. The offline RTP receiver, RTSP control review,
+binary data channel and paired player have separate registrations
+and fixtures.
 
 ## Boundary and explicit entry
 
@@ -155,6 +156,11 @@ a buffered source and 25 ms stereo PCM chunks. Require a current
 [observation](sendspin-player-v1.md#live-checks) and an independent
 clock projection for delivery. The host owns the actual connection,
 source, group, pairing, playback and server buffer accounting.
+
+Use `Wotex.Streams.Sendspin.install/5` and `Sendspin.ingest/5`.
+The extracted consumer replays six complete chunks and three separate
+ends. A native group can still report playing after the stream ends.
+Require current stream state even when the transport stays connected.
 
 ## Selected WebRTC data channel, version 1.0.1
 
