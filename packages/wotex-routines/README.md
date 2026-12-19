@@ -75,6 +75,13 @@ explicit interpreter and a monotonic deadline that includes queue time.
 A bounded search cannot authorize a write. ExMaude is optional and pinned
 to Hex 0.5.0. See the [analysis contract](../../docs/packages/wotex-routines/specs/WRO.04-analysis-correspondence.md).
 
+Before reusing a completed search, call `Wotex.Routines.Analysis.verify_completion/6`
+with the saved result, current Program, scope, request, Profile and Limits.
+It compares the regenerated model, all binding subjects, selected limits and
+exact completion counts without starting an interpreter. The consumer still
+verifies the record's origin and the current installation. Use
+`AnalysisResult.current/3` to compare bindings on other results.
+
 Use `Wotex.Routines.DelayTrace.replay/6` for one ordered path through the
 delay model. Supply every event, snapshot and Time sample, including
 the final clock value after cancellation or expiry. The check compares

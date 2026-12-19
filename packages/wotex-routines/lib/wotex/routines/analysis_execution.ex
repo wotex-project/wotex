@@ -19,6 +19,31 @@ defmodule Wotex.Routines.AnalysisExecution do
     finish(prepared, outcome, deadline)
   end
 
+  @doc false
+  @spec verify_completion(term(), map()) :: :ok | {:error, Error.t()}
+  def verify_completion(result, prepared) do
+    with {:ok, data} <- AnalysisResult.to_map(result, prepared.limits) do
+      cond do
+        data["binding"] !== prepared.binding ->
+          Error.refusal(:stale_analysis_evidence)
+
+        not fits?(prepared, prepared.request["effective_limits"]) ->
+          Error.refusal(:analysis_completion_bound)
+
+        true ->
+          compare_completion(data, prepared)
+      end
+    end
+  end
+
+  defp compare_completion(data, prepared) do
+    with {:ok, expected} <- checked_result(prepared, :completed_bounded, nil) do
+      if data === expected.data,
+        do: :ok,
+        else: Error.refusal(:analysis_completion_mismatch)
+    end
+  end
+
   defp fits?(prepared, selection) do
     profile = prepared.query_profile
 
@@ -143,6 +168,15 @@ defmodule Wotex.Routines.AnalysisExecution do
 
   defp finish(prepared, outcome, deadline) do
     {execution, reason} = if expired?(deadline), do: {:timeout, "budget_exhausted"}, else: outcome
+
+    with {:ok, result} <- checked_result(prepared, execution, reason) do
+      if expired?(deadline) and execution != :timeout,
+        do: finish(prepared, {:timeout, "budget_exhausted"}, deadline),
+        else: {:ok, result}
+    end
+  end
+
+  defp checked_result(prepared, execution, reason) do
     complete = execution == :completed_bounded
 
     result = %{
@@ -163,9 +197,7 @@ defmodule Wotex.Routines.AnalysisExecution do
     with {:ok, checked} <- AnalysisResult.new(result, prepared.limits),
          {:ok, bytes} <- Wotex.JSON.encode(result, Validation.json_options(prepared.limits.data)),
          true <- byte_size(bytes) <= prepared.request["effective_limits"]["max_output_bytes"] do
-      if expired?(deadline) and execution != :timeout,
-        do: finish(prepared, {:timeout, "budget_exhausted"}, deadline),
-        else: {:ok, checked}
+      {:ok, checked}
     else
       false -> Error.refusal(:analysis_output_bound)
       error -> error

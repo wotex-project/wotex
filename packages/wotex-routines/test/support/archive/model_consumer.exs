@@ -7,6 +7,7 @@ defmodule ProposalModelArchiveConsumerTest do
 
   alias Wotex.Routines.{
     Analysis,
+    AnalysisResult,
     Compiler,
     DelayTrace,
     Error,
@@ -198,12 +199,17 @@ defmodule ProposalModelArchiveConsumerTest do
 
       assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
       assert result.data["execution"] == "completed_bounded", inspect(result)
+      check_completion(c, model, request, result)
       assert result.data["admission"] == "inconclusive"
       assert result.data["counts"] == %{"states" => 3, "transitions" => 5}
       assert result.data["findings"] == []
       expired = %{options | deadline_ms: System.monotonic_time(:millisecond) - 1}
       assert {:ok, result} = Analysis.run(model, request, expired, c.profile, c.limits)
       assert result.data["execution"] == "timeout"
+
+      assert {:error, %Error{code: :analysis_completion_mismatch}} =
+               Analysis.verify_completion(result, program, c.scope, request, c.profile, c.limits)
+
       stale = put_in(request, ["binding", "runtime_digest"], digest("changed"))
 
       assert {:error, %Error{code: :stale_analysis_binding}} =
@@ -312,6 +318,7 @@ defmodule ProposalModelArchiveConsumerTest do
       options = %{maude_path: path, deadline_ms: System.monotonic_time(:millisecond) + 5000}
       assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
       assert result.data["execution"] == "completed_bounded", inspect(result)
+      check_completion(c, model, request, result)
       assert result.data["admission"] == "inconclusive"
       assert result.data["counts"] == %{"states" => 12, "transitions" => 37}
       assert result.data["findings"] == []
@@ -369,6 +376,7 @@ defmodule ProposalModelArchiveConsumerTest do
       options = %{maude_path: path, deadline_ms: deadline}
       assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
       assert result.data["execution"] == "completed_bounded", inspect(result)
+      check_completion(c, model, request, result)
       assert result.data["counts"] == %{"states" => 14, "transitions" => 45}
       assert result.data["admission"] == "inconclusive"
       assert result.data["findings"] == []
@@ -418,6 +426,7 @@ defmodule ProposalModelArchiveConsumerTest do
       options = %{maude_path: path, deadline_ms: deadline}
       assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
       assert result.data["execution"] == "completed_bounded", inspect(result)
+      check_completion(c, model, request, result)
       assert result.data["counts"] == %{"states" => 20, "transitions" => 68}
       assert result.data["admission"] == "inconclusive"
       assert result.data["findings"] == []
@@ -907,6 +916,46 @@ defmodule ProposalModelArchiveConsumerTest do
         "facts" => %{"output" => nil}
       }
     }
+  end
+
+  defp check_completion(c, model, request, result) do
+    program = model.data["program"]
+    scope = model.data["scope"]
+
+    # Round-trip just the result. The request and program come from the present inputs.
+    {:ok, bytes} = Wotex.JSON.encode(result.data)
+    cached = JSON.decode!(bytes)
+
+    verify = fn previous, selected ->
+      Analysis.verify_completion(previous, program, scope, selected, c.profile, c.limits)
+    end
+
+    assert :ok = verify.(result, request)
+    assert :ok = verify.(cached, request)
+    assert :ok = AnalysisResult.current(cached, request["binding"], c.limits)
+
+    for count <- ~w(states transitions) do
+      undercounted = update_in(cached, ["counts", count], &(&1 - 1))
+      assert :ok = AnalysisResult.current(undercounted, request["binding"], c.limits)
+      assert {:error, %Error{code: :analysis_completion_mismatch}} = verify.(undercounted, request)
+    end
+
+    for key <- Map.keys(request["binding"]) do
+      replaced = put_in(request, ["binding", key], digest("different subject"))
+      assert {:error, %Error{code: :stale_analysis_binding}} = verify.(cached, replaced)
+    end
+
+    for {field, key, selection} <- [
+          {"time_basis", "time_basis_digest", %{"clock_generation" => "replacement"}},
+          {"runtime", "runtime_digest", %{"executable_digest" => digest("new binary")}},
+          {"effective_limits", "budget_digest", %{"total_ms" => 4000}}
+        ] do
+      changed = update_in(request, [field], &Map.merge(&1, selection))
+      rebound = put_in(changed, ["binding", key], hash(changed[field]))
+      assert {:error, %Error{code: :stale_analysis_evidence}} = verify.(cached, rebound)
+    end
+
+    assert :ok = verify.(cached, request)
   end
 
   defp analysis_request(model, receipt) do

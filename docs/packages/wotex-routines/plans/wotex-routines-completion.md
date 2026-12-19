@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.61. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.62. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -232,6 +232,22 @@ consumer, compare the five-frame boundary path with the public Witness
 using the current installed interpreter binding. The
 [delay and replay record](../provenance/delay-model-2026-12.md)
 identifies the two tested revisions and both installations per revision.
+
+## Checking retained completions
+
+Verify [completed searches](../specs/WRO.04-analysis-correspondence.md#checking-a-completed-search)
+under all four scopes, both Boolean literals and both Time grammars.
+Check the returned record again after changing the source, compiler,
+installed behaviour, mapping, policy, runtime, clock and budgets. Compare
+exact limits with rehashed one-under selections. Keep the low-level
+binding comparison available for valid incomplete records.
+
+Repeat retrieval from an encoded copy of each actual installed result.
+Require the original query inputs to match after every negative case.
+Run `bin/check_correspondence.exs --completion` in the test environment.
+All seven baseline tests must pass. Omitting each of eleven binding
+subjects, relaxing any of five bounds, or overlooking either graph count
+or incomplete execution must fail through assertions in separate VMs.
 
 ## Installed analysis consumer
 

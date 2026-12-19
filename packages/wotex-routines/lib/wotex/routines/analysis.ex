@@ -23,6 +23,25 @@ defmodule Wotex.Routines.Analysis do
     end
   end
 
+  @doc """
+  Compares a retained completed search with the current Program, scope and request.
+
+  Supply current inputs independently of the result. The check regenerates the
+  declared model, binds the request and compares the entire bounded completion,
+  including the exact graph counts. No interpreter, clock or cache is consulted.
+
+  A match establishes consistency only. The consumer must separately establish
+  who produced the evidence, whether the runtime is still installed and whether
+  the assumptions still hold. This check grants no admission or effect authority.
+  """
+  @spec verify_completion(term(), term(), term(), term(), Profile.t(), Limits.t()) ::
+          :ok | {:error, Error.t()}
+  def verify_completion(result, program, scope, request, profile, limits) do
+    with {:ok, prepared} <- AnalysisRequest.for_program(program, scope, request, profile, limits) do
+      AnalysisExecution.verify_completion(result, prepared)
+    end
+  end
+
   defp options(options)
        when is_map(options) and not is_struct(options) and map_size(options) == 2 do
     path = options[:maude_path]

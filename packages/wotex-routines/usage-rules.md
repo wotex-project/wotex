@@ -46,6 +46,10 @@ catalogue records implementation status separately.
 - For receipt-model paths, supply every concrete event, snapshot and frozen
   time to `ReceiptTrace.replay/6`. Keep the request and its exact path binding
   with the replay. A path match alone establishes no violation or approval.
+- Before reusing a completed analysis, pass its result and independently
+  selected current Program, scope, request, Profile and Limits to
+  `Analysis.verify_completion/6`. A match checks consistency only. Verify
+  the producer and current installation separately.
 - Kernel proposals and analysis are inert. The consumer owns collection,
   admission, durable originals, policy, clocks, supervision and effects.
 - The normative specifications define the entire accepted programme; the

@@ -149,8 +149,41 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "&ReceiptModel.satisfaction_edge?/3"}
   ]
 
+  @subjects ~w(scope_digest model_digest source_digest ir_digest compiler_basis behaviour_digest mapping_digest runtime_digest policy_digest time_basis_digest budget_digest)
+  @completion_subjects Enum.map(@subjects, fn field ->
+                         {"skip_" <> field, "analysis_request.ex",
+                          ~s|matches(binding, request["binding"])|,
+                          ~s|matches(Map.delete(binding, "#{field}"), Map.delete(request["binding"], "#{field}"))|}
+                       end)
+  @completion_mutations @completion_subjects ++
+                          [
+                            {"completion_states", "analysis_execution.ex", "data === expected.data",
+                             ~s|put_in(data, ["counts", "states"], expected.data["counts"]["states"]) === expected.data|},
+                            {"completion_transitions", "analysis_execution.ex",
+                             "data === expected.data",
+                             ~s|put_in(data, ["counts", "transitions"], expected.data["counts"]["transitions"]) === expected.data|},
+                            {"completion_incomplete", "analysis_execution.ex",
+                             "data === expected.data",
+                             "Map.drop(data, ~w(execution reason counts)) === Map.drop(expected.data, ~w(execution reason counts))"},
+                            {"completion_state_bound", "analysis_execution.ex",
+                             ~s|selection["max_states"] >= MapSet.size(profile.states)|,
+                             ~s|selection["max_states"] + 1 >= MapSet.size(profile.states)|},
+                            {"completion_transition_bound", "analysis_execution.ex",
+                             ~s|selection["max_transitions"] >= profile.transitions|,
+                             ~s|selection["max_transitions"] + 1 >= profile.transitions|},
+                            {"completion_depth", "analysis_execution.ex",
+                             ~s|selection["max_depth"] >= profile.depth|,
+                             ~s|selection["max_depth"] + 1 >= profile.depth|},
+                            {"completion_model_bytes", "analysis_execution.ex",
+                             ~s|byte_size(prepared.model["model_bytes"]) <= selection["max_model_bytes"]|,
+                             ~s|byte_size(prepared.model["model_bytes"]) <= selection["max_model_bytes"] + 1|},
+                            {"completion_output_bytes", "analysis_execution.ex",
+                             ~s|byte_size(bytes) <= prepared.request["effective_limits"]["max_output_bytes"]|,
+                             ~s|byte_size(bytes) <= prepared.request["effective_limits"]["max_output_bytes"] + 1|}
+                          ]
+
   def run(["--child", suite, replacement])
-      when suite in ~w(kernel receipt delay delay_trace satisfaction satisfaction_trace) do
+      when suite in ~w(kernel receipt delay delay_trace satisfaction satisfaction_trace completion) do
     Application.load(:wotex_routines)
 
     if replacement != "baseline" do
@@ -168,6 +201,9 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     )
 
     case suite do
+      "completion" ->
+        Code.require_file("test/wotex/routines/analysis_completion_test.exs", root)
+
       "satisfaction_trace" ->
         Code.require_file("test/wotex/routines/satisfaction_trace_test.exs", root)
 
@@ -194,6 +230,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   end
 
   def run([]), do: check("kernel", @mutations)
+  def run(["--completion"]), do: check("completion", @completion_mutations)
   def run(["--receipt"]), do: check("receipt", @receipt_mutations)
   def run(["--delay"]), do: check("delay", @delay_mutations)
   def run(["--satisfaction-trace"]), do: check("satisfaction_trace", @satisfaction_trace_mutations)
@@ -203,7 +240,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   def run(_),
     do:
       raise(
-        "usage: mix run --no-start bin/check_correspondence.exs [--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace]"
+        "usage: mix run --no-start bin/check_correspondence.exs [--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--completion]"
       )
 
   defp check(suite, mutations) do
@@ -217,7 +254,8 @@ defmodule Wotex.Routines.CorrespondenceCheck do
           "delay" => 2,
           "delay_trace" => 7,
           "satisfaction" => 4,
-          "satisfaction_trace" => 7
+          "satisfaction_trace" => 7,
+          "completion" => 7
         },
         suite
       )

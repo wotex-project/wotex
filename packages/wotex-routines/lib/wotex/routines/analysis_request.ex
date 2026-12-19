@@ -19,11 +19,24 @@ defmodule Wotex.Routines.AnalysisRequest do
   @spec prepare(term(), term(), Profile.t(), Limits.t()) ::
           {:ok, map()} | {:error, Error.t()}
   def prepare(model, request, profile, limits) do
+    prepare_request(request, limits, fn -> Model.to_map(model, profile, limits) end)
+  end
+
+  @doc false
+  @spec for_program(term(), term(), term(), Profile.t(), Limits.t()) ::
+          {:ok, map()} | {:error, Error.t()}
+  def for_program(program, scope, request, profile, limits) do
+    prepare_request(request, limits, fn ->
+      with {:ok, model} <- Model.compile(program, scope, profile, limits), do: {:ok, model.data}
+    end)
+  end
+
+  defp prepare_request(request, limits, regenerate) do
     with {:ok, request, limits} <- Validation.admit(request, limits, nil),
          :ok <- Validation.fields(request, @fields),
          :ok <-
            Validation.choice(request["format"], ["wotex.routines.analysis.request@1"], "/format"),
-         {:ok, model} <- Model.to_map(model, profile, limits),
+         {:ok, model} <- regenerate.(),
          {:ok, query_profile} <- AnalysisProfile.select(model),
          :ok <- runtime(request["runtime"]),
          {:ok, time} <- Time.to_map(request["time_basis"], limits),

@@ -1,6 +1,10 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.31. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.32. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.32 adds a [completed search check](#checking-a-completed-search)
+to WRO04-T3. The four projections, existing binding check, analysis
+request, result and search protocol retain their current grammars.
 
 Version 0.2.31 adds [satisfaction trace correspondence](#satisfaction-trace-correspondence)
 to WRO04-T2 and WRO04-T3. The four installed projections keep their
@@ -148,6 +152,53 @@ establish that validation; the host independently owns evidence custody and
 final admission. A caller-built native result is not trusted merely by its type.
 
 Implemented result-boundary evidence is `analysis_result_test.exs`: completed bounded/empty search cannot authorize, abstract witnesses remain inconclusive, every correspondence subject invalidates reuse, and budget/axis/native-value inconsistencies refuse. Projection, generic witness replay, additional scoped reference/mutation profiles and optional backend execution remain obligations.
+
+## Checking a completed search
+
+Use `Wotex.Routines.Analysis.verify_completion/6` for the completed result
+of one of the four installed queries. Supply the retained result, current
+Program, current scope, current request, Profile and Limits in that order.
+The return is `:ok` or a payload-free structured refusal. A match means
+only that these inputs are consistent. The consumer owns the record,
+its provenance and authenticity, the interpreter installation, the
+applicability of the assumptions and any admission decision.
+
+Rebuild the model from the current Program and scope. Check the same
+request shape, supported runtime, Time domain, selection and eleven
+binding subjects used by `Analysis.run/5`. Obtain those inputs independently
+of the retained result. A request carrying an old subject is refused as
+`stale_analysis_binding`. A valid retained result for a different current
+binding is refused as `stale_analysis_evidence`. Even a matching behaviour
+or compiler digest cannot excuse a different mapping, budget or clock.
+
+Revalidate raw and native results with the closed result grammar. Require
+the exact completed response of the selected query. Its input is valid,
+its execution is `completed_bounded`, its admission is `inconclusive`, its
+reason is null and it has no findings. The state and transition counts
+must equal the graph counts below. A smaller, otherwise valid count,
+an incomplete execution or another well-formed response cannot stand
+in for that completion. Return `analysis_completion_mismatch` on a
+difference after checking the bounds.
+
+| Profile | States | Labelled edges | Minimum depth |
+| --- | ---: | ---: | ---: |
+| `proposal-prefix@1` | 3 | 5 | 2 |
+| `receipt-prefix@1` | 12 | 37 | 5 |
+| `satisfaction-prefix@1` | 14 | 45 | 5 |
+| `delay-prefix@1` | 20 | 68 | 5 |
+
+The selected depth, state, transition and model byte limits must fit
+the regenerated graph and emitted model. Refuse `analysis_completion_bound`
+if any falls short, even with a recomputed budget digest and reduced
+counts. Existing result-grammar errors, including a reported count over
+its own bound, take precedence. Check the encoded completion against
+`max_output_bytes` and return `analysis_output_bound` on overflow.
+
+The comparison starts no worker, reads no installation, clock or cache
+and does not recreate search timing or interpreter output. It cannot
+establish that a search ran. Use `AnalysisResult.current/3` for the
+separate question of binding equality on any admitted result, including
+timeouts and findings. Keep concrete witness checks separate.
 
 ## Independent transition reference profile
 
