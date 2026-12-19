@@ -186,6 +186,8 @@ unmodified cases and fifteen separate mutations caught through assertions.
 Use a fresh archive consumer to replay a seven-event history for each
 operator and literal after the installed search. Exchange a false reading
 for an absent one and rehash the full Witness. The path must refuse it.
+The [installed comparisons](../provenance/conditional-paths-2026-12.md)
+cover both toolchains.
 
 ## Proposal paths
 
