@@ -1,0 +1,250 @@
+{
+  "browser": "firefox-153.9.0esr",
+  "native": "aiortc-1.14.0",
+  "fresh": [true, true],
+  "connections": [
+    {
+      "offer": {
+        "algorithms": ["sha-256", "sha-384", "sha-512"],
+        "candidates": [
+          ["udp", "host", true, false]
+        ],
+        "ice_pwd": true,
+        "ice_ufrag": true,
+        "maximum": ["65536"],
+        "profile": [
+          ["UDP/DTLS/SCTP", "webrtc-datachannel"]
+        ],
+        "sctp": ["5000"],
+        "setup": ["actpass"]
+      },
+      "answer": {
+        "algorithms": ["sha-256"],
+        "candidates": [
+          ["udp", "host", false, true],
+          ["tcp", "host", false, true]
+        ],
+        "gathering": "complete",
+        "ice_pwd": true,
+        "ice_ufrag": true,
+        "maximum": ["1073741823"],
+        "profile": [
+          ["UDP/DTLS/SCTP", "webrtc-datachannel"]
+        ],
+        "sctp": ["5000"],
+        "setup": ["active"]
+      },
+      "native-open": {
+        "channel": ["wotex", "wotex.binary.v1", 1, "open", false, true, null, null],
+        "confirmed": true,
+        "connection": "connected",
+        "dtls": "connected",
+        "ice": "completed",
+        "n": 1,
+        "sctp": "connected",
+        "signaling": "stable"
+      },
+      "native-closed": [1, "closed"],
+      "browser": {
+        "authenticated": true,
+        "candidates": [
+          [
+            ["host", "udp", false, true],
+            ["host", "udp", true, true]
+          ]
+        ],
+        "certificate_api": true,
+        "channel": ["wotex", "wotex.binary.v1", 1, "open", false, true, null, null],
+        "closed": ["closed", "closed"],
+        "confirmed": true,
+        "connection": "connected",
+        "count": 1,
+        "direct": [
+          [true, true]
+        ],
+        "dtls": "connected",
+        "ice": "connected",
+        "max": 65536,
+        "n": 1,
+        "sctp": "connected",
+        "selected": null,
+        "servers": 0,
+        "sha256": "d686331c14fd88bad96326446e9d75bade98f89ce1d27bd0e0ebbbf401eb6f6d",
+        "signaling": "stable"
+      }
+    },
+    {
+      "offer": {
+        "algorithms": ["sha-256", "sha-384", "sha-512"],
+        "candidates": [
+          ["udp", "host", true, false]
+        ],
+        "ice_pwd": true,
+        "ice_ufrag": true,
+        "maximum": ["65536"],
+        "profile": [
+          ["UDP/DTLS/SCTP", "webrtc-datachannel"]
+        ],
+        "sctp": ["5000"],
+        "setup": ["actpass"]
+      },
+      "answer": {
+        "algorithms": ["sha-256"],
+        "candidates": [
+          ["udp", "host", false, true],
+          ["tcp", "host", false, true]
+        ],
+        "gathering": "complete",
+        "ice_pwd": true,
+        "ice_ufrag": true,
+        "maximum": ["1073741823"],
+        "profile": [
+          ["UDP/DTLS/SCTP", "webrtc-datachannel"]
+        ],
+        "sctp": ["5000"],
+        "setup": ["active"]
+      },
+      "native-open": {
+        "channel": ["wotex", "wotex.binary.v1", 1, "open", false, true, null, null],
+        "confirmed": true,
+        "connection": "connected",
+        "dtls": "connected",
+        "ice": "completed",
+        "n": 2,
+        "sctp": "connected",
+        "signaling": "stable"
+      },
+      "native-closed": [2, "closed"],
+      "browser": {
+        "authenticated": true,
+        "candidates": [
+          [
+            ["host", "udp", false, true],
+            ["host", "udp", true, true]
+          ]
+        ],
+        "certificate_api": true,
+        "channel": ["wotex", "wotex.binary.v1", 1, "open", false, true, null, null],
+        "closed": ["closed", "closed"],
+        "confirmed": true,
+        "connection": "connected",
+        "count": 1,
+        "direct": [
+          [true, true]
+        ],
+        "dtls": "connected",
+        "ice": "connected",
+        "max": 65536,
+        "n": 2,
+        "sctp": "connected",
+        "selected": null,
+        "servers": 0,
+        "sha256": "cb1591e5af7388b4c47cb6be2d05b1f6df11e3be613b55384572a080664154a4",
+        "signaling": "stable"
+      }
+    }
+  ],
+  "legacy": {
+    "native": "aiortc-1.11.0",
+    "offer": {
+      "algorithms": ["sha-256", "sha-384", "sha-512"],
+      "candidates": [
+        ["udp", "host", true, false]
+      ],
+      "ice_pwd": true,
+      "ice_ufrag": true,
+      "maximum": ["65536"],
+      "profile": [
+        ["DTLS/SCTP", "5000"]
+      ],
+      "sctp": [],
+      "setup": ["actpass"]
+    },
+    "answer": {
+      "algorithms": ["sha-256"],
+      "candidates": [
+        ["udp", "host", false, true],
+        ["tcp", "host", false, true]
+      ],
+      "gathering": "complete",
+      "ice_pwd": true,
+      "ice_ufrag": true,
+      "maximum": ["1073741823"],
+      "profile": [
+        ["DTLS/SCTP", "5000"]
+      ],
+      "sctp": [],
+      "setup": ["active"]
+    }
+  },
+  "disagreement": {
+    "offer": {
+      "algorithms": ["sha-256", "sha-384", "sha-512"],
+      "candidates": [
+        ["udp", "host", true, false]
+      ],
+      "ice_pwd": true,
+      "ice_ufrag": true,
+      "maximum": ["65536"],
+      "profile": [
+        ["UDP/DTLS/SCTP", "webrtc-datachannel"]
+      ],
+      "sctp": ["5000"],
+      "setup": ["actpass"]
+    },
+    "answer": {
+      "algorithms": ["sha-256"],
+      "candidates": [
+        ["udp", "host", false, true],
+        ["tcp", "host", false, true]
+      ],
+      "gathering": "complete",
+      "ice_pwd": true,
+      "ice_ufrag": true,
+      "maximum": ["1073741823"],
+      "profile": [
+        ["UDP/DTLS/SCTP", "webrtc-datachannel"]
+      ],
+      "sctp": ["5000"],
+      "setup": ["active"]
+    },
+    "native-open": {
+      "channel": ["wotex", "wotex.binary.v1", 1, "open", false, true, null, null],
+      "confirmed": true,
+      "connection": "failed",
+      "dtls": "connected",
+      "ice": "failed",
+      "n": 2,
+      "sctp": "connected",
+      "signaling": "stable"
+    },
+    "native-closed": [2, "closed"],
+    "browser": {
+      "authenticated": true,
+      "candidates": [
+        [
+          ["host", "udp", false, true],
+          ["host", "udp", true, true]
+        ]
+      ],
+      "certificate_api": true,
+      "channel": ["wotex", "wotex.binary.v1", 1, "open", false, true, null, null],
+      "closed": ["closed", "closed"],
+      "confirmed": true,
+      "connection": "connected",
+      "count": 1,
+      "direct": [
+        [true, true]
+      ],
+      "dtls": "connected",
+      "ice": "connected",
+      "max": 65536,
+      "n": 2,
+      "sctp": "connected",
+      "selected": null,
+      "servers": 0,
+      "sha256": "cb1591e5af7388b4c47cb6be2d05b1f6df11e3be613b55384572a080664154a4",
+      "signaling": "stable"
+    }
+  }
+}

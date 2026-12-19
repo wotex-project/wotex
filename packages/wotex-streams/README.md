@@ -71,6 +71,36 @@ receipts. If cleanup is unconfirmed, hold the exclusive grant until the
 consumer verifies release. For each direction and stream epoch, only a
 repeat of the latest accepted sequence increments the duplicate count.
 
+## Receiving a WebRTC data channel
+
+Use `Wotex.Streams.WebRTC` with an already open, privately negotiated
+channel between a Firefox ESR 153.9.0 browser and an aiortc 1.14.0
+native offerer. Only the browser receives through this binding. The
+consumer owns the peers, signaling, addresses and credential checks.
+No WebRTC stack or signaling server ships with the library.
+
+```elixir
+ports = %{observe: observe, release: release}
+{:ok, config} = Wotex.Streams.WebRTC.install(pin, descriptor, limits, approval, ports)
+child = Wotex.Streams.Session.child_spec(Map.merge(options, config))
+```
+
+Use the independent pin and one receive track with the binary format,
+a null clock and a 1,024-byte maximum. See `priv/vectors/webrtc.json`
+for the approval and observation shapes. Give the started session
+exclusive custody before open. On each guard check, collect current
+evidence from both peers on their private control paths. Return
+`{:ok, observation, until_us}` from `observe.(session_pid, operation)`.
+Use the earlier expiry on the session's monotonic clock. Refuse a
+missing candidate, changed certificate, unapproved route or failed
+native path even if the browser reports a complete message.
+
+After start, call `Wotex.Streams.Session.ingest/2` with a complete
+binary message, local sequence, receipt, null ticks and empty flags.
+Return `:ok` from `release.(connection_ref, context)` after detaching
+that exact session locally. Monitor the session independently. Close
+the peers in the host and use fresh approval and epochs for reconnect.
+
 ## Reviewing recorded RTSP control messages
 
 `Wotex.Streams.RTSP` checks a single offline RTSP 1.0 exchange.

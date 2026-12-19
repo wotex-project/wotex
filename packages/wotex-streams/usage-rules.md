@@ -18,6 +18,11 @@ records implementation status separately.
 - Treat protocol acceptance, packet time, clock correlation and consumer
   rendering as separate observations. Keep recording, playback, processing,
   persistence and physical qualification in the consumer.
+- For the WebRTC data channel, approve a direct path and authenticated
+  negotiation independently. Check both peer states at every guard.
+  Reject text, oversize messages and changes of destination, channel
+  or peer. Keep transport cleanup in the host. A reconnect requires a
+  fresh connection, approval and epochs.
 - For offline RTSP review, keep Media2 service evidence and control messages
   private. Approve the token and destination independently. Supply complete
   message pairs and receipts on one clock. Never use a review to start,

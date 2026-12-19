@@ -1,0 +1,135 @@
+{
+  "id": "urn:wotex:streams:webrtc:binary",
+  "version": "1.0.1",
+  "source": [
+    "RFC 8831",
+    "RFC 8832",
+    "RFC 8835",
+    "RFC 8841",
+    "WebRTC REC 2025-03-13",
+    "WebRTC Statistics CRD 2026-12-10"
+  ],
+  "roles": [
+    "urn:wotex:streams:messages"
+  ],
+  "directions": [
+    "receive"
+  ],
+  "operations": [
+    "close",
+    "open",
+    "renew",
+    "start",
+    "status"
+  ],
+  "parameter_schema": {
+    "approval": [
+      "descriptor_id",
+      "revision",
+      "custody_ref",
+      "stream_id",
+      "basis",
+      "stream_epoch",
+      "clock_epoch",
+      "session_epoch",
+      "association"
+    ],
+    "association": [
+      "connection_ref",
+      "negotiation_ref",
+      "peer_ref",
+      "local_ref",
+      "destination_ref",
+      "pair_ref"
+    ],
+    "reference": "hex[32]",
+    "ports": [
+      "observe/2",
+      "release/2"
+    ]
+  },
+  "format_contracts": [
+    {
+      "encoding": "binary",
+      "messages_per_frame": 1,
+      "flags": [],
+      "clock": null
+    }
+  ],
+  "security_contract": {
+    "observation": {
+      "negotiation": {
+        "answerer": "firefox-153.9.0esr",
+        "offerer": "aiortc-1.14.0",
+        "signaling": "stable",
+        "sections": 1,
+        "transport": "UDP/DTLS/SCTP",
+        "format": "webrtc-datachannel",
+        "offer_setup": "actpass",
+        "answer_setup": "active",
+        "offer_port": 5000,
+        "answer_port": 5000,
+        "offer_max": 65536,
+        "answer_max": 1073741823
+      },
+      "path": {
+        "ice": "connected",
+        "nominated": 1,
+        "state": "succeeded",
+        "local": "host",
+        "remote": "host",
+        "protocol": "udp",
+        "servers": 0
+      },
+      "transport": {
+        "connection": "connected",
+        "dtls": "connected",
+        "sctp": "connected",
+        "fingerprint": "sha-256-verified",
+        "role": "client"
+      },
+      "channel": {
+        "count": 1,
+        "id": 1,
+        "label": "wotex",
+        "protocol": "wotex.binary.v1",
+        "state": "open",
+        "opening": "dcep",
+        "order": "ordered",
+        "max_retransmits": null,
+        "max_lifetime_ms": null
+      },
+      "native": {
+        "connection": "connected",
+        "dtls": "connected",
+        "sctp": "connected",
+        "ice": "completed",
+        "signaling": "stable",
+        "channel": "open"
+      }
+    },
+    "ice_states": [
+      "connected",
+      "completed"
+    ],
+    "trust": "consumer"
+  },
+  "timing_contract": {
+    "receipt": "monotonic_us",
+    "poll": "guard_poll_ms",
+    "expiry": "earliest"
+  },
+  "resource_contract": {
+    "max_message_bytes": 1024,
+    "tracks": 1,
+    "connections": 1,
+    "channels": 1
+  },
+  "lifecycle_contract": {
+    "retries": 0,
+    "cleanup": "local",
+    "remote_tail": "unknown",
+    "session": "wotex.stream@1",
+    "reconnect": "new_session"
+  }
+}

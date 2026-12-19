@@ -1,9 +1,8 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
 Version: 0.2.7. Updated: 2026-12-19. Status: accepted target.
-Implementation: partial. The offline RTP receiver and RTSP control review
-have separate registrations and fixtures. The binary data channel
-has a selected contract.
+Implementation: partial. The offline RTP receiver, RTSP control review
+and binary data channel have separate registrations and fixtures.
 
 ## Boundary and explicit entry
 
@@ -154,6 +153,12 @@ The [binary message contract](data-channel-v1.md) defines the WST02-T3
 cell for a browser receiving data from a native peer. It requires a
 current direct UDP pair, an authenticated negotiation, connected
 transports at both peers and an exclusive session. The host owns the two peers and their private signaling.
+
+Use `Wotex.Streams.WebRTC.install/5` before starting the supervised
+session. The [data channel contract](data-channel-v1.md#current-observation)
+lists each current observation. The installed consumer checks two
+independent connections, a legacy negotiation and a receipt where
+Firefox delivered every byte while the native peer reported ICE failure.
 
 ## Selected RTSP control review, version 1.0.0
 

@@ -137,6 +137,7 @@ defmodule Wotex.Streams.Session do
   @impl GenServer
   def init(options) do
     Process.flag(:trap_exit, true)
+    options = Wotex.Streams.WebRTC.attach(options, self())
 
     roles = %{
       control: options.owner,

@@ -1,0 +1,134 @@
+{
+  "approval": {
+    "descriptor_id": "11111111111111111111111111111111",
+    "revision": "9",
+    "custody_ref": "local-port-4",
+    "stream_id": "22222222222222222222222222222222",
+    "basis": "33333333333333333333333333333333",
+    "stream_epoch": "44444444444444444444444444444444",
+    "clock_epoch": "55555555555555555555555555555555",
+    "session_epoch": "66666666666666666666666666666666",
+    "association": {
+      "connection_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "negotiation_ref": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "peer_ref": "cccccccccccccccccccccccccccccccc",
+      "local_ref": "dddddddddddddddddddddddddddddddd",
+      "destination_ref": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "pair_ref": "ffffffffffffffffffffffffffffffff"
+    }
+  },
+  "observation": {
+    "association": {
+      "connection_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "negotiation_ref": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "peer_ref": "cccccccccccccccccccccccccccccccc",
+      "local_ref": "dddddddddddddddddddddddddddddddd",
+      "destination_ref": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "pair_ref": "ffffffffffffffffffffffffffffffff"
+    },
+    "negotiation": {
+      "answerer": "firefox-153.9.0esr",
+      "offerer": "aiortc-1.14.0",
+      "signaling": "stable",
+      "sections": 1,
+      "transport": "UDP/DTLS/SCTP",
+      "format": "webrtc-datachannel",
+      "offer_setup": "actpass",
+      "answer_setup": "active",
+      "offer_port": 5000,
+      "answer_port": 5000,
+      "offer_max": 65536,
+      "answer_max": 1073741823
+    },
+    "path": {
+      "ice": "connected",
+      "nominated": 1,
+      "state": "succeeded",
+      "local": "host",
+      "remote": "host",
+      "protocol": "udp",
+      "servers": 0
+    },
+    "transport": {
+      "connection": "connected",
+      "dtls": "connected",
+      "sctp": "connected",
+      "fingerprint": "sha-256-verified",
+      "role": "client"
+    },
+    "channel": {
+      "count": 1,
+      "id": 1,
+      "label": "wotex",
+      "protocol": "wotex.binary.v1",
+      "state": "open",
+      "opening": "dcep",
+      "order": "ordered",
+      "max_retransmits": null,
+      "max_lifetime_ms": null
+    },
+    "native": {
+      "connection": "connected",
+      "dtls": "connected",
+      "sctp": "connected",
+      "ice": "completed",
+      "signaling": "stable",
+      "channel": "open"
+    }
+  },
+  "messages": [
+    {
+      "challenge_hex": "0057ff0100",
+      "bytes": 1024,
+      "first": 1,
+      "step": 1,
+      "modulus": 256,
+      "sha256": "d686331c14fd88bad96326446e9d75bade98f89ce1d27bd0e0ebbbf401eb6f6d"
+    },
+    {
+      "challenge_hex": "0057ff0200",
+      "bytes": 1024,
+      "first": 2,
+      "step": 1,
+      "modulus": 256,
+      "sha256": "cb1591e5af7388b4c47cb6be2d05b1f6df11e3be613b55384572a080664154a4"
+    }
+  ],
+  "refusals": [
+    [
+      "negotiation",
+      "transport",
+      "DTLS/SCTP"
+    ],
+    [
+      "path",
+      "remote",
+      "relay"
+    ],
+    [
+      "transport",
+      "fingerprint",
+      "missing"
+    ],
+    [
+      "association",
+      "destination_ref",
+      "99999999999999999999999999999999"
+    ],
+    [
+      "channel",
+      "order",
+      "unordered"
+    ],
+    [
+      "channel",
+      "max_retransmits",
+      0
+    ],
+    [
+      "native",
+      "ice",
+      "failed"
+    ]
+  ]
+}
