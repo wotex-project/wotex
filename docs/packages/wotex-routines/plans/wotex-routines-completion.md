@@ -4,7 +4,7 @@ Version: 0.2.55. Updated: 2026-12-19. Accepted programme. The closed v1 basis an
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
-offline schemas and independent values are implemented. Closed source/IR regeneration, qualified snapshot evaluation and retained composition transitions are implemented with focused software evidence. Reported-edge qualification and complete provided-set collection/arbitration are implemented with focused traces. Independent source predicate and finite manual-transition references plus six behavioral mutations now pass. Scalar temporal pages, the direct optional calendar adapter and explicitly supervised driver lifecycle are implemented; an exact development archive/calendar join passes, including explicit immutable timezone providers. Bounded concrete witness replay checks four declared runtime properties against retained transition records. Two independent composition archive harnesses pass against one exact extracted cohort. Frozen-time proposal and staged software-receipt Model projections are implemented with independent source/public kernel and native prefix correspondence; an explicit deadline-bound proposal and staged receipt-prefix runner is implemented with focused failure/binding checks. A disposable consumer owns a single-node transaction and recovery profile. Wider projections, containment and production host adoption remain open. No core
+offline schemas and independent values are implemented. Closed source/IR regeneration, qualified snapshot evaluation and retained composition transitions are implemented with focused software evidence. Reported-edge qualification and complete provided-set collection/arbitration are implemented with focused traces. Independent source predicate and finite manual-transition references plus six behavioral mutations now pass. Scalar temporal pages, the direct optional calendar adapter and explicitly supervised driver lifecycle are implemented; the [published producer and single-owner archive cases](../provenance/temporal-software-2026-12.md) pass on both toolchains, including explicit immutable time-zone providers and restart reconciliation. Bounded concrete witness replay checks four declared runtime properties against retained transition records. Two independent composition archive harnesses pass against one exact extracted cohort. Frozen-time proposal and staged software-receipt Model projections are implemented with independent source/public kernel and native prefix correspondence; an explicit deadline-bound proposal and staged receipt-prefix runner is implemented with focused failure/binding checks. A disposable consumer owns a single-node transaction and recovery profile. Wider projections, containment and production host adoption remain open. No core
 or protocol package depends on routines.
 
 | Stage | Required artifact | Completion |
@@ -295,8 +295,10 @@ its expected digest. Reconcile under a new boot identity and verify in a
 second fresh VM. Require unchanged charge history and no replay after
 either restart. Fail on any omitted case, unexpected exit or compilation
 diagnostic. Record the tested source, archive cohort, consumer fixture
-digests, lock, counts and cleanup. Installed host clocks, multiple owners and physical response remain
-outside this profile.
+digests, lock, counts and cleanup. The
+[installed temporal record](../provenance/temporal-software-2026-12.md) covers
+these cases. Installed host clocks, multiple owners and physical response
+remain outside this profile.
 
 ## Guarded decision coverage
 

@@ -1,6 +1,12 @@
 # WRO.03 — Temporal calculation and consumer host
 
-Version: 0.2.23. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.23. Updated: 2026-12-19. Status: implemented for the bounded software profile.
+
+The [installed temporal and recovery checks](../provenance/temporal-software-2026-12.md)
+cover WRO03-T1 through WRO03-T9 with a pinned producer and a single-owner
+archive host. The package still exercises explicit unavailability under its
+own optional dependency. Consumer clock authority and physical behavior
+require separate qualification.
 
 ## Calculation seam
 
@@ -546,8 +552,9 @@ cases above establish this adapter's executed evidence.
 
 The [civil archive cohort](../provenance/civil-time-cohort-2026-10.md) records the
 initial and renewed exact producer/runtime archives, ten current civil plus nine
-retained calendar cases, quality-component results and cleanup boundaries. Consumer-host transaction,
-clock and physical obligations remain open.
+retained calendar cases, quality-component results and cleanup boundaries.
+For the newer installed host and published producer, use the
+[temporal software record](../provenance/temporal-software-2026-12.md).
 
 ## Independent clock continuation successor
 
@@ -588,7 +595,6 @@ that persistence or permission.
 The [combined verification record](../provenance/verified-decision-matrix-2026-12.md)
 covers elapsed and UTC thresholds, retained starts, changes in relevant
 clock presence or generation and integer-domain edges. The
-[installed host](../provenance/host-transactions-2026-12.md) uses a private
-single-node store and explicit clocks. It leaves external occurrence
-producer availability, installed clock authority and wider host recovery
-to the selected consumer.
+[installed host](../provenance/temporal-software-2026-12.md)
+uses a private single-node store and explicit clocks. Each consumer owns
+its producer selection, installed clock authority and wider host recovery.
