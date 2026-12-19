@@ -1,8 +1,18 @@
 # Protocol-stream completion contract
 
-Version: 0.3.10. Updated: 2026-12-19. Status: accepted target.
+Version: 0.3.11. Updated: 2026-12-19. Status: accepted target.
 The [local session](../provenance/local-lifecycle-2026-12.md) is implemented.
 The [package catalogue](../specs/catalogue.yaml) records the separate protocol scopes.
+
+For the [paired Sendspin player](../specs/sendspin-player-v1.md),
+require two exact 25 ms stereo chunks from an independently paired
+software server and player. Verify the registration and generated
+sample bytes through a fifth extracted consumer. Exercise wrong
+helpers, pairing loss, stale clock mappings, a changed group, an
+additional member and a source takeover. Use the actual peer to
+withdraw availability and to move the sole player into a new group
+in separate runs. Require one local release and no second start.
+Keep local queue credit separate from server buffer accounting.
 
 For the [WebRTC data channel](../specs/data-channel-v1.md), require
 two independent connections between the selected browser and native

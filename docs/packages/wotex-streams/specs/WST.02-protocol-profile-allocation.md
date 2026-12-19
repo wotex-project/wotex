@@ -1,6 +1,6 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
-Version: 0.2.7. Updated: 2026-12-19. Status: accepted target.
+Version: 0.2.8. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. The offline RTP receiver, RTSP control review
 and binary data channel have separate registrations and fixtures.
 
@@ -146,6 +146,15 @@ never route them to another protocol, decoder or default OS output silently.
 Loss/retransmission/reassembly and deadline rules preserve gap/unknown outcomes.
 WST.01 guard/ownership cleanup applies, with the exact protocol's remote tail
 and cancellation behavior. No unknown handoff becomes a second PLAY/start.
+
+## Selected Sendspin player, version 1.0.0
+
+The [paired player contract](sendspin-player-v1.md) defines the WST02-T4
+cell. It selects a single authenticated player in a group of one,
+a buffered source and 25 ms stereo PCM chunks. Require a current
+[observation](sendspin-player-v1.md#live-checks) and an independent
+clock projection for delivery. The host owns the actual connection,
+source, group, pairing, playback and server buffer accounting.
 
 ## Selected WebRTC data channel, version 1.0.1
 
@@ -296,7 +305,7 @@ Primary standards: [RTP/RTCP RFC 3550](https://www.rfc-editor.org/rfc/rfc3550),
 [RTSP 2.0 RFC 7826](https://www.rfc-editor.org/rfc/rfc7826),
 [WebRTC transports RFC 8835](https://www.rfc-editor.org/rfc/rfc8835),
 [ONVIF Profile T](https://www.onvif.org/profiles/profile-t/).
-Sendspin research baseline:
+Sendspin player baseline follows
 [spec ee8aad9](https://github.com/Sendspin/spec/tree/ee8aad9660fc57345e726a888486f47f66a41f97).
 ONVIF/service/codec releases are selected and pinned at their own implementation
 entry; none is a dependency pin or new executed evidence in this contract.
