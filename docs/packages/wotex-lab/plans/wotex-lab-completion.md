@@ -1,7 +1,16 @@
 # Wotex Lab completion contract
 
-Plan version: 1.29.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.30.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.30 extends WLB-C13 to keyboard and touch journeys across
+599, 600, 839 and 840 pixel containers. Check the visible focus target,
+accessible Action scope, connection draft, empty board, cancellation
+and unchanged handler counts after each change. Exercise the reduced
+motion preference in a coarse-pointer browser. Check the application
+itself for accessibility violations during search, Thing inspection,
+analysis and table navigation. Physical assistive technology and design
+handoff remain separate qualifications.
 
 Version 1.29 adds keyboard, touch and accessibility checks to WLB-C14.
 Drive both surfaces with real browser keys. Check the focused element is

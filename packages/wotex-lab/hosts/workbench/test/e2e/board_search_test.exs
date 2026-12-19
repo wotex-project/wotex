@@ -6,6 +6,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
   alias PhoenixTest.Playwright.{Case, Config}
   alias PlaywrightEx.Frame
   alias WotexLabWorkbench.{Canvas, Room, Sessions}
+  alias WotexLabWorkbench.Test.BrowserAccessibility
   alias WotexLabWorkbenchWeb.{Endpoint, Plugs.SessionToken}
 
   @moduletag :e2e
@@ -53,6 +54,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     |> press("#wl-board-toggle", "ControlOrMeta+k")
     |> assert_has(@input <> ":focus")
     |> assert_has(@results <> " button", count: 4)
+    |> BrowserAccessibility.audit(:search_results)
     |> capture("desktop")
     |> fill_in("Search board", with: "THERMOstat 01")
     |> assert_has(@results <> " button", count: 1)
@@ -60,6 +62,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     |> assert_has("#wl-search-result-thing-thermostat:focus")
     |> press(":focus", "Enter")
     |> assert_has("#wl-thing-inspector-thing-thermostat")
+    |> BrowserAccessibility.audit(:thing_inspector)
     |> press("button[aria-label='Back to search']", "Enter")
     |> assert_has("#wl-search-result-thing-thermostat:focus")
     |> evaluate(
@@ -88,6 +91,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     |> press("#wl-board-toggle", "ControlOrMeta+k")
     |> assert_has(@input <> ":focus")
     |> assert_has(".wl-main[data-layout-profile='compact']")
+    |> BrowserAccessibility.audit(:compact_search)
     |> evaluate(
       """
       (() => {
@@ -205,6 +209,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
         """,
         &assert(&1 == ["4px", 28, "none"])
       )
+      |> BrowserAccessibility.audit({:search, theme})
       |> capture(theme)
       |> press(@input, "Escape")
       |> assert_path("/")

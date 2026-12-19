@@ -1,7 +1,18 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.34.2. Contract: accepted. Implementation status:
+Specification version: 0.34.3. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.34.3 requires the live Workbench to preserve the same draft,
+focus target and pending Action through keyboard and touch journeys at all
+four container boundaries. Check the browser accessibility tree for the
+source and Property selectors, exact Thing and Action, proposal digest and
+approval and cancellation controls. Wait for the panel's own transitions
+to settle before measuring geometry. A reduced-motion touch context must
+keep the focused field visible and honor the motion preference. Opening
+search may advance the presentation revision. Resizing alone must preserve
+the entire snapshot. Neither can start a room, dispatch an Action or apply
+a draft. The explicit cancellation must leave the Action undispatched.
 
 Version 0.34.2 aligns the host and component catalogue on a two-pixel focus
 line. Fields draw it inside the border. Other controls leave two pixels
@@ -1206,6 +1217,10 @@ adoption remain separate qualification work under the
 WLB-S11-13, WLB-S11-14, WLB-V11-13 and WLB-V11-14 have bounded Workbench
 browser coverage in `hosts/workbench/test/e2e/layout_profiles_test.exs` for
 parent-width boundary pairs, empty state, connection drafts and pending approval.
+The keyboard and coarse-pointer cases include reduced motion, touch search
+and cancellation, focus visibility and accessible names. Run axe-core on
+each composition and on dark and high-contrast search, the Thing inspector,
+point, area and line analysis charts and the data table.
 The existing connection suite also covers viewport boundary pairs and 320-pixel
 focus recovery. The complete shared task/state/Storybook and assistive-technology
 cohorts remain unrecorded, so implementation and evidence remain partial.

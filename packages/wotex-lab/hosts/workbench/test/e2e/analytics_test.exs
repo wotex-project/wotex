@@ -6,6 +6,7 @@ defmodule WotexLabWorkbenchWeb.E2E.AnalyticsTest do
   alias PlaywrightEx.Frame
   alias WotexLabWorkbench.Observability.Panels
   alias WotexLabWorkbench.{Room, Sessions}
+  alias WotexLabWorkbench.Test.BrowserAccessibility
   alias WotexLabWorkbenchWeb.{Endpoint, Plugs.SessionToken}
 
   @moduletag :e2e
@@ -46,6 +47,8 @@ defmodule WotexLabWorkbenchWeb.E2E.AnalyticsTest do
       |> assert_has("#run-insights")
       |> assert_has("#run-chart-0 .wl-chart-series #{element}")
 
+      BrowserAccessibility.audit(conn, {:chart, mark})
+
       alternatives =
         if mark == "line", do: ["polygon"], else: ~w(circle polygon polyline) -- [element]
 
@@ -65,6 +68,7 @@ defmodule WotexLabWorkbenchWeb.E2E.AnalyticsTest do
     |> visit(chart)
     |> assert_has("#run-insights")
     |> assert_has("#analysis-preview tbody tr")
+    |> BrowserAccessibility.audit(:analysis_table)
     |> evaluate("location.hash", &assert(&1 == "#run-chart-0"))
 
     assert value(conn, "document.querySelectorAll('#analysis-preview tbody tr').length") <= 100
