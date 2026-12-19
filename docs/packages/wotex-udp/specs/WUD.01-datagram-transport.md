@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.6.1-target. The catalogue records implementation status and
+Version: 0.6.2-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -141,7 +141,16 @@ and physical multi-platform qualification remain open; the catalogue retains
 ### Installed loopback consumer
 
 The checker compares the names and bytes of all archive members to the package
-sources. It builds the consumer offline with its own dependency and build
+sources. By default it builds the archive locally. For cross-platform runs,
+pass `--archive ABSOLUTE_PATH --sha256 DIGEST` to `bin/check_archive.exs`.
+Use the lowercase SHA-256 from the producer. The checker must verify the
+selected bytes before parsing, check the Hex checksum and copy only regular
+members whose full inventory and contents match the checkout. An incomplete
+selection, a relative path, a changed digest or changed contents must fail
+without a local rebuild. The digest identifies the supplied bytes. The
+consumer chooses which producer to trust.
+
+The checker builds the consumer offline with its own dependency and build
 directories. The consumer verifies the extracted source and compiled paths,
 passive load and absence of coverage tools before using the public API.
 
