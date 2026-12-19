@@ -199,7 +199,9 @@ output budgets. Run `bin/check_correspondence.exs --delay-trace` in the
 test environment. All ten replacements must fail through assertions.
 Repeat the receipt, delay and kernel comparisons. From the extracted
 consumer, compare the five-frame boundary path with the public Witness
-using the current installed interpreter binding.
+using the current installed interpreter binding. The
+[delay and replay record](../provenance/delay-model-2026-12.md)
+identifies the two tested revisions and both installations per revision.
 
 ## Installed analysis consumer
 
