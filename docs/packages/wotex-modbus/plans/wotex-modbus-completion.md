@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.1. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.2. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -77,3 +77,15 @@ verify the driver receives only the remaining cleanup budget.
 Test owner loss inside startup admission and after queuing a valid result.
 Pair each real monitor reference with an unrelated process in a separate
 case and require the live exchange to complete exactly once.
+Call the executor directly with altered Calls, oversized bytes and invalid
+metadata. Exercise both missing fields on a Call of the correct map size.
+While the Host is suspended, all malformed requests must fail locally. No
+data message may reach the owner. Then submit a valid call at sequence one.
+
+Pause an idle Host and submit concurrent decodes. Only one data call may
+enter the Host mailbox. Repeat with the first reply already waiting for
+acceptance, and require no additional data calls. Exercise elapsed expiry
+before dispatch, advancing supplied time, and loss of the reserving caller
+before handoff. After that loss, require one retirement signal across
+24 short-lived contenders. Check that a stale signal cannot retire the
+next call. Repeat the overlapping refusal from an installed consumer.

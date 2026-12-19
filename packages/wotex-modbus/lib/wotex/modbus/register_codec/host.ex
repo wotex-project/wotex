@@ -11,6 +11,8 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   handshake. Pass `{__MODULE__, pid}` to `Wotex.Runtime.Codec.decode/5`. Each
   exchange revalidates admission and its original deadline. Stop, protocol
   failure, caller loss and owner loss retire the generation with bounded cleanup.
+  An occupied data slot rejects competing requests before any payload reaches
+  the host mailbox. Opening and draining still return their own refusals.
   Each phase has one elapsed cutoff in addition to the supplied clock.
   Framing, callback time and output admission all consume that budget.
   A cleanup error means custody was not confirmed. Scripted driver evidence
@@ -19,7 +21,8 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   @behaviour Wotex.Runtime.Codec.Executor
   use GenServer
 
-  alias Wotex.Modbus.RegisterCodec.Host.Configuration
+  alias Wotex.Modbus.RegisterCodec.Host.{Configuration, Slot}
+  alias Wotex.Runtime.Codec
   alias Wotex.Runtime.Codec.{Call, Result, Wire}
   alias Wotex.Runtime.Implementation.Error
 
@@ -57,7 +60,15 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   @doc "Executes one admitted exchange on an already-started owner; configuration is its pid."
   @impl Wotex.Runtime.Codec.Executor
   @spec decode(term(), term(), term(), term()) :: {:ok, Result.t()} | {:error, Error.t()}
-  def decode(input, metadata, call, pid), do: request(pid, {:decode, input, metadata, call})
+  def decode(input, metadata, call, pid) do
+    with :ok <- Codec.validate_request(input, metadata, call),
+         {:ok, ticket} <- Slot.reserve(pid) do
+      request(pid, {ticket, input, metadata, call})
+    else
+      {:error, %Error{}} = error -> error
+      {:error, code} -> failure(code)
+    end
+  end
 
   defp request(pid, message) when is_pid(pid) and node(pid) == node() do
     try do
@@ -71,6 +82,8 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   @impl GenServer
   def init(config) do
+    :ok = Slot.init()
+
     {:ok, wire} =
       Wire.new(%{
         frame_bytes: config.limits["frame_bytes"],
@@ -145,34 +158,46 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   def handle_call(:stop, _, state), do: {:reply, failure(:overloaded), state}
 
-  def handle_call({:decode, _, _, _}, _, %{phase: :pending} = state),
-    do: {:reply, failure(:overloaded), state}
+  def handle_call(
+        {{:decode, pid, ref, entered} = ticket, input, metadata, call},
+        {pid, _} = from,
+        %{phase: :ready} = state
+      )
+      when is_reference(ref) and is_integer(entered) do
+    if Slot.current?(ticket) do
+      case dispatch(input, metadata, call, from, entered, state) do
+        {:reply, _, _} = immediate ->
+          :ok = Slot.release()
+          immediate
 
-  def handle_call({:decode, _, _, _}, _, %{phase: :closing} = state),
+        other ->
+          other
+      end
+    else
+      {:reply, failure(:overloaded), state}
+    end
+  end
+
+  def handle_call({{:decode, _, _, _}, _, _, _}, _, %{phase: :closing} = state),
     do: {:reply, failure(:instance_draining), state}
-
-  def handle_call({:decode, input, metadata, call}, from, %{phase: :ready} = state),
-    do: dispatch(input, metadata, call, from, state)
-
-  def handle_call({:decode, _, _, _}, _, state),
-    do: {:reply, failure(:instance_not_ready), state}
 
   def handle_call(_, _, state), do: {:reply, failure(:invalid_input), state}
 
-  defp dispatch(input, metadata, call, from, state) do
+  defp dispatch(input, metadata, call, from, entered, state) do
     with :ok <- same_call(call, state.config.value.plan),
          true <- is_binary(input) and byte_size(input) <= 65_536,
          true <- state.seq <= @safe,
          :ok <- Configuration.admit(state.config),
          {:ok, start, budget} <-
            Configuration.budget(state.config, call.context, "request_ms", state.last_clock),
-         timed = window(state, start, budget),
+         timed = request_window(state, start, budget, entered),
+         :ok <- unexpired(timed),
          frame = %{
            "v" => 1,
            "type" => "decode",
            "seq" => state.seq,
            "request_id" => call.context.request_id,
-           "budget_ms" => budget,
+           "budget_ms" => min(budget, max(1, remaining_ms(timed))),
            "bytes" => %{"type" => "bytes", "base64" => Base.encode64(input)},
            "metadata" => metadata
          },
@@ -206,9 +231,9 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   defp pending_waiter(from), do: %{from: from, monitor: Process.monitor(elem(from, 0))}
 
-  defp same_call(%Call{} = call, plan) do
+  defp same_call(%Call{plan: candidate, context: context} = call, plan) do
     with true <- map_size(call) == 3,
-         {:ok, ^call} <- Call.new(call.plan, call.context) do
+         {:ok, ^call} <- Call.new(candidate, context) do
       cond do
         call.plan.instance_key.instance_id == plan.instance_key.instance_id and
           call.plan.instance_key.consumer_scope == plan.instance_key.consumer_scope and
@@ -229,6 +254,12 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   defp same_call(_, _), do: failure(:invalid_configuration)
 
   @impl GenServer
+  def handle_info({Slot, {:decode, holder, _, _} = ticket}, state) do
+    if Slot.current?(ticket) and not Process.alive?(holder),
+      do: close(state, failure(:owner_lost)),
+      else: {:noreply, state}
+  end
+
   def handle_info({:wotex_modbus_codec, channel, _}, %{channel: expected} = state)
       when channel != expected, do: {:noreply, state}
 
@@ -338,6 +369,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
          :ok <- Configuration.admit(state.config),
          {:ok, now} <- timely(state, state.config.value.context),
          :ok <- active(state) do
+      :ok = Slot.ready()
       reply(state.ready_waiter, :ok)
       {:noreply, %{cancel(state) | phase: :ready, ready_waiter: nil, last_clock: now}}
     else
@@ -356,6 +388,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
          :ok <- Configuration.admit(state.config),
          {:ok, now} <- timely(state, pending.call.context),
          :ok <- active(state, elem(pending.from, 0)) do
+      :ok = Slot.release()
       reply(pending.from, result)
       Process.demonitor(pending.monitor, [:flush])
       {:noreply, %{cancel(state) | phase: :ready, pending: nil, last_clock: now}}
@@ -373,10 +406,13 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   defp close(%{phase: :closing} = state, _), do: {:noreply, state}
 
-  defp close(%{claimed: false} = state, error),
-    do: finish(%{state | phase: :closing, failure: error}, :confirmed_local)
+  defp close(%{claimed: false} = state, error) do
+    :ok = Slot.close()
+    finish(%{state | phase: :closing, failure: error}, :confirmed_local)
+  end
 
   defp close(state, error) do
+    :ok = Slot.close()
     state = %{cancel(state) | phase: :closing, failure: error}
 
     state = window(state, nil, state.config.limits["shutdown_ms"])
@@ -430,6 +466,14 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   # A valid frame can already be ahead of the timer message when the host
   # resumes. Keep the original elapsed cutoff through framing and admission.
+  # The consumer clock already includes time spent waiting for the host.
+  # Charge that time to the phase ceiling once, then intersect the cutoffs.
+  defp request_window(state, start, budget, entered) do
+    timed = window(state, start, budget)
+    ceiling = entered + state.config.limits["request_ms"] * 1000
+    %{timed | cutoff: min(ceiling, timed.cutoff)}
+  end
+
   defp window(state, start, budget) do
     cutoff = System.monotonic_time(:microsecond) + budget * 1000
     %{state | start: start, last_clock: start, budget: budget, cutoff: cutoff}

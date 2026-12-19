@@ -82,7 +82,17 @@ defmodule Wotex.Modbus.ArchiveOwner do
           "value" => @expected
         })
 
-      :ok = GenServer.call(instance.driver, {:emit, {:stdout, reply}})
+      :ok = :sys.suspend(instance.host)
+
+      try do
+        :ok = GenServer.call(instance.driver, {:emit, {:stdout, reply}})
+        peer = Task.async(fn -> decode(instance) end)
+        {:error, %Error{code: :overloaded}} = Task.await(peer, 500)
+        {:message_queue_len, 1} = Process.info(instance.host, :message_queue_len)
+      after
+        :ok = :sys.resume(instance.host)
+      end
+
       {:error, %Error{code: :security_denied}} = Task.await(task)
       expect({:DOWN, ref, :process, instance.host, :normal})
       %{resources: false} = GenServer.call(instance.driver, :snapshot)

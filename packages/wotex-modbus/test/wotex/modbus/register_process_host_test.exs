@@ -171,6 +171,249 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     assert :ok == Host.stop(f.host)
   end
 
+  @tag capture_log: true
+  test "a malformed Call with the expected field count cannot retire the owner" do
+    f = fixture()
+    assert :ok == Host.await_ready(f.host)
+    {:ok, call} = Call.new(f.config.plan, f.config.context)
+
+    for missing <- [:plan, :context] do
+      forged = Map.put(Map.delete(call, missing), :foreign, true)
+
+      assert {:error, %Error{code: :invalid_configuration}} =
+               Host.decode(<<1, 2>>, @metadata, forged, f.host)
+    end
+
+    assert {:ok, _} = decode(f, <<0x12, 0x34>>)
+    assert_receive {:write, _, "decode", 1}
+    assert :ok = Host.stop(f.host)
+  end
+
+  @tag capture_log: true
+  test "the executor rejects malformed arguments before sending data to a suspended Host" do
+    f = fixture()
+    assert :ok = Host.await_ready(f.host)
+    {:ok, call} = Call.new(f.config.plan, f.config.context)
+    :ok = :sys.suspend(f.host)
+
+    try do
+      huge = :binary.copy("a", 65_537)
+
+      jobs = [
+        {:invalid_input, huge, @metadata, call},
+        {:invalid_metadata, <<1>>, %{"key" => huge}, call},
+        {:invalid_metadata, <<1>>, %{"x" => %{}}, call},
+        {:invalid_configuration, <<1>>, @metadata, Map.put(call, :extra, true)}
+      ]
+
+      tasks =
+        for {expected, bytes, metadata, candidate} <- jobs do
+          Task.async(fn ->
+            {expected, Host.decode(bytes, metadata, candidate, f.host)}
+          end)
+        end
+
+      results = Task.yield_many(tasks, 1_000)
+      {:messages, messages} = Process.info(f.host, :messages)
+      assert Enum.count(messages, &match?({:"$gen_call", _, _}, &1)) == 0
+
+      for {_, response} <- results do
+        assert {:ok, {code, {:error, %Error{code: code, phase: :admission}}}} = response
+      end
+    after
+      :ok = :sys.resume(f.host)
+    end
+
+    assert {:ok, _} = decode(f, <<0x12, 0x34>>)
+    assert_receive {:write, _, "decode", 1}
+    assert :ok = Host.stop(f.host)
+  end
+
+  test "a ready reply in the mailbox cannot hide competing requests behind it" do
+    f = fixture(mode: :manual_decode)
+    assert :ok == Host.await_ready(f.host)
+    first = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+    assert_receive {:write, _, "decode", 1}
+    bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+    :ok = :sys.suspend(f.host)
+
+    {results, backlog} =
+      try do
+        :ok = emit(f, {:stdout, bytes})
+        :ok = GenServer.call(f.driver, {:mode, :normal})
+        tasks = for _ <- 1..24, do: Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+        results = Task.yield_many(tasks, 250)
+        {results, Process.info(f.host, :message_queue_len)}
+      after
+        :ok = :sys.resume(f.host)
+      end
+
+    assert {:ok, _} = Task.await(first)
+    for {task, nil} <- results, do: Task.await(task)
+    refute_received {:write, _, "decode", _}
+    assert backlog == {:message_queue_len, 1}
+    assert Enum.all?(results, &match?({_, {:ok, {:error, %Error{code: :overloaded}}}}, &1))
+    assert {:ok, _} = decode(f, <<0x12, 0x34>>)
+    assert_receive {:write, _, "decode", 2}
+    assert :ok == Host.stop(f.host)
+  end
+
+  test "a paused idle owner receives at most one data call" do
+    f = fixture()
+    assert :ok == Host.await_ready(f.host)
+    :ok = :sys.suspend(f.host)
+
+    {results, backlog} =
+      try do
+        tasks = for _ <- 1..24, do: Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+        results = Task.yield_many(tasks, 250)
+        {results, Process.info(f.host, :message_queue_len)}
+      after
+        :ok = :sys.resume(f.host)
+      end
+
+    assert [{:ok, _}] = for({task, nil} <- results, do: Task.await(task))
+    assert backlog == {:message_queue_len, 1}
+    assert 23 == Enum.count(results, &match?({_, {:ok, {:error, %Error{code: :overloaded}}}}, &1))
+    assert_receive {:write, _, "decode", 1}
+    refute_received {:write, _, "decode", _}
+    assert :ok == Host.stop(f.host)
+  end
+
+  test "time behind a paused owner counts against the first request before dispatch" do
+    f = fixture(plan_options: [limits: %{"request_ms" => 40}])
+    assert :ok == Host.await_ready(f.host)
+    :ok = :sys.suspend(f.host)
+
+    task =
+      try do
+        caller = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+        await_data(f.host, 250)
+        Process.sleep(60)
+        caller
+      after
+        :ok = :sys.resume(f.host)
+      end
+
+    assert {:error, %Error{code: :deadline_exceeded}} = Task.await(task)
+    refute_received {:write, _, "decode", _}
+    assert_received {:close, _, _, _}
+  end
+
+  test "an advancing callback clock does not charge the same wait twice" do
+    f = fixture(deadline: 700)
+    assert :ok == Host.await_ready(f.host)
+    :ok = :sys.suspend(f.host)
+
+    task =
+      try do
+        caller = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+        await_data(f.host, 250)
+        Process.sleep(180)
+        Agent.update(f.current, &%{&1 | now: 550})
+        caller
+      after
+        :ok = :sys.resume(f.host)
+      end
+
+    assert {:ok, _} = Task.await(task)
+    assert_receive {:write, _, "decode", 1}
+    assert :ok == Host.stop(f.host)
+  end
+
+  test "a live holder and a delayed retirement for the previous call cannot close the owner" do
+    f = fixture()
+    host = f.host
+    assert :ok == Host.await_ready(host)
+    {:ok, call} = Call.new(f.config.plan, f.config.context)
+    parent = self()
+
+    {holder, ref} =
+      spawn_monitor(fn ->
+        {:ok, ticket} = Host.Slot.reserve(host)
+        send(host, {Host.Slot, ticket})
+        reply = GenServer.call(host, {ticket, <<0x12, 0x34>>, @metadata, call})
+        send(parent, {ticket, reply})
+      end)
+
+    assert_receive {{:decode, ^holder, _, _} = ticket, {:ok, _}}, 1_000
+    assert_receive {:DOWN, ^ref, :process, ^holder, :normal}, 1_000
+    assert_receive {:write, _, "decode", 1}
+    send(host, {Host.Slot, ticket})
+    assert {:ok, _} = decode(f, <<0x12, 0x34>>)
+    assert_receive {:write, _, "decode", 2}
+    assert :ok == Host.stop(host)
+  end
+
+  test "a burst of short-lived contenders signals an abandoned reservation only once" do
+    f = fixture()
+    host = f.host
+    assert :ok == Host.await_ready(host)
+    monitor = Process.monitor(host)
+    parent = self()
+    :ok = :sys.suspend(host)
+
+    backlog =
+      try do
+        {holder, ref} = spawn_monitor(fn -> send(parent, Host.Slot.reserve(host)) end)
+        assert_receive {:ok, {:decode, ^holder, _, _}}
+        assert_receive {:DOWN, ^ref, :process, ^holder, :normal}
+
+        for _ <- 1..24 do
+          {caller, call_ref} =
+            spawn_monitor(fn -> send(parent, {self(), Host.Slot.reserve(host)}) end)
+
+          assert_receive {^caller, {:error, :overloaded}}
+          assert_receive {:DOWN, ^call_ref, :process, ^caller, :normal}
+        end
+
+        Process.info(host, :message_queue_len)
+      after
+        :ok = :sys.resume(host)
+      end
+
+    assert backlog == {:message_queue_len, 1}
+    assert_receive {:DOWN, ^monitor, :process, ^host, :normal}, 1_000
+    assert_received {:close, _, _, _}
+    refute_received {:write, _, "decode", _}
+    refute GenServer.call(f.driver, :snapshot).resources
+  end
+
+  test "a caller lost between reservation and submission never hands its slot to new work" do
+    f = fixture()
+    assert :ok == Host.await_ready(f.host)
+    parent = self()
+    host = f.host
+    monitor = Process.monitor(host)
+
+    {caller, caller_ref} =
+      spawn_monitor(fn ->
+        send(parent, Host.Slot.reserve(host))
+      end)
+
+    assert_receive {:ok, {:decode, ^caller, _, _}}
+    assert_receive {:DOWN, ^caller_ref, :process, ^caller, :normal}
+    assert {:error, %Error{code: :overloaded}} = decode(f, <<0x12, 0x34>>)
+    assert_receive {:DOWN, ^monitor, :process, ^host, :normal}, 1_000
+    assert_received {:close, _, _, _}
+    refute_received {:write, _, "decode", _}
+    refute GenServer.call(f.driver, :snapshot).resources
+    assert {:error, %Error{code: :codec_unavailable}} = decode(f, <<0x12, 0x34>>)
+  end
+
+  defp await_data(_, 0), do: flunk("request did not reach the paused owner")
+
+  defp await_data(pid, attempts) do
+    case Process.info(pid, :message_queue_len) do
+      {:message_queue_len, 1} ->
+        :ok
+
+      _ ->
+        Process.sleep(1)
+        await_data(pid, attempts - 1)
+    end
+  end
+
   test "one active request, no queue, exact Plan and sequence exhaustion" do
     f = fixture(mode: :manual_decode)
     assert :ok == Host.await_ready(f.host)
@@ -615,8 +858,10 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     assert {:error, %Error{code: :invalid_input}} = decode(f, :binary.copy(<<0>>, 1000))
     assert {:ok, _} = decode(f, <<0x12, 0x34>>)
 
-    assert {:error, %Error{code: :protocol_fault}} =
+    assert {:error, %Error{code: :invalid_metadata, phase: :admission}} =
              Host.decode(<<0>>, nil, Call.new(f.config.plan, f.config.context) |> elem(1), f.host)
+
+    assert :ok == Host.stop(f.host)
   end
 
   test "DateTime deadlines, startup expiry and unknown messages fail closed" do

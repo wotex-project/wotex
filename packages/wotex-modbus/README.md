@@ -164,8 +164,12 @@ an admitted process Plan, startup Context, local owner, current-input/clock
 callbacks and an already-started consumer driver implementing
 `Wotex.Modbus.RegisterCodec.Driver`. Start the Host under consumer supervision,
 wait with `Host.await_ready/1`, and pass `{Host, pid}` to Runtime codec execution.
-The Host accepts one active request, checks the exact handshake and original
-deadline, and waits for bounded cleanup after a terminal fault or explicit stop.
+The Host checks the exact handshake and original deadline and waits for
+bounded cleanup after a terminal fault or explicit stop. It rejects malformed
+Calls, input and metadata locally before mailbox submission. One active decode
+reserves the data slot before mailbox submission. A concurrent decode
+returns `overloaded` even while the owner is paused. The elapsed request
+limit includes waiting for the owner to accept the call.
 The supplied clock and the local elapsed limit must both allow the
 response when the Host accepts it. Stop dispatch consumes cleanup time.
 Keep the resource unavailable if release cannot be confirmed.

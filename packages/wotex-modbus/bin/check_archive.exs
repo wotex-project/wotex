@@ -23,7 +23,8 @@ defmodule Wotex.Modbus.Check.Archive do
     "lib/wotex/modbus/register_codec.ex",
     "lib/wotex/modbus/register_codec/driver.ex",
     "lib/wotex/modbus/register_codec/host.ex",
-    "lib/wotex/modbus/register_codec/host/configuration.ex"
+    "lib/wotex/modbus/register_codec/host/configuration.ex",
+    "lib/wotex/modbus/register_codec/host/slot.ex"
   ]
 
   # Documentation lives in the monorepo `docs/` tree and reaches consumers through

@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.0.1
+  version: 1.0.2
   owner: wotex-modbus
   updated: 2026-12-19
 ---
@@ -40,7 +40,12 @@ Host implements `Codec.Executor.decode/4`; the consumer supplies `{Host, pid}`
 to the Runtime facade. The exact WMB.09 contract/schema, configuration and
 native process binding are required. A Call must contain the same Plan as the
 owner. Different generations fail `stale_generation`; other substitutions fail
-`correlation_failed`. Input and metadata are validated before driver dispatch.
+`correlation_failed`. Before reserving capacity or sending any payload,
+`Host.decode/4` checks the Call and the C03 byte and metadata bounds with
+`Wotex.Runtime.Codec.validate_request/3`. Reject malformed Calls, oversized
+input and invalid metadata locally. A direct invalid metadata argument now
+returns `invalid_metadata` at admission. It leaves the generation and next
+sequence intact. The owner still verifies its exact Plan and current admission.
 Construction/loading starts no driver or native program. Explicit startup is
 the only open boundary; decode never opens a replacement.
 
@@ -125,8 +130,23 @@ budget is already exhausted, still request cleanup once with the minimum
 one millisecond. That request cannot extend the host cutoff or establish
 timely release.
 
-One request is active, none queued. A concurrent request returns overloaded
-without dispatch. Sequences start at one, increase without reuse and retire
+One request is active, none queued. Reserve the data slot before submitting
+the payload to the Host mailbox. An overlapping call must return `overloaded`
+without waiting for a suspended owner or a reply already in that mailbox.
+Each Host has its own slot. A lost reservation holder cannot transfer the
+reservation to a competing decode. If loss occurs before the caller monitor
+is installed, the next contender signals retirement and submits no data.
+At most one such notification reaches the Host for that reservation, even
+if the contenders exit before it resumes. A live holder or a stale signal
+cannot retire a later request. Stop and startup waiters use separate
+control paths.
+
+Charge elapsed time from reservation against the request ceiling. At
+dispatch, intersect that cutoff with the caller's remaining budget sampled
+on the supplied clock. Do not subtract the same wait from both clocks.
+A request outside the resulting window must reach no driver.
+
+Sequences start at one, increase without reuse and retire
 before exhaustion can wrap. The pending caller is monitored; its death retires
 the stateless generation. Old channel output cannot enter a new instance.
 Four deterministic codec refusals leave the instance ready; host/protocol,

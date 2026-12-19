@@ -19,7 +19,10 @@ catalogue records implementation status separately.
   inert; the projection grants no connection or write authority.
 - For process decoding, start one supervised Host per qualified driver.
   Supply the exact admitted Plan and a current clock and policy. Wait for
-  ready before decoding. Keep the grant fenced on unconfirmed cleanup.
+  ready before decoding. Submit bounded bytes and flat metadata through
+  `Wotex.Runtime.Codec.decode/5` one request at a time. Overlapping calls
+  return `overloaded` without queuing. Keep the grant fenced on unconfirmed
+  cleanup.
   Reference codecs supply no operating-system enforcement.
 - Never automatically retry a write. A timeout may leave effect unknown, and a
   protocol acknowledgement does not prove physical state.
