@@ -86,6 +86,68 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
     """)
   end
 
+  @doc "Checks header geometry, target sizes and label visibility in either text direction."
+  @spec assert_header(PhoenixTest.Playwright.t(), pos_integer()) :: :ok
+  def assert_header(conn, width) do
+    assert value(conn, "innerWidth") == width
+
+    assert value(conn, """
+           (() => {
+             const header = document.querySelector('.doc-site-header')
+             const bounds = header.getBoundingClientRect()
+             const visible = node => node.getClientRects().length > 0
+
+             const within = (box, rect) => rect.top >= box.top && rect.bottom <= box.bottom &&
+               rect.left >= box.left && rect.right <= box.right
+
+             const menu = header.querySelector('.doc-mobile-nav')
+             const links = header.querySelector('.doc-primary-nav')
+             const search = header.querySelector('.doc-search-trigger')
+             const back = header.querySelector('.doc-return')
+             const size = innerWidth < 600 ? 36 : 28
+             const controls = [menu, search, back].filter(visible)
+             const isRtl = getComputedStyle(header).direction === 'rtl'
+             const gap = isRtl
+               ? search.getBoundingClientRect().left - back.getBoundingClientRect().right
+               : back.getBoundingClientRect().left - search.getBoundingClientRect().right
+
+             return bounds.top === 0 && bounds.height === 48 && bounds.width === innerWidth &&
+               visible(menu) === (innerWidth < 840) && visible(links) === (innerWidth >= 840) &&
+               visible(search) && visible(back) &&
+               [search, back].every(node => visible(node.querySelector('span')) === (innerWidth >= 600)) &&
+               gap === parseFloat(getComputedStyle(header).columnGap) &&
+               controls.every(node => {
+                 const rect = node.getBoundingClientRect()
+                 const square = node === menu || innerWidth < 600
+                 return rect.height === size && (square ? rect.width === size : rect.width >= size) &&
+                   visible(node.querySelector('img')) &&
+                   Array.from(node.children).filter(visible).every(child =>
+                     within(rect, child.getBoundingClientRect()))
+               }) &&
+               Array.from(header.children).filter(visible).every(node =>
+                 within(bounds, node.getBoundingClientRect()))
+           })()
+           """),
+           "Header geometry or visibility changed at #{width}px on #{value(conn, "location.pathname")}"
+
+    :ok
+  end
+
+  @doc "Hashes the visible PNG in the current browser after fonts and layout have settled."
+  @spec viewport_digest(PhoenixTest.Playwright.t()) :: binary()
+  def viewport_digest(conn) do
+    assert {:ok, _} = PlaywrightEx.Page.mouse_move(conn.page_id, x: 1, y: 1, timeout: 5_000)
+
+    assert value(conn, """
+           document.fonts.ready.then(() => new Promise(resolve =>
+             requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))
+           """)
+
+    assert {:ok, png} = PlaywrightEx.Page.screenshot(conn.page_id, timeout: 5_000)
+    assert <<137, "PNG", 13, 10, 26, 10, _::binary>> = bytes = Base.decode64!(png)
+    :crypto.hash(:sha256, bytes)
+  end
+
   @doc "Evaluates a bounded read of the current reader state."
   @spec value(PhoenixTest.Playwright.t(), String.t()) :: term()
   def value(conn, expression) do

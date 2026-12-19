@@ -355,6 +355,50 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     end
   end
 
+  @tag :reader_geometry
+  test "the sticky header keeps every target on one row across layout changes", ctx do
+    for {_, origin} <- ctx.origins, path <- ["start/", "start/rtl-guide/"] do
+      conn =
+        ctx.conn
+        |> visit(origin <> "/docs/" <> path)
+        |> assert_has(".lab-docs[data-doc-view]")
+
+      for width <- [320, 599, 600, 640, 768, 769, 839, 840, 1119, 1120, 1280] do
+        command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+        assert_header(conn, width)
+      end
+
+      assert_clean_browser()
+    end
+  end
+
+  @tag :reader_geometry
+  test "the article, RTL guide and missing page render alike in each theme", ctx do
+    command(ctx.conn.page_id, :emulate_media, %{reduced_motion: "reduce"})
+
+    for width <- [320, 1280], path <- ["start/", "start/rtl-guide/", "not-present/"] do
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+
+      digests =
+        for theme <- ~w(Light Dark Contrast) do
+          pair =
+            for {_, origin} <- ctx.origins do
+              conn = select_theme(ctx.conn, origin <> "/docs/" <> path, theme, width)
+              assert_header(conn, width)
+              digest = viewport_digest(conn)
+              assert_clean_browser()
+              digest
+            end
+
+          assert [live, static] = pair
+          assert live == static, "Readers disagree at #{width}px on #{path} in #{theme}"
+          live
+        end
+
+      assert length(Enum.uniq(digests)) == 3, "Indistinguishable themes at #{width}px on #{path}"
+    end
+  end
+
   test "the reader keeps one centered column and an inset search outline", %{
     conn: conn,
     origins: origins
@@ -858,6 +902,31 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
              PlaywrightEx.Page.mouse_move(conn.page_id, x: x - 24, y: y - 20, timeout: 5_000)
 
     assert {:ok, _} = PlaywrightEx.Page.mouse_up(conn.page_id, timeout: 5_000)
+  end
+
+  defp select_theme(conn, url, theme, width) do
+    conn =
+      conn
+      |> visit(url)
+      |> assert_has(".lab-docs[data-doc-view]")
+
+    narrow = width < 840
+    conn = if narrow, do: click_button(conn, "Browse documentation"), else: conn
+
+    conn =
+      conn
+      |> press(".doc-reader-settings > summary", "Enter")
+      |> click_button(nil, theme, exact: true)
+      |> assert_has(".doc-shell[data-wotex-theme='#{String.downcase(theme)}']")
+      |> press(".doc-reader-settings > summary", "Enter")
+
+    if narrow do
+      conn
+      |> key("Escape")
+      |> assert_focus("[data-doc-nav-toggle]")
+    else
+      assert_focus(conn, ".doc-reader-settings > summary")
+    end
   end
 
   defp reader_at(conn, origin) do

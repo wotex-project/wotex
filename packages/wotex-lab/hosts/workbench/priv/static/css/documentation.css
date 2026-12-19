@@ -82,6 +82,7 @@ body {
 }
 .lab-docs .doc-site-header {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 20px;
   height: 48px;
@@ -126,7 +127,7 @@ body {
   flex: 0 1 320px;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
   width: 320px;
   min-width: 0;
   text-align: start;
@@ -135,7 +136,7 @@ body {
   border-color: transparent;
 }
 .lab-docs .doc-search-trigger kbd {
-  margin-left: auto;
+  margin-inline-start: auto;
   white-space: nowrap;
   padding-inline: 4px;
   border: 1px solid var(--doc-border);
@@ -151,11 +152,11 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
   white-space: nowrap;
 }
 .lab-docs .doc-search-trigger + .doc-return {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 .lab-docs .doc-icon {
   width: 28px;
@@ -166,6 +167,8 @@ body {
 }
 .lab-docs .doc-mobile-nav {
   display: none;
+  flex: none;
+  margin: 0;
 }
 .lab-docs .doc-layout {
   display: grid;

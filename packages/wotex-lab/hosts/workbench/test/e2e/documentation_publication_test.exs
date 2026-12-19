@@ -70,9 +70,12 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
               |> assert_has("article", timeout: 15_000)
 
             check_article(conn, page, ctx.cohort, width)
+            assert_header(conn, width)
             BrowserAccessibility.audit(conn, {kind, page["route"], width})
             assert_clean_browser()
-            {reader(conn), BrowserAccessibility.snapshot(conn.frame_id, "article")}
+
+            {reader(conn), BrowserAccessibility.snapshot(conn.frame_id, "article"),
+             viewport_digest(conn)}
           end
 
         assert length(Enum.uniq(views)) == 1, "Readers disagree at #{page["route"]}"

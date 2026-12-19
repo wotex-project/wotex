@@ -1,7 +1,11 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.6. Contract: accepted. Implementation status:
+Specification version: 0.9.7. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.7 requires every header target to fit inside the sticky
+header in both text directions. Compare the rendered viewports of
+the two readers in the same browser as well as their article semantics.
 
 Version 0.9.6 binds the Pages build profile to the trigger. A rolling
 build must use the configured default branch, including when requested
@@ -95,7 +99,8 @@ For each declared source, check its landing page once at each of 320 and
 1280 CSS pixels. Include one module member, one specification and one
 evidence page. Run the accessibility checks on every sampled page and on
 actual search results. The domain-root build must match the Workbench on
-article text, headings, links, navigation and article accessibility tree.
+article text, headings, links, navigation, article accessibility tree
+and the visible viewport.
 The repository-subpath build exercises static routes under the configured
 prefix. Both must load Pagefind only on demand and leave the room count
 unchanged. These samples supplement the full route inventory and fixture
@@ -120,6 +125,20 @@ The article and inline search share a centered column up to 45 rem wide.
 Below 1120 pixels the outline moves into the article. The query field and
 narrow phone header controls are 36 pixels high. Search focus uses the
 shared inset line. A single breadcrumb must not echo the page heading.
+
+Keep all header links, buttons, labels and icons inside a single row.
+Below 600 CSS pixels the menu, search and return targets each occupy
+36 pixels square. From 600 through 839 pixels keep the menu at 28 pixels
+square and let the search control shrink. Maintain the declared gap
+between search and return in either direction. Check both readers at
+320, 599, 600, 640, 768, 769, 839, 840, 1119, 1120 and 1280 pixels.
+
+At 320 and 1280 pixels compare the visible PNG bytes of the article,
+the right-to-left guide and the missing page. Select Light, Dark and
+Contrast using each reader's controls. Restore focus, wait for fonts
+and compare both surfaces in the same browser at the same viewport.
+Each theme must produce a distinct image for the same page and size.
+Matching images do not constitute design approval.
 
 Guides, API and package
 search scopes use the existing tag facet; each projected document receives
