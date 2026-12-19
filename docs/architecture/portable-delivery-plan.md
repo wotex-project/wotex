@@ -1,13 +1,14 @@
 # Portable implementation delivery programme
 
-Plan `PD-P@1.4.0`, 2026-10-13. Target specifications: WRT.04–05 at 1.1.1
-and WRT.06 at 1.3.1, including its explicit consumer-supervised BEAM executor
-and pure process-frame API.
-Source-review baseline: `c8c727a7c8c18fec82d80cc5ba88d246af3c67fc`.
-This is a dependency-ordered completion contract, not an execution tracker.
-Runtime admission, lifecycle values and the trusted BEAM codec seam are implemented.
-The package catalogue records
-implementation status; native and independent-consumer qualification remains open.
+Plan `PD-P@1.5.0`, 2026-12-19. The original source review used
+`c8c727a7c8c18fec82d80cc5ba88d246af3c67fc`. This revision targets
+[WRT.04 at 1.1.5](../packages/wotex-runtime/specs/WRT.04-implementation-admission.md),
+[WRT.05 at 1.1.3](../packages/wotex-runtime/specs/WRT.05-implementation-lifecycle.md)
+and [WRT.06 at 1.4.4](../packages/wotex-runtime/specs/WRT.06-bounded-codec.md).
+The [Runtime catalogue](../packages/wotex-runtime/specs/catalogue.yaml)
+records all three as partial. Admission and lifecycle values, the supervised
+BEAM executor and process framing have software evidence. Native enforcement
+and independent adoption still need evidence for each target.
 
 ## Reader and stream boundary
 
@@ -52,6 +53,58 @@ other. No protocol is added to the shared native inventory before its own
 source/build/profile and target contract is accepted. Root tooling remains a
 provisioning caller, not a runtime library dependency. Common custody code is
 not extracted until two real protocol owners demonstrate equivalent needs.
+
+## From research questions to acceptance tests
+
+The numbers below refer to the twelve
+[original acceptance criteria](../research/runtime-extension-architecture.md#required-tests-and-acceptance-criteria).
+The [gap analysis](../research/portable-delivery-gap-analysis.md#gap-and-disposition-matrix)
+explains why the work is split between admission, replacement and decoding.
+The [Runtime completion contract](../packages/wotex-runtime/plans/wotex-runtime-completion.md#optional-implementation-delivery)
+assigns these tests to WRT-C07–09. The stages above own the integration work.
+
+| Criteria | Stage and specification | Evidence required to proceed |
+| --- | --- | --- |
+| 1, 4 | PD-01–02, WRT.04 A01–A02 | Run an ordinary BEAM binding without a descriptor. Parsing supplied data must neither load a selected implementation nor start a process or network request. No discovery service is required. |
+| 2, 3 | PD-02, WRT.04 A02–A07 | Reject duplicate or unknown required fields, incompatible versions, wrong payload or target, revoked trust and denied permissions before acquisition. Check credential refusal at the consuming binding. |
+| 5, 6 | PD-03–04, WRT.05 L01–L04 and L07–L08, WRT.06 C01–C06 | The consumer supervises an explicit owner. Check framing, correlation, budgets, cancellation, crash and cleanup. An inert decoder has no device health or session authority. Test those separately in PD-05. |
+| 7 | PD-04–05, WRT.05 L04–L08 | Fail a candidate before cutover, drain and fence the old generation on success, surface stream loss and withhold a write reply. No automatic replay. An exclusive resource requires release before a fresh open. |
+| 8, 9 | PD-05–07, WBL.07 B01–B04 and WBL.08 | Compare a real BEAM binding and an explicitly provisioned BlueZ target. Reuse [native artifact identities](native-artifact-contract.md) and verify the installed executable, guardian, loader and permissions before any device access. |
+| 10 | PD-03–07, ACT-VALUE | Compare data, BEAM and process alternatives against the same preregistered workload. Record target build effort, dependency changes and the cost of replacing one decoder. |
+| 11 | Deferred under WRT.06 C06 | A later WASM proposal must identify the binding, run the same vectors and justify a measurable benefit before adoption. |
+| 12 | PD-07–08, owning catalogues | Bind archive and execution receipts to the tested inputs. List software, host privileges, physical hardware and independent adoption separately for each advertised target. |
+
+## Order of the remaining work
+
+1. **Keep the data-only control.** The
+   [two installed readers](../packages/wotex-routines/provenance/installed-measurement-2026-12.md)
+   handle a new pressure mapping with existing operators. Adding a reader
+   definition alone does not justify installing code.
+2. **Qualify the decoder independently.** Use
+   [WMB.09](../packages/wotex-modbus/specs/WMB.09-register-codec.md)
+   for the packed-decimal value,
+   [WMB.10 P05–P06](../packages/wotex-modbus/specs/WMB.10-process-codec-owner.md)
+   for the installed Host and
+   [WMB.11](../packages/wotex-modbus/specs/WMB.11-independent-register-codecs.md)
+   for the C++ and Rust references. The
+   [recorded replay](../packages/wotex-modbus/provenance/executable-evidence.md#installed-host-replay-on-2026-12-19)
+   compares completed exchanges. Before accepting a live process, repeat
+   the workload with an independently installed execution driver and
+   prove the resource limits and cleanup required by P04.
+3. **Qualify the stateful host separately.** First revise
+   [WBL.07](../packages/wotex-ble/specs/WBL.07-native-backend.md) and its
+   catalogue to identify a specific pre-provisioned target, the immutable
+   execution path and the consumer's enforcement evidence. Then run the
+   PD-05 two-owner, interruption and denied-privilege cases. The
+   [scripted ownership checks](../packages/wotex-ble/provenance/installed-ownership-2026-12.md)
+   and the [no-replay check](../packages/wotex-modbus/specs/WMB.06-wotex-integration.md)
+   supply failure cases to repeat. Neither grants permission on that target.
+4. **Revalidate each replacement.** Run the PD-06 refusal cases against
+   the consumer's pinned and verified-update modes. The
+   [concurrent update checks](../packages/wotex-runtime/provenance/concurrent-updates-2026-12.md)
+   cover a particular store. Repeat with the actual trust source, clock,
+   restart behavior and rollback store before PD-07. Recovery requires a
+   fresh decision for the retained bytes and a new generation.
 
 ## Preregistered experiments
 

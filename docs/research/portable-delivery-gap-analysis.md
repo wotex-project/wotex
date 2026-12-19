@@ -6,6 +6,11 @@ Research revision `PD-R@1.1.0`, 2026-10-08. Reviewed source:
 `70d74e060a7d397381c50db14a5b07809c51c2ab`. This document records analysis
 and proposed acceptance cases. It is not an executed interoperability report.
 
+The [accepted decision](../architecture/portable-delivery-decision.md)
+and [remaining qualification work](../architecture/portable-delivery-plan.md#order-of-the-remaining-work)
+carry these findings into the package contracts. Counts and source
+observations below refer to the reviewed revision.
+
 ## Findings
 
 The research agrees on optional independent delivery, consumer authority and

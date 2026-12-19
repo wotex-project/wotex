@@ -1,6 +1,6 @@
 # Optional implementation delivery
 
-Decision `PD-ADR@1.4.0`, 2026-10-13. Accepted design direction; implementation
+Decision `PD-ADR@1.5.0`, 2026-12-19. Accepted design direction. Implementation
 status is recorded by the package catalogue. Source review baseline:
 `c8c727a7c8c18fec82d80cc5ba88d246af3c67fc`. This decision reconciles
 [extension research](../research/runtime-extension-architecture.md) at
@@ -19,9 +19,9 @@ replacement or dependency problem. This decision authorizes specification of
 that optional boundary, not a marketplace, online installer or mandatory
 extension manager.
 
-The optional routines and profiles packages extend the inventory to twenty
-independent projects. Core and protocol libraries acquire no routines dependency; explicit
-consumer selection and the remaining boundaries in this decision are preserved.
+The [package graph](package-graph.md) covers 21 independent Mix projects.
+Profiles, Routines and Streams remain optional. Consumers select the
+packages they use and retain ownership of their instances.
 
 Runtime owns common immutable admission and lifecycle values. A binding owns
 its domain mapping, IPC and process custody. Root tooling owns native build
@@ -40,9 +40,10 @@ WoTEx is unreleased. Current API names, layouts and defaults are not a released
 compatibility obligation; change them when the target design requires it,
 revising owning specifications/catalogues and affected callers together. Keep
 package ownership and consumer authority because they serve the design, not
-because of a presumed installed user base. WRT.04–05 at 1.1.1 and WRT.06
-at 1.3.1 define exact
-target APIs and record formats now; tests prove the target rather than choose it.
+because of a presumed installed user base. WRT.04 at 1.1.5, WRT.05 at
+1.1.3 and WRT.06 at 1.4.4 define the APIs and receipt formats. The
+[acceptance tests](portable-delivery-plan.md#from-research-questions-to-acceptance-tests)
+map the research proposals to these contracts and their remaining gates.
 Implementation must revise a protocol's own contract before adding a profile
 or changing its process protocol. See the [delivery plan](portable-delivery-plan.md)
 for dependency order and the [gap analysis](../research/portable-delivery-gap-analysis.md)
@@ -50,7 +51,7 @@ for source evidence and unresolved qualification.
 
 ## Generic profile and stream refinement
 
-[GP-ADR@1.0.0](profile-and-stream-boundary.md) controls new profile/stream
+[The profile and stream decision](profile-and-stream-boundary.md) controls new profile/stream
 allocation. Generic WPF reader mechanics interpret explicitly supplied external
 model/sensor/semantic definitions; no catalogue or exhaustive sensor enum ships
 with WoTEx. WST owns protocol delivery/security/timing/lifecycle. DSP, media
@@ -76,8 +77,8 @@ full-engine audio proposal is superseded without a source/manifest change.
 
 This is an allocation of work, not a new support matrix. The package graph
 comes from `tooling/packages.yaml`; roles come from the root README and owning
-specifications at the baseline. No complete package audit or execution pass is
-implied by this table.
+specifications. The table assigns responsibility. Check the owning catalogue
+and execution receipts for implementation and verification status.
 
 | Package | Retained responsibility | Optional delivery work |
 |---|---|---|
@@ -98,6 +99,9 @@ implied by this table.
 | `wotex-thread` | OpenThread host, Dataset and state ownership | Dataset secrets and management authority remain consumer-owned |
 | `wotex-udp` | Bounded datagram infrastructure | A datagram implementation is not a WoT binding |
 | `wotex-zigbee` | Partial ZNP/ZCL profile | No portable coordinator claim from a codec experiment |
+| `wotex-profiles` | Read, interpret and diagnose supplied definitions | Data-only comparison before executable delivery. No device activation. |
+| `wotex-routines` | Compile, analyze and evaluate bounded routines | Explicit projection of supported inputs. The consumer authorizes each effect. |
+| `wotex-streams` | Stream delivery, timing and lifecycle | Profile-specific registration, bounded delivery and explicit loss. Media processing stays consumer-selected. |
 | `wotex-lab` | Independent reference consumers and evidence display | Optional proof consumer; no runtime authority for other packages |
 
 ## Security and standards rationale

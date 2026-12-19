@@ -10,6 +10,11 @@ source_revision: "c8c727a7c8c18fec82d80cc5ba88d246af3c67fc"
 
 # Portable Protocol Delivery Without Consumer Coupling
 
+See the [accepted decision](portable-delivery-decision.md) and
+[delivery tests](portable-delivery-plan.md#from-research-questions-to-acceptance-tests)
+for the disposition of this proposal. Its source inventory and
+experiment design describe the original research.
+
 ## Decision
 
 Retain WoTEx's independently consumable, passively loaded libraries and consumer-owned authority. Validate artifact delivery selectively for independently replaceable codecs and native protocol hosts. Do not replace every Mix project with a dynamically loaded plugin, introduce a mandatory orchestration engine, or treat all protocol bindings as pure WebAssembly computation.

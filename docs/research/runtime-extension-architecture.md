@@ -4,6 +4,12 @@ Status: **research proposal, not accepted normative specification**
 
 Date: 2026-10-08
 
+The [accepted delivery decision](../architecture/portable-delivery-decision.md)
+and [criterion-by-criterion plan](../architecture/portable-delivery-plan.md#from-research-questions-to-acceptance-tests)
+supersede the proposed file layout and phases below. The project count
+and source findings describe the original review. See the
+[family catalogue](../catalogue.yaml) for current specification owners.
+
 Target: `wotex-project/wotex`
 
 Research baseline reported: `e6192b1de7e9cbfc31417e116babb19cea2af220` (revalidate against current main before implementation)
