@@ -1,6 +1,6 @@
 # Wotex BLE completion contract
 
-Plan version: 1.11.4. Package baseline: 0.1.0.
+Plan version: 1.11.5. Package baseline: 0.1.0.
 
 The [WBL.08 successor](../specs/WBL.08-write-modes-and-native-hosts.md) is partial.
 Its explicit BlueZ modes, command flag/current-MTU admission and native queue
@@ -123,6 +123,9 @@ at both ends of a persistent BlueZ call. Suspend the BEAM connection before
 admission and after the peer records a write. Verify finite results for
 lookup, discovery, health, read, both write modes, pairing, subscription and
 close. Inspect the peer's input after resuming for late requests or replay.
+The [installed ownership checks](../provenance/installed-ownership-2026-12.md)
+cover both supported toolchains with scripted peers. Their results apply to
+the recorded archives and do not qualify a controller.
 
 The mandatory target also includes [WBL.05 standalone API and preservation](../specs/WBL.05-standalone-client-and-preservation.md).
 The ordered software plan assigns its N requirements and concrete F cases to
