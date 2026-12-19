@@ -11,6 +11,8 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   handshake. Pass `{__MODULE__, pid}` to `Wotex.Runtime.Codec.decode/5`. Each
   exchange revalidates admission and its original deadline. Stop, protocol
   failure, caller loss and owner loss retire the generation with bounded cleanup.
+  Each phase has one elapsed cutoff in addition to the supplied clock.
+  Framing, callback time and output admission all consume that budget.
   A cleanup error means custody was not confirmed. Scripted driver evidence
   establishes this owner contract, not native operating-system enforcement.
   """
@@ -90,6 +92,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
       timer: nil,
       start: nil,
       budget: nil,
+      cutoff: nil,
       last_clock: nil,
       failure: nil,
       opened: false,
@@ -105,8 +108,9 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
     with true <- Process.alive?(config.value.owner) and Process.alive?(config.driver_pid),
          :ok <- Configuration.admit(config),
-         {:ok, start, budget} <- Configuration.budget(config, config.value.context, "startup_ms") do
-      state = %{state | start: start, budget: budget, last_clock: start, claimed: true}
+         {:ok, start, budget} <- Configuration.budget(config, config.value.context, "startup_ms"),
+         :ok <- active(state) do
+      state = window(%{state | claimed: true}, start, budget)
 
       case Configuration.driver(config, :open, [
              self(),
@@ -115,7 +119,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
              config.value.plan,
              config.limits
            ]) do
-        :ok -> {:noreply, arm(state, budget)}
+        :ok -> {:noreply, arm(state)}
         error -> close(state, error)
       end
     else
@@ -162,6 +166,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
          :ok <- Configuration.admit(state.config),
          {:ok, start, budget} <-
            Configuration.budget(state.config, call.context, "request_ms", state.last_clock),
+         timed = window(state, start, budget),
          frame = %{
            "v" => 1,
            "type" => "decode",
@@ -172,21 +177,15 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
            "metadata" => metadata
          },
          {:ok, bytes} <- Wire.encode(frame),
-         true <- byte_size(bytes) <= state.config.limits["frame_bytes"] do
+         true <- byte_size(bytes) <= state.config.limits["frame_bytes"],
+         :ok <- unexpired(timed),
+         :ok <- active(timed, elem(from, 0)) do
       pending = %{from: from, call: call, seq: state.seq, monitor: Process.monitor(elem(from, 0))}
 
-      state = %{
-        state
-        | pending: pending,
-          phase: :pending,
-          seq: state.seq + 1,
-          start: start,
-          budget: budget,
-          last_clock: start
-      }
+      state = %{timed | pending: pending, phase: :pending, seq: state.seq + 1}
 
       case Configuration.driver(state.config, :write, [state.channel, bytes]) do
-        :ok -> {:noreply, arm(state, budget)}
+        :ok -> {:noreply, arm(state)}
         error -> close(state, error)
       end
     else
@@ -268,23 +267,29 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   def handle_info({:timeout, token}, %{timer: {_, token}} = state),
     do: close(state, failure(:deadline_exceeded))
 
-  def handle_info({:DOWN, ref, :process, _, _}, %{driver_ref: ref} = state),
-    do: finish(state, :unconfirmed)
+  def handle_info({:DOWN, ref, :process, pid, _}, %{driver_ref: ref} = state)
+      when state.config.driver_pid == pid,
+      do: finish(state, :unconfirmed)
 
-  def handle_info({:DOWN, ref, :process, _, _}, %{owner_ref: ref} = state),
-    do: close(state, failure(:owner_lost))
+  def handle_info({:DOWN, ref, :process, pid, _}, %{owner_ref: ref} = state)
+      when state.config.value.owner == pid,
+      do: close(state, failure(:owner_lost))
 
-  def handle_info({:DOWN, ref, :process, _, _}, %{pending: %{monitor: ref}} = state),
-    do: close(state, failure(:owner_lost))
+  def handle_info(
+        {:DOWN, ref, :process, pid, _},
+        %{pending: %{monitor: ref, from: {pid, _}}} = state
+      ),
+      do: close(state, failure(:owner_lost))
 
   def handle_info(_, state), do: {:noreply, state}
 
   defp opened(state) do
     with :ok <- Configuration.admit(state.config),
-         {:ok, now} <-
-           Configuration.timely(state.config, state.config.value.context, state.start, state.budget),
+         {:ok, now} <- timely(state, state.config.value.context),
          {:ok, bytes} <- Wire.encode(hello(state)),
          true <- byte_size(bytes) <= state.config.limits["frame_bytes"],
+         :ok <- unexpired(state),
+         :ok <- active(state),
          :ok <- Configuration.driver(state.config, :write, [state.channel, bytes]) do
       {:noreply, %{state | phase: :starting, opened: true, last_clock: now}}
     else
@@ -331,8 +336,8 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
     with true <- frame == expected,
          :ok <- Configuration.admit(state.config),
-         {:ok, now} <-
-           Configuration.timely(state.config, state.config.value.context, state.start, state.budget) do
+         {:ok, now} <- timely(state, state.config.value.context),
+         :ok <- active(state) do
       reply(state.ready_waiter, :ok)
       {:noreply, %{cancel(state) | phase: :ready, ready_waiter: nil, last_clock: now}}
     else
@@ -349,8 +354,8 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
              frame["request_id"] == pending.call.context.request_id,
          result = output(frame, pending.call),
          :ok <- Configuration.admit(state.config),
-         {:ok, now} <-
-           Configuration.timely(state.config, pending.call.context, state.start, state.budget) do
+         {:ok, now} <- timely(state, pending.call.context),
+         :ok <- active(state, elem(pending.from, 0)) do
       reply(pending.from, result)
       Process.demonitor(pending.monitor, [:flush])
       {:noreply, %{cancel(state) | phase: :ready, pending: nil, last_clock: now}}
@@ -374,19 +379,22 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   defp close(state, error) do
     state = %{cancel(state) | phase: :closing, failure: error}
 
+    state = window(state, nil, state.config.limits["shutdown_ms"])
+
     start =
       case Configuration.clock(state.config) do
         {:ok, now} -> now
         _ -> nil
       end
 
-    budget = state.config.limits["shutdown_ms"]
-    state = %{state | start: start, budget: budget}
+    state = %{state | start: start, last_clock: start}
+    :ok = stop_frame(state)
+    # Even an expired stop must request cleanup. The smallest driver budget
+    # is one millisecond and cannot extend the host's acceptance cutoff.
+    ms = max(1, remaining_ms(state))
 
-    with :ok <- stop_frame(state),
-         :ok <- Configuration.driver(state.config, :close, [state.channel, budget]) do
-      {:noreply, arm(state, budget)}
-    else
+    case Configuration.driver(state.config, :close, [state.channel, ms]) do
+      :ok -> {:noreply, arm(state)}
       _ -> finish(state, :unconfirmed)
     end
   end
@@ -403,8 +411,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   defp finish(state, outcome) do
     confirmed =
       state.phase == :closing and outcome == :confirmed_local and
-        (not state.claimed or
-           match?({:ok, _}, Configuration.timely(state.config, nil, state.start, state.budget)))
+        (not state.claimed or match?({:ok, _}, timely(state, nil)))
 
     error = if confirmed, do: state.failure, else: failure(:cleanup_unconfirmed)
 
@@ -421,9 +428,44 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   defp reply(nil, _), do: :ok
   defp reply(from, result), do: GenServer.reply(from, result)
 
-  defp arm(state, budget) do
+  # A valid frame can already be ahead of the timer message when the host
+  # resumes. Keep the original elapsed cutoff through framing and admission.
+  defp window(state, start, budget) do
+    cutoff = System.monotonic_time(:microsecond) + budget * 1000
+    %{state | start: start, last_clock: start, budget: budget, cutoff: cutoff}
+  end
+
+  defp timely(state, context) do
+    with {:ok, now} <-
+           Configuration.timely(state.config, context, state.start, state.budget, state.last_clock),
+         :ok <- unexpired(state) do
+      {:ok, now}
+    end
+  end
+
+  # Monitors can be behind a valid reply in the mailbox. Recheck the
+  # participants after consumer callbacks and before handoff or acceptance.
+  defp active(state, caller \\ nil) do
+    cond do
+      not Process.alive?(state.config.value.owner) -> failure(:owner_lost)
+      not Process.alive?(state.config.driver_pid) -> failure(:codec_unavailable)
+      is_pid(caller) and not Process.alive?(caller) -> failure(:owner_lost)
+      true -> :ok
+    end
+  end
+
+  defp unexpired(state) do
+    if remaining(state) > 0, do: :ok, else: failure(:deadline_exceeded)
+  end
+
+  defp remaining(state), do: state.cutoff - System.monotonic_time(:microsecond)
+
+  defp remaining_ms(state), do: max(0, div(remaining(state) + 999, 1000))
+
+  defp arm(state) do
     token = make_ref()
-    %{state | timer: {Process.send_after(self(), {:timeout, token}, budget), token}}
+    timer = Process.send_after(self(), {:timeout, token}, remaining_ms(state))
+    %{state | timer: {timer, token}}
   end
 
   defp cancel(%{timer: nil} = state), do: state

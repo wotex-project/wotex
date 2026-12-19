@@ -166,7 +166,10 @@ callbacks and an already-started consumer driver implementing
 wait with `Host.await_ready/1`, and pass `{Host, pid}` to Runtime codec execution.
 The Host accepts one active request, checks the exact handshake and original
 deadline, and waits for bounded cleanup after a terminal fault or explicit stop.
-It starts no replacement and provides no default native launcher. The driver
+The supplied clock and the local elapsed limit must both allow the
+response when the Host accepts it. Stop dispatch consumes cleanup time.
+Keep the resource unavailable if release cannot be confirmed.
+The Host starts no replacement and provides no default native launcher. The driver
 must prove the exact immutable deployment, target closure, resource enforcement
 and descendant custody. Scripted tests establish owner behavior only; qualified
 native and independent-language delivery remain open in the

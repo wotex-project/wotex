@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.1. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -70,3 +70,10 @@ delivery and consumer usefulness remain independently qualified programme gates.
 process-codec owner and consumer execution-driver boundary. Its functional
 reference workload checks decoder replacement without Host/Runtime changes;
 scripted owner evidence cannot qualify native enforcement or production costs.
+Exercise backwards movement between hello and ready. With a fixed supplied
+clock, queue a valid ready, result or cleanup receipt before the timer and
+resume the owner after expiry. Each must refuse. Hold stop dispatch and
+verify the driver receives only the remaining cleanup budget.
+Test owner loss inside startup admission and after queuing a valid result.
+Pair each real monitor reference with an unrelated process in a separate
+case and require the live exchange to complete exactly once.

@@ -46,6 +46,10 @@ defmodule Wotex.Modbus.RegisterCodec.Driver do
               :ok | {:error, failure()}
   @doc "Submits bounded bytes for this channel without blocking, retry or replacement."
   @callback write(reference(), binary(), term()) :: :ok | {:error, failure()}
-  @doc "Begins one bounded cleanup, reporting actual confirmation asynchronously."
+  @doc """
+  Begins cleanup within the remaining positive millisecond budget after stop.
+  Report actual confirmation asynchronously. The host checks the original
+  cutoff even when the remaining budget rounds up to one millisecond.
+  """
   @callback close(reference(), pos_integer(), term()) :: :ok | {:error, failure()}
 end

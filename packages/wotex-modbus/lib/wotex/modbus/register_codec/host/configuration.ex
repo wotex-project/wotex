@@ -127,11 +127,13 @@ defmodule Wotex.Modbus.RegisterCodec.Host.Configuration do
   end
 
   @doc false
-  @spec timely(t(), Context.t() | nil, term(), pos_integer()) :: {:ok, term()} | {:error, Error.t()}
-  def timely(config, context, start, budget) do
+  @spec timely(t(), Context.t() | nil, term(), pos_integer(), term()) ::
+          {:ok, term()} | {:error, Error.t()}
+  def timely(config, context, start, budget, previous) do
     with {:ok, now} <- clock(config),
          {:ok, elapsed} <- elapsed(start, now),
-         true <- elapsed >= 0 and elapsed < budget,
+         {:ok, since_previous} <- elapsed(previous, now),
+         true <- since_previous >= 0 and elapsed >= 0 and elapsed < budget,
          true <- remaining?(context, now) do
       {:ok, now}
     else
@@ -185,8 +187,10 @@ defmodule Wotex.Modbus.RegisterCodec.Host.Configuration do
 
   defp elapsed(start, now) when is_integer(start) and is_integer(now), do: {:ok, now - start}
 
+  # Whole-millisecond DateTime.diff/3 truncates negative fractions to zero
+  # on the minimum Elixir version. Every backwards step must stay negative.
   defp elapsed(%DateTime{} = start, %DateTime{} = now),
-    do: {:ok, DateTime.diff(now, start, :millisecond)}
+    do: {:ok, Integer.floor_div(DateTime.diff(now, start, :microsecond), 1000)}
 
   defp elapsed(_, _), do: failure(:enforcement_unavailable)
   defp guarantees?(enforcement), do: Enum.all?(@guarantees, &(&1 in enforcement["guarantees"]))

@@ -40,7 +40,8 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     refute GenServer.call(a.driver, :snapshot).resources
     assert {:ok, _} = decode(b, <<0x34, 0x12>>)
     assert :ok == Host.stop(b.host)
-    assert_receive {:close, _, _, 1000}
+    assert_receive {:close, _, _, ms}
+    assert ms in 1..1000
   end
 
   test "static inputs are closed and deployment profiles never choose an implicit driver" do
@@ -231,6 +232,210 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     refute GenServer.call(f.driver, :snapshot).resources
   end
 
+  test "ready cannot move backwards from hello even if it is later than startup" do
+    f = fixture(mode: :hold_open, start: false)
+    samples = start_supervised!({Agent, fn -> [100, 105, 104, 106, 107] end})
+    now = fn -> Agent.get_and_update(samples, fn [head | tail] -> {head, tail} end) end
+    host = start_supervised!({Host, %{f.config | now: now}})
+    waiter = Task.async(fn -> Host.await_ready(host) end)
+    sync(host)
+    GenServer.call(f.driver, {:mode, :manual_ready})
+    emit(f, :opened)
+    emit(f, {:stdout, encoded(ready(f))})
+    assert {:error, %Error{code: :deadline_exceeded}} = Task.await(waiter)
+    assert_received {:write, _, "stop", nil}
+    assert_received {:close, _, _, _}
+    refute_received {:write, _, "decode", _}
+  end
+
+  test "a DateTime regression below one millisecond cannot authorize another request" do
+    f = fixture(start: false)
+    now = ~U[2026-10-08 00:00:00.500001Z]
+    Agent.update(f.current, &%{&1 | now: now})
+    host = start_supervised!({Host, f.config})
+    assert :ok == Host.await_ready(host)
+    Agent.update(f.current, &%{&1 | now: DateTime.add(now, -1, :microsecond)})
+    assert {:error, %Error{}} = decode(%{f | host: host}, <<0x12, 0x34>>)
+    refute_received {:write, _, "decode", _}
+    assert_received {:close, _, _, _}
+  end
+
+  test "a queued valid result cannot outlive the local timer with a stationary supplied clock" do
+    f = fixture(mode: :manual_decode, plan_options: [limits: %{"request_ms" => 100}])
+    assert :ok == Host.await_ready(f.host)
+    waiter = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+    assert_receive {:write, _, "decode", 1}
+    bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+    delay_acceptance(f, {:stdout, bytes})
+    assert {:error, %Error{code: :deadline_exceeded}} = Task.await(waiter)
+    assert_received {:close, _, _, _}
+    refute_received {:write, _, "decode", _}
+  end
+
+  test "the local timer also bounds ready and cleanup confirmation" do
+    f = fixture(mode: :manual_ready, plan_options: [limits: %{"startup_ms" => 100}])
+    waiter = Task.async(fn -> Host.await_ready(f.host) end)
+    sync(f.host)
+    delay_acceptance(f, {:stdout, encoded(ready(f))})
+    assert {:error, %Error{code: :deadline_exceeded}} = Task.await(waiter)
+
+    f = fixture(cleanup: :hang, plan_options: [limits: %{"shutdown_ms" => 100}])
+    assert :ok == Host.await_ready(f.host)
+    stop = Task.async(fn -> Host.stop(f.host) end)
+    driver = f.driver
+    assert_receive {:close, ^driver, _, ms}
+    assert ms in 1..100
+    delay_acceptance(f, {:closed, :confirmed_local})
+    assert {:error, %Error{code: :cleanup_unconfirmed}} = Task.await(stop)
+  end
+
+  test "stop dispatch consumes the same elapsed budget as driver cleanup" do
+    %{host: host, driver: driver} = fixture()
+    assert :ok == Host.await_ready(host)
+    trace = :trace.session_create(__MODULE__, self(), [])
+    :ok = :sys.suspend(driver)
+
+    stop =
+      try do
+        1 = :trace.process(trace, host, true, [:send])
+        stop = Task.async(fn -> Host.stop(host) end)
+
+        assert_receive {:trace, ^host, :send, {:"$gen_call", _, {:write, _, bytes}}, ^driver}
+        assert bytes == encoded(%{"v" => 1, "type" => "stop"})
+        Process.sleep(40)
+        stop
+      after
+        :sys.resume(driver)
+        :trace.session_destroy(trace)
+      end
+
+    assert :ok = Task.await(stop)
+    assert_received {:close, ^driver, _, remaining}
+    assert remaining in 1..965
+    refute_received {:close, ^driver, _, _}
+  end
+
+  defp delay_acceptance(f, event) do
+    # Deliver the valid message first, then let its timer fire behind it.
+    :ok = :sys.suspend(f.host)
+
+    try do
+      :ok = emit(f, event)
+      Process.sleep(120)
+    after
+      :ok = :sys.resume(f.host)
+    end
+  end
+
+  test "an owner lost behind an already delivered result still retires that generation" do
+    owner = spawn(fn -> Process.sleep(:infinity) end)
+    on_exit(fn -> Process.exit(owner, :kill) end)
+    f = fixture(owner: owner, mode: :manual_decode)
+    assert :ok == Host.await_ready(f.host)
+    task = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+    assert_receive {:write, _, "decode", 1}
+    bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+    :ok = :sys.suspend(f.host)
+
+    try do
+      :ok = emit(f, {:stdout, bytes})
+      lost = Process.monitor(owner)
+      Process.exit(owner, :kill)
+      assert_receive {:DOWN, ^lost, :process, ^owner, :killed}
+    after
+      :sys.resume(f.host)
+    end
+
+    assert {:error, %Error{code: :owner_lost}} = Task.await(task)
+    assert_received {:write, _, "stop", nil}
+    assert_received {:close, _, _, _}
+    refute_received {:write, _, "decode", _}
+    refute_received {:close, _, _, _}
+  end
+
+  test "queued results cannot outlive the pending caller or the configured driver" do
+    for role <- [:caller, :driver] do
+      f = fixture(mode: :manual_decode)
+      assert :ok == Host.await_ready(f.host)
+      observer = self()
+      monitor = Process.monitor(f.host)
+
+      caller =
+        spawn(fn ->
+          result = decode(f, <<0x12, 0x34>>)
+          send(observer, {:result, self(), result})
+        end)
+
+      assert_receive {:write, _, "decode", 1}
+      bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+      :ok = :sys.suspend(f.host)
+
+      try do
+        :ok = emit(f, {:stdout, bytes})
+        pid = if role == :caller, do: caller, else: f.driver
+        lost = Process.monitor(pid)
+        Process.exit(pid, :kill)
+        assert_receive {:DOWN, ^lost, :process, ^pid, :killed}
+      after
+        :sys.resume(f.host)
+      end
+
+      assert_receive {:DOWN, ^monitor, :process, _, :normal}, 1_000
+
+      if role == :driver do
+        assert_receive {:result, ^caller, {:error, %Error{code: :cleanup_unconfirmed}}}
+      else
+        refute_received {:result, ^caller, _}
+        assert_received {:write, _, "stop", nil}
+        assert_received {:close, _, _, _}
+      end
+    end
+  end
+
+  test "loss during the initial admission callback cannot open the driver" do
+    owner = spawn(fn -> Process.sleep(:infinity) end)
+    on_exit(fn -> Process.exit(owner, :kill) end)
+    f = fixture(owner: owner, start: false)
+    observer = self()
+
+    check = fn ->
+      send(observer, {:admitting, self()})
+
+      receive do
+        :resume -> f.config.current_inputs.()
+      end
+    end
+
+    host = start_supervised!({Host, %{f.config | current_inputs: check}})
+    monitor = Process.monitor(host)
+    assert_receive {:admitting, ^host}
+    lost = Process.monitor(owner)
+    Process.exit(owner, :kill)
+    assert_receive {:DOWN, ^lost, :process, ^owner, :killed}
+    send(host, :resume)
+    assert_receive {:DOWN, ^monitor, :process, ^host, :normal}, 1_000
+    refute_received {:claimed, _, _, _}
+    refute_received {:write, _, _, _}
+    refute_received {:close, _, _, _}
+  end
+
+  test "all loss notifications require the installed monitor and its actual process" do
+    f = fixture(mode: :manual_decode)
+    assert :ok == Host.await_ready(f.host)
+    task = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+    assert_receive {:write, _, "decode", 1}
+    state = :sys.get_state(f.host)
+
+    for ref <- [state.owner_ref, state.driver_ref, state.pending.monitor] do
+      send(f.host, {:DOWN, ref, :process, f.host, :normal})
+    end
+
+    bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+    emit(f, {:stdout, bytes})
+    assert {:ok, %{value: %{"type" => "null"}}} = Task.await(task)
+    assert :ok = Host.stop(f.host)
+  end
+
   test "caller loss and consumer owner loss retire opened and partially opened resources" do
     f = fixture(mode: :manual_decode)
     assert :ok == Host.await_ready(f.host)
@@ -288,7 +493,8 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
       pending = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
       assert_receive {:write, _, "decode", 1}
       stop = Task.async(fn -> Host.stop(f.host) end)
-      assert_receive {:close, _, _, 20}
+      assert_receive {:close, _, _, ms}
+      assert ms in 1..20
 
       if cleanup == :hang do
         assert {:error, %Error{code: :instance_draining}} = decode(f, <<0x12, 0x34>>)

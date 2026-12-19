@@ -3,9 +3,9 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.0.0
+  version: 1.0.1
   owner: wotex-modbus
-  updated: 2026-10-08
+  updated: 2026-12-19
 ---
 
 # WMB.10 Consumer-owned register process-codec execution
@@ -85,6 +85,13 @@ monitors the configured driver; its death makes cleanup unconfirmed unless an
 independently qualified custodian provides the configured driver result.
 Messages from another channel are discarded before parsing.
 
+Match the installed monitor reference and process identity on owner,
+driver and pending caller loss. Recheck the participants after admission
+and clock callbacks, before opening, dispatching or accepting a reply.
+An earlier queued reply cannot outlive its owner. Owner or caller loss
+must still allow one bounded cleanup of an already claimed driver.
+Loss before claim calls neither open nor close.
+
 ## P03 — Exchange, deadlines and cleanup
 
 After opened and fresh admission, Host sends exactly one WRT.06 hello. It
@@ -102,6 +109,21 @@ framing, dispatch and output admission. Only relative budgets cross the process
 boundary. The original local deadline is checked at reply acceptance, after
 current-admission revalidation and output construction. Current policy must
 continue to supply all required enforcement guarantees.
+
+For each phase, enforce the supplied clock and a local monotonic elapsed
+cutoff. Check the last accepted sample as well as the start of the phase.
+Reject even a one-microsecond DateTime regression. In particular, ready
+cannot precede the clock sample used to send hello.
+A stationary supplied clock cannot extend a phase. Check the elapsed
+cutoff at acceptance even if a reply reached the mailbox before the timer.
+An expired ready or decode returns `deadline_exceeded` after confirmed
+cleanup. A late cleanup confirmation returns `cleanup_unconfirmed`.
+
+Start the cleanup cutoff before sampling the release clock or sending
+stop. Pass the driver the remaining whole milliseconds rounded up. If the
+budget is already exhausted, still request cleanup once with the minimum
+one millisecond. That request cannot extend the host cutoff or establish
+timely release.
 
 One request is active, none queued. A concurrent request returns overloaded
 without dispatch. Sequences start at one, increase without reuse and retire

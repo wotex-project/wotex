@@ -1,6 +1,6 @@
 # Wotex Modbus usage rules
 
-These rules describe the completed WMB.01–WMB.09 contract. The package
+These rules describe the completed WMB.01–WMB.11 contract. The package
 catalogue records implementation status separately.
 
 - Open the owned Modbus TCP connection with an explicit numeric host, port,
@@ -17,6 +17,10 @@ catalogue records implementation status separately.
   `Wotex.Modbus.RegisterCodec` contract and configuration schema. Supply width,
   byte/word order, sign convention and scale explicitly. Decoded values are
   inert; the projection grants no connection or write authority.
+- For process decoding, start one supervised Host per qualified driver.
+  Supply the exact admitted Plan and a current clock and policy. Wait for
+  ready before decoding. Keep the grant fenced on unconfirmed cleanup.
+  Reference codecs supply no operating-system enforcement.
 - Never automatically retry a write. A timeout may leave effect unknown, and a
   protocol acknowledgement does not prove physical state.
 - Authentication, encryption, polling, Modbus RTU and application device policy

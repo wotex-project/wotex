@@ -12,14 +12,14 @@ specifications:
     executable_evidence: ["test/wotex/modbus/register_native_codec_test.exs"]
     compatibility_classification: "Separate C++ and Rust reference programs implement configuration identity, bounded parsing, canonical exchange and packed-decimal projection. Functional wire vectors execute on recorded targets; native enforcement, loader closure, clean offline adoption and consumer costs remain separately qualified."
   - id: "WMB.10"
-    version: "1.0.0"
+    version: "1.0.1"
     path: "docs/specs/WMB.10-process-codec-owner.md"
     implementation_status: "partial"
     standards: []
     requires: ["WMB.09", "wotex_runtime:WRT.04", "wotex_runtime:WRT.05", "wotex_runtime:WRT.06"]
     implementation_modules: ["Wotex.Modbus.RegisterCodec.Driver", "Wotex.Modbus.RegisterCodec.Host"]
     executable_evidence: ["test/wotex/modbus/register_process_host_test.exs", "test/support/archive_owner.exs", "bin/check_archive.exs"]
-    compatibility_classification: "Consumer-owned process-codec Host and Driver contract implement strict handshake/framing, current admission, correlation, deadline, one-request admission and bounded cleanup. Scripted driver tests exercise the installed owner through pre-open denial, pending result revocation and explicit replacement. Native closure, enforcement and independent-language qualification remain open. No default launcher, adoption or performance claim."
+    compatibility_classification: "The process-codec Host checks handshake, correlation, current admission, one-request admission and both supplied and local elapsed deadlines. Stop and cleanup share a single cutoff. Scripted driver tests exercise the installed owner through pre-open denial, pending result revocation and explicit replacement. Native closure, enforcement and independent-language qualification remain open. No default launcher, adoption or performance claim."
   - id: "WMB.09"
     version: "1.0.0"
     path: "docs/specs/WMB.09-register-codec.md"
