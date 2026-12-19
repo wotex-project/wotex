@@ -193,14 +193,11 @@ skips or exclusions. The parent joins its two concurrent mutation VMs before
 removing the complete owned workspace.
 
 The [resource-bound renewal record](../provenance/decision-archive-bounds-2026-10.md)
-now binds the current exact cohort and independent counters. Each family passes
-forty-one baseline cases and catches all thirteen faults across forty behavioral
-cases per mutation: 128 assertion failures in total, with zero harness errors,
-skips or exclusions. The guarded native corpus also passes all 58 cases.
-
-The broader VD-T1–T14 acceptance matrix and owning verifier milestone remain
-open. This archive result grants no current consumer authority, installed clock,
-host transaction, wider Model/Analysis or physical qualification.
+pins the earlier cohort. Its two consumers each passed 41 baseline cases
+and caught 13 faults across 40 behavioral cases per mutation. The run
+recorded 128 asserting failures and zero harness errors, skips or
+exclusions. The guarded native corpus at that revision passed 58 cases.
+These figures describe that revision only.
 
 ## VDA-T9: Time-matrix archive renewal
 
@@ -239,8 +236,9 @@ both families with exact complete counts. Cohort identity, source/lock/archive
 hashes, passive startup and joined cleanup follow the existing archive rules.
 
 The [time-matrix archive record](../provenance/decision-archive-time-2026-10.md)
-now binds the clean source, exact cohort, both fifty-nine-case baselines and all
-sixteen time mutation runs. Both families catch all eight faults through 103
-assertions in total, with zero harness errors, skips or exclusions; cleanup is
-verified. Full combined VD-T1–T14, maximal-work qualification and wider
-consumer-host adoption remain open.
+pins the original 59-case baselines. The [combined verification record](../provenance/verified-decision-matrix-2026-12.md)
+repeats the two full archive profiles on the same package trees as the
+guarded native corpora. All 16 time mutations were caught through 103
+assertions with no harness errors, skips or exclusions. The runner
+confirmed removal of both workspaces. Wider consumer adoption and
+installed clock qualification are separate.

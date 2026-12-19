@@ -551,63 +551,12 @@ The host owns authentic point/current inputs, occurrence availability and its
 transaction/claim/handoff boundaries. It may retain an authenticated inert point
 transition under its own contract, preserving latched delay starts; it requires
 a fresh valid complete cut before effects. The generic verifier never supplies
-that persistence or permission. Public decision verification and complete
-Full VD-T1–T14 remain open.
+that persistence or permission.
 
-The successor entry schema and vectors now pass five native representation
-checks, including 52 malformed/missing-field cases and all six clock-cell
-alternatives. This is representation evidence; it does not establish runtime
-correspondence.
-
-The internal canonical time-cell component now passes seventeen native cases
-within a 35-case affected run, including negative membership and all 1,024
-pending effects. Four isolated native mutations are caught through assertions
-with zero harness errors. The [foundation record](../provenance/verified-decision-foundation-2026-10.md)
-limits this evidence to cut derivation/current-Time comparison over prevalidated
-point data; it supplies no independent point or arbitration check.
-
-The public Transition.verify/8 point checker now validates complete normalized
-arguments, qualified observations, edge state, receipts/spend, step motion,
-terminal outcomes and ordered proposals independently of forward execution.
-A 113-case affected corpus checks 1,152 complete point transitions and 72 direct
-edge relations with all eight prohibited forward functions disabled during
-proof. Six isolated point mutations fail through assertions with zero harness
-errors. The [point record](../provenance/verified-transitions-2026-10.md) binds
-source/test identities and exact direct scope; that record alone does not
-establish the complete-decision layer or current consumer authority.
-
-Public Decision.verify_point/4, new/3, to_map/3 and check/4 now independently
-verify complete Collection@2 membership, retained pending state, canonical
-cells/digests, exact current input and whole-set arbitration before cutoff.
-The guarded native lane passes 41 tests with all nine forward seams disabled
-during proof, including 70 prepared complete collections and seven arbitration
-relations. Fifteen new cases include an independent all-pairs oracle over 162
-policy/batch combinations, 1,024 contributors with a final supplied conflict,
-a 1,023 refusal, both Time grammars and exact argument/output byte bounds.
-The [complete-decision record](../provenance/verified-decisions-2026-10.md) binds
-this native evidence. The later independent archive and resource-bound
-qualifications below add paired consumer/mutation evidence. Full VD-T1–T14
-and the owning milestone remain open. No consumer authority, host/physical qualification or wider Model scope
-is supplied.
-
-## Archive resource-bound qualification
-
-The [VDA-T8 archive profile](../decisions/verified-decision-archive-profile.md#vda-t8-resource-bound-renewal)
-requires independent argument/output accounting across both Time grammars and
-all selected JSON resource axes. Both extracted consumers now pass forty-one
-cases and catch thirteen faults each through assertions with no harness errors,
-skips or exclusions. The [renewal record](../provenance/decision-archive-bounds-2026-10.md)
-binds the exact cohort and owning gates. This changes no runtime grammar and
-does not close the combined verifier or consumer-host milestone.
-
-## Archive time-matrix qualification
-
-The [VDA-T9 archive profile](../decisions/verified-decision-archive-profile.md#vda-t9-time-matrix-archive-renewal)
-adds eighteen independent time cases per source/journal family, a fifty-nine-case
-combined baseline and eight assertion-only faults across twenty-five semantic
-cases each. Both extracted families now pass all fifty-nine baseline cases and
-catch all eight time faults through assertions, with zero harness errors, skips
-or exclusions. The [time renewal record](../provenance/decision-archive-time-2026-10.md)
-binds the exact cohort and owning gates. It preserves every qualified bounds-lane
-obligation and does not close the combined verifier, maximal-work or wider
-consumer-host milestone.
+The [combined verification record](../provenance/verified-decision-matrix-2026-12.md)
+covers elapsed and UTC thresholds, retained starts, changes in relevant
+clock presence or generation and integer-domain edges. The
+[installed host](../provenance/host-transactions-2026-12.md) uses a private
+single-node store and explicit clocks. It leaves external occurrence
+producer availability, installed clock authority and wider host recovery
+to the selected consumer.

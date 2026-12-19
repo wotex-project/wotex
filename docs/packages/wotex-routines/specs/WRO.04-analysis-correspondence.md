@@ -512,82 +512,11 @@ point transition/complete pending/arbitration checks and canonical time-cell
 correspondence. It verifies supplied conclusions without calling the forward
 transition engine. Isolated forbidden-call checks, independent source/receipt
 and all-pairs oracles, two extracted consumers and assertion-only mutations
-are required. Full VD-T1–T14 remain open; existing replay/archive evidence does
-not prove this verification scope. Frozen Model/Analysis profiles retain their
-explicit unsupported boundaries and supply no consumer admission.
-
-The successor entry schema and vectors now pass five native representation
-checks, including 52 malformed/missing-field cases and all six clock-cell
-alternatives. This is representation evidence; it does not establish runtime
-correspondence.
-
-The public Transition.verify/8 point checker now validates complete normalized
-arguments, qualified observations, edge state, receipts/spend, step motion,
-terminal outcomes and ordered proposals independently of forward execution.
-A 113-case affected corpus checks 1,152 complete point transitions and 72 direct
-edge relations with all eight prohibited forward functions disabled during
-proof. Six isolated point mutations fail through assertions with zero harness
-errors. The [point record](../provenance/verified-transitions-2026-10.md) binds
-source/test identities and exact direct scope; that record alone does not
-establish the complete-decision layer or current consumer authority.
-
-Public Decision.verify_point/4, new/3, to_map/3 and check/4 now independently
-verify complete Collection@2 membership, retained pending state, canonical
-cells/digests, exact current input and whole-set arbitration before cutoff.
-The guarded native lane passes 41 tests with all nine forward seams disabled
-during proof, including 70 prepared complete collections and seven arbitration
-relations. Fifteen new cases include an independent all-pairs oracle over 162
-policy/batch combinations, 1,024 contributors with a final supplied conflict,
-a 1,023 refusal, both Time grammars and exact argument/output byte bounds.
-The [complete-decision record](../provenance/verified-decisions-2026-10.md) binds
-this native evidence. The later independent archive and resource-bound
-qualifications below add paired consumer/mutation evidence. Full VD-T1–T14
-and the owning milestone remain open. No consumer authority, host/physical qualification or wider Model scope
-is supplied.
-
-The [verified-decision archive profile](../decisions/verified-decision-archive-profile.md)
-now freezes distinct source/journal oracles, complete finite case counts, exact
-cohort/lock/source identities, all six assertion-only semantic mutations in both
-families and owned-workspace cleanup. The archive foundation and subsequent
-resource-bound renewal now execute these obligations for their exact cohorts.
-
-The source-family oracle/consumer now passes all seven local native preflight
-cases, including full raw-source relations, independent all-pairs arbitration,
-1,024 contributors and negative delay/wait/Fact/window cuts. The
-[source preflight record](../provenance/decision-source-preflight-2026-10.md)
-binds its exact sources and checks. Journal archive execution, the opt-in runner,
-cohort identity, both extracted projects, all twelve mutation runs and full
-verifier milestone remain required; this is not archive evidence.
-
-The separate journal family now passes seven local native preflight cases.
-Its explicit row/receipt scripts and consumer-owned revision, original and charge
-ledger are independent of the source oracle and production execution helpers.
-Full-record, restore, negative-time, complete proposed/reserved, 1,024-contributor,
-policy/cutoff and exact public byte-bound cases pass. The
-[journal preflight record](../provenance/decision-journal-preflight-2026-10.md)
-binds the sources and executed checks. That record describes the historical
-native preflight. The later independent
-archive foundation and resource-bound qualification below renew their exact
-archive inputs; the complete combined verifier milestone remains open.
-
-## Archive resource-bound qualification
-
-The [VDA-T8 archive profile](../decisions/verified-decision-archive-profile.md#vda-t8-resource-bound-renewal)
-requires independent argument/output accounting across both Time grammars and
-all selected JSON resource axes. Both extracted consumers now pass forty-one
-cases and catch thirteen faults each through assertions with no harness errors,
-skips or exclusions. The [renewal record](../provenance/decision-archive-bounds-2026-10.md)
-binds the exact cohort and owning gates. This changes no runtime grammar and
-does not close the combined verifier or consumer-host milestone.
-
-## Archive time-matrix qualification
-
-The [VDA-T9 archive profile](../decisions/verified-decision-archive-profile.md#vda-t9-time-matrix-archive-renewal)
-adds eighteen independent time cases per source/journal family, a fifty-nine-case
-combined baseline and eight assertion-only faults across twenty-five semantic
-cases each. Both extracted families now pass all fifty-nine baseline cases and
-catch all eight time faults through assertions, with zero harness errors, skips
-or exclusions. The [time renewal record](../provenance/decision-archive-time-2026-10.md)
-binds the exact cohort and owning gates. It preserves every qualified bounds-lane
-obligation and does not close the combined verifier, maximal-work or wider
-consumer-host milestone.
+are required. The [combined verification record](../provenance/verified-decision-matrix-2026-12.md)
+maps each VD case to the guarded corpora, extracted consumers, assertion
+failures and public work counts. The earlier [source](../provenance/decision-source-preflight-2026-10.md)
+and [journal](../provenance/decision-journal-preflight-2026-10.md) preflight
+records cover their own native revisions. Frozen Model and Analysis profiles retain
+their explicit unsupported boundaries. Independent decision verification
+does not extend the Model grammar, establish checker containment or grant
+consumer admission.

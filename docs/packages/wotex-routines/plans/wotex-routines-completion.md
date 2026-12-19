@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.53. Updated: 2026-12-19. Accepted programme. The closed v1 basis is implemented.
+Version: 0.2.53. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -164,9 +164,9 @@ remove every disposable workspace on exit.
 generic point-verification/current-time seam needed before consumer adoption.
 Its public direct-transition and complete-decision APIs are implemented with
 native evidence. Complete pending continuation is a prerequisite; execution
-checks alone do not establish independent verification. The delivery stages
-remain the following; archive/mutation execution is recorded below and the
-broader verifier milestone remains open:
+checks alone do not establish independent verification. The [combined verification record](../provenance/verified-decision-matrix-2026-12.md)
+reports all four stages for the same package trees on both toolchains.
+The current toolchain also ran the owning package gate.
 
 1. Freeze closed decision/current-context/cell schemas, independent vectors and
    refusal cases in package priv; schema checks prove representation only.
@@ -184,78 +184,11 @@ Inert point retention and current effect eligibility remain distinct. Consumer
 journal contracts must preserve original delay starts through delayed publication
 and obtain a fresh complete cut before effects; no library proof grants authority.
 
-Entry schemas and vectors now pass five native representation checks, including
-52 negative shapes and all six clock-cell alternatives. This closes the
-representation entry, without establishing semantic correspondence.
-
-The internal complete-record time-cell foundation passes seventeen component
-cases in a 35-case affected run and catches four isolated native mutations
-through assertions with zero harness errors. Public Decision now owns the
-verified-point precondition and rederives this complete cell before use.
-The [foundation record](../provenance/verified-decision-foundation-2026-10.md)
-records source/test identities and limits; no broader VD case is closed.
-
-The public Transition.verify/8 point checker now validates complete normalized
-arguments, qualified observations, edge state, receipts/spend, step motion,
-terminal outcomes and ordered proposals independently of forward execution.
-A 113-case affected corpus checks 1,152 complete point transitions and 72 direct
-edge relations with all eight prohibited forward functions disabled during
-proof. Six isolated point mutations fail through assertions with zero harness
-errors. The [point record](../provenance/verified-transitions-2026-10.md) binds
-source/test identities and exact direct scope; that record alone does not
-establish the complete-decision layer or current consumer authority.
-
-Public Decision.verify_point/4, new/3, to_map/3 and check/4 now independently
-verify complete Collection@2 membership, retained pending state, canonical
-cells/digests, exact current input and whole-set arbitration before cutoff.
-The guarded native lane passes 41 tests with all nine forward seams disabled
-during proof, including 70 prepared complete collections and seven arbitration
-relations. Fifteen new cases include an independent all-pairs oracle over 162
-policy/batch combinations, 1,024 contributors with a final supplied conflict,
-a 1,023 refusal, both Time grammars and exact argument/output byte bounds.
-The [complete-decision record](../provenance/verified-decisions-2026-10.md) binds
-this native evidence. The independent archive lane below now supplies both
-consumers and complete-verifier mutations. Full VD-T1–T14 and the owning
-milestone remain open. No consumer authority, host/physical qualification or
-wider Model scope is supplied.
-
-The [archive profile](../decisions/verified-decision-archive-profile.md) fixes
-separate source and journal families with seven behavioral cases plus cohort
-identity, full capacity and all six semantic defects. The implemented opt-in
-`bin/check_archive.exs --decision-consumers` now passes all eight extracted cases
-per family and all twelve assertion-only mutation runs, with zero harness
-errors, skips or exclusions. Both public queries execute without library
-startup. Two mutation VMs run concurrently and are joined before workspace
-cleanup; no replacement changes an installed archive or BEAM.
-
-The [archive record](../provenance/decision-archives-2026-10.md) binds actual
-source/archive/lock/runner identities, counts and cleanup. Its recorded fast gate
-passed 292 tests and the guarded corpus passed 41 cases with all nine forward
-calls disabled during proof. The full VD-T1–T14 matrix and owning verifier
-milestone remain open; broader host/model/physical obligations are unchanged.
-
-The [public time-matrix record](../provenance/decision-time-matrix-2026-10.md)
-adds nine independent arithmetic/endpoint cases to the native Decision corpus.
-That cohort passed all fifty guarded cases, with the existing seventy complete-collection
-and seven arbitration relations. Eight separate time mutations execute all
-nine matrix cases each and fail through twenty-three assertions with zero
-harness errors, skips or exclusions. The additions cover raw cut neighbours,
-both uncertain UTC endpoints, signed fractional floors, retained starts,
-windows/edges/history and selected integer-domain limits. No library API or
-semantics changed. This strengthens parts of VD-T5/T7 while the full combined
-matrix and owning verifier milestone remain open; no archive or host evidence
-is promoted by the native result.
-
-The [public resource-bound record](../provenance/decision-resource-bounds-2026-10.md)
-adds exact/one-under bytes, depth, nodes, UTF-8 strings and container widths
-through all four Decision operations and Transition.verify/8, across both Time
-grammars, three UTC modes and native/plain arguments. Eight new cases include
-repeated-copy aggregate overflow and certificate-output refusal after input
-admission. That run passed 58 guarded cases. Seven isolated bounds mutations
-run all eight new cases each and fail through fourteen assertions, with zero
-harness errors, skips or exclusions. No library contract or behavior changes.
-This strengthens VD-T10's native boundary evidence; the full combined matrix,
-complexity/resource qualification and owning verifier milestone remain open.
+Require the independent raw-source and journal checks, exact conditional
+paths, rehashed field changes, public traversal counts and guarded cases
+below. The [verified decision contract](../specs/verified-decision-v1.md#entry-examples-and-acceptance)
+defines the fourteen acceptance cases. Run the independent archive
+profiles against the same packages as the native cases.
 
 ## Archive resource-bound qualification
 
@@ -267,35 +200,22 @@ axes: 300 exact/one-under pairs per family. Separate cases check aggregate
 arguments, complete certificate output and Unicode/escaped byte accounting.
 The extracted baseline must pass forty-one cases per family, and all thirteen
 isolated mutations must fail through assertions across forty behavioral cases.
-Both extracted consumers now pass all forty-one baseline cases and catch all
-thirteen faults each through assertions, with no harness errors, skips or
-exclusions. The [renewal record](../provenance/decision-archive-bounds-2026-10.md)
-binds the clean source commit, archives, independent inputs and executed gates.
-The complete combined verifier matrix, maximal-work qualification and wider
-consumer-host adoption remain separate obligations. The time-matrix archive
-renewal is qualified below.
+Require zero harness errors, skips and exclusions.
 
 ## Archive time-matrix qualification
 
 The [VDA-T9 archive profile](../decisions/verified-decision-archive-profile.md#vda-t9-time-matrix-archive-renewal)
 adds eighteen independent time cases per source/journal family, a fifty-nine-case
 combined baseline and eight assertion-only faults across twenty-five semantic
-cases each. Both extracted families now pass all fifty-nine baseline cases and
-catch all eight time faults through assertions, with zero harness errors, skips
-or exclusions. The [time renewal record](../provenance/decision-archive-time-2026-10.md)
-binds the exact cohort and owning gates. It preserves every qualified bounds-lane
-obligation and does not close the combined verifier, maximal-work or wider
-consumer-host milestone.
+cases each. Preserve all prior bounds obligations. Require zero harness
+errors, skips and exclusions.
 
 ## Current direct-point qualification
 
-The [direct-transition renewal](../provenance/verified-transitions-renewal-2026-10.md)
-passes 114 guarded tests, 1,233 point transitions, 72 Edge relations and all six
-isolated faults across thirteen direct cases each, with zero harness errors.
-The runner's stale twelve-case expectation is corrected and enforced by an
-ordinary Elixir subprocess regression. All 312 package tests and fifteen owning
-checks pass. This tooling correction changes no runtime grammar or public seam;
-the complete combined verifier and maximal-work obligations remain open.
+The [combined verification record](../provenance/verified-decision-matrix-2026-12.md)
+includes 114 guarded tests, 1,233 point transitions, 72 Edge relations
+and six isolated faults across thirteen direct cases each. An ordinary
+subprocess regression enforces this count.
 
 ## Conditional path identity
 
