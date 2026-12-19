@@ -1,9 +1,9 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
 Version: 0.2.8. Updated: 2026-12-19. Status: accepted target.
-Implementation: partial. The offline RTP receiver, RTSP control review,
-binary data channel and paired player have separate registrations
-and fixtures.
+Implementation: implemented for the [four selected profiles](../provenance/paired-player-2026-12.md#the-same-archives-across-profiles).
+The offline RTP receiver, RTSP control review, binary data channel
+and paired player have separate registrations and fixtures.
 
 ## Boundary and explicit entry
 
@@ -161,6 +161,8 @@ Use `Wotex.Streams.Sendspin.install/5` and `Sendspin.ingest/5`.
 The extracted consumer replays six complete chunks and three separate
 ends. A native group can still report playing after the stream ends.
 Require current stream state even when the transport stays connected.
+The [paired software runs](../provenance/paired-player-2026-12.md#live-handoff-and-retirement)
+check loss between projection and the second local handoff.
 
 ## Selected WebRTC data channel, version 1.0.1
 
@@ -311,7 +313,7 @@ Primary standards: [RTP/RTCP RFC 3550](https://www.rfc-editor.org/rfc/rfc3550),
 [RTSP 2.0 RFC 7826](https://www.rfc-editor.org/rfc/rfc7826),
 [WebRTC transports RFC 8835](https://www.rfc-editor.org/rfc/rfc8835),
 [ONVIF Profile T](https://www.onvif.org/profiles/profile-t/).
-Sendspin player baseline follows
+The Sendspin player uses
 [spec ee8aad9](https://github.com/Sendspin/spec/tree/ee8aad9660fc57345e726a888486f47f66a41f97).
 ONVIF/service/codec releases are selected and pinned at their own implementation
 entry; none is a dependency pin or new executed evidence in this contract.

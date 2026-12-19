@@ -13,6 +13,9 @@ additional member and a source takeover. Use the actual peer to
 withdraw availability and to move the sole player into a new group
 in separate runs. Require one local release and no second start.
 Keep local queue credit separate from server buffer accounting.
+The [paired player checks](../provenance/paired-player-2026-12.md)
+cover these cases and repeat all five protocol checks with the
+same two archives on three toolchains.
 
 For the [WebRTC data channel](../specs/data-channel-v1.md), require
 two independent connections between the selected browser and native
