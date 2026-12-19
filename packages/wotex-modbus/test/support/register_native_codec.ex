@@ -60,6 +60,8 @@ defmodule Wotex.Modbus.RegisterNativeCodec do
         Map.new(
           ~w(test/support/register_native_codec.ex test/wotex/modbus/register_native_codec_test.exs
              test/support/register_transcript.ex test/support/register_codec_fixture.ex
+             test/support/archive_exchange.exs test/support/archive_owner.exs
+             bin/check_archive.exs bin/archive_inputs.exs
              test/support/register_process_fixture.ex test/support/register_process_driver.ex
              lib/wotex/modbus/register_codec.ex lib/wotex/modbus/register_codec/host.ex
              lib/wotex/modbus/register_codec/driver.ex lib/wotex/modbus/register_codec/host/configuration.ex
@@ -98,6 +100,65 @@ defmodule Wotex.Modbus.RegisterNativeCodec do
 
     %{cpp: cpp, rust: rust, receipt: receipt}
   end
+
+  # Run the existing package check in its own Mix process. The isolated
+  # consumer has exited and returned its recorded bytes before playback.
+  @spec installed!() :: {[[{binary(), binary() | nil}]], map()}
+  def installed! do
+    command = ~w(run --no-start --no-compile --no-deps-check bin/check_archive.exs --emit-exchange)
+    env = environment() ++ [{"MIX_ENV", "test"}, {"WOTEX_PATH_DEPS", "1"}]
+
+    case System.cmd("mix", command,
+           cd: Path.expand("../..", __DIR__),
+           env: env,
+           stderr_to_stdout: true
+         ) do
+      {output, 0} -> capture!(output)
+      {_, status} -> raise "installed exchange failed with exit status #{status}"
+    end
+  end
+
+  defp capture!(output) do
+    [payload] = for "INSTALLED_EXCHANGE=" <> encoded <- String.split(output, "\n"), do: encoded
+    {:ok, bytes} = Base.decode64(payload)
+
+    %{"streams" => data, "modules" => modules, "archives" => archives, "lock_sha256" => lock} =
+      receipt = JSON.decode!(bytes)
+
+    true = map_size(receipt) == 4 and map_size(archives) == 3 and map_size(modules) == 3
+    true = sha?(lock)
+
+    for app <- [:wotex, :wotex_runtime, :wotex_modbus] do
+      name = Atom.to_string(app)
+      %{"files" => count, "sha256" => digest} = Map.fetch!(archives, name)
+      true = is_integer(count) and count > 0 and sha?(digest)
+      installed = Map.fetch!(modules, name)
+
+      expected =
+        app
+        |> Application.spec(:modules)
+        |> Enum.map(&Atom.to_string/1)
+        |> Enum.sort()
+
+      ^expected = Enum.sort(Map.keys(installed))
+      true = expected != [] and Enum.all?(Map.values(installed), &sha?/1)
+    end
+
+    [7, 5] = Enum.map(data, &length/1)
+
+    transcripts =
+      Enum.map(data, fn pairs ->
+        Enum.map(pairs, fn [request, reply] ->
+          {:ok, _} = Wire.decode(request)
+          if reply, do: {:ok, _} = Wire.decode(reply)
+          {request, reply}
+        end)
+      end)
+
+    {transcripts, Map.delete(receipt, "streams")}
+  end
+
+  defp sha?(value), do: is_binary(value) and String.match?(value, ~r/\A[0-9a-f]{64}\z/)
 
   defp run!(command, args) do
     case System.cmd(command, args, stderr_to_stdout: true, env: environment()) do

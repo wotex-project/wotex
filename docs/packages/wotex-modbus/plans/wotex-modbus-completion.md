@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.4. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.5. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -10,7 +10,11 @@ For two completed scripted Host exchanges, replay the exact bytes through
 both compiled references sequentially and coalesced. Require identical
 response streams and a clean stop each time. Bind the stream digests to the
 source, compiler, Runtime modules and executable receipt. The scripted Host
-must have stopped before the first reference starts.
+must have stopped before the first reference starts. Repeat the two
+generations and both delivery patterns using an installed Hex consumer.
+Bind its own original bytes, module identities, lock and archive digests
+to the new receipt. Verify the consumer has exited before starting
+playback. Preserve separate results for both sources.
 
 Graduate this library independently. Acceptance requires typed values and
 conversion, exact-revision protocol rules, Form mapping with extension

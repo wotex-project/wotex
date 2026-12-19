@@ -3,14 +3,14 @@ package: "wotex_modbus"
 completion_plan: "docs/plans/wotex-modbus-completion.md"
 specifications:
   - id: "WMB.11"
-    version: "1.0.2"
+    version: "1.0.3"
     path: "docs/specs/WMB.11-independent-register-codecs.md"
     implementation_status: "implemented"
     standards: []
     requires: ["WMB.09", "WMB.10", "wotex_runtime:WRT.06"]
     implementation_modules: []
-    executable_evidence: ["test/wotex/modbus/register_native_codec_test.exs", "test/wotex/modbus/register_process_host_test.exs", "test/support/register_transcript.ex", "test/support/register_native_codec.ex"]
-    compatibility_classification: "Separate C++ and Rust reference programs implement configuration identity, bounded parsing, canonical exchange and packed-decimal projection. Functional wire vectors include exact sequential and coalesced replay of completed scripted Host exchanges on recorded targets; native enforcement, loader closure, clean offline adoption and consumer costs remain separately qualified."
+    executable_evidence: ["test/wotex/modbus/register_native_codec_test.exs", "test/wotex/modbus/register_process_host_test.exs", "test/support/register_transcript.ex", "test/support/register_native_codec.ex", "test/support/archive_exchange.exs", "bin/archive_inputs.exs", "bin/check_archive.exs"]
+    compatibility_classification: "Separate C++ and Rust reference programs implement configuration identity, bounded parsing, canonical exchange and packed-decimal projection. The programs replay checkout and installed Host exchanges sequentially and coalesced. The installed receipt also binds all three candidate archive inventories and their compiled modules. Native enforcement, loader closure, clean offline adoption and consumer costs remain separately qualified."
   - id: "WMB.10"
     version: "1.0.3"
     path: "docs/specs/WMB.10-process-codec-owner.md"

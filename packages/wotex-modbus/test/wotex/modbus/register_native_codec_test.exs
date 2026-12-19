@@ -273,7 +273,25 @@ defmodule Wotex.Modbus.RegisterNativeCodecTest do
     # The scripted owner has already retired before starting either reference.
     # No native process runs under the fixture's synthetic enforcement decisions.
     transcripts = Wotex.Modbus.RegisterTranscript.capture()
+    replay(context, transcripts, nil)
+  end
 
+  @tag timeout: 180_000
+  test "both references consume the exact Host streams from an isolated Hex installation",
+       context do
+    {transcripts, installation} = RegisterNativeCodec.installed!()
+
+    assert Map.has_key?(
+             installation["modules"]["wotex_modbus"],
+             "Elixir.Wotex.Modbus.RegisterCodec.Host"
+           )
+
+    assert Map.has_key?(installation["modules"]["wotex_runtime"], "Elixir.Wotex.Runtime.Codec.Wire")
+    refute Map.has_key?(installation, "streams")
+    replay(context, transcripts, installation)
+  end
+
+  defp replay(context, transcripts, installation) do
     for program <- context.programs, transcript <- transcripts do
       sequential(program, transcript)
       coalesced(program, transcript)
@@ -284,7 +302,7 @@ defmodule Wotex.Modbus.RegisterNativeCodecTest do
     assert Enum.map(exchanges, &{&1["generation"], &1["writes"], &1["replies"]}) ==
              [{3, 7, 6}, {4, 5, 4}]
 
-    record_exchanges(context.builds, exchanges)
+    record_exchanges(context.builds, exchanges, installation)
   end
 
   defp exchange_digest(transcript) do
@@ -301,7 +319,7 @@ defmodule Wotex.Modbus.RegisterNativeCodecTest do
     }
   end
 
-  defp record_exchanges(builds, exchanges) do
+  defp record_exchanges(builds, exchanges, installation) do
     workspace = Path.dirname(builds.cpp)
     input = File.read!(Path.join(workspace, "reference-build.json"))
     assert Jason.decode!(input) == builds.receipt
@@ -318,7 +336,20 @@ defmodule Wotex.Modbus.RegisterNativeCodecTest do
       "classification" => "functional transcript replay only"
     }
 
-    path = Path.join(workspace, "reference-exchanges.json")
+    {filename, receipt} =
+      if installation do
+        installed =
+          Map.merge(receipt, %{
+            "schema" => "wotex.register-codec-installed-exchange@1",
+            "installation" => installation
+          })
+
+        {"reference-installed-exchanges.json", installed}
+      else
+        {"reference-exchanges.json", receipt}
+      end
+
+    path = Path.join(workspace, filename)
     File.write!(path, Jason.encode!(receipt, pretty: true) <> "\n", [:exclusive])
     assert Jason.decode!(File.read!(path)) == receipt
     Mix.shell().info("reference exchange receipts: #{path}")

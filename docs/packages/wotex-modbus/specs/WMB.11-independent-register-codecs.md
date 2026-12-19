@@ -3,7 +3,7 @@ spec:
   id: WMB.11
   title: "Independent register codec reference programs"
   status: accepted
-  version: 1.0.2
+  version: 1.0.3
   owner: wotex-modbus
   updated: 2026-12-19
 ---
@@ -85,6 +85,20 @@ languages and replay modes to the exact build receipt. Include the capture
 harness, Host source and Runtime module identities in the build inputs.
 A scripted driver uses synthetic enforcement decisions. Never use these
 decisions to authorize a native process.
+
+Repeat the same eight playbacks with the exact installed exchange from
+[the consumer-owned Host](WMB.10-process-codec-owner.md). Run the isolated
+Hex consumer to completion before launching a reference for its bytes.
+Require all three installed module inventories to match the corresponding
+application module names. Check the original request and response bytes
+without normalizing the remaining budget. A different Host run may supply
+a different budget. Never substitute the checkout exchange.
+
+Keep this receipt separate from the checkout receipt. Record
+`wotex.register-codec-installed-exchange@1` with its reference build
+digest, candidate archive digests and member counts, consumer lock digest,
+installed module hashes, stream digests, counts, languages and modes. The
+receipt must contain neither the captured payloads nor local paths.
 
 Supported native reference targets mean functional executable cells, not a
 production enforcement profile. Record executed cells separately. Linux loader
