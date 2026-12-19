@@ -248,6 +248,9 @@ Run `bin/check_correspondence.exs --completion` in the test environment.
 All seven baseline tests must pass. Omitting each of eleven binding
 subjects, relaxing any of five bounds, or overlooking either graph count
 or incomplete execution must fail through assertions in separate VMs.
+The [retained search record](../provenance/completion-check-2026-12.md)
+gives the executed selections, installed inputs and results for both
+toolchains.
 
 ## Installed analysis consumer
 
