@@ -239,7 +239,7 @@ other transport losses or establish wireless delivery.
 The regular installed consumer needs no kernel table access. The production
 library never reads this table.
 
-### Isolated Linux membership and interface replacement
+### Isolated Linux interface replacement
 
 Use a disposable Linux network namespace containing only loopback, the
 `ip` utility, support for dummy devices, IPv6 link-local addresses and the
@@ -278,6 +278,9 @@ discard, polling, timeout and pending receive cancellation.
 
 ## Evidence
 
+The [membership results](../provenance/multicast-membership-2026-12.md)
+cover both pinned builds, eight pre-join failures in the earlier build
+and six Linux runs of the expanded interface checks.
 The [route-loss results](../provenance/interface-replacement-2026-12.md)
 record six installed runs with dummy interfaces, the earlier archive's
 five failed assertions and ordinary runs on three toolchains.
