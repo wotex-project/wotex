@@ -1,6 +1,6 @@
 # Verified transitions and time-stable decisions v1
 
-Version: 0.1.14. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.1.15. Updated: 2026-12-19. Status: accepted target; implementation partial.
 Owner: WRO.02 retained transitions/complete collection; WRO.03 time correspondence;
 WRO.04 independent validation scope.
 Implementation: public direct-transition and complete-decision APIs, canonical
@@ -511,7 +511,7 @@ plain inputs. Repeated embedded copies count in full. Separate cases require
 aggregate refusal when every argument fits alone, certificate-output byte
 refusal after the input fits, and byte-correct Unicode/escape handling.
 
-The renewed guarded corpus passes 58 cases with all nine forward seams disabled
+The resource-bound run passed 58 guarded cases with all nine forward seams disabled
 during proof. Seven isolated argument/output/limit-selection mutations run all
 eight bounds cases each and are caught through fourteen assertions, with zero
 harness errors, skips or exclusions. The
@@ -646,3 +646,35 @@ These counts describe the specified parallel program, histories and policy.
 They exclude preparation, the reference calculation, JSON traversal and the
 consumer's store. They do not measure peak memory, scheduling delay or every
 legal composition shape.
+
+## Rehashed transition fields
+
+For VD-T1–T3, run the direct point corpus and the guarded Decision corpus.
+The point runner must reject a missing or extra event, outcome, Run, Time,
+Edge proof or combined argument refusal. Its 114 cases account for 1,233
+successful transitions on each of the four principal axes, 72 direct Edge
+checks and one aggregate refusal. A change to this distribution requires
+a review of the affected fixtures and the expected counts.
+
+In `test/wotex/routines/decision_field_test.exs`, prepare valid points with
+Time@1 and Time@2. Change each scalar or empty container in every occurrence
+under `transitions`, `proposals` and `proposal_states`. Recompute the Collection
+and Decision digests. Both `Decision.verify_point/4` against the original input
+and `Decision.to_map/3` against the rebuilt Decision must refuse while the
+forward calls are disabled. Keep a passing control for each original.
+
+| Point | Time@1 changes | Time@2 changes |
+| --- | ---: | ---: |
+| Held first effect | 231 | 245 |
+| Reported match followed by a chosen branch | 275 | 289 |
+| Initial low sample | 86 | 89 |
+| Rising edge | 165 | 171 |
+| False condition with an else branch | 92 | 98 |
+| Unknown condition | 92 | 98 |
+
+The 1,931 changes cover these particular points. Also exchange the false and
+unknown branch records in both directions. At admission, handoff and each
+of four result stages, prepare a second valid point for a different receipt
+reference. Keep its consistent receipt digest, spend and result but restore
+the original input. Each of the twelve substitutions must fail both checks.
+These tests do not imply coverage of every legal program or receipt history.

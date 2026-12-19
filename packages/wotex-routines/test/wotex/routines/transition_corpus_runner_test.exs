@@ -16,6 +16,48 @@ defmodule Wotex.Routines.TransitionCorpusRunnerTest do
 
   alias Wotex.Routines.TransitionCorpus
 
+  test "the unmodified corpus requires the entire distribution with no harness failures" do
+    valid = %{total: 114, failures: 0, skipped: 0, excluded: 0}
+    counts = %{assertions: 0, errors: 0}
+    relations = TransitionCorpus.expected_relations()
+    assert TransitionCorpus.baseline_valid?(valid, counts, relations)
+
+    totals =
+      Enum.reduce(relations, %{}, fn {{axis, _}, count}, totals ->
+        Map.update(totals, axis, count, &(&1 + count))
+      end)
+
+    assert totals === %{
+             event: 1233,
+             outcome: 1233,
+             time: 1233,
+             run: 1233,
+             edge_proof: 72,
+             bounded_refusal: 1
+           }
+
+    for {key, value} <- relations, replacement <- [value - 1, value + 1, value * 1.0] do
+      refute TransitionCorpus.baseline_valid?(valid, counts, Map.put(relations, key, replacement))
+    end
+
+    swapped = Map.merge(relations, %{{:event, "due"} => 10, {:event, "elapsed_due"} => 3})
+
+    for {result, failures, coverage} <- [
+          {%{valid | total: 113}, counts, relations},
+          {%{valid | total: 115}, counts, relations},
+          {%{valid | failures: 1}, counts, relations},
+          {%{valid | skipped: 1}, counts, relations},
+          {%{valid | excluded: 1}, counts, relations},
+          {valid, %{counts | errors: 1}, relations},
+          {valid, %{counts | assertions: 1}, relations},
+          {valid, counts, swapped},
+          {valid, counts, Map.delete(relations, {:run, nil})},
+          {valid, counts, Map.put(relations, {:event, "other"}, 0)}
+        ] do
+      refute TransitionCorpus.baseline_valid?(result, failures, coverage)
+    end
+  end
+
   test "only the complete current corpus with assertion-only failures qualifies" do
     valid = %{total: 13, failures: 1, skipped: 0, excluded: 0}
     assertions = %{assertions: 1, errors: 0}

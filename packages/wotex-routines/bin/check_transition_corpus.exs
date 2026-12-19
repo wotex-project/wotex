@@ -43,6 +43,40 @@ defmodule Wotex.Routines.TransitionCorpus do
     input_execution_test correspondence_test transition_test
   )
 
+  # Count each axis separately. Losing an uncommon relation must fail even
+  # when another event keeps the total number of proofs unchanged.
+  @relations %{
+    {:bounded_refusal, "combined_argument_envelope"} => 1,
+    {:edge_proof, "wotex.routines.edge@1"} => 66,
+    {:edge_proof, "wotex.routines.edge@2"} => 6,
+    {:event, "admission"} => 51,
+    {:event, "cancel"} => 9,
+    {:event, "due"} => 9,
+    {:event, "elapsed_due"} => 4,
+    {:event, "fact"} => 15,
+    {:event, "handoff"} => 35,
+    {:event, "manual"} => 685,
+    {:event, "result"} => 43,
+    {:event, "resume"} => 352,
+    {:event, "satisfied"} => 30,
+    {:outcome, "blocked"} => 83,
+    {:outcome, "cancelled"} => 25,
+    {:outcome, "completed"} => 39,
+    {:outcome, "expired"} => 67,
+    {:outcome, "failed"} => 9,
+    {:outcome, "no-edge"} => 10,
+    {:outcome, "partial"} => 7,
+    {:outcome, "refused"} => 1,
+    {:outcome, "running"} => 982,
+    {:outcome, "skipped-busy"} => 3,
+    {:outcome, "unknown"} => 7,
+    {:run, nil} => 13,
+    {:run, "wotex.routines.run@1"} => 1133,
+    {:run, "wotex.routines.run@2"} => 87,
+    {:time, "wotex.routines.time@1"} => 1168,
+    {:time, "wotex.routines.time@2"} => 65
+  }
+
   @mutations %{
     "receipt_relation" => {"transition_receipts", {:call, :equal, "/run/steps/receipts"}},
     "tree_motion" => {"transition_tree", {:function, :motion, 5}},
@@ -112,12 +146,22 @@ defmodule Wotex.Routines.TransitionCorpus do
 
         IO.inspect(counts, label: "Verified point corpus (forward calls disabled during proof)")
 
-        results.failures == 0 and results.total > 0 and results.skipped == 0 and
-          results.excluded == 0 and failure_counts.errors == 0 and failure_counts.assertions == 0
+        baseline_valid?(results, failure_counts, Map.new(counts))
       end
 
     :ets.delete(:routines_transition_corpus_counts)
     System.halt(if(success, do: 0, else: 1))
+  end
+
+  @doc false
+  @spec expected_relations() :: map()
+  def expected_relations, do: @relations
+
+  @doc false
+  @spec baseline_valid?(map(), map(), map()) :: boolean()
+  def baseline_valid?(results, failures, relations) do
+    results === %{total: 114, failures: 0, skipped: 0, excluded: 0} and
+      failures === %{assertions: 0, errors: 0} and relations === @relations
   end
 
   defp await_counts do

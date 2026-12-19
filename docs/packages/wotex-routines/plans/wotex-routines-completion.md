@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.46. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.47. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -248,7 +248,7 @@ adds exact/one-under bytes, depth, nodes, UTF-8 strings and container widths
 through all four Decision operations and Transition.verify/8, across both Time
 grammars, three UTC modes and native/plain arguments. Eight new cases include
 repeated-copy aggregate overflow and certificate-output refusal after input
-admission. The guarded corpus passes 58 cases; seven isolated bounds mutations
+admission. That run passed 58 guarded cases. Seven isolated bounds mutations
 run all eight new cases each and fail through fourteen assertions, with zero
 harness errors, skips or exclusions. No library contract or behavior changes.
 This strengthens VD-T10's native boundary evidence; the full combined matrix,
@@ -361,3 +361,12 @@ intervals. Fail on any omitted case or compilation diagnostic. Record the
 tested source, archive cohort, consumer fixture digests, lock, counts and
 cleanup. Installed host clocks, multiple owners and physical response remain
 outside this profile.
+
+## Guarded decision coverage
+
+Require both [the field and direct corpus checks](../specs/verified-decision-v1.md#rehashed-transition-fields)
+and [the complete traversal counts](../specs/verified-decision-v1.md#public-decision-traversal).
+Run all 69 guarded Decision tests without skips or exclusions. Check every
+expected relation category in the direct suite. Include valid alternate
+receipts and exchanged conditional outcomes alongside single-field changes.
+Report changed test coverage independently of live host and model evidence.

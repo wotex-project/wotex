@@ -1,6 +1,11 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.23. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.24. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.24 requires [rehashed field checks](verified-decision-v1.md#rehashed-transition-fields)
+under both Time grammars. The point corpus also pins the distribution of
+events, outcomes, Runs and Times so omissions cannot hide behind an unchanged
+total.
 
 Version 0.2.23 extends the [time-cell checks](verified-decision-v1.md#time-cell-traversal)
 through [the public verifier](verified-decision-v1.md#public-decision-traversal).
