@@ -3,13 +3,13 @@ defmodule Wotex.CoAP.DependencySecurityTest do
 
   use ExUnit.Case, async: true
 
-  @decimal_lock {:hex, :decimal, "3.2.0",
-                 "f1235f05d841a211fda78a08fdb9777f2ff51a71f18455233fae186ff76187c6", [:mix], [],
-                 "hexpm", "190bca80580ce61aa69bb0eacadd7677710205c770225c2c2c07e32a5c31b234"}
+  @decimal_lock {:hex, :decimal, "3.2.1",
+                 "32ac83ab7c5e4d6f023886f95c68679d867d688fda3b3ce943f1c02b7397773a", [:mix], [],
+                 "hexpm", "d965b1477e3265351fa10f545c318b057254873bee9b86b26e9ed5c474483c75"}
 
   test "the Decimal parser regression stays pinned without advisory waivers" do
     assert Mix.Dep.Lock.read()[:decimal] == @decimal_lock
-    assert Application.spec(:decimal, :vsn) == ~c"3.2.0"
+    assert Application.spec(:decimal, :vsn) == ~c"3.2.1"
 
     assert Mix.Project.config()
            |> Keyword.get(:hex, [])

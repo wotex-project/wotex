@@ -120,13 +120,13 @@ defmodule Wotex.CoAP.NativeAdmissionTest do
     deadline = System.monotonic_time(:millisecond) + 5_000
     parent = self()
 
-    caller =
-      spawn(fn ->
+    {caller, monitor} =
+      spawn_monitor(fn ->
         send(parent, {:foreign_acquire, Admission.acquire(table, self(), @generation, deadline)})
       end)
 
     assert_receive {:foreign_acquire, {:error, :invalid_handle}}
-    refute Process.alive?(caller)
+    assert_receive {:DOWN, ^monitor, :process, ^caller, :normal}
     assert {:error, :invalid_handle} = Admission.acquire(:invalid, self(), @generation, deadline)
     assert_raise FunctionClauseError, fn -> Admission.new(0) end
     assert_raise FunctionClauseError, fn -> Admission.new(0x1_0000_0000_0000_0000) end
