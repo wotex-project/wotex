@@ -2,7 +2,7 @@ schema_version: "1.1.0"
 package: "wotex_udp"
 specifications:
   - id: "WUD.01"
-    version: "0.6.2-target"
+    version: "0.6.3-target"
     path: "docs/specs/WUD.01-datagram-transport.md"
     implementation_status: "partial"
     standards:

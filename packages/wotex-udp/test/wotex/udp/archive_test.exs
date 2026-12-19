@@ -7,7 +7,15 @@ defmodule Wotex.UDP.ArchiveTest do
   @candidate Path.expand("mix.exs")
   @pin String.duplicate("0", 64)
 
-  @tag :tmp_dir
+  setup do
+    # Distinct toolchains can run the same suite from the same checkout.
+    suffix = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
+    directory = Path.join(System.tmp_dir!(), "wotex-udp-pin-test-" <> suffix)
+    File.mkdir!(directory)
+    on_exit(fn -> File.rm_rf!(directory) end)
+    %{tmp_dir: directory}
+  end
+
   test "incomplete or relative archive selection cannot trigger a local build", %{tmp_dir: dir} do
     for args <- [
           ["--archive", @candidate],
@@ -18,7 +26,6 @@ defmodule Wotex.UDP.ArchiveTest do
     end
   end
 
-  @tag :tmp_dir
   test "the selected bytes must match the pin before archive parsing", %{tmp_dir: dir} do
     assert refusal(dir, ["--archive", @candidate, "--sha256", @pin]) =~
              "archive SHA-256 mismatch"
@@ -27,7 +34,6 @@ defmodule Wotex.UDP.ArchiveTest do
     assert refusal(dir, ["--archive", @candidate, "--sha256", digest]) =~ "invalid Hex archive"
   end
 
-  @tag :tmp_dir
   test "a matching outer pin cannot replace the Hex checksum or package inventory", %{tmp_dir: dir} do
     contents = Path.join(dir, "contents.tar.gz")
     archive = Path.join(dir, "package.tar")

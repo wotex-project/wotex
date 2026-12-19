@@ -16,7 +16,8 @@ defmodule Wotex.UDP.Check.Archive do
     File.mkdir!(workspace)
 
     try do
-      bytes = read_archive!(System.argv(), workspace)
+      {args, observe} = drop_option(System.argv())
+      bytes = read_archive!(args, workspace)
       members = inspect_archive!(bytes)
       extracted = Path.join(workspace, "extracted")
 
@@ -30,7 +31,8 @@ defmodule Wotex.UDP.Check.Archive do
       consumer = Path.join(workspace, "consumer")
       write_consumer!(consumer, extracted)
       run!("mix", ["deps.get"], consumer, release_env())
-      run!("mix", ["test", "--no-start", "--warnings-as-errors"], consumer, release_env())
+      env = [{"WOTEX_UDP_LINUX_DROPS", observe} | release_env()]
+      run!("mix", ["test", "--no-start", "--warnings-as-errors"], consumer, env)
 
       unless File.read!(Path.join(consumer, "suite-count")) == "8",
         do: raise("incomplete UDP suite")
@@ -43,6 +45,9 @@ defmodule Wotex.UDP.Check.Archive do
       File.rm_rf!(workspace)
     end
   end
+
+  defp drop_option(["--linux-drops" | args]), do: {args, "1"}
+  defp drop_option(args), do: {args, nil}
 
   defp read_archive!([], workspace) do
     path = Path.join(workspace, "wotex_udp-0.1.0.tar")

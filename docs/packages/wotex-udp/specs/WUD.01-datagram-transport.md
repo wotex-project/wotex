@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.6.2-target. The catalogue records implementation status and
+Version: 0.6.3-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -167,6 +167,22 @@ The report counts local acceptance, complete observations, the difference
 between those counts and the owner mailbox length before draining. An
 unobserved identifier cannot locate a loss or establish a kernel drop count.
 No particular number of delivered packets beyond one is required.
+
+### Isolated Linux socket accounting
+
+To measure WUD-T4 on little-endian Linux, use an isolated loopback network
+and place `--linux-drops` before any archive arguments. The consumer must
+match exactly one IPv4 loopback endpoint in `/proc/self/net/udp` before
+the burst and after draining. Require the same socket inode at both reads.
+The [Linux 7.2 UDP table](https://github.com/torvalds/linux/blob/v7.2/net/ipv4/udp.c#L3069-L3086)
+prints a socket drop counter in the final column. The difference must be
+positive and account for exactly the locally accepted packets absent from
+the complete observations. A missing counter or an incompatible table fails
+the selected check. This measures a socket on one host. It cannot attribute
+other transport losses or establish wireless delivery.
+
+The regular installed consumer needs no kernel table access. The production
+library never reads this table.
 
 ## Evidence
 

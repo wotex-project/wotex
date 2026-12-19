@@ -159,6 +159,7 @@ defmodule WotexUDPArchiveConsumerTest do
 
     {peer, source} = peer(:inet, @ipv4)
     padding = :binary.copy(<<0, 255>>, 255)
+    initial = if System.get_env("WOTEX_UDP_LINUX_DROPS") == "1", do: linux_counter(local)
 
     accepted =
       for id <- 1..512, reduce: MapSet.new() do
@@ -178,16 +179,52 @@ defmodule WotexUDPArchiveConsumerTest do
     assert observed > 0
     assert MapSet.subset?(seen, accepted)
 
-    File.write!(
-      "burst.json",
-      JSON.encode!(%{
-        attempted: 512,
-        accepted: count,
-        received: observed,
-        unobserved: count - observed,
-        mailbox: messages
-      })
-    )
+    lost = count - observed
+
+    report = %{
+      attempted: 512,
+      accepted: count,
+      received: observed,
+      unobserved: lost,
+      mailbox: messages
+    }
+
+    report =
+      if initial == nil do
+        report
+      else
+        {inode, before_burst} = initial
+        {^inode, after_burst} = linux_counter(local)
+        drops = after_burst - before_burst
+        assert drops > 0
+        assert drops == lost
+        Map.put(report, :socket_drops, drops)
+      end
+
+    File.write!("burst.json", JSON.encode!(report))
+  end
+
+  # Only the isolated Linux peer selects this observation. The socket stays
+  # open while both counter samples are matched to its loopback port and inode.
+  defp linux_counter(%Endpoint{port: port}) do
+    assert {:unix, :linux} == :os.type()
+    assert :little == :erlang.system_info(:endian)
+    address = "0100007F:" <> String.pad_leading(Integer.to_string(port, 16), 4, "0")
+
+    [header | rows] = File.read!("/proc/self/net/udp") |> String.split("\n", trim: true)
+
+    assert String.split(header) ==
+             ~w(sl local_address rem_address st tx_queue rx_queue tr tm->when retrnsmt uid timeout inode ref pointer drops)
+
+    matches =
+      for row <- rows,
+          [_, ^address, _, _, _, _, _, _, _, inode, _, _, drops] <- [String.split(row)] do
+        {String.to_integer(inode), String.to_integer(drops)}
+      end
+
+    assert [{inode, drops}] = matches
+    assert inode > 0 and drops >= 0
+    {inode, drops}
   end
 
   defp drain(handle, source, padding, accepted, seen) do
