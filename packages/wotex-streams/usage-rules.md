@@ -4,7 +4,9 @@ These rules describe the completed normative contract. The package catalogue
 records implementation status separately.
 
 - Select an exact protocol, role, direction, format and installed binding.
-  Hold routes and credentials privately behind the custody reference.
+  Compare an independently approved pin with the installed registration
+  through `Wotex.Streams.Registration.check/5` before resolving private
+  custody. Keep routes and credentials behind the custody reference.
 - Supply all limits. Scope session and stream epochs to a single owner.
   Keep a durable record of originals across owner replacement.
 - Check current permission before starting or renewing. Retire on loss,

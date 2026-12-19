@@ -1,6 +1,6 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
-Version: 0.2.1. Updated: 2026-12-18. Status: accepted target.
+Version: 0.2.2. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. Packet vectors cover the selected offline receiver.
 
 ## Boundary and explicit entry
@@ -29,6 +29,34 @@ sets are sorted unique. Supplied modules/ports are explicit consumer startup
 configuration, never names resolved from this data. A required missing or changed
 contract refuses unsupported_profile/stale_basis before private custody resolution.
 Role/direction/control/schema are independently checked.
+
+`Wotex.Streams.Registration.new(value, limits)` checks the closed registration
+in `priv/schemas/stream.json` against the supplied control byte, node and depth
+ceilings. Use nonempty sets. Roles use the absolute URI rule for track roles.
+Directions and operations use the descriptor and control vocabularies.
+Sort strings in UTF-8 byte order and format references by the binary tuple
+`{id, version, sha256}`. Every other field is one exact reference. Return
+`{:ok, value}` or the WST.01 `invalid_input` error.
+
+`Registration.check(pin, installed, descriptor, operation, limits)` compares
+one independently retained pin with one explicitly installed registration.
+It performs no lookup, resolution or callback. On invalid limits or a
+malformed descriptor, return `invalid_input`. An absent or different profile
+id returns `unsupported_profile`. For matching ids, validate the pin first. A malformed pin returns
+`invalid_input`. Differences from a valid pin, including an incomplete
+installed record, return `stale_basis`. Compare the descriptor profile with
+the pin in the same way, then check direction and required references before
+the tracks and operation. Required references must occur exactly among the installed
+contracts, implementation or vector. Missing requirements or an unsupported
+direction return `unsupported_profile`. An unsupported role or format on
+any track returns `unsupported_format`. An unlisted operation returns
+`unsupported_operation`. All errors use an empty path.
+
+A result of `:ok` establishes this comparison only. The consumer must obtain
+the pin independently and check the actual implementation and contracts.
+Each binding checks the allowed combinations of tracks, formats, clocks,
+parameters and source policy before open. Checking a registration grants
+neither network access nor permission to operate a Thing.
 
 External device profiles map actual model capabilities onto this installed
 registration. They cannot invent a stream URI, remote source identity, format,

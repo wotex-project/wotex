@@ -8,6 +8,13 @@
     "cleanup_ms": 1000, "guard_poll_ms": 1000, "guard_ttl_ms": 10000
   },
   "reference": {"id":"uri","version":"semver","sha256":"digest"},
+  "registration": {
+    "profile":"reference","implementation_ref":"reference",
+    "roles":"roles","directions":"directions","operations":"operations",
+    "parameter_schema":"reference","format_contracts":"formats",
+    "security_contract":"reference","timing_contract":"reference",
+    "resource_contract":"reference","lifecycle_contract":"reference","vector_ref":"reference"
+  },
   "descriptor": {
     "format":["wotex.stream@1"],"id":"id","revision":"uint","profile":"reference",
     "direction":["receive","send","duplex"],"tracks":"tracks","custody_ref":"opaque","requires":"references"

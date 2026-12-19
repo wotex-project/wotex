@@ -6,6 +6,7 @@ defmodule Wotex.Streams.Schema do
   @external_resource Path.expand("../../../priv/schemas/stream.json", __DIR__)
   @rules JSON.decode!(File.read!(@external_resource))
   @fields @rules
+          |> Map.delete("registration")
           |> Map.values()
           |> Enum.filter(&is_map/1)
           |> Enum.flat_map(&Map.keys/1)
@@ -83,6 +84,11 @@ defmodule Wotex.Streams.Schema do
   defp valid?("tracks", v, l), do: collection?(v, "track", "id", l)
   defp valid?("streams", v, l), do: collection?(v, "stream", "stream_id", l)
 
+  defp valid?("roles", v, l), do: set?(v, "uri", l)
+  defp valid?("directions", v, l), do: set?(v, @rules["descriptor"]["direction"], l)
+  defp valid?("operations", v, l), do: set?(v, @rules["control"]["operation"], l)
+  defp valid?("formats", v, l), do: v != [] and valid?("references", v, l)
+
   defp valid?("references", v, l) do
     is_list(v) and Enum.all?(v, &valid?("reference", &1, l)) and
       ordered?(Enum.map(v, &{&1["id"], &1["version"], &1["sha256"]}))
@@ -126,6 +132,12 @@ defmodule Wotex.Streams.Schema do
     is_list(v) and length(v) in 1..limits["max_streams"] and
       Enum.all?(v, &valid?(kind, &1, limits)) and ordered?(Enum.map(v, & &1[key]))
   end
+
+  defp set?([_ | _] = values, rule, limits) do
+    Enum.all?(values, &valid?(rule, &1, limits)) and ordered?(values)
+  end
+
+  defp set?(_, _, _), do: false
 
   defp ordered?(values), do: values == Enum.sort(Enum.uniq(values))
 end

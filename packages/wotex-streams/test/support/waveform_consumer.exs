@@ -64,11 +64,16 @@ defmodule SampleConsumerTest do
 
   use ExUnit.Case
 
-  alias Wotex.Streams.Session
+  alias Wotex.Streams.{Registration, Session}
 
-  @example JSON.decode!(
-             File.read!(Application.app_dir(:wotex_streams, "priv/vectors/session.json"))
-           )
+  @vector File.read!(Application.app_dir(:wotex_streams, "priv/vectors/session.json"))
+  @example JSON.decode!(@vector)
+  @pins JSON.decode!(File.read!(Path.join(__DIR__, "inputs.json")))
+  @actual %{
+    "implementation" =>
+      :crypto.hash(:sha256, File.read!(__ENV__.file)) |> Base.encode16(case: :lower),
+    "vectors" => :crypto.hash(:sha256, @vector) |> Base.encode16(case: :lower)
+  }
   @clock @example["frame"]["received_at"]["clock_epoch"]
   @format %{
     "id" => "urn:example:signed-sample",
@@ -81,6 +86,32 @@ defmodule SampleConsumerTest do
     "version" => "1.0.0",
     "sha256" => :crypto.hash(:sha256, "sample to local process") |> Base.encode16(case: :lower)
   }
+
+  defp registration(hashes) do
+    # The local sink's contract and implementation live in this same consumer file.
+    reference = fn kind, source ->
+      %{
+        "id" => "urn:example:sink:" <> kind,
+        "version" => "1.0.0",
+        "sha256" => Map.fetch!(hashes, source)
+      }
+    end
+
+    %{
+      "profile" => @profile,
+      "directions" => ["send"],
+      "operations" => ~w(close open start status),
+      "roles" => ["urn:example:waveform"],
+      "format_contracts" => [@format],
+      "implementation_ref" => reference.("implementation", "implementation"),
+      "parameter_schema" => reference.("parameters", "implementation"),
+      "security_contract" => reference.("security", "implementation"),
+      "resource_contract" => reference.("resources", "implementation"),
+      "timing_contract" => reference.("timing", "implementation"),
+      "lifecycle_contract" => reference.("lifecycle", "implementation"),
+      "vector_ref" => reference.("vector", "vectors")
+    }
+  end
 
   defp options(owner, mode) do
     track = hd(@example["descriptor"]["tracks"])
@@ -99,6 +130,10 @@ defmodule SampleConsumerTest do
         "streams" => [%{stream | "format_ref" => @format}]
     }
 
+    actual = registration(@actual)
+    limits = %{@example["limits"] | "guard_poll_ms" => 400}
+    assert :ok = Registration.check(registration(@pins), actual, descriptor, "open", limits)
+
     %{
       owner: owner,
       receiver: self(),
@@ -106,9 +141,9 @@ defmodule SampleConsumerTest do
       restart: :temporary,
       descriptor: descriptor,
       initial_status: status,
-      limits: %{@example["limits"] | "guard_poll_ms" => 400},
+      limits: limits,
       binding: {SampleConsumer.Sink, {self(), mode}},
-      profile: %{descriptor: descriptor, flags: [], operations: ~w(close open start status)},
+      profile: %{descriptor: descriptor, flags: [], operations: actual["operations"]},
       clock_epoch: @clock,
       clock: fn -> {@clock, 0} end,
       guard: fn _ -> {:ok, "one sink", 1_500_000} end,
@@ -125,6 +160,47 @@ defmodule SampleConsumerTest do
         "request_sequence" => Integer.to_string(n),
         "operation" => operation
     }
+  end
+
+  test "the pinned sink refuses changed delivery and contract identities before opening" do
+    %{descriptor: d, limits: limits} = options(self(), :normal)
+    pin = registration(@pins)
+    actual = registration(@actual)
+    bytes = byte_size(JSON.encode!(pin))
+    assert {:ok, ^pin} = Registration.new(pin, %{limits | "max_control_bytes" => bytes})
+
+    assert {:error, %{"code" => "invalid_input"}} =
+             Registration.new(pin, %{limits | "max_control_bytes" => bytes - 1})
+
+    required = %{d | "requires" => [pin["lifecycle_contract"]]}
+    assert :ok = Registration.check(pin, actual, required, "open", limits)
+    missing = put_in(required, ["requires", Access.at(0), "version"], "1.0.1")
+
+    assert {:error, %{"code" => "unsupported_profile"}} =
+             Registration.check(pin, actual, missing, "open", limits)
+
+    for key <- Map.keys(actual) do
+      code = if key == "profile", do: "unsupported_profile", else: "stale_basis"
+
+      assert {:error, %{"code" => ^code, "path" => []}} =
+               Registration.check(pin, Map.delete(actual, key), d, "open", limits)
+    end
+
+    [first] = d["tracks"]
+    later = %{first | "id" => String.duplicate("f", 32), "role" => "urn:example:extra"}
+    unsupported = %{d | "tracks" => [first, later]}
+
+    assert {:error, %{"code" => "unsupported_format"}} =
+             Registration.check(pin, actual, unsupported, "start", limits)
+
+    assert {:error, %{"code" => "unsupported_operation"}} =
+             Registration.check(pin, actual, d, "pause", limits)
+
+    assert {:error, %{"code" => "unsupported_profile"}} =
+             Registration.check(pin, actual, %{d | "direction" => "receive"}, "open", limits)
+
+    refute_received {:transition, _, _, _}
+    refute_received {:sample, _, _}
   end
 
   test "a consumer-owned signed waveform port works without a media component" do

@@ -3,7 +3,7 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
 
   use ExUnit.Case
 
-  alias Wotex.Streams.{RTP, Session}
+  alias Wotex.Streams.{Registration, RTP, Session}
 
   @peer <<12::128>>
   @clock String.duplicate("a", 32)
@@ -105,10 +105,33 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
   test "other protocol identities and private setup cannot select the offline reader" do
     expected = pin()
     %{descriptor: descriptor} = options()
+    bytes = byte_size(JSON.encode!(expected))
+    assert {:ok, ^expected} = Registration.new(expected, %{@limits | "max_control_bytes" => bytes})
+
+    assert {:error, %{"code" => "invalid_input"}} =
+             Registration.new(expected, %{@limits | "max_control_bytes" => bytes - 1})
+
+    for field <- ~w(roles directions operations format_contracts) do
+      changed = Map.delete(RTP.registration(), field)
+
+      assert {:error, %{"code" => "stale_basis"}} =
+               Registration.check(expected, changed, descriptor, "open", @limits)
+    end
+
+    for altered <- [
+          %{descriptor | "direction" => "send"},
+          %{descriptor | "requires" => [expected["profile"]]}
+        ] do
+      assert {:error, %{"code" => "unsupported_profile"}} =
+               Registration.check(expected, RTP.registration(), altered, "open", @limits)
+    end
 
     for cell <- ~w(rtsp-1 rtsp-2 onvif-media onvif-media2 webrtc sendspin srtp) do
       foreign = put_in(expected, ["profile", "id"], "urn:example:" <> cell)
       selected = Map.put(descriptor, "profile", foreign["profile"])
+
+      assert {:error, %{"code" => "unsupported_profile", "path" => []}} =
+               Registration.check(foreign, RTP.registration(), selected, "open", @limits)
 
       for registration <- [foreign, expected] do
         assert {:error, %{"code" => "unsupported_profile", "path" => []}} =
@@ -116,12 +139,40 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
       end
     end
 
-    for field <- ~w(implementation_ref security_contract timing_contract parameter_schema) do
+    for field <-
+          ~w(implementation_ref security_contract timing_contract parameter_schema lifecycle_contract resource_contract vector_ref) do
       changed = put_in(expected, [field, "sha256"], String.duplicate("0", 64))
+
+      assert {:error, %{"code" => "stale_basis", "path" => []}} =
+               Registration.check(changed, RTP.registration(), descriptor, "open", @limits)
 
       assert {:error, %{"code" => "stale_basis", "path" => []}} =
                RTP.install(changed, descriptor, @limits, nil)
     end
+
+    assert {:error, %{"code" => "unsupported_operation"}} =
+             Registration.check(expected, RTP.registration(), descriptor, "pause", @limits)
+
+    [track] = descriptor["tracks"]
+    format = put_in(track, ["format_ref", "sha256"], String.duplicate("0", 64))
+
+    for changed <- [format, %{track | "role" => "urn:example:other"}] do
+      altered = %{descriptor | "tracks" => [changed]}
+
+      assert {:error, %{"code" => "unsupported_format"}} =
+               Registration.check(expected, RTP.registration(), altered, "start", @limits)
+
+      assert {:error, %{"code" => "unsupported_format"}} =
+               RTP.install(expected, altered, @limits, nil)
+    end
+
+    # Only the selected binding knows its exact tick rate.
+    clock = put_in(track, ["clock", "rate_n"], 44_100)
+    changed = %{descriptor | "tracks" => [clock]}
+    assert :ok = Registration.check(expected, RTP.registration(), changed, "open", @limits)
+
+    assert {:error, %{"code" => "unsupported_format"}} =
+             RTP.install(expected, changed, @limits, nil)
 
     refute_received {:wotex_frame, _, _, _}
   end
@@ -259,6 +310,7 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
       "tracks" => [track]
     }
 
+    assert :ok = Registration.check(registration, RTP.registration(), descriptor, "open", @limits)
     source = %{"peer" => @peer, "ssrc" => 47, "cname" => cname}
     assert {:ok, binding} = RTP.install(registration, descriptor, @limits, source)
 

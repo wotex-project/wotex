@@ -31,6 +31,23 @@ The example retains the sender's ticks and the receiver's monotonic clock
 separately. A consumer must resolve any clock correlation and decide how to
 handle gaps. A successful validation grants no permission to open a source.
 
+## Checking a stream profile
+
+Keep a consumer-approved pin separately from the installed registration.
+`Wotex.Streams.Registration.new/2` validates the registration as bounded
+metadata. Use `Registration.check/5` before resolving private source details.
+
+```elixir
+alias Wotex.Streams.{Registration, RTP}
+
+:ok = Registration.check(pin, RTP.registration(), descriptor, "open", limits)
+```
+
+This checks the exact references, required contracts, direction, all track
+roles and formats and one operation. A matching pin does not authorize an
+open. The selected binding checks the concrete track combination, clocks
+and parameters. The consumer owns source policy and implementation approval.
+
 ## Supervising delivery
 
 Use `Wotex.Streams.Session.child_spec/1` under a consumer supervisor.

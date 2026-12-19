@@ -1,6 +1,6 @@
 # Protocol-stream completion contract
 
-Version: 0.3.4. Updated: 2026-12-19. Status: accepted target.
+Version: 0.3.5. Updated: 2026-12-19. Status: accepted target.
 The [local session](../provenance/local-lifecycle-2026-12.md) is implemented.
 The [package catalogue](../specs/catalogue.yaml) records the separate protocol scopes.
 
@@ -12,7 +12,7 @@ signed waveform samples through its own local port. Run both with
 applications have independent build directories and share the inspected
 archive. Verify every loaded library module against its extracted source
 and consumer build path. After compilation use a separate VM with compilation
-and application startup disabled. Require six RTP and five waveform cases
+and application startup disabled. Require six RTP and six waveform cases
 with no failures, exclusions or skips. For cross-platform evidence run
 both suites on each host with the same archive digest. The
 [installed consumer evidence](../provenance/installed-streams-2026-12.md)
@@ -32,6 +32,11 @@ session under `priv/`. Consumer ports remain explicit.
    exercise public ports and application-free loading against archives.
 3. Select one exact WST.02 protocol/role/format cohort and write its concrete
    wire/security/state/parameter contract and independent peer vectors before code.
+   Check the installed registration in both archive consumers. Refuse drift
+   in each reference and set, a different direction, an unsupported later
+   track, missing requirements and a denied operation before custody. Include
+   exact and one-over metadata limits. Keep protocol-specific checks in the
+   binding.
 4. Prove independent packet/session/guard/cancellation/cleanup behavior, with
    protocol timing and delivery distinct from consumer processing/render evidence.
    Exercise exact descriptor and release types, the final byte of a start
