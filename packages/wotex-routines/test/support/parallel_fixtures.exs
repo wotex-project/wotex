@@ -1,9 +1,12 @@
 Code.require_file("continuation_fixtures.exs", __DIR__)
+Code.require_file("trace_fixtures.exs", __DIR__)
 
 defmodule Wotex.Routines.Test.ParallelFixtures do
   @moduledoc false
 
+  alias Wotex.Routines.{Model, ParallelTrace}
   alias Wotex.Routines.Test.ContinuationFixtures, as: F
+  alias Wotex.Routines.Test.TraceFixtures, as: T
 
   @initial ["fresh", 0, 0, "none"]
 
@@ -94,6 +97,28 @@ defmodule Wotex.Routines.Test.ParallelFixtures do
   end
 
   defp edge(from, label, to), do: %{"from" => from, "event" => label, "to" => to}
+
+  @spec model([boolean()], 1 | 2) :: map()
+  def model(inputs, grammar) do
+    vector = vector()
+    runner = vector["runner"]
+    sample = Enum.find(runner["cases"], &(&1["inputs"] == inputs))
+    c = example(inputs, grammar)
+    {:ok, model} = Model.compile(c.program, vector["scope"], c.profile, c.limits)
+    request = T.request(model, c.time, {25, sample["labelled_edge_count"], 524_288})
+    Map.merge(c, %{model: model, request: request, graph: graph(runner, sample)})
+  end
+
+  @spec sample(map(), [String.t()], String.t()) :: map()
+  def sample(c, labels, property \\ "proposal_once") do
+    edges = path(c.graph, labels)
+    frames = Enum.map(labels, &frame(c, &1))
+    T.sample(c, "wotex.routines.parallel.trace@1", edges, frames, property)
+  end
+
+  @spec replay(map()) :: {:ok, map()} | {:error, Wotex.Routines.Error.t()}
+  def replay(c),
+    do: ParallelTrace.replay(c.model, c.request, c.trace, c.frames, c.profile, c.limits)
 
   @spec path(map(), [String.t()]) :: list()
   def path(graph, events) do

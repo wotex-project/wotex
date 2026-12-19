@@ -6,7 +6,8 @@ defmodule Wotex.Routines.Analysis do
 
   For a concrete path use `Wotex.Routines.ProposalTrace`,
   `Wotex.Routines.ConditionTrace`, `Wotex.Routines.ReceiptTrace`
-  (receipts or satisfaction) or `Wotex.Routines.DelayTrace`.
+  (receipts or satisfaction), `Wotex.Routines.DelayTrace` or
+  `Wotex.Routines.ParallelTrace` (two pending writes).
   Each checks a complete Witness against the bound model and request.
 
   The consumer owns the task, bounded queue and concurrency. Establish the VM

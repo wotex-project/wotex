@@ -88,6 +88,10 @@ writes to the same Boolean Property. Each decision considers both
 eligible pending contributors even after a held reservation. The
 model distinguishes coalescing, conflict, constraints and overrides.
 The host supplies the complete membership and any real held receipts.
+Use `Wotex.Routines.ParallelTrace.replay/6` to compare each labelled
+edge with a concrete event, a full pending decision and its arbitration.
+Retain the returned trace digest alongside the Witness. Two policy
+choices can share the same concrete resume and give different decisions.
 
 `Wotex.Routines.Analysis.run/5` requires the complete expected binding, an
 explicit interpreter and a monotonic deadline that includes queue time.

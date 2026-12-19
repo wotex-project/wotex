@@ -5,6 +5,7 @@ defmodule Wotex.Routines.TraceReplay do
 
   @fields ~w(format binding property witness_digest edges)
   @traces %{
+    parallel: {"parallel-pending@1", "wotex.routines.parallel.trace@1", :invalid_parallel_trace},
     condition: {"condition-prefix@1", "wotex.routines.condition.trace@1", :invalid_condition_trace},
     proposal: {"proposal-prefix@1", "wotex.routines.proposal.trace@1", :invalid_proposal_trace},
     receipt: {"receipt-prefix@1", "wotex.routines.receipt.trace@1", :invalid_receipt_trace},
@@ -17,7 +18,7 @@ defmodule Wotex.Routines.TraceReplay do
   # transition relations and their checks of the concrete result separate.
   @doc false
   @spec prepare(
-          :condition | :delay | :proposal | :receipt | :satisfaction,
+          :condition | :delay | :parallel | :proposal | :receipt | :satisfaction,
           term(),
           term(),
           term(),
@@ -180,7 +181,9 @@ defmodule Wotex.Routines.TraceReplay do
     end
   end
 
-  defp output(replay, budget, limits) do
+  @doc false
+  @spec output(map(), map(), Limits.t()) :: :ok | {:error, Error.t()}
+  def output(replay, budget, limits) do
     with {:ok, bytes} <- Wotex.JSON.encode(replay, Validation.json_options(limits.data)),
          true <- byte_size(bytes) <= budget["max_output_bytes"] do
       :ok

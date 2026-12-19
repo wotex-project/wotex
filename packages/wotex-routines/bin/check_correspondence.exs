@@ -87,6 +87,40 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "if is_binary(digest)"}
   ]
 
+  @parallel_trace_mutations [
+    {"cut_relation", "parallel_trace.ex",
+     ~s|MapSet.member?(relation, {label, edge["from"], edge["to"]})|,
+     ~s|is_struct(relation, MapSet)|},
+    {"cut_snapshot", "parallel_trace.ex", ~s|env.snapshot === frame["snapshot"]|,
+     ~s|is_map(frame["snapshot"])|},
+    {"cut_clock", "parallel_trace.ex", ~s|env.time === frame["time"]|, ~s|is_map(frame["time"])|},
+    {"cut_repeated", "parallel_trace.ex", ~s|Map.get(events, label, event) === event|,
+     "is_map(events)"},
+    {"cut_resume", "parallel_trace.ex", ~s|event["kind"] == "resume"|,
+     ~s|is_binary(event["kind"])|},
+    {"cut_path", "parallel_trace.ex", ~s|event["path"] === path|, "is_list(path)"},
+    {"cut_prior", "parallel_cut.ex", ~s|"busy" => busy|, ~s|"busy" => if(is_nil(busy), do: busy)|},
+    {"cut_charge", "parallel_cut.ex", ~s|length(tx["run"]["spent"]) == a + b|,
+     ~s|length(tx["run"]["spent"]) == max(a, b)|},
+    {"cut_pending", "parallel_cut.ex", ~s|if(charge == 1, do: "reserved", else: "proposed")|,
+     ~s|if(charge == 1, do: "proposed", else: "reserved")|},
+    {"cut_order", "parallel_cut.ex", "== [[0], [1]]", "== [[1], [0]]"},
+    {"cut_joint", "parallel_cut.ex", "~w(selected coalesced)", "~w(coalesced selected)"},
+    {"cut_single", "parallel_cut.ex", ~s|defp selected("left-" <> _, [_, right]), do: [[right]]|,
+     ~s|defp selected("left-" <> _, [left, _]), do: [[left]]|},
+    {"cut_unknown", "parallel_cut.ex", ~s|{[0], "constraint", "unknown"}|,
+     ~s|{[0], "constraint", "refused"}|},
+    {"cut_selected", "parallel_cut.ex", ~s|{[1], "override", "selected"}|,
+     ~s|{[0], "override", "selected"}|},
+    {"cut_commitment", "parallel_cut.ex", ~s|"decision_digest" => checked["decision_digest"]|,
+     ~s|"decision_digest" => checked["collection_digest"]|},
+    {"cut_sequence", "parallel_trace.ex", "Enum.reverse(cuts)", "cuts"},
+    {"cut_trace", "parallel_trace.ex", "Validation.hash(input.trace, input.limits)",
+     "Validation.hash(witness, input.limits)"},
+    {"cut_output", "parallel_trace.ex", "TraceReplay.output(result, input.budget, input.limits)",
+     "TraceReplay.output(witness, input.budget, input.limits)"}
+  ]
+
   @parallel_mutations [
     {"pair_drop", "parallel_model.ex", ~s|{"resume", from, both},|, ""},
     {"pair_literal", "parallel_model.ex", ~S|eq requested = pair(#{left}, #{right}) .|,
@@ -314,6 +348,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     "delay_trace" => {7, ~w(delay_trace), 150_000},
     "satisfaction" => {4, ~w(satisfaction_model), 150_000},
     "satisfaction_trace" => {7, ~w(satisfaction_trace), 150_000},
+    "parallel_trace" => {8, ~w(parallel_trace), 300_000},
     "parallel" => {7, ~w(parallel_model), 60_000},
     "condition_trace" => {8, ~w(condition_trace), 300_000},
     "condition" => {6, ~w(condition_model), 150_000},
@@ -347,6 +382,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
 
   def run([]), do: check("kernel", @mutations)
   def run(["--proposal-trace"]), do: check("proposal_trace", @proposal_trace_mutations)
+  def run(["--parallel-trace"]), do: check("parallel_trace", @parallel_trace_mutations)
   def run(["--parallel"]), do: check("parallel", @parallel_mutations)
   def run(["--condition-trace"]), do: check("condition_trace", @condition_trace_mutations)
   def run(["--condition"]), do: check("condition", @condition_mutations)
@@ -360,7 +396,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   def run(_),
     do:
       raise(
-        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--condition|--condition-trace|--parallel|--completion]"
+        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--condition|--condition-trace|--parallel|--parallel-trace|--completion]"
       )
 
   defp check(suite, mutations) do

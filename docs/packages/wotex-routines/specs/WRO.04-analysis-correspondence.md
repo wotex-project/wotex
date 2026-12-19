@@ -1,6 +1,11 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.36. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.37. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.37 adds [parallel pending path checks](#parallel-pending-path-correspondence)
+to WRO04-T2 and WRO04-T3. The projection, request, queries and Witness
+grammar stay unchanged. Parallel replay returns the labelled trace
+digest and a checked decision for each step alongside the Witness.
 
 Version 0.2.36 adds a [parallel pending projection](#parallel-pending-projection)
 to WRO04-T1 through WRO04-T3. The new profile compares both ordered
@@ -1198,3 +1203,44 @@ generated rules to an independent finite reference. Verify all four
 literal pairs in the installed consumer with the real interpreter.
 Require behavioral mutations to fail through assertions. Keep model
 assumptions separate from consumer membership or effect evidence.
+
+## Parallel pending path correspondence
+
+Use `Wotex.Routines.ParallelTrace.replay/6` for `parallel-pending@1`.
+Supply the model, current request, a `wotex.routines.parallel.trace@1`
+record, ordered concrete frames, Profile and Limits. The record has
+exactly `format`, `binding`, `property`, `witness_digest` and
+`edges`. Each edge has exactly `from`, `event` and `to`. Each frame
+has `event`, `snapshot` and `time`. Follow the declared relation from
+the initial state with no gaps. Keep duplicate events exact per label.
+Bind the complete canonical Witness with the selected claim, null
+initial edge, empty runs, one original and one step per frame.
+
+After direct replay, reconstruct one complete Collection@2 at each
+frame using the preceding run as the prior original. While running it
+also fills the busy position, as in Witness. Use a null edge and no
+other prior run. Require exact agreement with the
+corresponding Witness transition. Independently verify the collection
+and arbitration using `Decision.new/3` and `Decision.check/4`. Check
+the two proposal descriptors, pending statuses, ordered contributor
+identities, both individual outcomes, selection and retained spend.
+No other Program or batch size can enter this projection.
+
+The result has exactly `format` equal to
+`wotex.routines.parallel.replay@1`, `trace_digest` of the complete
+labelled trace, `witness` equal to direct replay and a `cuts` array
+in frame order. Each cut binds the checked `decision_digest`,
+`collection_digest` and `arbitration_digest` of the canonical
+arbitration result. A policy-only change can leave the concrete
+Witness identical. The labelled digest and affected arbitration
+digest must distinguish it.
+
+Bound the entire result, including cut commitments, by the effective
+output budget and JSON Limits. Charge the initial state, distinct
+targets, all transitions and path depth including duplicates. Apply
+the smaller of the requested depth, transition limit and 256 steps.
+A bad path shape refuses as `invalid_parallel_trace`. A disconnected
+edge, changed environment, unsupported event or inconsistent decision
+refuses as `parallel_trace_mismatch`. Preserve the specific binding,
+scope, Witness, verification and budget errors. Never return partial
+cuts. A successful replay supplies no admission.

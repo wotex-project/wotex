@@ -68,6 +68,13 @@ defmodule Wotex.Routines.ParallelModel do
     }
   end
 
+  @doc false
+  @spec relation(map()) :: MapSet.t()
+  def relation(ir) do
+    [a, b] = ir["steps"]["branches"]
+    MapSet.new(transitions(a["input"] == b["input"]))
+  end
+
   defp bytes(left, right) do
     """
     mod ROUTINE-PARALLEL-PENDING is

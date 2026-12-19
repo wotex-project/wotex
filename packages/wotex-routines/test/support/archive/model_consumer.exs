@@ -14,6 +14,7 @@ defmodule ProposalModelArchiveConsumerTest do
     Error,
     Limits,
     Model,
+    ParallelTrace,
     Profile,
     ProposalTrace,
     ReceiptTrace,
@@ -395,6 +396,7 @@ defmodule ProposalModelArchiveConsumerTest do
              }
 
       check_completion(c, model, request, result)
+      check_parallel_paths(c, program, model, request, sample["normal"])
     end
   end
 
@@ -671,6 +673,81 @@ defmodule ProposalModelArchiveConsumerTest do
       Workers.clear(tag)
     end)
   end
+
+  defp check_parallel_paths(c, program, model, request, normal) do
+    labels =
+      ~w(manual prefer-right hold-right prefer-right hold-right prefer-left hold-left cancel resume)
+
+    bounded = put_in(request, ["effective_limits", "max_depth"], length(labels))
+    request = output_limit(bounded, 524_288)
+    first = Map.put(frame(c, program), "time", request["time_basis"])
+    frames = Enum.map(labels, &%{first | "event" => parallel_event(first["event"], &1)})
+    right = if normal == "joint", do: "joint", else: "left-suppressed"
+    left = if normal == "joint", do: "joint", else: "right-suppressed"
+
+    states = [
+      ["fresh", 0, 0, "none"],
+      ["live", 0, 0, normal],
+      ["live", 0, 0, right],
+      ["live", 0, 1, normal],
+      ["live", 0, 1, right],
+      ["live", 0, 1, normal],
+      ["live", 0, 1, left],
+      ["live", 1, 1, normal],
+      ["cancelled", 1, 1, "none"],
+      ["cancelled", 1, 1, "none"]
+    ]
+
+    edges =
+      Enum.zip_with([states, labels, tl(states)], fn [from, label, to] ->
+        %{"from" => from, "event" => label, "to" => to}
+      end)
+
+    for property <- model.data["scope"]["claims"] do
+      {trace, witness} = trace(program, request, "parallel", property, {frames, edges})
+      assert {:ok, direct} = Witness.replay(program, witness, c.profile, c.limits)
+      refute direct["reproduced"]
+
+      assert {:ok, replay} =
+               ParallelTrace.replay(model, request, trace, frames, c.profile, c.limits)
+
+      assert replay["witness"] === direct
+      assert replay["trace_digest"] == hash(trace)
+      assert length(replay["cuts"]) == length(labels)
+
+      assert Enum.map(direct["transitions"], &length(&1["run"]["spent"])) == [
+               0,
+               0,
+               1,
+               1,
+               1,
+               1,
+               2,
+               2,
+               2
+             ]
+
+      changed = put_in(frames, [Access.at(4), "event", "ref"], "replacement")
+      bound = %{trace | "witness_digest" => hash(%{witness | "frames" => changed})}
+
+      assert {:error, %Error{code: :parallel_trace_mismatch}} =
+               ParallelTrace.replay(model, request, bound, changed, c.profile, c.limits)
+    end
+  end
+
+  defp parallel_event(event, "hold-" <> side) do
+    index = if side == "left", do: 0, else: 1
+
+    Map.merge(event, %{
+      "kind" => "admission",
+      "path" => [index],
+      "ref" => "hold:#{index}",
+      "outcome" => "held"
+    })
+  end
+
+  defp parallel_event(event, name) when name in ~w(manual cancel), do: %{event | "kind" => name}
+  defp parallel_event(event, _), do: %{event | "kind" => "resume"}
 
   defp parallel_search(model, native, query, sample) do
     bytes = model.data["model_bytes"]

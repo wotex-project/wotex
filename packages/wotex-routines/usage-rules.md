@@ -52,7 +52,10 @@ catalogue records implementation status separately.
   to one Property. Supply both original contributors on each live cut.
   Compatible inputs coalesce. Opposing inputs conflict unless the stated
   constraints or overrides exclude one. Retain each held charge once.
-  A selected group grants no reservation or handoff.
+  Use `ParallelTrace.replay/6` to verify every labelled decision against
+  the concrete history. Match each held receipt to its selected path,
+  keep repeated receipts identical and retain the labelled digest and
+  checked cuts with the Witness. Selection grants no reservation or handoff.
 - Select `delay-prefix@1` only for a manual delay followed by one Boolean
   write. Keep the requested Time and elapsed-clock identity with the result.
   Pass each labelled boundary and its exact frame to `DelayTrace.replay/6`.

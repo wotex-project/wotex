@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.66. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.67. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -176,6 +176,22 @@ and against sixteen isolated changes with
 count. In the fresh model consumer compare all 25 native states,
 the ordered pair and exact graph counts for each of the four cases.
 Verify each completion against the current request and reject changes.
+
+Verify [parallel pending paths](../specs/WRO.04-analysis-correspondence.md#parallel-pending-path-correspondence)
+in `parallel_trace_test.exs` and `parallel_paths_test.exs`. Compare
+direct Witness replay on shortest prefixes to all 217 equal-input
+and 209 opposing-input edges. Use both clocks across the two graphs.
+Check every input pair, claim and clock through duplicate receipt,
+retained spend and cancellation. Change the policy alone and require
+the labelled and arbitration digests to change. Check the full 256-step
+path, one more step and each one-unit budget reduction.
+
+Run `bin/check_correspondence.exs --parallel-trace` in the test
+environment. The eight unmodified cases must pass. Require test
+assertions to catch every one of eighteen isolated changes. In the
+fresh consumer replay nine cuts for all four pairs and all three
+claims. Replace one repeated receipt, rebind the Witness and require
+refusal in every case.
 
 ## Conditional proposals
 
