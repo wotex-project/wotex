@@ -1,6 +1,6 @@
 # Stream delivery from two installed consumers
 
-At repository commit `73c29d25069c8de00c7a31f667f906704c7ef075` the
+At repository commit `578c466f0fe8bc527890fd48024bcbf178f4ade0` the
 `packages/wotex-streams` archive supplied both the
 [local session](../specs/WST.01-stream-values-and-lifecycle.md) and
 [offline packet receiver](../specs/WST.02-protocol-profile-allocation.md).
@@ -8,8 +8,8 @@ Both toolchains produced the same archive on 2026-12-19.
 
 | Elixir | Erlang/OTP | Package tests | Installed RTP consumer | Installed waveform consumer |
 | --- | --- | --- | --- | --- |
-| 1.18.4 | 27.3.4.18 | 38 passed | 6 passed | 4 passed |
-| 1.20.2 | 29.0.4 | 38 passed | 6 passed | 4 passed |
+| 1.18.4 | 27.3.4.18 | 41 passed | 6 passed | 5 passed |
+| 1.20.2 | 29.0.4 | 41 passed | 6 passed | 5 passed |
 
 Run `mix pkg wotex-streams test --warnings-as-errors` and
 `mix pkg wotex-streams run --no-start bin/check_archive.exs` under each
@@ -28,6 +28,13 @@ names to construct the pin. This checks registration correspondence within
 the archive. Approval of a particular release belongs to the consumer.
 
 ## Observations
+
+The session ignored an unrelated monitor reference during start and at rest.
+Two role exits produced one loss notice and one local release. The waveform
+consumer also removed a second role while its release callback was waiting.
+The callback finished once. A separate local callback that never confirmed
+was cancelled. The original close returned `cleanup_unconfirmed` and could
+not run again.
 
 | Cases | What the tests established |
 | --- | --- |
@@ -63,15 +70,16 @@ All digests use SHA-256. Paths are relative to `packages/wotex-streams`.
 
 | Input | Digest |
 | --- | --- |
-| Hex archive | `01d8aa98b120dc51aac05055e3712911c6cd327906c89cecda12d0c1aa5fcba3` |
+| Hex archive | `a315de977f5f8502c63c403dab4066536222fcbf6d23d0daad5bde34665a1513` |
 | `mix.lock` | `08df887d770885033c3fc24cbd800a975c1662a86f5a9470e3f3f18e0e066454` |
 | `bin/check_archive.exs` | `f67b1e76bb9e12b4c6e3d2960fc99ef432cac6b94caa8964316960269f37cd5e` |
 | `test/support/rtp_consumer.exs` | `841ef4cce01d33bf2fa079bcef2679f28c13dfd473aa2149a53ccb80874f5cd0` |
-| `test/support/waveform_consumer.exs` | `02afc5e2f1bed86807d8c9373c9d11212f918dc8d6c2c80db1ed11d0f83c3f90` |
+| `test/support/waveform_consumer.exs` | `1b1dd91bc9b6ab8b1e718fae142295550e0521ec40995c0212d0e10bf38e26f9` |
 | `priv/schemas/stream.json` | `4050803a35a94bc5f272b1dd9ba4a084a0f84c4a4e284f13ac1b43097ab10aa4` |
 | `priv/schemas/rtp.json` | `438083ad5e683651007cffea156ccf7df4d952ad6bfb0a83688d0127367f26b8` |
 | `priv/vectors/session.json` | `4a013f80a413ead6fd513f2672f6cf2ecdf6b8db5f9de5fe8ccb1dfcc6e7189b` |
 | `priv/vectors/rtp.json` | `c241ad29483e676899b23235d3563cbe5c8b12804e120ce031dd02ca161f2e2d` |
 | `test/wotex/streams/values_test.exs` | `31a2c08140429bb17dad5cf7dede26e83c7bd56fd65402d07bf8c232f8f83d9f` |
-| `test/wotex/streams/session_test.exs` | `c6b1d23fb24e3cf36b1d806ea3c0c8898c3607fcd04ca08ef3924ac2e16bf030` |
+| `test/wotex/streams/session_test.exs` | `e68a9f73cc7a246b2be0a68c9d0264bd399beafa2f0d79725fc721c8fdee14d7` |
 | `test/wotex/streams/rtp_test.exs` | `746bd6fd0cd4687fc022c827b33c416f96e9914bbd52e887db008f2b820dd189` |
+| `test/support/peer.exs` | `9a1ba28905cae73a5ed701ce86ebd9827e710ff99e3dbbf7b10c238c611ab365` |
