@@ -166,7 +166,9 @@ Require the complete ten-case suite with zero failures, skips or exclusions.
 Compare module sources, loaded code and driver bytes across each suite.
 Exercise both macOS and Linux packages on both hosts. Check the
 [installed evidence contract](../specs/WZG.03-hardware-evidence.md#required-lanes)
-before attributing any result to a coordinator.
+before attributing any result to a coordinator. The
+[UART evidence](../provenance/uart-interview-2026-12.md) records the
+three toolchains, exact inputs and observed results.
 
 ## Required for WZG.01 completion
 
