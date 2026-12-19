@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.8.0. The catalogue is authoritative for implementation status.
+Version: 1.9.0. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -24,6 +24,11 @@ Version: 1.8.0. The catalogue is authoritative for implementation status.
   and selected Basic attributes under one deadline and caller monitor. It
   preserves partial outcomes, duplicates, unknown profiles and unrelated
   queued events. Route and AF/ZCL token retirement remain finite per epoch.
+- The discovery profile pins ZigBee document 05-3474-21 (R21) for active
+  endpoints and simple descriptors. The owner keeps every advertised byte,
+  queries only ordinary endpoints and reports invalid values, restricted
+  assignments and descending order separately. Literal serial callbacks
+  distinguish Basic servers from clients and unrelated application profiles.
 - Selected Basic client reads are pinned to ZCL document 07-5123 revision 8,
   with source provenance and independently framed scripted-peer tests.
 - Bounded ZCL global Read Attributes request and response/report decoding for
@@ -165,8 +170,8 @@ credential or physical device is involved.
 
 ## Required for WZG.02 completion
 
-1. Pin the adopted Zigbee core specification and qualify the finite ZCL
-   revision 8 Basic read profile. Qualify explicit local joining/closure and
+1. Qualify the R21 discovery and ZCL revision 8 Basic read profiles against
+   independent peers. Qualify explicit local joining/closure and
    consumer sleepy-device power policy. Bounded descriptor/Basic
    interviews, adopted route custody, duplicate identity handling and finite
    record-by-record writes/reporting configuration, expected reporting/Check-in

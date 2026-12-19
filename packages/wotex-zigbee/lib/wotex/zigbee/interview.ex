@@ -4,7 +4,9 @@ defmodule Wotex.Zigbee.Interview do
 
   The consumer supplies an expected raw EUI-64, its candidate unicast route
   and an already registered local AF endpoint. The owner queries identity,
-  node, active endpoints and one simple descriptor per distinct valid endpoint.
+  node, active endpoints and one simple descriptor per distinct ordinary
+  endpoint (1 through 240), in first-seen order. A descending list or any
+  endpoint outside this profile produces a partial result.
   It reads selected Basic attributes only from Home Automation profile
   `0x0104` endpoints advertising Basic input cluster `0x0000`.
 

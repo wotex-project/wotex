@@ -116,13 +116,12 @@ defmodule Wotex.Zigbee.Interview.Flow do
         {:done, finish(flow, :overload)}
 
       true ->
-        valid =
+        ordinary =
           endpoints
           |> Enum.filter(&(&1 in 1..240))
           |> Enum.uniq()
 
-        issues = if length(valid) == length(Enum.uniq(endpoints)), do: [], else: [:invalid_endpoint]
-        next_simple(%{record(flow, issues) | endpoints: valid})
+        next_simple(%{record(flow, endpoint_issues(endpoints)) | endpoints: ordinary})
     end
   end
 
@@ -246,6 +245,18 @@ defmodule Wotex.Zigbee.Interview.Flow do
 
   defp status_issues(%Event{status: 0}), do: []
   defp status_issues(_), do: [:status_failure]
+
+  defp endpoint_issues(endpoints) do
+    []
+    |> issue_if(Enum.any?(endpoints, &(&1 in [0, 255])), :invalid_endpoint)
+    |> issue_if(Enum.any?(endpoints, &(&1 in 241..254)), :unsupported_endpoint)
+    |> issue_if(out_of_order?(endpoints), :endpoint_order)
+    |> Enum.reverse()
+  end
+
+  defp out_of_order?([a, b | _]) when a > b, do: true
+  defp out_of_order?([_ | rest]), do: out_of_order?(rest)
+  defp out_of_order?([]), do: false
 
   defp basic_issues(flow) do
     attributes = flow.attributes.attributes

@@ -8,6 +8,13 @@ defmodule Wotex.Zigbee.Interview.Result do
   describe unavailable, rejected, conflicting or malformed evidence; they
   contain no external exception messages or credentials.
 
+  A successful, in-budget active list retains every endpoint byte. Under
+  ZigBee document 05-3474-21, section 2.3.2.5.1, the owner distinguishes
+  `:invalid_endpoint` (0 or 255) from `:unsupported_endpoint` (241 through
+  254, which require special assignment). Neither group is queried.
+  `:endpoint_order` reports a decrease in the advertised list. Each issue
+  appears at most once, in this order. Equal neighbors alone are harmless.
+
   `identity_matches` means that the successful IEEE callback matched the
   expected raw identity and route. ZDO callbacks lack an independent host
   transaction token and provide no cryptographic authentication or replay

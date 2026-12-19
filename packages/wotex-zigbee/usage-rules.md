@@ -24,8 +24,11 @@ catalogue records implementation status separately.
 - Use `Wotex.Zigbee.Interview` with an expected IEEE, a candidate unicast
   route and a registered local AF endpoint for bounded descriptor/Basic
   inspection. Check partial issues and original duplicate/conflicting claims
-  before adopting a route. Each owner epoch has finite route/token slots;
-  an interview cannot reuse a previously queried route in that epoch.
+  before adopting a route. A descending active list, invalid application
+  endpoints (0 and 255) and special assignments (241 through 254) each
+  leave the interview partial. Only endpoints 1 through 240 are queried.
+  Each owner epoch has finite route and token slots. An interview cannot
+  reuse a previously queried route in that epoch.
 - Supply monotonic time and a finite custody lifetime from the identity
   observation. Resolve source Events through current custody without
   upgrading their security disposition. Rebind and interview again after

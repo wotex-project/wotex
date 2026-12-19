@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0.0",
+  "source": {
+    "organization": "ZigBee Alliance",
+    "document": "05-3474-21",
+    "revision": "R21",
+    "release": "2015-08-05",
+    "url": "https://csa-iot.org/wp-content/uploads/2019/12/docs-05-3474-21-0csg-zigbee-specification.pdf",
+    "sections": [
+      "2.3.2.5",
+      "2.3.2.5.1",
+      "2.4.4.2.5",
+      "2.4.4.2.6.1"
+    ],
+    "tables": [
+      "2.39",
+      "2.96",
+      "2.97"
+    ]
+  },
+  "backend": {
+    "release_notes": "https://software-dl.ti.com/simplelink/esd/simplelink_cc26x2_sdk/2.30.00.34/exports/docs/zstack/release_notes_zigbee_3_2_0.html",
+    "stack": "Z-Stack 3.2.0",
+    "sdk": "SimpleLink CC26x2 SDK 2.30.00.34",
+    "mt_source": "znp-network-mt-r1.14.json",
+    "sections": [
+      "3.12.2.5",
+      "3.12.2.6"
+    ]
+  },
+  "basic": "zcl-basic-r8.json",
+  "scope": "Software interview for ordinary application endpoints. No Green Power, over-the-air capture or certification claim.",
+  "origin": "Hand-encoded synthetic ZNP callback payloads. The source address precedes the ZDO status and address of interest. Byte pairs use transmission order.",
+  "active": "3412003412030102f0",
+  "simple": [
+    {
+      "endpoint": 1,
+      "payload": "34120034120c010401000103010600010000",
+      "profile": 260,
+      "version": 3,
+      "inputs": [
+        6
+      ],
+      "outputs": [
+        0
+      ]
+    },
+    {
+      "endpoint": 2,
+      "payload": "34120034120a02ffff00010001000000",
+      "profile": 65535,
+      "version": 0,
+      "inputs": [
+        0
+      ],
+      "outputs": []
+    },
+    {
+      "endpoint": 240,
+      "payload": "34120034120ef0040100010f0200000600011900",
+      "profile": 260,
+      "version": 15,
+      "inputs": [
+        0,
+        6
+      ],
+      "outputs": [
+        25
+      ]
+    }
+  ],
+  "basic_reads": [
+    240
+  ]
+}

@@ -1,6 +1,6 @@
 # WZG.02 — Network continuity, interviews and ZCL
 
-Version: 0.15.0-target. The catalogue records implementation status separately.
+Version: 0.16.0-target. The catalogue records implementation status separately.
 
 ## Network identity and security
 
@@ -109,6 +109,16 @@ separate obligations.
 
 Manufacturer/model strings are untrusted evidence, not cryptographic attestation. Preserve duplicates, conflicts and unknown descriptors. A consumer performs profile/Thing admission.
 
+The discovery profile adopts [ZigBee Specification, document 05-3474-21,
+August 5, 2015](https://csa-iot.org/wp-content/uploads/2019/12/docs-05-3474-21-0csg-zigbee-specification.pdf)
+for the endpoint field and cluster lists in section 2.3.2.5 (Table 2.39),
+Simple_Desc_rsp in section 2.4.4.2.5 (Table 2.96) and Active_EP_rsp in
+section 2.4.4.2.6 (Table 2.97). The [Z-Stack 3.2.0 release notes](https://software-dl.ti.com/simplelink/esd/simplelink_cc26x2_sdk/2.30.00.34/exports/docs/zstack/release_notes_zigbee_3_2_0.html)
+identify R21 for this SDK. SWRA198 revision 1.14 sections 3.12.2.5 and
+3.12.2.6 govern the serial callback layouts. The host retains the MT device
+version octet. This profile makes no claim about a particular radio,
+application version assignment, full Zigbee support or certification.
+
 The initial software query profile supplies IEEE identity, node, active endpoint
 and simple descriptor requests and typed responses. Immediate SRSP admission
 and later ZDO status remain distinct. The finite IEEE and node layouts are
@@ -120,10 +130,22 @@ route, then obtains node, active endpoint and simple descriptors. Descriptor
 responses must match both source and address of interest; successful simple
 descriptors also match the requested endpoint. The advertised list is bounded
 by `max_endpoints` (default 16, maximum 77), including duplicates. Its original
-order and duplicates remain evidence; each valid distinct endpoint is queried
-once. Invalid endpoints, descriptor failures and unknown clusters/profiles are
-preserved. Too many advertised endpoints return a partial result without
-silently truncating the interview. No step retries automatically.
+order and duplicates remain evidence. Excess count ends the interview as
+partial with `:overload` before any filtering or simple descriptor query.
+For a successful in-budget list the owner records each applicable issue
+once, in this order.
+
+1. `:invalid_endpoint` for 0 or 255, outside the application range.
+2. `:unsupported_endpoint` for 241 through 254. Section 2.3.2.5.1 restricts
+   these endpoints to approved uses, including Green Power on 242. The
+   ordinary profile neither queries them nor infers such approval.
+3. `:endpoint_order` for a decrease anywhere in the advertised list,
+   following the ordering rule in section 2.4.4.2.6.1.
+
+Each issue makes the result partial and prevents route adoption. The owner
+queries each distinct endpoint from 1 through 240 once in first-seen order.
+Adjacent equal values alone do not fail inspection. Descriptor failures and
+unknown clusters and profiles are preserved. No step retries automatically.
 
 Basic reads apply only to profile `0x0104` endpoints with Basic input cluster
 `0x0000`. The consumer selects from ZCLVersion, ManufacturerName,
@@ -414,6 +436,11 @@ WZG2-T1: bounded join/interview and repeated joins preserve identity. WZG2-T2: s
 WZG2-T9: explicit finite local joining/closing under fresh expected-network
 metadata and qualified consumer credential custody; distinguish admission,
 uncorrelated responses, local changes and physical enrollment/closure evidence.
+
+`interview_owner_test.exs` checks all 256 endpoint bytes in bounded lists,
+descending and duplicate claims, route refusal and literal callback payloads
+from `test/support/profiles/zdo-interview-r21.json`. The selection distinguishes
+a Basic server from a Basic output cluster or a different profile.
 
 `interview_owner_test.exs` executes the software inspection subset of WZG2-T1
 and selected Basic record negatives of WZG2-T6. `routes_test.exs` and

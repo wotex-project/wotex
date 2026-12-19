@@ -4,7 +4,7 @@ defmodule Wotex.Zigbee.InterviewOwnerTest do
   use ExUnit.Case, async: true
 
   alias Wotex.Zigbee
-  alias Wotex.Zigbee.{Config, Error, Interview, TestSerialPeer}
+  alias Wotex.Zigbee.{Config, Error, Interview, Routes, TestSerialPeer}
   alias Wotex.Zigbee.Interview.Result
 
   @route 0x1234
@@ -147,9 +147,93 @@ defmodule Wotex.Zigbee.InterviewOwnerTest do
     assert Enum.at(result.steps, 1).response.zdo.descriptor == nil
     assert Enum.at(result.steps, 1).issues == [:status_failure]
     assert Enum.at(result.steps, 2).response.zdo.endpoints == [0, 1, 2, 241]
-    assert Enum.at(result.steps, 2).issues == [:invalid_endpoint]
+    assert Enum.at(result.steps, 2).issues == [:invalid_endpoint, :unsupported_endpoint]
     assert Enum.at(result.steps, 3).issues == [:status_failure]
     assert List.last(result.steps).stage == {:simple, 2}
+  end
+
+  test "the R21 profile selects only an ordinary Basic server from literal MT callbacks" do
+    profile =
+      :json.decode(
+        File.read!(Path.expand("../../support/profiles/zdo-interview-r21.json", __DIR__))
+      )
+
+    assert profile["source"]["document"] == "05-3474-21"
+    assert profile["source"]["revision"] == "R21"
+    assert profile["source"]["tables"] == ["2.39", "2.96", "2.97"]
+    assert profile["basic_reads"] == [240]
+
+    {handle, peer} = open()
+    call = interview(handle)
+    identity(peer)
+    respond_node(peer)
+    expect(0x25, 5, <<0x34, 0x12, 0x34, 0x12>>)
+    respond(peer, 5, 0x85, Base.decode16!(profile["active"], case: :lower), [])
+
+    for vector <- profile["simple"] do
+      expect(0x25, 4, <<0x34, 0x12, 0x34, 0x12, vector["endpoint"]>>)
+      respond(peer, 4, 0x84, Base.decode16!(vector["payload"], case: :lower), early: true)
+    end
+
+    basic(peer, 240, 0, basic_records())
+    assert {:ok, %Result{outcome: :complete} = result} = Task.await(call)
+    assert [_, _, active, first, second, last, %{stage: {:basic, 240}}] = result.steps
+    assert active.response.zdo.endpoints == [1, 2, 240]
+    assert Enum.map(profile["simple"], & &1["endpoint"]) == [1, 2, 240]
+
+    for {step, vector} <- Enum.zip([first, second, last], profile["simple"]) do
+      assert step.stage == {:simple, vector["endpoint"]}
+
+      assert step.response.zdo.descriptor == %{
+               endpoint: vector["endpoint"],
+               profile: vector["profile"],
+               device: 0x0100,
+               version: vector["version"],
+               input_clusters: vector["inputs"],
+               output_clusters: vector["outputs"]
+             }
+    end
+  end
+
+  test "every ordinary endpoint can be queried once up to the advertised list bound" do
+    for endpoints <- Enum.chunk_every(1..240, 77) do
+      {handle, peer} = open()
+      call = interview(handle, max_endpoints: 77)
+      identity(peer)
+      respond_node(peer)
+      active(peer, endpoints)
+      for endpoint <- endpoints, do: simple(peer, endpoint, [])
+
+      assert {:ok, %Result{outcome: :complete} = result} = Task.await(call)
+      assert Enum.at(result.steps, 2).response.zdo.endpoints == endpoints
+      assert Enum.map(Enum.drop(result.steps, 3), & &1.stage) == Enum.map(endpoints, &{:simple, &1})
+    end
+  end
+
+  test "reserved assignments, invalid bytes and descending advertisements stay partial" do
+    for {endpoints, queried, issues} <- [
+          {[0, 0, 255], [], [:invalid_endpoint]},
+          {Enum.to_list(241..254), [], [:unsupported_endpoint]},
+          {[1, 240, 242, 242], [1, 240], [:unsupported_endpoint]},
+          {[240, 1, 1], [240, 1], [:endpoint_order]},
+          {[255, 242, 0, 1], [1], [:invalid_endpoint, :unsupported_endpoint, :endpoint_order]}
+        ] do
+      {handle, peer} = open()
+      call = interview(handle)
+      identity(peer)
+      respond_node(peer)
+      active(peer, endpoints)
+      for endpoint <- queried, do: simple(peer, endpoint, [])
+
+      assert {:ok, %Result{outcome: :partial} = result} = Task.await(call)
+      assert [_, _, active | descriptors] = result.steps
+      assert active.response.zdo.endpoints == endpoints
+      assert active.issues == issues
+      assert Enum.map(descriptors, & &1.stage) == Enum.map(queried, &{:simple, &1})
+      assert {:ok, empty} = Routes.new(handle.epoch)
+      assert {:error, %Error{kind: :invalid_value}, ^empty} = Routes.adopt(empty, result, 0, 10)
+      refute_receive {:serial_write, _}, 10
+    end
   end
 
   test "advertised endpoint bounds include duplicates and empty lists finish without invented descriptors" do
