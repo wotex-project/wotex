@@ -4,6 +4,7 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
   use PhoenixTest.Playwright.Case, async: false
 
   alias PlaywrightEx.{BrowserContext, Frame, Route}
+  alias WotexLabWorkbench.Test.CatalogueLayout
   alias WotexLabWorkbenchWeb.Endpoint
 
   @moduletag :e2e
@@ -106,8 +107,7 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
     assert length(initial) == length(@fixtures)
 
     for width <- [599, 600, 839, 840, 839, 600, 599] do
-      resize_fixtures(conn, width)
-      assert value(conn, "window.innerWidth") == 1440
+      CatalogueLayout.resize(conn.frame_id, width)
       assert value(conn, "document.activeElement.id") == focused
       assert_has(conn, tabs <> " [role='tab']:focus[aria-selected='true']")
       assert snapshots(conn) == initial
@@ -116,24 +116,6 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
     end
 
     assert_clean_browser()
-  end
-
-  defp resize_fixtures(conn, width) do
-    widths =
-      value(conn, """
-      (async () => {
-        const fixtures = [...document.querySelectorAll('[data-fixture-id]')];
-        for (const fixture of fixtures) {
-          fixture.style.width = '#{width}px';
-          fixture.style.maxWidth = 'none';
-          fixture.style.boxSizing = 'border-box';
-        }
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        return fixtures.map(element => element.getBoundingClientRect().width);
-      })()
-      """)
-
-    assert widths == List.duplicate(width, length(@fixtures))
   end
 
   test "disconnect restores semantic fallbacks and reconnect admits fresh snapshots", %{
@@ -180,7 +162,7 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
             {"navigation-tabs", "[role=tab][aria-selected=true]", "ArrowRight",
              "[role=tab]:nth-child(2):focus[aria-selected=true]", 1}
           ] do
-        resize_fixtures(conn, width)
+        CatalogueLayout.resize(conn.frame_id, width)
         reconnect_control(conn, fixture(id), source, key, focus, expected)
       end
 

@@ -52,3 +52,37 @@ test("Workbench Storybook bridge keeps lazy loading and lifecycle receiver state
   assert.equal(events[2].context, second)
   assert.ok(events.filter((_, index) => index !== 2).every(({ context }) => context === first))
 })
+
+test("the task and island delegate lifecycles stay independent within one story", async () => {
+  const events: string[] = []
+
+  const record = (name: string) => () => events.push(name)
+
+  const island = createLiveViewHook({ mounted: record("island"), destroyed: record("unmount") })
+  const task = createLiveViewHook({ mounted: record("task"), destroyed: record("unobserve") })
+  const window = {
+    storybook: { Hooks: { WotexLabSvelteIsland: island, WotexLabStoryProfile: task } },
+  }
+
+  const loadModule = async () => {
+    window.storybook.Hooks.WotexLabSvelteIsland = island
+    window.storybook.Hooks.WotexLabStoryProfile = task
+  }
+
+  runInNewContext(
+    source.replace('import("/contract-assets/storybook-module.js")', "loadModule()"),
+    {
+      window,
+      loadModule,
+    },
+  )
+  const { WotexLabSvelteIsland, WotexLabStoryProfile } = window.storybook.Hooks
+  const wrapper = {}
+  const mount = {}
+  await Reflect.apply(WotexLabStoryProfile.mounted, wrapper, [])
+  await Reflect.apply(WotexLabSvelteIsland.mounted, mount, [])
+  await Reflect.apply(WotexLabStoryProfile.updated, wrapper, [])
+  await Reflect.apply(WotexLabSvelteIsland.destroyed, mount, [])
+  await Reflect.apply(WotexLabStoryProfile.destroyed, wrapper, [])
+  assert.deepEqual(events, ["task", "island", "unmount", "unobserve"])
+})

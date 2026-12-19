@@ -1,7 +1,14 @@
 # Wotex Lab completion contract
 
-Plan version: 1.31.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.32.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.32 checks the WLB-C13 task surfaces together. At a fixed viewport
+of 1,440 pixels, move the live and static chart, grid and tabs between
+599, 600, 839 and 840 pixels and back. Require matching fixture payloads,
+keyboard outcomes, accessible controls and interaction counts. Verify
+that the observer and island have separate lifetimes and that the static
+story records only local mock events.
 
 Version 1.31 extends WLB-C13 to disconnect during lazy loading, asynchronous
 validation and rendering. Keep the last accepted view during a rejected

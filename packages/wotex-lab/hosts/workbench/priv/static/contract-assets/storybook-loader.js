@@ -1,13 +1,13 @@
-const createBridge = () => {
+const createBridge = (name) => {
   const delegate = Symbol("wotex-lab-storybook-hook")
   const ready = Symbol("wotex-lab-storybook-ready")
   let bridge
 
   const mounted = async (context) => {
     context[ready] ??= import("/contract-assets/storybook-module.js").then(() => {
-      const hook = window.storybook?.Hooks?.WotexLabSvelteIsland
+      const hook = window.storybook?.Hooks?.[name]
       if (!hook || hook === bridge) {
-        throw new Error("Wotex Lab island hook did not load")
+        throw new Error("Wotex Lab Storybook hook did not load")
       }
       context[delegate] = hook
       return hook
@@ -48,7 +48,8 @@ const register = () => {
     ...storybook,
     Hooks: {
       ...storybook.Hooks,
-      WotexLabSvelteIsland: createBridge(),
+      WotexLabSvelteIsland: createBridge("WotexLabSvelteIsland"),
+      WotexLabStoryProfile: createBridge("WotexLabStoryProfile"),
     },
   }
 }

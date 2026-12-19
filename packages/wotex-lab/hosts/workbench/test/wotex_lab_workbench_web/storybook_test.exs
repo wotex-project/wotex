@@ -51,6 +51,7 @@ defmodule WotexLabWorkbenchWeb.StorybookTest do
 
     for id <- ~w(reporting-chart data-grid navigation-tabs) do
       {:ok, snapshot} = WotexLabWorkbench.Storybook.DesignContract.fixture(id)
+      assert has_element?(view, ~s(#storybook-task--#{id}[phx-hook="WotexLabStoryProfile"]))
 
       assert has_element?(
                view,
@@ -77,6 +78,7 @@ defmodule WotexLabWorkbenchWeb.StorybookTest do
   test "serves the real island hook, generated CSS, and immutable chunks", %{conn: conn} do
     loader = get(conn, "/contract-assets/storybook-loader.js")
     assert response(loader, 200) =~ "WotexLabSvelteIsland"
+    assert response(loader, 200) =~ "WotexLabStoryProfile"
     assert response(loader, 200) =~ "/contract-assets/storybook-module.js"
     assert get_resp_header(loader, "etag") != []
 

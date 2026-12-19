@@ -3,6 +3,7 @@ defmodule WotexLabWorkbenchWeb.Storybook.IslandLive do
 
   use Phoenix.LiveComponent
 
+  alias Phoenix.LiveView.JS
   alias Wotex.Lab.Island.{Event, Snapshot}
   alias WotexLabWorkbench.Storybook.DesignContract
   alias WotexLabWorkbenchWeb.Storybook.Island
@@ -52,6 +53,9 @@ defmodule WotexLabWorkbenchWeb.Storybook.IslandLive do
   def render(assigns) do
     ~H"""
     <section
+      id={"storybook-task--#{@fixture_id}"}
+      phx-hook="WotexLabStoryProfile"
+      phx-mounted={JS.ignore_attributes(["data-layout-profile"])}
       class="wotex-lab"
       data-wotex-theme={@theme || :system}
       data-wotex-design-system={@contract["schema_version"]}

@@ -1,7 +1,19 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.34.4. Contract: accepted. Implementation status:
+Specification version: 0.34.5. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.34.5 uses the same three seeded tasks in the static Storybook
+and the live catalogue. Each task measures its own content width. During
+a resize the viewport stays fixed, the selected control keeps its focus
+and the transport records no further interaction. The static examples
+count local mock interactions and identify them as local.
+
+Check the seeded payload, the role and name sequence, the selected key
+and the number of events across both surfaces. Move through each profile
+boundary in both directions while the live session retains its entire
+snapshot. The task observer belongs to the catalogue wrapper and stops
+independently when that wrapper leaves the page.
 
 Version 0.34.4 ties each in-flight island import, validation and render
 to its connection. Disconnect immediately retires those callbacks.
