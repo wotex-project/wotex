@@ -1,5 +1,9 @@
+Code.require_file("archive_inputs.exs", __DIR__)
+
 defmodule Wotex.Modbus.Check.Archive do
   @moduledoc false
+
+  alias Wotex.Modbus.Check.ArchiveInputs
 
   @version "0.1.0"
   @candidate_packages %{wotex: "0.1.0", wotex_runtime: "0.1.0", wotex_modbus: @version}
@@ -384,11 +388,19 @@ defmodule Wotex.Modbus.Check.Archive do
 
   WotexModbusArchiveVerification.run()
   Code.require_file("archive_owner.exs", __DIR__)
+  Code.require_file("archive_exchange.exs", __DIR__)
   IO.puts("installed Modbus codec refused revoked startup and output, then accepted generation 2")
   """
 
   @spec main() :: :ok
   def main do
+    emit =
+      case System.argv() do
+        [] -> false
+        ["--emit-exchange"] -> true
+        _ -> raise "usage: mix run --no-start bin/check_archive.exs [--emit-exchange]"
+      end
+
     source_root = File.cwd!()
 
     roots = %{
@@ -397,16 +409,18 @@ defmodule Wotex.Modbus.Check.Archive do
       wotex_modbus: source_root
     }
 
-    work = Path.join(System.tmp_dir!(), "wotex-modbus-archive.#{unique()}")
+    suffix = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
+    work = Path.join(System.tmp_dir!(), "wotex-modbus-archive." <> suffix)
+    File.mkdir!(work)
 
     result =
       try do
-        File.mkdir_p!(work)
+        File.chmod!(work, 0o700)
         # Mix derives relative priv links from its physical working directory.
         # Use the same path for explicit build/dependency directories on systems
         # where the temporary directory has an alias (macOS /var, for example).
         physical_work = File.cd!(work, fn -> File.cwd!() end)
-        verify(roots, physical_work)
+        verify(roots, physical_work, emit)
       catch
         :throw, {:violation, message} -> {:violation, message}
       after
@@ -416,8 +430,6 @@ defmodule Wotex.Modbus.Check.Archive do
     report(result)
   end
 
-  defp unique, do: Integer.to_string(System.unique_integer([:positive]))
-
   defp dependency_source!(dependency) do
     case Map.fetch(Mix.Project.deps_paths(), dependency) do
       {:ok, path} -> Path.expand(path)
@@ -425,7 +437,7 @@ defmodule Wotex.Modbus.Check.Archive do
     end
   end
 
-  defp verify(roots, work) do
+  defp verify(roots, work, emit) do
     repository = Path.join(work, "repository")
     tarballs = Path.join(repository, "tarballs")
     unpacked = Path.join(work, "unpacked")
@@ -444,6 +456,12 @@ defmodule Wotex.Modbus.Check.Archive do
       build_archive!(Map.fetch!(roots, package), archive)
     end)
 
+    inputs =
+      Map.new(archives, fn {app, archive} ->
+        manifest = ArchiveInputs.inspect!(app, archive, Map.fetch!(roots, app))
+        {Atom.to_string(app), manifest}
+      end)
+
     fetch_released_packages!(Map.fetch!(roots, :wotex_modbus), tarballs)
     unpack!(Map.fetch!(archives, :wotex_modbus), outer, unpacked)
     verify_outer!(outer)
@@ -456,7 +474,7 @@ defmodule Wotex.Modbus.Check.Archive do
     lock_digest =
       with_registry(repository, work, fn repository_url ->
         write_consumer!(consumer)
-        exercise_consumer!(consumer, repository_url, repository, archives, roots)
+        exercise_consumer!(consumer, repository_url, repository, inputs, roots)
       end)
 
     IO.puts("wotex archive sha256: #{digest(Map.fetch!(archives, :wotex))}")
@@ -464,8 +482,30 @@ defmodule Wotex.Modbus.Check.Archive do
     IO.puts("wotex_modbus archive sha256: #{digest(Map.fetch!(archives, :wotex_modbus))}")
     IO.puts("consumer lock sha256: #{lock_digest}")
     IO.puts("candidate archives installed through an isolated Hex registry")
+    report_exchange!(consumer, inputs, lock_digest, emit)
 
     :ok
+  end
+
+  defp report_exchange!(consumer, inputs, lock_digest, emit) do
+    captured = Path.join(consumer, "installed-exchanges.json")
+    %{type: :regular, size: size} = File.lstat!(captured)
+    true = size in 1..131_072
+    %{"streams" => streams, "modules" => modules} = exchange = JSON.decode!(File.read!(captured))
+    [7, 5] = Enum.map(streams, &length/1)
+
+    archives =
+      Map.new(inputs, fn {app, data} ->
+        count = map_size(Map.fetch!(modules, app))
+        true = count > 0
+        IO.puts("#{app} verified #{data["files"]} files and #{count} installed modules")
+        {app, Map.take(data, ~w(files sha256))}
+      end)
+
+    if emit do
+      record = Map.merge(exchange, %{"archives" => archives, "lock_sha256" => lock_digest})
+      IO.puts("INSTALLED_EXCHANGE=" <> Base.encode64(JSON.encode!(record)))
+    end
   end
 
   defp build_archive!(root, archive) do
@@ -705,14 +745,15 @@ defmodule Wotex.Modbus.Check.Archive do
     )
 
     for source <-
-          ~w(register_codec_fixture.ex register_process_fixture.ex register_process_driver.ex archive_owner.exs) do
+          ~w(register_codec_fixture.ex register_process_fixture.ex register_process_driver.ex archive_owner.exs
+              register_transcript.ex archive_exchange.exs) do
       File.cp!(Path.join("test/support", source), Path.join(consumer, source))
     end
 
     File.write!(Path.join(consumer, "verify.exs"), @consumer_verification)
   end
 
-  defp exercise_consumer!(consumer, repository_url, repository, archives, roots) do
+  defp exercise_consumer!(consumer, repository_url, repository, inputs, roots) do
     hex_home = Path.join(consumer, ".hex")
     mix_home = Path.join(consumer, ".mix")
     File.mkdir_p!(hex_home)
@@ -737,11 +778,14 @@ defmodule Wotex.Modbus.Check.Archive do
     )
 
     run!("mix", ["deps.get"], consumer, environment)
-    verify_installed_archives!(hex_home, archives)
+    verify_installed_archives!(hex_home, inputs)
     verify_hex_lock!(consumer, Map.fetch!(roots, :wotex_modbus))
     run!("mix", ["deps.get", "--check-locked"], consumer, environment)
+    ArchiveInputs.installed!(consumer, inputs)
     run!("mix", ["compile", "--warnings-as-errors"], consumer, environment)
     run!("mix", ["run", "--no-start", "--no-compile", "verify.exs"], consumer, environment)
+    ArchiveInputs.installed!(consumer, inputs)
+    verify_installed_archives!(hex_home, inputs)
     digest(Path.join(consumer, "mix.lock"))
   end
 
@@ -770,13 +814,13 @@ defmodule Wotex.Modbus.Check.Archive do
     end
   end
 
-  defp verify_installed_archives!(hex_home, archives) do
-    Enum.each(archives, fn {_package, archive} ->
-      installed = Path.join([hex_home, "packages", "hexpm", Path.basename(archive)])
+  defp verify_installed_archives!(hex_home, inputs) do
+    Enum.each(@candidate_packages, fn {app, version} ->
+      name = "#{app}-#{version}.tar"
+      installed = Path.join([hex_home, "packages", "hexpm", name])
 
-      unless File.regular?(installed) and digest(installed) == digest(archive) do
-        violation("consumer did not install exact archive #{Path.basename(archive)}")
-      end
+      unless File.regular?(installed) and digest(installed) == inputs[Atom.to_string(app)]["sha256"],
+        do: violation("consumer did not install exact archive #{name}")
     end)
   end
 

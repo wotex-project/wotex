@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.3. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.4. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -75,6 +75,14 @@ delivery and consumer usefulness remain independently qualified programme gates.
 process-codec owner and consumer execution-driver boundary. Its functional
 reference workload checks decoder replacement without Host/Runtime changes;
 scripted owner evidence cannot qualify native enforcement or production costs.
+Use the [installed Host check](../specs/WMB.10-process-codec-owner.md)
+to verify exact archive inputs, isolated compilation and two complete
+scripted generations. Reject altered inputs even with a replacement
+checksum. Require all loaded library modules to stay inside the consumer.
+Keep the captured bytes in the disposable workspace until the consumer
+has exited. The optional `--emit-exchange` argument emits the verified
+capture to a test caller. It grants no native execution authority.
+
 Exercise backwards movement between hello and ready. With a fixed supplied
 clock, queue a valid ready, result or cleanup receipt before the timer and
 resume the owner after expiry. Each must refuse. Hold stop dispatch and

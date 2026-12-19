@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.0.2
+  version: 1.0.3
   owner: wotex-modbus
   updated: 2026-12-19
 ---
@@ -179,3 +179,28 @@ Scripted driver evidence proves the owner contract, not real native enforcement.
 Qualified native evidence must additionally use exact installed archives and
 executable/guardian/loader artifacts, demonstrate memory and escaped-descendant
 limits, and pass the portable programme's independent implementation gates.
+
+## P05 — Installed Host exchange
+
+A fresh temporary Hex registry must serve the exact candidate core, Runtime
+and Modbus archives to an isolated Mix consumer. Verify every candidate's
+outer members, checksum and complete inner file inventory against its
+declared package inputs before extraction. Check every installed member
+against that inventory before compilation and after the consumer exits.
+Record the three archive digests and the isolated consumer lock digest.
+
+In that consumer, check all three application module lists, loaded BEAM
+paths and source roots against the installation. None of the three
+applications may start. Before and after the exchange, compare the actual
+module identities. Supply one synthetic driver per Host with explicit
+admission, clocks and generation. Capture the full requests and replies
+for the two [reference exchanges](WMB.11-independent-register-codecs.md).
+Check each successful value and deterministic refusal through the Runtime
+facade. Observe both Host exits and the release of both scripted resources
+before retaining the exchange.
+
+The capture is an offline software fixture. Keep its exact bytes, including
+the original remaining budgets and LF framing. A capture contains no
+paths, credentials or executable selection. Never use its synthetic
+registration or enforcement evidence to launch a process. A failure at
+any stage leaves no completed exchange receipt.
