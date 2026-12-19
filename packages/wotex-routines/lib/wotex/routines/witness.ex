@@ -125,6 +125,7 @@ defmodule Wotex.Routines.Witness do
          edge: edge,
          seen: WitnessProperties.started(runs),
          transitions: [],
+         prefix: {2, 1},
          violation: nil
        }}
     end
@@ -184,8 +185,7 @@ defmodule Wotex.Routines.Witness do
              limits
            ),
          {:ok, runs} <- retain(state.runs, transition["run"], witness["max_originals"]),
-         transitions = [transition | state.transitions],
-         :ok <- Validation.bounded(transitions, limits) do
+         {:ok, prefix} <- charge(transition, state.prefix, limits) do
       violated =
         WitnessProperties.violated?(
           witness["property"],
@@ -203,11 +203,40 @@ defmodule Wotex.Routines.Witness do
          | runs: runs,
            edge: transition["edge"],
            seen: seen,
-           transitions: transitions,
+           transitions: [transition | state.transitions],
+           prefix: prefix,
            violation: if(state.violation == nil and violated, do: index, else: state.violation)
        }}
     end
   end
+
+  # Kernel already checked each complete transition, including integer bounds.
+  # Encode a singleton to check the extra array depth. Its two brackets are
+  # shared across the prefix and every additional member costs one comma.
+  # The Witness step ceiling already fits the array member limit.
+  defp charge(transition, {bytes, nodes}, limits) do
+    opts = Validation.json_options(limits.data)
+    separator = if nodes == 1, do: 0, else: 1
+
+    with {:ok, single} <- Wotex.JSON.encode([transition], opts),
+         size = bytes + byte_size(single) - 2 + separator,
+         true <- size <= limits.data["max_bytes"],
+         count = count_nodes(transition, nodes),
+         true <- count <= limits.data["max_nodes"] do
+      {:ok, {size, count}}
+    else
+      _ -> Error.refusal(:limit_or_json_error)
+    end
+  end
+
+  # Wotex.JSON counts the container and each value. Object keys only cost bytes.
+  defp count_nodes(values, count) when is_list(values),
+    do: Enum.reduce(values, count + 1, &count_nodes/2)
+
+  defp count_nodes(values, count) when is_map(values),
+    do: :maps.fold(fn _, value, acc -> count_nodes(value, acc) end, count + 1, values)
+
+  defp count_nodes(_, count), do: count + 1
 
   defp prior(state, event) do
     original = if is_map(event), do: Map.get(state.runs, event["original"]), else: nil

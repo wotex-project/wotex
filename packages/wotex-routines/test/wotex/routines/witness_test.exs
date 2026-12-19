@@ -318,6 +318,47 @@ defmodule Wotex.Routines.WitnessTest do
              Witness.replay(c.program, input, c.profile, limits)
   end
 
+  test "each prefix and the final replay require exact encoded bytes and JSON nodes", c do
+    frames = List.duplicate(frame(c, "manual"), 12)
+    complete = witness(c, "proposal_once", frames)
+    {:ok, result} = Witness.replay(c.program, complete, c.profile, c.limits)
+    transitions = result["transitions"]
+    trailing = witness(c, "proposal_once", List.insert_at(frames, -1, frame(c, "handoff")))
+
+    for {value, request, expected} <- [
+          {transitions, trailing, Error.refusal(:out_of_order_receipt)},
+          {result, complete, {:ok, result}}
+        ] do
+      {:ok, bytes} = Wotex.JSON.encode(value)
+      nodes = minimum_nodes(value, 1, c.limits.data["max_nodes"])
+
+      for {field, limit} <- [{"max_bytes", byte_size(bytes)}, {"max_nodes", nodes}] do
+        assert replay_at(c, request, field, limit) == expected
+
+        assert {:error, %Error{code: :limit_or_json_error}} =
+                 replay_at(c, request, field, limit - 1)
+      end
+    end
+  end
+
+  defp replay_at(c, input, field, limit) do
+    {:ok, limits} = Limits.new(Map.put(c.limits.data, field, limit))
+    {:ok, program} = Compiler.compile(c.source, c.context, c.profile, limits)
+    Witness.replay(program, input, c.profile, limits)
+  end
+
+  # Use public JSON validation as an independent oracle for the node count.
+  defp minimum_nodes(_, n, n), do: n
+
+  defp minimum_nodes(value, first, last) do
+    n = div(first + last, 2)
+
+    case Wotex.JSON.validate(value, max_nodes: n) do
+      :ok -> minimum_nodes(value, first, n)
+      {:error, _} -> minimum_nodes(value, n + 1, last)
+    end
+  end
+
   defp frame(c, kind, stage \\ nil) do
     event = %{
       "kind" => kind,
