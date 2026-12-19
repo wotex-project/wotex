@@ -192,6 +192,8 @@ assertions to catch every one of eighteen isolated changes. In the
 fresh consumer replay nine cuts for all four pairs and all three
 claims. Replace one repeated receipt, rebind the Witness and require
 refusal in every case.
+The [installed comparisons](../provenance/parallel-paths-2026-12.md)
+cover both toolchains.
 
 ## Conditional proposals
 
