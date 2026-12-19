@@ -28,6 +28,16 @@ defmodule SampleConsumer.Sink do
   def status(_, context), do: {:ok, context.status}
 
   @impl Wotex.Streams.Binding
+  def close({observer, :held_release}, context) do
+    send(observer, {:releasing, context.session, self(), context.local_only})
+
+    receive do
+      :freed ->
+        send(observer, {:released, context.session})
+        {:ok, result(context, "closed")}
+    end
+  end
+
   def close({observer, mode}, context) do
     send(observer, {:release, context.session, context.local_only})
 
@@ -163,6 +173,35 @@ defmodule SampleConsumerTest do
     assert_receive {:DOWN, ^session, :process, ^pid, :normal}, 1000
     refute_received {:transition, _, _, _}
     refute_received {:sample, _, _}
+  end
+
+  test "a second role loss cannot cancel the consumer's in-flight local release" do
+    producer = spawn(fn -> Process.sleep(:infinity) end)
+    receiver = spawn(fn -> Process.sleep(:infinity) end)
+
+    on_exit(fn ->
+      Process.exit(producer, :kill)
+      Process.exit(receiver, :kill)
+    end)
+
+    selected = %{options(self(), :held_release) | producer: producer, receiver: receiver}
+    pid = start_supervised!(Session.child_spec(selected))
+    session = Process.monitor(pid)
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    assert {:ok, _} = Session.control(pid, request(2, "start"))
+    assert_receive {:transition, ^pid, "start", _}
+    Process.exit(producer, :kill)
+    assert_receive {:wotex_stream_lost, ^pid, %{"code" => "source_lost"}}, 1000
+    assert_receive {:releasing, ^pid, worker, true}, 1000
+    other = Process.monitor(receiver)
+    Process.exit(receiver, :kill)
+    assert_receive {:DOWN, ^other, :process, ^receiver, :killed}
+    send(worker, :freed)
+    assert_receive {:released, ^pid}
+    assert_receive {:DOWN, ^session, :process, ^pid, :normal}, 1000
+    refute_received {:wotex_stream_lost, ^pid, _}
+    refute_received {:releasing, ^pid, _, _}
+    refute_received {:transition, ^pid, _, _}
   end
 
   @tag capture_log: true

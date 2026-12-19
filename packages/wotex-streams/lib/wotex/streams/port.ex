@@ -54,7 +54,7 @@ defmodule Wotex.Streams.Port do
   end
 
   defp invoke(state, callback) do
-    case Worker.run(state.cutoff, callback) do
+    case Worker.run(state.cutoff, state.monitors, callback) do
       {:done, {:ok, value}} ->
         {:ok, value}
 
@@ -119,7 +119,8 @@ defmodule Wotex.Streams.Port do
         do: min(timeout, state.cutoff - Worker.now()),
         else: timeout
 
-    state = %{state | cutoff: Worker.now() + duration, due: state.time + duration}
+    # Local release must still run after one or more monitored roles disappear.
+    state = %{state | monitors: %{}, cutoff: Worker.now() + duration, due: state.time + duration}
 
     original =
       original ||

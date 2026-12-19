@@ -177,7 +177,7 @@ defmodule Wotex.Streams.Lifecycle do
   defp target(state, _) do
     prior = Enum.map(state.status["streams"], & &1["stream_epoch"])
 
-    case Worker.run(state.cutoff, fn -> state.options.next_epochs.(prior) end) do
+    case Worker.run(state.cutoff, state.monitors, fn -> state.options.next_epochs.(prior) end) do
       {:done, next} ->
         if fresh?(prior, next) do
           streams =

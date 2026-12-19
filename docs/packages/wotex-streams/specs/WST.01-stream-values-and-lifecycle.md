@@ -1,6 +1,6 @@
 # WST.01 — Neutral stream values, ports and delivery lifecycle
 
-Version: 0.2.3. Updated: 2026-12-19. Status: accepted target.
+Version: 0.2.4. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. The package catalogue lists the executable cases.
 
 ## Scope and ownership
@@ -247,6 +247,14 @@ open and renew require coverage of the lease. Callbacks run under a separate
 monotonic elapsed-time cap. A missed guard check, owner loss or clock change
 retires the host. A close callback receives only local-release authority.
 The consumer retains the exclusive resource on any unconfirmed cleanup.
+
+Monitor each distinct owner, producer and receiver process once. A role
+loss notification must match both the installed monitor reference and its
+process. Ignore unrelated notifications at rest and during callbacks.
+Check that the roles are alive before starting ordinary work. Loss during
+work cancels the callback and retires the session. Once local release
+begins, further role losses cannot cancel it, repeat it or extend its
+deadline. A failed or late release still returns `cleanup_unconfirmed`.
 
 Port context contains the exact original where applicable, the proposed
 status, local deadline, session owner pid and the current operation. Prepare

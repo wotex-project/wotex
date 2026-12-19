@@ -145,10 +145,11 @@ defmodule Wotex.Streams.Session do
       release: options.receiver
     }
 
-    roles
-    |> Map.values()
-    |> Enum.uniq()
-    |> Enum.each(&Process.monitor/1)
+    monitors =
+      roles
+      |> Map.values()
+      |> Enum.uniq()
+      |> Map.new(&{Process.monitor(&1), &1})
 
     table = :ets.new(__MODULE__, [:set, :public])
 
@@ -166,6 +167,7 @@ defmodule Wotex.Streams.Session do
     {:ok,
      %{
        options: options,
+       monitors: monitors,
        meta: meta,
        status: Map.put(options.initial_status, "state", "preparing"),
        opened: false,
@@ -187,7 +189,7 @@ defmodule Wotex.Streams.Session do
   def handle_call({{:slot, caller, _, deadline} = ticket, op, value}, {caller, _}, state) do
     result =
       cond do
-        :ets.lookup(state.meta.table, :slot) != [ticket] or state.meta.roles[op] != caller ->
+        :ets.lookup(state.meta.table, :slot) !== [ticket] or state.meta.roles[op] != caller ->
           {:reply, Schema.error("unauthorized"), state}
 
         deadline <= Worker.now() ->
@@ -272,8 +274,9 @@ defmodule Wotex.Streams.Session do
     end
   end
 
-  def handle_info({:DOWN, _, :process, _, _}, state),
-    do: lost(state, %{"code" => "source_lost", "path" => []})
+  def handle_info({:DOWN, ref, :process, pid, _}, %{monitors: monitors} = state)
+      when :erlang.map_get(ref, monitors) == pid,
+      do: lost(state, %{"code" => "source_lost", "path" => []})
 
   def handle_info(_, state), do: {:noreply, state}
 

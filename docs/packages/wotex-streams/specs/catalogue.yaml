@@ -4,14 +4,14 @@ status: "registered"
 completion_plan: "docs/plans/wotex-streams-completion.md"
 specifications:
   - id: "WST.01"
-    version: "0.2.3"
+    version: "0.2.4"
     path: "docs/specs/WST.01-stream-values-and-lifecycle.md"
     implementation_status: "partial"
     standards: []
     requires: ["wotex_runtime:WRT.01", "wotex_runtime:WRT.05"]
     implementation_modules: ["Wotex.Streams.Limits", "Wotex.Streams.Descriptor", "Wotex.Streams.Frame", "Wotex.Streams.Status", "Wotex.Streams.Control", "Wotex.Streams.Result", "Wotex.Streams.Session", "Wotex.Streams.Binding"]
     executable_evidence: ["priv/schemas/stream.json", "priv/vectors/session.json", "test/wotex/streams/values_test.exs", "test/wotex/streams/session_test.exs", "test/support/peer.exs", "test/support/waveform_consumer.exs", "test/support/rtp_consumer.exs", "bin/check_archive.exs"]
-    compatibility_classification: "Local sessions check exact profile and release types and charge the proposed transition result before dispatch. Only repeats of the latest accepted sequence in each direction count as duplicates. Separate installed consumers exercise an offline media receiver and a signed waveform sink, including owner loss during a blocked start. Live peers and resource enforcement across hosts remain separate."
+    compatibility_classification: "Role monitors match the process and reference. Further role loss during local release leaves the original cleanup deadline intact. Local sessions check exact profile and release types and charge the proposed transition result before dispatch. Only repeats of the latest accepted sequence in each direction count as duplicates. Separate installed consumers exercise an offline media receiver and a signed waveform sink, including owner loss during a blocked start. Live peers and resource enforcement across hosts remain separate."
   - id: "WST.02"
     version: "0.2.1"
     path: "docs/specs/WST.02-protocol-profile-allocation.md"

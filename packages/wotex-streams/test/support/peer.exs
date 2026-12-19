@@ -38,6 +38,6 @@ defmodule Wotex.Streams.Peer do
 
   defp reply({observer, handler}, op, context, normal) do
     send(observer, {:port, op, self(), context.local_only})
-    handler.(op, normal)
+    if is_function(handler, 3), do: handler.(op, context, normal), else: handler.(op, normal)
   end
 end

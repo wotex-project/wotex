@@ -264,6 +264,88 @@ defmodule Wotex.Streams.SessionTest do
     refute_received {:port, :close, _, _}
   end
 
+  test "an unrelated monitor signal cannot withdraw the session or interrupt a callback" do
+    owner = self()
+
+    opts =
+      options(fn
+        "start", context, normal ->
+          send(context.session, {:DOWN, make_ref(), :process, owner, :normal})
+          normal
+
+        _, _, normal ->
+          normal
+      end)
+
+    pid = active(opts)
+    assert [{role_ref, ^owner}] = Map.to_list(:sys.get_state(pid).monitors)
+    send(pid, {:DOWN, role_ref, :process, pid, :normal})
+    send(pid, {:DOWN, make_ref(), :process, owner, :normal})
+    assert {:ok, %{"status" => %{"state" => "active"}}} = Session.control(pid, request(3, "status"))
+    assert {:ok, _} = Session.control(pid, request(4, "close"))
+    assert_received {:port, :close, _, true}
+    refute_received {:wotex_stream_lost, _, _}
+  end
+
+  test "two role losses retire the session with one uninterrupted local release" do
+    producer = spawn(fn -> Process.sleep(:infinity) end)
+    receiver = spawn(fn -> Process.sleep(:infinity) end)
+    observer = self()
+
+    opts =
+      options(fn
+        :close, normal ->
+          send(observer, {:releasing, self()})
+
+          receive do
+            :release -> normal
+          end
+
+        _, normal ->
+          normal
+      end)
+
+    pid = active(%{opts | producer: producer, receiver: receiver})
+    monitor = Process.monitor(pid)
+    :ok = :sys.suspend(pid)
+
+    try do
+      for peer <- [producer, receiver] do
+        lost = Process.monitor(peer)
+        Process.exit(peer, :kill)
+        assert_receive {:DOWN, ^lost, :process, ^peer, :killed}
+      end
+    after
+      :sys.resume(pid)
+    end
+
+    assert_receive {:wotex_stream_lost, ^pid, %{"code" => "source_lost"}}
+    assert_receive {:releasing, worker}
+    send(worker, :release)
+    assert_receive {:DOWN, ^monitor, :process, ^pid, :normal}
+    assert_received {:port, :close, ^worker, true}
+    refute_received {:port, :close, _, _}
+    refute_received {:wotex_stream_lost, ^pid, _}
+  end
+
+  test "a local release that never confirms is cancelled and cannot be replayed" do
+    opts =
+      options(fn
+        :close, _ -> Process.sleep(:infinity)
+        _, normal -> normal
+      end)
+
+    pid = active(put_in(opts, [:limits, "cleanup_ms"], 20))
+    session = Process.monitor(pid)
+    original = request(3, "close")
+    assert {:error, %{"code" => "cleanup_unconfirmed"}} = Session.control(pid, original)
+    assert_received {:port, :close, worker, true}
+    assert_receive {:DOWN, ^session, :process, ^pid, :normal}
+    refute Process.alive?(worker)
+    assert {:error, %{"code" => "stale_epoch"}} = Session.control(pid, original)
+    refute_received {:port, :close, _, _}
+  end
+
   test "a blocked start is retired without replay on receiver loss" do
     receiver = spawn(fn -> Process.sleep(:infinity) end)
 

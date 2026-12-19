@@ -1,6 +1,6 @@
 # Protocol-stream completion contract
 
-Version: 0.3.1. Updated: 2026-12-19. Status: accepted target.
+Version: 0.3.2. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. See the [package catalogue](../specs/catalogue.yaml) for executable cases.
 
 The first packet profile is an offline receiver for one opaque RTP track.
@@ -27,7 +27,9 @@ session under `priv/`. Consumer ports remain explicit.
 4. Prove independent packet/session/guard/cancellation/cleanup behavior, with
    protocol timing and delivery distinct from consumer processing/render evidence.
    Exercise exact descriptor and release types, the final byte of a start
-   result and late frames in both directions across a gap.
+   result and late frames in both directions across a gap. Test simultaneous
+   role losses, unrelated monitor notifications and a second process exit
+   during the installed consumer's local release.
 5. Exercise a second independent stream consumer/profile, including one media
    use and another distinct deployment or format. Consumer policies/custody stay
    separate; no worldwide camera/speaker definitions ship with the library.

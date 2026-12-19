@@ -9,10 +9,10 @@ defmodule Wotex.Streams.Authority do
   def check(state, op, deadline, requested, lease_ms) do
     o = state.options
 
-    with {:ok, now} <- clock(o, state.time, deadline),
+    with {:ok, now} <- clock(state, state.time, deadline),
          :ok <- unexpired(state, requested, now),
-         {:ok, expiry} <- guard(o, op, deadline),
-         {:ok, current} <- clock(o, now, deadline),
+         {:ok, expiry} <- guard(state, op, deadline),
+         {:ok, current} <- clock(state, now, deadline),
          :ok <- unexpired(state, requested, current),
          true <- expiry > current and expiry >= current + lease_ms * 1000 do
       lease = if lease_ms == 0, do: state.lease, else: current + lease_ms * 1000
@@ -44,7 +44,7 @@ defmodule Wotex.Streams.Authority do
   @doc false
   @spec close_clock(map(), integer(), integer()) :: {:ok, map()} | {:error, map()}
   def close_clock(state, deadline, requested) do
-    with {:ok, time} <- clock(state.options, state.time, deadline),
+    with {:ok, time} <- clock(state, state.time, deadline),
          true <- time < requested do
       {:ok,
        %{state | time: time, due: requested, cutoff: min(deadline, Worker.now() + requested - time)}}
@@ -54,8 +54,8 @@ defmodule Wotex.Streams.Authority do
     end
   end
 
-  defp clock(o, previous, deadline) do
-    case Worker.run(deadline, o.clock) do
+  defp clock(%{options: o, monitors: monitors}, previous, deadline) do
+    case Worker.run(deadline, monitors, o.clock) do
       {:done, {epoch, time}}
       when epoch == o.clock_epoch and is_integer(time) and
              time in -9_223_372_036_854_775_808..9_223_372_036_854_775_807 and
@@ -78,8 +78,8 @@ defmodule Wotex.Streams.Authority do
     end
   end
 
-  defp guard(o, op, deadline) do
-    case Worker.run(deadline, fn -> o.guard.(op) end) do
+  defp guard(%{options: o, monitors: monitors}, op, deadline) do
+    case Worker.run(deadline, monitors, fn -> o.guard.(op) end) do
       {:done, {:ok, basis, until}}
       when basis == o.basis and is_integer(until) and until <= 9_223_372_036_854_775_807 ->
         {:ok, until}
