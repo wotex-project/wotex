@@ -14,10 +14,11 @@ defmodule Wotex.Routines.AnalysisCompletionTest do
     {"proposal", 3, 5, 2},
     {"receipt", 12, 37, 5},
     {"satisfaction", 14, 45, 5},
+    {"condition", 8, 44, 2},
     {"delay", 20, 68, 5}
   ]
 
-  test "all four bounded completions agree for both literals, clocks and input representations" do
+  test "all declared bounded completions agree for both literals, clocks and input representations" do
     for graph <- @graphs, value <- [false, true], grammar <- [1, 2] do
       c = example(graph, value, grammar)
       assert :ok = verify(c, c.result)
@@ -203,7 +204,16 @@ defmodule Wotex.Routines.AnalysisCompletionTest do
     path = Path.join(root, "vectors/wro-04-#{name}-prefix.json")
     %{"scope" => scope} = JSON.decode!(File.read!(path))
     steps = steps(name, literal)
-    c = F.compile(F.fixture(), %{"steps" => steps})
+
+    c =
+      if name == "condition" do
+        F.compile(F.fixture(sensor: true), %{
+          "condition" => %{"op" => "gt", "binding" => "sensor", "value" => 2000},
+          "steps" => steps
+        })
+      else
+        F.compile(F.fixture(), %{"steps" => steps})
+      end
 
     time =
       if grammar == 1,

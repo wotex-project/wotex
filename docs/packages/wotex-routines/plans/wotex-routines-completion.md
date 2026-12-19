@@ -1,10 +1,10 @@
 # Optional routines completion contract
 
-Version: 0.2.63. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.64. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
-offline schemas and independent values are implemented. Closed source/IR regeneration, qualified snapshot evaluation and retained composition transitions are implemented with focused software evidence. Reported-edge qualification and complete provided-set collection/arbitration are implemented with focused traces. Independent source predicate and finite manual-transition references plus six behavioral mutations now pass. Scalar temporal pages, the direct optional calendar adapter and explicitly supervised driver lifecycle are implemented; the [published producer and single-owner archive cases](../provenance/temporal-software-2026-12.md) pass on both toolchains, including explicit immutable time-zone providers and restart reconciliation. Bounded concrete witness replay checks four declared runtime properties against retained transition records. Two independent composition archive harnesses pass against one exact extracted cohort. Frozen-time proposal and staged software-receipt Model projections are implemented with independent source/public kernel and native prefix correspondence; the deadline-bound runner also accepts sampled elapsed delays before one manual effect. A disposable consumer owns a single-node transaction and recovery profile. Wider projections, containment and production host adoption remain open. No core
+offline schemas and independent values are implemented. Closed source/IR regeneration, qualified snapshot evaluation and retained composition transitions are implemented with focused software evidence. Reported-edge qualification and complete provided-set collection/arbitration are implemented with focused traces. Independent source predicate and finite manual-transition references plus six behavioral mutations now pass. Scalar temporal pages, the direct optional calendar adapter and explicitly supervised driver lifecycle are implemented; the [published producer and single-owner archive cases](../provenance/temporal-software-2026-12.md) pass on both toolchains, including explicit immutable time-zone providers and restart reconciliation. Bounded concrete witness replay checks the declared runtime properties against retained transition records. Two independent composition archive harnesses pass against one exact extracted cohort. Frozen-time proposal and staged software-receipt Model projections are implemented with independent source/public kernel and native prefix correspondence; the deadline-bound runner also accepts sampled elapsed delays or a single observation comparison before one manual effect. A disposable consumer owns a single-node transaction and recovery profile. Wider projections, containment and production host adoption remain open. No core
 or protocol package depends on routines.
 
 | Stage | Required artifact | Completion |
@@ -157,6 +157,23 @@ physical qualification remain consumer obligations. No release or dependency pin
 changes from this plan. The historical continuation run alone cannot determine
 the broader catalogue status. Use focused checks between logical commits and
 remove every disposable workspace on exit.
+
+## Conditional proposals
+
+Use the [condition projection](../specs/WRO.04-analysis-correspondence.md#conditional-proposal-projection)
+to check a changing integer Property under a fixed clock. Require exact
+coverage of 44 labelled edges for each comparison, Boolean input and Time
+grammar. Check the original proposal after missing, stale or mismatched
+observations, cancellation at counts zero and one and the first true
+comparison after a block. Distinguish a false value, an unknown value
+and a malformed record throughout.
+
+Run `condition_model_test.exs`, the retained completion tests and
+`bin/check_correspondence.exs --condition`. Require six unmodified tests
+and assertion failures for all fourteen isolated changes. Check each
+earlier profile with its own suite after changes to shared selection.
+In the model consumer, run all six choices of operator and literal through
+Maude and reject a changed threshold even when the abstract states match.
 
 ## Proposal paths
 

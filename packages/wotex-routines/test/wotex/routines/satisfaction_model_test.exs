@@ -1,3 +1,4 @@
+Code.require_file("../../support/trace_fixtures.exs", __DIR__)
 Code.require_file("../../support/satisfaction_fixtures.exs", __DIR__)
 
 defmodule Wotex.Routines.SatisfactionModelTest do
@@ -8,6 +9,7 @@ defmodule Wotex.Routines.SatisfactionModelTest do
   alias Wotex.Routines.{Error, Model}
   alias Wotex.Routines.Test.ContinuationFixtures, as: F
   alias Wotex.Routines.Test.SatisfactionFixtures, as: S
+  alias Wotex.Routines.Test.TraceFixtures, as: T
 
   setup_all do
     vector = S.vector()
@@ -27,7 +29,7 @@ defmodule Wotex.Routines.SatisfactionModelTest do
   test "the emitted rules expand to the full independent graph for both literals", ctx do
     graph = ctx.runner
     states = graph["states"]
-    paths = S.paths(graph)
+    paths = T.paths(graph)
     assert length(states) == 14
     assert length(graph["edges"]) == 45
     assert Enum.sort(Map.keys(paths)) == Enum.sort(states)
@@ -56,7 +58,7 @@ defmodule Wotex.Routines.SatisfactionModelTest do
   end
 
   test "every edge agrees with the actual step, emitted input, held spend and receipts", ctx do
-    paths = S.paths(ctx.runner)
+    paths = T.paths(ctx.runner)
 
     for literal <- [false, true], grammar <- [1, 2] do
       c = S.example(literal, grammar)

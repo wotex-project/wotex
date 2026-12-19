@@ -1,6 +1,11 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.33. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.34. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.34 adds a [conditional proposal projection](#conditional-proposal-projection)
+to WRO04-T1 through WRO04-T3. A changing integer Fact may make a
+comparison true, false or unknown. The Witness vocabulary adds
+`condition_required`. Earlier model bytes and queries stay unchanged.
 
 Version 0.2.33 adds [proposal trace correspondence](#proposal-trace-correspondence)
 to WRO04-T2 and WRO04-T3. The Witness vocabulary now includes the
@@ -161,7 +166,7 @@ Implemented result-boundary evidence is `analysis_result_test.exs`: completed bo
 ## Checking a completed search
 
 Use `Wotex.Routines.Analysis.verify_completion/6` for the completed result
-of one of the four installed queries. Supply the retained result, current
+of an installed query. Supply the retained result, current
 Program, current scope, current request, Profile and Limits in that order.
 The return is `:ok` or a payload-free structured refusal. A match means
 only that these inputs are consistent. The consumer owns the record,
@@ -191,6 +196,7 @@ difference after checking the bounds.
 | `receipt-prefix@1` | 12 | 37 | 5 |
 | `satisfaction-prefix@1` | 14 | 45 | 5 |
 | `delay-prefix@1` | 20 | 68 | 5 |
+| `condition-prefix@1` | 8 | 44 | 2 |
 
 The selected depth, state, transition and model byte limits must fit
 the regenerated graph and emitted model. Refuse `analysis_completion_bound`
@@ -283,6 +289,7 @@ Select a named property from the following table. Callers cannot supply code.
 | --- | --- |
 | proposal_once | A step original is proposed twice, including one already started in initial retained history |
 | fixed_absolute_proposal | An emitted proposal differs from the single root Boolean Property write or the transition emits more than one |
+| condition_required | A new proposal is emitted on a false or unknown comparison in the single-comparison profile |
 | held_spend_retained | A previously held exact original/ref pair disappears or changes on that original's next transition |
 | stopped_continuation | A previously completed/refused/failed/unknown/cancelled/expired/partial root produces a new proposal |
 | completion_evidence | A completed effect lacks its handoff or accepted receipt at/above its installed completion threshold |
@@ -968,3 +975,83 @@ Witness replay, including an exact duplicate. Removing the Fact must
 invalidate both. Require separate asserting failures for changes to Fact
 presence, value, expiry, epoch, replay classification, source clock,
 snapshot equality, duplicate identity, evidence and profile selection.
+
+## Conditional proposal projection
+
+Use `condition-prefix@1` for one manual original with no prior history,
+a single integer Property comparison and one Boolean Property write.
+Compile the complete current Program. It has no parameters or invoked
+definitions and has exactly two bindings. One is a `readproperty`
+binding with an installed integer unit. Compare its value to an integer
+strictly between the installed minimum and maximum, using `eq`, `lt`
+or `gt`. The other binding is the root effect's `writeproperty` target
+with a fixed Boolean input and `reported_match` completion. Refuse
+compound predicates, schedules, a different effect or a boundary that
+could exclude one side of the comparison as `unsupported_model_scope`.
+
+Use the exact ordered scope in
+`priv/vectors/wro-04-condition-prefix.json` with the consumer's own
+`policy_digest`. The purpose is `conditional_proposal_generation_only`,
+the initial history is `no_existing_run`, time is
+`frozen_before_deadline` and the environment is
+`manual_resume_cancel_one_observation`. The claims are `proposal_once`,
+`condition_required` and `stopped_continuation`. Preserve the listed
+omissions in order. The existing projections retain their closed scopes.
+
+### Observation and history
+
+One event at a time may supply a new snapshot of the same installed
+sensor. The expected source and clock bases stay fixed. Qualify the Fact
+at the request Time using the installed evidence contract. Use exact
+unit conversion before comparison. The following three labels distinguish
+the results.
+
+| Observation | Meaning | Effect on a live run |
+| --- | --- | --- |
+| `met` | Comparison true | Enter or return to running. Propose only if the step has never started. |
+| `unmet` | Comparison false | Block. Keep any earlier proposal. |
+| `unknown` | Comparison unknown | Block. Keep any earlier proposal and preserve the distinction from false. |
+
+An absent, expired, untrusted or replayed Fact, broken continuity or a
+different source epoch can produce unknown. A malformed record still
+refuses. No observation acts as an Event trigger. Facts, binding names,
+units, source strings and threshold text never enter the interpreter.
+The Program and all eleven request subjects bind the comparison. Two
+comparisons can share model bytes. Changing the operator, threshold or
+installation still invalidates reuse.
+
+### Search and replay
+
+Start the `ROUTINE-CONDITION-PREFIX` query at `state(fresh, 0, none)`.
+Each state records the phase, cumulative number of proposals and the
+last comparison used by a live run. A manual submission begins the run.
+For each observation, use `manual-` followed by its label. A live run
+also accepts `resume-` followed by the label. The `proposed` phase has
+one proposal and a true comparison. The `blocked` phase retains zero or
+one proposal and a false or unknown comparison. From either phase,
+`cancel` keeps the count and enters `cancelled` with observation `none`.
+After cancellation the bare labels `manual`, `resume` and `cancel` leave
+that state unchanged. They make no new proposal or observation decision.
+
+The eight states have 44 labelled edges. Enumerate `S:State` to depth
+two with nine solution slots. Check `requested` separately against the
+program's Boolean literal under the same end-to-end deadline. Exact
+completion is inconclusive for admission. There is no fairness assumption,
+queue, time progress, other writer, handoff, receipt or physical effect.
+The abstraction permits every succession of the three results. The host
+must establish that a given history is feasible.
+
+For `condition_required`, concrete Witness replay checks every new proposal
+against the independent transition observation and predicate evaluator
+at that frame. Unknown and false both violate a claim of permitted
+emission. A waiting or retained step without a new proposal cannot
+violate this property. The consumer supplies original identity, source
+continuity and the actual observations.
+
+The independent vector lists each labelled edge. Compare its shortest
+prefix and final transition with the public evaluator and Kernel under
+both Boolean literals, both Time grammars and all three comparisons.
+Repeat against the installed search and reject retained results when the
+comparison changes. Test the count, repeat, cancellation, observation,
+bound, literal and predicate checks through the isolated changes in
+`bin/check_correspondence.exs --condition`.

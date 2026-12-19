@@ -11,6 +11,24 @@ defmodule Wotex.Routines.AnalysisProfile do
     transitions: 5,
     states: MapSet.new(["state(fresh,0)", "state(proposed,1)", "state(cancelled,1)"])
   }
+  @condition %{
+    module: "ROUTINE-CONDITION-PREFIX",
+    initial: "state(fresh, 0, none)",
+    depth: 2,
+    solutions: 9,
+    transitions: 44,
+    states:
+      MapSet.new([
+        "state(fresh,0,none)",
+        "state(blocked,0,unknown)",
+        "state(blocked,0,unmet)",
+        "state(blocked,1,unknown)",
+        "state(blocked,1,unmet)",
+        "state(proposed,1,met)",
+        "state(cancelled,0,none)",
+        "state(cancelled,1,none)"
+      ])
+  }
   @receipt %{
     module: "ROUTINE-RECEIPT-PREFIX",
     initial: "state(fresh, 0, 0, false, none, false)",
@@ -52,6 +70,7 @@ defmodule Wotex.Routines.AnalysisProfile do
   @doc false
   @spec select(map()) :: {:ok, map()} | {:error, Error.t()}
   def select(%{"scope" => %{"profile" => "proposal-prefix@1"}}), do: {:ok, @proposal}
+  def select(%{"scope" => %{"profile" => "condition-prefix@1"}}), do: {:ok, @condition}
   def select(%{"scope" => %{"profile" => "receipt-prefix@1"}}), do: {:ok, @receipt}
 
   def select(%{"scope" => %{"profile" => "satisfaction-prefix@1"}}), do: {:ok, @satisfaction}

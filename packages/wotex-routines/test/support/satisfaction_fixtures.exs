@@ -69,18 +69,4 @@ defmodule Wotex.Routines.Test.SatisfactionFixtures do
       "report_contract" => if(name == "match", do: c.contract)
     }
   end
-
-  # The independent vector lists edges in breadth-first order, so the first
-  # path to each state is also one of its shortest paths.
-  @spec paths(map()) :: map()
-  def paths(runner) do
-    initial = hd(runner["states"])
-
-    runner["edges"]
-    |> Enum.reduce(%{initial => []}, fn edge, found ->
-      path = Map.fetch!(found, edge["from"])
-      Map.put_new(found, edge["to"], [edge | path])
-    end)
-    |> Map.new(fn {state, path} -> {state, Enum.reverse(path)} end)
-  end
 end

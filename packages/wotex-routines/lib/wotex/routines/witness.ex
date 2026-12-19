@@ -12,7 +12,7 @@ defmodule Wotex.Routines.Witness do
   Replay retains an original ledger, calls `Wotex.Routines.Kernel.advance/7`
   for each frame and checks `"proposal_once"`, `"fixed_absolute_proposal"`,
   `"held_spend_retained"`, `"stopped_continuation"`, `"completion_evidence"`,
-  `"delay_not_early"` or `"deadline_closed"`.
+  `"delay_not_early"`, `"deadline_closed"` or `"condition_required"`.
   The delay check accepts only a two-step root sequence
   of a delay followed by an effect. It checks the elapsed time since the
   delay began. The deadline check compares the accepted elapsed time of
@@ -29,6 +29,11 @@ defmodule Wotex.Routines.Witness do
   A transition with no proposal meets that property vacuously. Use
   `Wotex.Routines.ProposalTrace.replay/6` to check the required emission,
   count and event sequence as well.
+
+  The condition check selects the single comparison and Boolean write
+  supported by `condition-prefix@1`. Every new proposal requires a true
+  comparison at its own frame. Unknown observations block emission.
+  A previously proposed step may remain in history when the input changes.
 
   The completion-evidence property accepts a coherent satisfied receipt for an
   unsent absolute Property write requiring `"reported_match"`, as well as the
@@ -58,7 +63,7 @@ defmodule Wotex.Routines.Witness do
   }
 
   @fields ~w(format property program_digest source_digest compiler_basis max_steps max_originals initial frames)
-  @properties ~w(proposal_once fixed_absolute_proposal held_spend_retained stopped_continuation completion_evidence delay_not_early deadline_closed)
+  @properties ~w(proposal_once fixed_absolute_proposal condition_required held_spend_retained stopped_continuation completion_evidence delay_not_early deadline_closed)
   @terminal ~w(completed refused failed unknown cancelled expired partial)
 
   @doc "Replays a closed finite Witness under a fully regenerated current Program."
@@ -105,6 +110,12 @@ defmodule Wotex.Routines.Witness do
           Error.refusal(:invalid_type, "/frames")
       end
     end
+  end
+
+  defp property_scope("condition_required", program) do
+    if Model.condition_program?(program),
+      do: :ok,
+      else: Error.refusal(:unsupported_model_scope, "/property")
   end
 
   defp property_scope("fixed_absolute_proposal", program) do
@@ -222,13 +233,17 @@ defmodule Wotex.Routines.Witness do
          {:ok, runs} <- retain(state.runs, transition["run"], witness["max_originals"]),
          {:ok, prefix} <- charge(transition, state.prefix, limits) do
       violated =
-        WitnessProperties.violated?(
-          witness["property"],
-          prior["original"],
-          transition,
-          program,
-          state.seen
-        )
+        if witness["property"] == "condition_required" do
+          WitnessProperties.condition_violated?(transition, program, frame, limits)
+        else
+          WitnessProperties.violated?(
+            witness["property"],
+            prior["original"],
+            transition,
+            program,
+            state.seen
+          )
+        end
 
       seen = Enum.reduce(transition["proposals"], state.seen, &MapSet.put(&2, &1["step_original"]))
 

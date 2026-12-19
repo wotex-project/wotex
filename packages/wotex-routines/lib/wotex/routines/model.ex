@@ -3,14 +3,24 @@ defmodule Wotex.Routines.Model do
   Inert, source-bound projections with explicit assumptions and omissions.
 
   The profiles cover one Boolean manual proposal, staged software receipts
-  with or without unsent satisfaction under frozen time, or a delay followed
-  by one proposal at sampled elapsed times. Unsupported source or scope
+  with or without unsent satisfaction under frozen time, a delay followed
+  by one proposal at sampled elapsed times, or a single comparison against
+  a changing integer observation. Unsupported source or scope
   refuses before generation. A search establishes neither device behaviour
   nor execution safety.
   Compilation starts no worker and reads no filesystem, clock or configuration.
   """
 
-  alias Wotex.Routines.{Compiler, DelayModel, Error, Limits, Profile, ReceiptModel, Validation}
+  alias Wotex.Routines.{
+    Compiler,
+    ConditionModel,
+    DelayModel,
+    Error,
+    Limits,
+    Profile,
+    ReceiptModel,
+    Validation
+  }
 
   @scope %{
     "profile" => "proposal-prefix@1",
@@ -37,6 +47,16 @@ defmodule Wotex.Routines.Model do
     | "profile" => "satisfaction-prefix@1",
       "purpose" => "unsent_satisfaction_and_receipts_only",
       "environment" => "manual_staged_receipts_frozen_matching_fact"
+  }
+  @condition_scope %{
+    "profile" => "condition-prefix@1",
+    "purpose" => "conditional_proposal_generation_only",
+    "initial_history" => "no_existing_run",
+    "time_policy" => "frozen_before_deadline",
+    "environment" => "manual_resume_cancel_one_observation",
+    "claims" => ~w(proposal_once condition_required stopped_continuation),
+    "omissions" =>
+      ~w(authority admission handoff receipts time_progress binding_changes multi_original_overlap complete_set_arbitration physical_effects)
   }
   @delay_scope %{
     "profile" => "delay-prefix@1",
@@ -100,6 +120,7 @@ defmodule Wotex.Routines.Model do
            @scope,
            @receipt_scope,
            @satisfaction_scope,
+           @condition_scope,
            @delay_scope
          ],
          do: :ok,
@@ -110,18 +131,30 @@ defmodule Wotex.Routines.Model do
   # Witness checks run only after full Program regeneration.
   @doc false
   @spec proposal_program?(map()) :: boolean()
-  def proposal_program?(program), do: match?({:ok, _}, project(program, "proposal-prefix@1"))
+  def proposal_program?(program), do: match?({:ok, _, _}, selection(program, "proposal-prefix@1"))
+
+  @doc false
+  @spec condition_program?(map()) :: boolean()
+  def condition_program?(program), do: match?({:ok, _, _}, selection(program, "condition-prefix@1"))
 
   defp project(program, name) do
+    with {:ok, basis, value} <- selection(program, name),
+         do: render(name, program["ir"], basis, value)
+  end
+
+  defp selection(program, name) do
     source = program["source"]
     ir = program["ir"]
     context = program["context"]
 
+    arity = if name == "condition-prefix@1", do: 2, else: 1
+
     with true <- source["parameters"] == %{} and context["definitions"] == [],
-         true <- length(source["bindings"]) == 1 and map_size(context["bindings"]) == 1,
-         true <- ir["trigger"] == %{"kind" => "manual"} and ir["condition"] == [["literal", true]],
+         true <- length(source["bindings"]) == arity and map_size(context["bindings"]) == arity,
+         true <- ir["trigger"] == %{"kind" => "manual"},
          %{"kind" => "effect", "input" => value, "binding" => binding} = effect <- effect(ir, name),
          true <- is_boolean(value),
+         true <- condition?(name, ir, context, binding),
          true <- name == "proposal-prefix@1" or effect["completion"] == "reported_match",
          reference = context["bindings"][binding]["basis"],
          basis =
@@ -129,11 +162,16 @@ defmodule Wotex.Routines.Model do
          true <-
            basis["value"]["type"] == "boolean" and
              basis["affordance"]["operation"] == "writeproperty" do
-      render(name, ir, basis, value)
+      {:ok, basis, value}
     else
       _ -> Error.refusal(:unsupported_model_scope, "/program")
     end
   end
+
+  defp condition?("condition-prefix@1", ir, context, output),
+    do: ConditionModel.supported?(ir, context, output)
+
+  defp condition?(_, ir, _, _), do: ir["condition"] == [["literal", true]]
 
   defp effect(
          %{
@@ -156,6 +194,7 @@ defmodule Wotex.Routines.Model do
   defp effect(_, _), do: nil
 
   defp render("proposal-prefix@1", _, _, value), do: {:ok, bytes(value)}
+  defp render("condition-prefix@1", _, _, value), do: {:ok, ConditionModel.bytes(value)}
   defp render("receipt-prefix@1", _, _, value), do: {:ok, ReceiptModel.bytes(value)}
 
   defp render("satisfaction-prefix@1", _, _, value),

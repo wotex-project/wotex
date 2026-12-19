@@ -28,7 +28,7 @@ defmodule Wotex.Routines.SatisfactionTraceTest do
       schema: schema,
       graph: runner["edges"],
       initial: hd(runner["states"]),
-      paths: S.paths(runner)
+      paths: T.paths(runner)
     }
   end
 

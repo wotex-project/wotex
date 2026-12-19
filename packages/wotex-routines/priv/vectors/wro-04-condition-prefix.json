@@ -1,0 +1,268 @@
+{
+  "format": "wotex.routines.model.vector@1",
+  "scope": {
+    "profile": "condition-prefix@1",
+    "purpose": "conditional_proposal_generation_only",
+    "initial_history": "no_existing_run",
+    "time_policy": "frozen_before_deadline",
+    "environment": "manual_resume_cancel_one_observation",
+    "claims": [
+      "proposal_once",
+      "condition_required",
+      "stopped_continuation"
+    ],
+    "omissions": [
+      "authority",
+      "admission",
+      "handoff",
+      "receipts",
+      "time_progress",
+      "binding_changes",
+      "multi_original_overlap",
+      "complete_set_arbitration",
+      "physical_effects"
+    ],
+    "policy_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "runner": {
+    "oracle": "Breadth-first enumeration of qualified, false and unknown comparisons, with a retained emission count. No model or runtime code.",
+    "module": "ROUTINE-CONDITION-PREFIX",
+    "initial": "state(fresh, 0, none)",
+    "max_depth": 2,
+    "max_solutions": 9,
+    "state_count": 8,
+    "labelled_edge_count": 44,
+    "states": [
+      ["fresh", 0, "none"],
+      ["proposed", 1, "met"],
+      ["blocked", 0, "unmet"],
+      ["blocked", 0, "unknown"],
+      ["blocked", 1, "unmet"],
+      ["blocked", 1, "unknown"],
+      ["cancelled", 1, "none"],
+      ["cancelled", 0, "none"]
+    ],
+    "edges": [
+      {
+        "from": ["fresh", 0, "none"],
+        "event": "manual-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["fresh", 0, "none"],
+        "event": "manual-unmet",
+        "to": ["blocked", 0, "unmet"]
+      },
+      {
+        "from": ["fresh", 0, "none"],
+        "event": "manual-unknown",
+        "to": ["blocked", 0, "unknown"]
+      },
+      {
+        "from": ["proposed", 1, "met"],
+        "event": "manual-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["proposed", 1, "met"],
+        "event": "manual-unmet",
+        "to": ["blocked", 1, "unmet"]
+      },
+      {
+        "from": ["proposed", 1, "met"],
+        "event": "manual-unknown",
+        "to": ["blocked", 1, "unknown"]
+      },
+      {
+        "from": ["proposed", 1, "met"],
+        "event": "resume-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["proposed", 1, "met"],
+        "event": "resume-unmet",
+        "to": ["blocked", 1, "unmet"]
+      },
+      {
+        "from": ["proposed", 1, "met"],
+        "event": "resume-unknown",
+        "to": ["blocked", 1, "unknown"]
+      },
+      {
+        "from": ["proposed", 1, "met"],
+        "event": "cancel",
+        "to": ["cancelled", 1, "none"]
+      },
+      {
+        "from": ["blocked", 0, "unmet"],
+        "event": "manual-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["blocked", 0, "unmet"],
+        "event": "manual-unmet",
+        "to": ["blocked", 0, "unmet"]
+      },
+      {
+        "from": ["blocked", 0, "unmet"],
+        "event": "manual-unknown",
+        "to": ["blocked", 0, "unknown"]
+      },
+      {
+        "from": ["blocked", 0, "unmet"],
+        "event": "resume-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["blocked", 0, "unmet"],
+        "event": "resume-unmet",
+        "to": ["blocked", 0, "unmet"]
+      },
+      {
+        "from": ["blocked", 0, "unmet"],
+        "event": "resume-unknown",
+        "to": ["blocked", 0, "unknown"]
+      },
+      {
+        "from": ["blocked", 0, "unmet"],
+        "event": "cancel",
+        "to": ["cancelled", 0, "none"]
+      },
+      {
+        "from": ["blocked", 0, "unknown"],
+        "event": "manual-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["blocked", 0, "unknown"],
+        "event": "manual-unmet",
+        "to": ["blocked", 0, "unmet"]
+      },
+      {
+        "from": ["blocked", 0, "unknown"],
+        "event": "manual-unknown",
+        "to": ["blocked", 0, "unknown"]
+      },
+      {
+        "from": ["blocked", 0, "unknown"],
+        "event": "resume-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["blocked", 0, "unknown"],
+        "event": "resume-unmet",
+        "to": ["blocked", 0, "unmet"]
+      },
+      {
+        "from": ["blocked", 0, "unknown"],
+        "event": "resume-unknown",
+        "to": ["blocked", 0, "unknown"]
+      },
+      {
+        "from": ["blocked", 0, "unknown"],
+        "event": "cancel",
+        "to": ["cancelled", 0, "none"]
+      },
+      {
+        "from": ["blocked", 1, "unmet"],
+        "event": "manual-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["blocked", 1, "unmet"],
+        "event": "manual-unmet",
+        "to": ["blocked", 1, "unmet"]
+      },
+      {
+        "from": ["blocked", 1, "unmet"],
+        "event": "manual-unknown",
+        "to": ["blocked", 1, "unknown"]
+      },
+      {
+        "from": ["blocked", 1, "unmet"],
+        "event": "resume-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["blocked", 1, "unmet"],
+        "event": "resume-unmet",
+        "to": ["blocked", 1, "unmet"]
+      },
+      {
+        "from": ["blocked", 1, "unmet"],
+        "event": "resume-unknown",
+        "to": ["blocked", 1, "unknown"]
+      },
+      {
+        "from": ["blocked", 1, "unmet"],
+        "event": "cancel",
+        "to": ["cancelled", 1, "none"]
+      },
+      {
+        "from": ["blocked", 1, "unknown"],
+        "event": "manual-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["blocked", 1, "unknown"],
+        "event": "manual-unmet",
+        "to": ["blocked", 1, "unmet"]
+      },
+      {
+        "from": ["blocked", 1, "unknown"],
+        "event": "manual-unknown",
+        "to": ["blocked", 1, "unknown"]
+      },
+      {
+        "from": ["blocked", 1, "unknown"],
+        "event": "resume-met",
+        "to": ["proposed", 1, "met"]
+      },
+      {
+        "from": ["blocked", 1, "unknown"],
+        "event": "resume-unmet",
+        "to": ["blocked", 1, "unmet"]
+      },
+      {
+        "from": ["blocked", 1, "unknown"],
+        "event": "resume-unknown",
+        "to": ["blocked", 1, "unknown"]
+      },
+      {
+        "from": ["blocked", 1, "unknown"],
+        "event": "cancel",
+        "to": ["cancelled", 1, "none"]
+      },
+      {
+        "from": ["cancelled", 1, "none"],
+        "event": "manual",
+        "to": ["cancelled", 1, "none"]
+      },
+      {
+        "from": ["cancelled", 1, "none"],
+        "event": "resume",
+        "to": ["cancelled", 1, "none"]
+      },
+      {
+        "from": ["cancelled", 1, "none"],
+        "event": "cancel",
+        "to": ["cancelled", 1, "none"]
+      },
+      {
+        "from": ["cancelled", 0, "none"],
+        "event": "manual",
+        "to": ["cancelled", 0, "none"]
+      },
+      {
+        "from": ["cancelled", 0, "none"],
+        "event": "resume",
+        "to": ["cancelled", 0, "none"]
+      },
+      {
+        "from": ["cancelled", 0, "none"],
+        "event": "cancel",
+        "to": ["cancelled", 0, "none"]
+      }
+    ]
+  }
+}

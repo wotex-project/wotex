@@ -42,6 +42,9 @@ catalogue records implementation status separately.
   before using the model. An unsent completion retains any held spend.
   Supply `wotex.routines.satisfaction.trace@1` to `ReceiptTrace.replay/6`
   and preserve the matching Fact in every frame, including duplicates.
+- Select `condition-prefix@1` for one integer comparison and a fixed Boolean
+  write. Keep the clock and expected source identity fixed. Supply the actual
+  observations to Witness replay. A stale input cannot trigger a proposal.
 - Select `delay-prefix@1` only for a manual delay followed by one Boolean
   write. Keep the requested Time and elapsed-clock identity with the result.
   Pass each labelled boundary and its exact frame to `DelayTrace.replay/6`.

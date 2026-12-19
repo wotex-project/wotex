@@ -87,6 +87,35 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "if is_binary(digest)"}
   ]
 
+  @condition_mutations [
+    {"condition_unknown", "condition_model.ex", "if truth == \"met\",", "if truth != \"unmet\","},
+    {"condition_false", "condition_model.ex", "if truth == \"met\",", "if truth != \"unknown\","},
+    {"condition_observation", "condition_model.ex", "[\"blocked\", count, truth]",
+     "[\"blocked\", count, \"unmet\"]"},
+    {"condition_reissue", "condition_model.ex", "[\"blocked\", count, truth]",
+     "[\"blocked\", 0, truth]"},
+    {"condition_cancel", "condition_model.ex",
+     "{\"cancel\", from, [\"cancelled\", count, \"none\"]}",
+     "{\"cancel\", from, [\"cancelled\", 0, \"none\"]}"},
+    {"condition_stopped", "condition_model.ex", "{event, final, final}",
+     "{event, final, [\"proposed\", 1, \"met\"]}"},
+    {"condition_resume", "condition_model.ex", "~w(manual resume))", "~w(manual))"},
+    {"condition_literal", "condition_model.ex", "eq requested = ", "eq requested = not "},
+    {"condition_lower", "condition_model.ex", "unit[\"min\"] < threshold",
+     "unit[\"min\"] <= threshold"},
+    {"condition_upper", "condition_model.ex", "threshold < unit[\"max\"]",
+     "threshold <= unit[\"max\"]"},
+    {"condition_counts", "analysis_profile.ex", "transitions: 44,", "transitions: 43,"},
+    {"condition_kernel", "execution.ex", "defp gate(true, node, deadline, state),",
+     "defp gate(value, node, deadline, state) when value != false,"},
+    {"condition_witness_unknown", "witness_properties.ex",
+     "TransitionObservation.predicate(program[\"ir\"][\"condition\"], values) != true",
+     "TransitionObservation.predicate(program[\"ir\"][\"condition\"], values) == false"},
+    {"condition_witness_false", "witness_properties.ex",
+     "TransitionObservation.predicate(program[\"ir\"][\"condition\"], values) != true",
+     "TransitionObservation.predicate(program[\"ir\"][\"condition\"], values) == \"unknown\""}
+  ]
+
   @delay_mutations [
     {"model_early", "delay_model.ex", "when at < delay, do:", "when at < delay - 1, do:"},
     {"model_late", "delay_model.ex", "when at >= budget, do:", "when at > budget, do:"},
@@ -210,8 +239,21 @@ defmodule Wotex.Routines.CorrespondenceCheck do
                              ~s|byte_size(bytes) <= prepared.request["effective_limits"]["max_output_bytes"] + 1|}
                           ]
 
-  def run(["--child", suite, replacement])
-      when suite in ~w(kernel receipt delay delay_trace satisfaction satisfaction_trace completion proposal_trace) do
+  # Resolve the suite, its minimum and its files from one closed selection
+  # in both the driver and each isolated VM.
+  @suites %{
+    "kernel" => {17, ~w(correspondence evaluation), 30_000},
+    "proposal_trace" => {7, ~w(proposal_trace), 30_000},
+    "receipt" => {8, ~w(receipt_model), 150_000},
+    "delay" => {2, ~w(delay_model), 150_000},
+    "delay_trace" => {7, ~w(delay_trace), 150_000},
+    "satisfaction" => {4, ~w(satisfaction_model), 150_000},
+    "satisfaction_trace" => {7, ~w(satisfaction_trace), 150_000},
+    "condition" => {6, ~w(condition_model), 150_000},
+    "completion" => {7, ~w(analysis_completion), 30_000}
+  }
+
+  def run(["--child", suite, replacement]) when is_map_key(@suites, suite) do
     Application.load(:wotex_routines)
 
     if replacement != "baseline" do
@@ -228,32 +270,8 @@ defmodule Wotex.Routines.CorrespondenceCheck do
       formatters: [ExUnit.CLIFormatter, Wotex.Routines.CorrespondenceAssertions]
     )
 
-    case suite do
-      "proposal_trace" ->
-        Code.require_file("test/wotex/routines/proposal_trace_test.exs", root)
-
-      "completion" ->
-        Code.require_file("test/wotex/routines/analysis_completion_test.exs", root)
-
-      "satisfaction_trace" ->
-        Code.require_file("test/wotex/routines/satisfaction_trace_test.exs", root)
-
-      "satisfaction" ->
-        Code.require_file("test/wotex/routines/satisfaction_model_test.exs", root)
-
-      "delay_trace" ->
-        Code.require_file("test/wotex/routines/delay_trace_test.exs", root)
-
-      "delay" ->
-        Code.require_file("test/wotex/routines/delay_model_test.exs", root)
-
-      "receipt" ->
-        Code.require_file("test/wotex/routines/receipt_model_test.exs", root)
-
-      "kernel" ->
-        Code.require_file("test/wotex/routines/correspondence_test.exs", root)
-        Code.require_file("test/wotex/routines/evaluation_test.exs", root)
-    end
+    {_, files, _} = Map.fetch!(@suites, suite)
+    Enum.each(files, &Code.require_file("test/wotex/routines/#{&1}_test.exs", root))
 
     result = ExUnit.run()
     IO.puts("CORRESPONDENCE_RESULT=" <> JSON.encode!(result))
@@ -262,6 +280,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
 
   def run([]), do: check("kernel", @mutations)
   def run(["--proposal-trace"]), do: check("proposal_trace", @proposal_trace_mutations)
+  def run(["--condition"]), do: check("condition", @condition_mutations)
   def run(["--completion"]), do: check("completion", @completion_mutations)
   def run(["--receipt"]), do: check("receipt", @receipt_mutations)
   def run(["--delay"]), do: check("delay", @delay_mutations)
@@ -272,26 +291,13 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   def run(_),
     do:
       raise(
-        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--completion]"
+        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--condition|--completion]"
       )
 
   defp check(suite, mutations) do
     baseline = execute(suite, "baseline")
 
-    minimum =
-      Map.fetch!(
-        %{
-          "proposal_trace" => 7,
-          "receipt" => 8,
-          "kernel" => 17,
-          "delay" => 2,
-          "delay_trace" => 7,
-          "satisfaction" => 4,
-          "satisfaction_trace" => 7,
-          "completion" => 7
-        },
-        suite
-      )
+    {minimum, _, _} = Map.fetch!(@suites, suite)
 
     ensure!(
       complete?(baseline.result) and baseline.result["total"] >= minimum,
@@ -350,10 +356,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     arguments = paths ++ [Path.expand(__ENV__.file), "--child", suite, replacement]
     task = Task.async(fn -> System.cmd(executable, arguments, stderr_to_stdout: true) end)
 
-    timeout =
-      if suite in ~w(receipt delay delay_trace satisfaction satisfaction_trace),
-        do: 150_000,
-        else: 30_000
+    {_, _, timeout} = Map.fetch!(@suites, suite)
 
     case Task.yield(task, timeout) || Task.shutdown(task, :brutal_kill) do
       {:ok, {output, status}} -> parse(output, status)

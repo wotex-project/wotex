@@ -1,6 +1,7 @@
 defmodule Wotex.Routines.Analysis do
   @moduledoc """
-  Executes regenerated proposal, receipt, satisfaction and delay models under one deadline.
+  Executes regenerated models for conditional or unconditional proposals,
+  receipts, satisfaction and delay under one deadline.
 
   The consumer owns the task, bounded queue and concurrency. Establish the VM
   monotonic deadline before queueing; preparation and both disposable searches

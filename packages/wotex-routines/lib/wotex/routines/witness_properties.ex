@@ -1,7 +1,7 @@
 defmodule Wotex.Routines.WitnessProperties do
   @moduledoc false
 
-  alias Wotex.Routines.TransitionTree
+  alias Wotex.Routines.{Limits, TransitionObservation, TransitionTree}
 
   @stopped ~w(completed refused failed unknown cancelled expired partial)
   @ranks %{
@@ -70,6 +70,17 @@ defmodule Wotex.Routines.WitnessProperties do
   end
 
   # Use the independent transition verifier, never the forward builder.
+  # Kernel admission has checked the complete frame. Evaluate the original
+  # observation independently of the forward predicate machine.
+  @doc false
+  @spec condition_violated?(map(), map(), map(), Limits.t()) :: boolean()
+  def condition_violated?(%{"proposals" => []}, _, _, _), do: false
+
+  def condition_violated?(_, program, frame, limits) do
+    values = TransitionObservation.values(program, frame["snapshot"], frame["time"], limits)
+    TransitionObservation.predicate(program["ir"]["condition"], values) != true
+  end
+
   @doc false
   @spec fixed_proposal?(map(), map()) :: boolean()
   def fixed_proposal?(%{"proposals" => []}, _), do: true

@@ -3,6 +3,20 @@ defmodule Wotex.Routines.Test.TraceFixtures do
 
   alias Wotex.Routines.Model
 
+  # The independent vector lists edges in breadth-first order, so the first
+  # path to each state is also one of its shortest paths.
+  @spec paths(map()) :: map()
+  def paths(runner) do
+    initial = hd(runner["states"])
+
+    runner["edges"]
+    |> Enum.reduce(%{initial => []}, fn edge, found ->
+      path = Map.fetch!(found, edge["from"])
+      Map.put_new(found, edge["to"], [edge | path])
+    end)
+    |> Map.new(fn {state, path} -> {state, Enum.reverse(path)} end)
+  end
+
   # Assemble the complete request independently from the production checker.
   @spec request(Model.t(), map(), {pos_integer(), pos_integer(), pos_integer()}) :: map()
   def request(model, time, {states, transitions, output}) do

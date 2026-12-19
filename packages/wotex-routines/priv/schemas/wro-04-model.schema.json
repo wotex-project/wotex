@@ -2629,6 +2629,61 @@
             "policy_digest"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "profile": {
+              "const": "condition-prefix@1"
+            },
+            "purpose": {
+              "const": "conditional_proposal_generation_only"
+            },
+            "initial_history": {
+              "const": "no_existing_run"
+            },
+            "time_policy": {
+              "const": "frozen_before_deadline"
+            },
+            "environment": {
+              "const": "manual_resume_cancel_one_observation"
+            },
+            "claims": {
+              "const": [
+                "proposal_once",
+                "condition_required",
+                "stopped_continuation"
+              ]
+            },
+            "omissions": {
+              "const": [
+                "authority",
+                "admission",
+                "handoff",
+                "receipts",
+                "time_progress",
+                "binding_changes",
+                "multi_original_overlap",
+                "complete_set_arbitration",
+                "physical_effects"
+              ]
+            },
+            "policy_digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "profile",
+            "purpose",
+            "initial_history",
+            "time_policy",
+            "environment",
+            "claims",
+            "omissions",
+            "policy_digest"
+          ],
+          "additionalProperties": false
         }
       ]
     },

@@ -342,6 +342,84 @@ defmodule ProposalModelArchiveConsumerTest do
     end
   end
 
+  test "the installed runner distinguishes false and unknown before and after the write", c do
+    vector =
+      :wotex_routines
+      |> :code.priv_dir()
+      |> List.to_string()
+      |> Path.join("vectors/wro-04-condition-prefix.json")
+      |> File.read!()
+      |> JSON.decode!()
+
+    query = %{
+      module: "ROUTINE-CONDITION-PREFIX",
+      initial: "state(fresh, 0, none)",
+      pattern: "S:State",
+      max_depth: 2,
+      max_solutions: 9
+    }
+
+    path = System.fetch_env!("WOTEX_ROUTINES_MAUDE_PATH")
+    expected = Enum.map(vector["runner"]["states"], &("state(" <> Enum.join(&1, ",") <> ")"))
+    sensor = hd(c.context["bases"])
+
+    context =
+      put_in(c.context, ["bindings", "sensor"], %{
+        "basis" => Map.take(sensor, ~w(id version semantic_digest)),
+        "thing_id" => c.fact["thing_id"],
+        "resource_roles" => %{}
+      })
+
+    for literal <- [false, true], op <- ~w(eq gt lt) do
+      source = %{
+        c.source
+        | "bindings" => ~w(output sensor),
+          "condition" => %{"op" => op, "binding" => "sensor", "value" => 2000},
+          "steps" => %{c.source["steps"] | "input" => literal}
+      }
+
+      assert {:ok, program} = Compiler.compile(source, context, c.profile, c.limits)
+      assert {:ok, model} = Model.compile(program, vector["scope"], c.profile, c.limits)
+      deadline = System.monotonic_time(:millisecond) + 5000
+      native = [maude_path: path, timeout: 2000, max_response_bytes: 65_536, deadline_ms: deadline]
+
+      assert {:ok, identity} =
+               ExMaude.Verification.SearchRun.run(model.data["model_bytes"], query, native)
+
+      assert identity.termination == :completed_declared_bound
+
+      states =
+        Enum.map(identity.solutions, &String.replace(&1.substitution["S:State"], ~r/\s+/, ""))
+
+      assert Enum.sort(states) == Enum.sort(expected)
+
+      for count <- [0, 1], truth <- ~w(unknown unmet) do
+        assert "state(blocked,#{count},#{truth})" in states
+      end
+
+      request = analysis_request(model, identity)
+      options = %{maude_path: path, deadline_ms: deadline}
+      assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
+      assert result.data["execution"] == "completed_bounded", inspect(result)
+      assert result.data["counts"] == %{"states" => 8, "transitions" => 44}
+      assert result.data["admission"] == "inconclusive"
+      check_completion(c, model, request, result)
+
+      changed = put_in(source, ["condition", "value"], 2001)
+      assert {:ok, other} = Compiler.compile(changed, context, c.profile, c.limits)
+
+      assert {:error, %Error{}} =
+               Analysis.verify_completion(
+                 result,
+                 other,
+                 vector["scope"],
+                 request,
+                 c.profile,
+                 c.limits
+               )
+    end
+  end
+
   test "the installed runner distinguishes unsent matches from handed reports", c do
     vector =
       :wotex_routines
@@ -1054,6 +1132,7 @@ defmodule ProposalModelArchiveConsumerTest do
         "proposal-prefix@1" -> {3, 5, 2}
         "receipt-prefix@1" -> {12, 37, 5}
         "satisfaction-prefix@1" -> {14, 45, 5}
+        "condition-prefix@1" -> {8, 44, 2}
         "delay-prefix@1" -> {20, 68, 5}
       end
 

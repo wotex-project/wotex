@@ -70,6 +70,11 @@ already matches the requested value, `satisfaction-prefix@1` also models
 completion before handoff. A held reservation stays charged. Use
 `delay-prefix@1` for a delay followed by the write. It samples the delay
 and run boundaries, cancellation and changes to the elapsed clock.
+Use `condition-prefix@1` for a single integer Property comparison with
+one Boolean output. False and unknown observations block new proposals.
+A true observation can start the write once. The `condition_required`
+Witness property checks the original observation at each emission.
+
 `Wotex.Routines.Analysis.run/5` requires the complete expected binding, an
 explicit interpreter and a monotonic deadline that includes queue time.
 A bounded search cannot authorize a write. ExMaude is optional and pinned
