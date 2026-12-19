@@ -63,29 +63,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">refuse a changed token</td>
-    <td style="white-space: nowrap; text-align: right">15.29 K</td>
-    <td style="white-space: nowrap; text-align: right">65.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.01%</td>
-    <td style="white-space: nowrap; text-align: right">64.71 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">82.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">15.08 K</td>
+    <td style="white-space: nowrap; text-align: right">66.30 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7.40%</td>
+    <td style="white-space: nowrap; text-align: right">65.25 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">82.33 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">refuse the missing final reply</td>
-    <td style="white-space: nowrap; text-align: right">9.09 K</td>
-    <td style="white-space: nowrap; text-align: right">110.06 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.71%</td>
-    <td style="white-space: nowrap; text-align: right">108.58 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">136.25 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">8.96 K</td>
+    <td style="white-space: nowrap; text-align: right">111.55 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5.36%</td>
+    <td style="white-space: nowrap; text-align: right">110.46 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">139.04 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">review four exchanges</td>
-    <td style="white-space: nowrap; text-align: right">8.73 K</td>
-    <td style="white-space: nowrap; text-align: right">114.57 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.42%</td>
-    <td style="white-space: nowrap; text-align: right">113.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">142.00 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">8.53 K</td>
+    <td style="white-space: nowrap; text-align: right">117.20 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.71%</td>
+    <td style="white-space: nowrap; text-align: right">115.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">143.36 &micro;s</td>
   </tr>
 
 </table>
@@ -100,20 +100,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">refuse a changed token</td>
-    <td style="white-space: nowrap;text-align: right">15.29 K</td>
+    <td style="white-space: nowrap;text-align: right">15.08 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">refuse the missing final reply</td>
-    <td style="white-space: nowrap; text-align: right">9.09 K</td>
+    <td style="white-space: nowrap; text-align: right">8.96 K</td>
     <td style="white-space: nowrap; text-align: right">1.68x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">review four exchanges</td>
-    <td style="white-space: nowrap; text-align: right">8.73 K</td>
-    <td style="white-space: nowrap; text-align: right">1.75x</td>
+    <td style="white-space: nowrap; text-align: right">8.53 K</td>
+    <td style="white-space: nowrap; text-align: right">1.77x</td>
   </tr>
 
 </table>

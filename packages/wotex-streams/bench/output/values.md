@@ -63,29 +63,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">validate descriptor</td>
-    <td style="white-space: nowrap; text-align: right">68.02 K</td>
-    <td style="white-space: nowrap; text-align: right">14.70 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;33.18%</td>
-    <td style="white-space: nowrap; text-align: right">13.63 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">40.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">71.22 K</td>
+    <td style="white-space: nowrap; text-align: right">14.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;27.30%</td>
+    <td style="white-space: nowrap; text-align: right">13.08 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">35.08 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate frame</td>
-    <td style="white-space: nowrap; text-align: right">46.25 K</td>
-    <td style="white-space: nowrap; text-align: right">21.62 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;27.29%</td>
-    <td style="white-space: nowrap; text-align: right">19.96 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">54.80 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">50.96 K</td>
+    <td style="white-space: nowrap; text-align: right">19.62 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;21.62%</td>
+    <td style="white-space: nowrap; text-align: right">18.46 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">44.59 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate status</td>
-    <td style="white-space: nowrap; text-align: right">30.48 K</td>
-    <td style="white-space: nowrap; text-align: right">32.81 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;13.99%</td>
-    <td style="white-space: nowrap; text-align: right">31.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">44.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">32.72 K</td>
+    <td style="white-space: nowrap; text-align: right">30.56 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.17%</td>
+    <td style="white-space: nowrap; text-align: right">29.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">41 &micro;s</td>
   </tr>
 
 </table>
@@ -100,20 +100,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">validate descriptor</td>
-    <td style="white-space: nowrap;text-align: right">68.02 K</td>
+    <td style="white-space: nowrap;text-align: right">71.22 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate frame</td>
-    <td style="white-space: nowrap; text-align: right">46.25 K</td>
-    <td style="white-space: nowrap; text-align: right">1.47x</td>
+    <td style="white-space: nowrap; text-align: right">50.96 K</td>
+    <td style="white-space: nowrap; text-align: right">1.4x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate status</td>
-    <td style="white-space: nowrap; text-align: right">30.48 K</td>
-    <td style="white-space: nowrap; text-align: right">2.23x</td>
+    <td style="white-space: nowrap; text-align: right">32.72 K</td>
+    <td style="white-space: nowrap; text-align: right">2.18x</td>
   </tr>
 
 </table>

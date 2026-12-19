@@ -63,29 +63,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">validate attachment</td>
-    <td style="white-space: nowrap; text-align: right">11.94 K</td>
-    <td style="white-space: nowrap; text-align: right">83.75 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.06%</td>
-    <td style="white-space: nowrap; text-align: right">83.08 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">102.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">12.77 K</td>
+    <td style="white-space: nowrap; text-align: right">78.31 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.78%</td>
+    <td style="white-space: nowrap; text-align: right">77.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">96.36 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">retire on peer loss</td>
-    <td style="white-space: nowrap; text-align: right">1.84 K</td>
-    <td style="white-space: nowrap; text-align: right">544.63 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.08%</td>
-    <td style="white-space: nowrap; text-align: right">540.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">650.39 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.03 K</td>
+    <td style="white-space: nowrap; text-align: right">492.55 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.39%</td>
+    <td style="white-space: nowrap; text-align: right">485.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">560.67 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">one message and close</td>
-    <td style="white-space: nowrap; text-align: right">1.71 K</td>
-    <td style="white-space: nowrap; text-align: right">585.02 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.40%</td>
-    <td style="white-space: nowrap; text-align: right">579.15 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">699.35 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.87 K</td>
+    <td style="white-space: nowrap; text-align: right">534.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.41%</td>
+    <td style="white-space: nowrap; text-align: right">529.17 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">594.41 &micro;s</td>
   </tr>
 
 </table>
@@ -100,20 +100,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">validate attachment</td>
-    <td style="white-space: nowrap;text-align: right">11.94 K</td>
+    <td style="white-space: nowrap;text-align: right">12.77 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">retire on peer loss</td>
-    <td style="white-space: nowrap; text-align: right">1.84 K</td>
-    <td style="white-space: nowrap; text-align: right">6.5x</td>
+    <td style="white-space: nowrap; text-align: right">2.03 K</td>
+    <td style="white-space: nowrap; text-align: right">6.29x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">one message and close</td>
-    <td style="white-space: nowrap; text-align: right">1.71 K</td>
-    <td style="white-space: nowrap; text-align: right">6.99x</td>
+    <td style="white-space: nowrap; text-align: right">1.87 K</td>
+    <td style="white-space: nowrap; text-align: right">6.83x</td>
   </tr>
 
 </table>
