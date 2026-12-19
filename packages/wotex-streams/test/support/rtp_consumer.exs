@@ -11,6 +11,7 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
   @session String.duplicate("c", 32)
   @track String.duplicate("d", 32)
   @id String.duplicate("e", 32)
+  @inputs JSON.decode!(File.read!(Path.join(__DIR__, "inputs.json")))
   @ticks %{"epoch" => String.duplicate("f", 32), "rate_n" => 48_000, "rate_d" => 1}
   @limits %{
     "max_sessions" => 1,
@@ -101,8 +102,141 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
     assert {:ok, _} = command(pid, 4, "close")
   end
 
-  defp options do
-    registration = RTP.registration()
+  test "other protocol identities and private setup cannot select the offline reader" do
+    expected = pin()
+    %{descriptor: descriptor} = options()
+
+    for cell <- ~w(rtsp-1 rtsp-2 onvif-media onvif-media2 webrtc sendspin srtp) do
+      foreign = put_in(expected, ["profile", "id"], "urn:example:" <> cell)
+      selected = Map.put(descriptor, "profile", foreign["profile"])
+
+      for registration <- [foreign, expected] do
+        assert {:error, %{"code" => "unsupported_profile", "path" => []}} =
+                 RTP.install(registration, selected, @limits, %{"setup" => "private"})
+      end
+    end
+
+    for field <- ~w(implementation_ref security_contract timing_contract parameter_schema) do
+      changed = put_in(expected, [field, "sha256"], String.duplicate("0", 64))
+
+      assert {:error, %{"code" => "stale_basis", "path" => []}} =
+               RTP.install(changed, descriptor, @limits, nil)
+    end
+
+    refute_received {:wotex_frame, _, _, _}
+  end
+
+  test "independent extended counters cross three sequence rollovers under one delivery slot" do
+    pid = start_supervised!(Session.child_spec(options()))
+    assert {:ok, _} = command(pid, 1, "open")
+    assert {:ok, _} = command(pid, 2, "start")
+    receipt = %{"clock_epoch" => @clock, "monotonic_us" => "0"}
+
+    for index <- 0..50 do
+      # Count in the sender's unwrapped domain. Only the wire fields truncate.
+      sequence = 65_533 + index * 3000
+      ticks = 4_294_967_200 + index * 480_000
+      marker = rem(index, 2)
+      packet = <<128, marker::1, 96::7, sequence::16, ticks::32, 47::32, index>>
+      missing = if index == 0, do: 0, else: 2999
+      assert {:ok, result} = RTP.ingest(pid, :rtp, packet, @peer, @stream, receipt)
+      assert result == %{"marker" => marker == 1, "missing" => missing, "report" => nil}
+      assert_receive {:wotex_frame, ^pid, token, frame}
+      assert frame["sequence"] == Integer.to_string(sequence)
+      assert frame["source_ticks"] == Integer.to_string(ticks)
+      assert frame["payload"] == <<index>>
+      assert frame["flags"] == if(index == 0, do: [], else: ["discontinuity"])
+      assert :ok = Session.release(pid, token)
+
+      for {step, delta} <- [{3001, 1}, {1, 480_001}] do
+        bad = <<128, 96, sequence + step::16, ticks + delta::32, 47::32, 0>>
+
+        assert {:error, %{"code" => "protocol_error"}} =
+                 RTP.ingest(pid, :rtp, bad, @peer, @stream, receipt)
+      end
+
+      refute_received {:wotex_frame, ^pid, _, _}
+    end
+
+    assert {:ok, %{"status" => %{"streams" => [stream]}}} = command(pid, 3, "status")
+    assert stream["lost_frames"] == "149950"
+    assert stream["last_sequence"] == "215533"
+    assert stream["accepted_bytes"] == "51"
+    assert stream["queued_bytes"] == 0
+    assert {:ok, _} = command(pid, 4, "close")
+  end
+
+  test "all admitted CNAME sizes bind a single aligned report and preserve the prior clock" do
+    receipt = %{"clock_epoch" => @clock, "monotonic_us" => "0"}
+
+    for size <- 1..64 do
+      name = String.duplicate("p", size)
+      pid = start_supervised!(Session.child_spec(options(name)))
+      assert {:ok, _} = command(pid, 1, "open")
+      assert {:ok, _} = command(pid, 2, "start")
+      packet = report(name, 100)
+      assert {:ok, accepted} = RTP.ingest(pid, :rtcp, packet, @peer, @stream, receipt)
+      assert accepted["ntp"] == "100"
+      assert accepted["clock_trust"] == "unknown"
+
+      for {bytes, code} <- [
+            {report(name, 99), "original_retired"},
+            {report(String.duplicate("q", size), 101), "stale_basis"},
+            {report(name, 102) <> <<0::32>>, "protocol_error"}
+          ] do
+        assert {:error, %{"code" => ^code, "path" => []}} =
+                 RTP.ingest(pid, :rtcp, bytes, @peer, @stream, receipt)
+      end
+
+      refute_received {:wotex_frame, ^pid, _, _}
+      packet = <<128, 96, 1::16, 200::32, 47::32, 0>>
+
+      assert {:ok, %{"report" => ^accepted}} =
+               RTP.ingest(pid, :rtp, packet, @peer, @stream, receipt)
+
+      assert_receive {:wotex_frame, ^pid, token, _}
+      assert :ok = Session.release(pid, token)
+      assert {:ok, _} = command(pid, 3, "close")
+    end
+  end
+
+  defp report(name, ntp) do
+    body = <<47::32, 1, byte_size(name), name::binary, 0>>
+    words = div(byte_size(body) + 3, 4)
+    remaining = words * 32 - bit_size(body)
+
+    <<128, 200, 6::16, 47::32, ntp::64, 81::32, 1::32, 1::32, 129, 202, words::16, body::binary,
+      0::size(remaining)>>
+  end
+
+  defp pin do
+    ref = fn suffix, input ->
+      %{
+        "id" => "urn:wotex:streams:rtp:offline" <> suffix,
+        "version" => "1.0.1",
+        "sha256" => Map.fetch!(@inputs, input)
+      }
+    end
+
+    %{
+      "profile" => ref.("", "schema"),
+      "directions" => ["receive"],
+      "operations" => ~w(close open renew start status),
+      "roles" => ["urn:wotex:streams:media"],
+      "implementation_ref" => ref.(":implementation", "implementation"),
+      "vector_ref" => ref.(":vectors", "vectors"),
+      "format_contracts" => [ref.(":opaque", "schema")],
+      "parameter_schema" => ref.(":parameter_schema", "schema"),
+      "security_contract" => ref.(":security_contract", "schema"),
+      "timing_contract" => ref.(":timing_contract", "schema"),
+      "resource_contract" => ref.(":resource_contract", "schema"),
+      "lifecycle_contract" => ref.(":lifecycle_contract", "schema")
+    }
+  end
+
+  defp options(cname \\ "x") do
+    registration = pin()
+    assert RTP.registration() === registration
     profile = registration["profile"]
     [format] = registration["format_contracts"]
 
@@ -125,7 +259,7 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
       "tracks" => [track]
     }
 
-    source = %{"peer" => @peer, "ssrc" => 47, "cname" => "x"}
+    source = %{"peer" => @peer, "ssrc" => 47, "cname" => cname}
     assert {:ok, binding} = RTP.install(registration, descriptor, @limits, source)
 
     stream = %{

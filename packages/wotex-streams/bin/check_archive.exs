@@ -72,6 +72,23 @@ defmodule Wotex.Streams.Check.Archive do
   defp write_consumer!(consumer, extracted, name) do
     File.mkdir_p!(Path.join(consumer, "test"))
 
+    if name == "rtp" do
+      # Derive the three registration identities from the inspected inputs,
+      # before compiling the reader in the independent consumer.
+      implementation =
+        for path <- ~w(rtp.ex rtp/packet.ex rtp/receiver.ex) do
+          File.read!(Path.join([extracted, "lib/wotex/streams", path]))
+        end
+
+      identities = %{
+        "implementation" => :sha256 |> :crypto.hash(implementation) |> Base.encode16(case: :lower),
+        "schema" => digest(Path.join(extracted, "priv/schemas/rtp.json")),
+        "vectors" => digest(Path.join(extracted, "priv/vectors/rtp.json"))
+      }
+
+      File.write!(Path.join(consumer, "test/inputs.json"), JSON.encode!(identities))
+    end
+
     File.write!(Path.join(consumer, "mix.exs"), """
     defmodule WotexStreamsArchiveConsumer.MixProject do
       use Mix.Project
