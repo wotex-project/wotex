@@ -235,6 +235,9 @@ separately. Virtual link changes establish no physical interface behavior.
 
 ## Evidence
 
+The [route-loss results](../provenance/interface-replacement-2026-12.md)
+record six installed runs with dummy interfaces, the earlier archive's
+five failed assertions and ordinary runs on three toolchains.
 The [cross-platform results](../provenance/cross-platform-datagrams-2026-12.md)
 cover both pinned archives on macOS and in a Linux ARM64 guest. They include
 a per-socket drop count for the isolated Linux burst.
