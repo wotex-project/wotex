@@ -1,7 +1,15 @@
 # Wotex Lab completion contract
 
-Plan version: 1.28.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.29.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.29 adds keyboard, touch and accessibility checks to WLB-C14.
+Drive both surfaces with real browser keys. Check the focused element is
+visible, compare role and name snapshots, and exercise opening and
+dismissing search from an article, catalogue and narrow navigation.
+Verify history restoration, active option identity and touch activation.
+Run the same local axe-core rules on eight states of each reader. Keep
+manual assistive technology and broader content review separate.
 
 Version 1.28 checks the composed site through a local HTTP server.
 Verify the documentation and Storybook indexes and asset trees under

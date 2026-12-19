@@ -64,6 +64,10 @@ body {
 .lab-docs nav summary:hover {
   background: var(--doc-surface);
 }
+.lab-docs :is(a, summary, button, [data-doc-catalogue-filter], [tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--doc-foreground);
+  outline-offset: -2px;
+}
 .lab-docs .doc-skip-link {
   position: fixed;
   top: 8px;
@@ -616,7 +620,7 @@ body {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.lab-docs [data-doc-search-results] li[aria-selected="true"] {
+.lab-docs [data-doc-search-results] [aria-selected="true"] {
   background: var(--doc-surface);
 }
 @media (max-width: 1119px) {

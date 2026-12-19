@@ -20,7 +20,9 @@ const requestedCatalogue = (hash: string) => {
 
 const updateNavigation = (root: HTMLElement, view: string) => {
   const section = view === "article" ? (root.dataset.docSection ?? "guides") : view
-  for (const link of root.querySelectorAll<HTMLAnchorElement>(".doc-primary-nav a")) {
+  for (const link of root.querySelectorAll<HTMLAnchorElement>(
+    ".doc-primary-nav a, .doc-drawer-sections a",
+  )) {
     const selected = section === "guides" ? !link.hash : link.hash === `#doc-${section}`
     if (selected) {
       link.setAttribute("aria-current", "page")
@@ -47,12 +49,128 @@ const filterCatalogue = (catalogue: HTMLElement, query: string) => {
   }
 }
 
+// The inline renderer supplies an option containing a link. Keep a single
+// selection target with the same id and URL, controlled by the combobox.
+const mountResultOptions = (root: HTMLElement, signal: AbortSignal) => {
+  const results = root.querySelector<HTMLElement>("[data-doc-search-results]")
+  if (!results) {
+    return
+  }
+  results.setAttribute("aria-label", "Search results")
+
+  const update = () => {
+    for (const item of results.querySelectorAll<HTMLElement>(":scope > li[role=option][id]")) {
+      const link = item.querySelector<HTMLAnchorElement>(":scope > a[href]")
+      if (link) {
+        link.setAttribute("role", "option")
+        link.setAttribute("aria-selected", item.getAttribute("aria-selected") ?? "false")
+        link.tabIndex = -1
+        link.id = item.id
+        item.removeAttribute("id")
+        item.removeAttribute("aria-selected")
+        item.setAttribute("role", "none")
+      }
+    }
+  }
+
+  update()
+  const observer = new MutationObserver(update)
+  observer.observe(results, { childList: true })
+  signal.addEventListener("abort", () => observer.disconnect(), { once: true })
+}
+
+// Phoenix Assets owns the search and navigation state. The compact reader
+// restores the keyboard origin when its inline panels replace one another.
+const mountReaderFocus = (root: HTMLElement, signal: AbortSignal) => {
+  const menu = root.querySelector<HTMLButtonElement>("[data-doc-nav-toggle]")
+  const drawer = root.querySelector<HTMLElement>("[data-doc-nav]")
+  const search = root.querySelector<HTMLElement>("[data-doc-search-dialog]")
+  const trigger = root.querySelector<HTMLButtonElement>("[data-doc-search-open]")
+  let source: HTMLElement | null = null
+
+  if (menu && drawer) {
+    const expanded = () => menu.getAttribute("aria-expanded") === "true"
+
+    const menuObserver = new MutationObserver(() => {
+      if (expanded()) {
+        drawer.querySelector<HTMLAnchorElement>(".doc-drawer-sections a")?.focus()
+      }
+    })
+    menuObserver.observe(menu, { attributes: true, attributeFilter: ["aria-expanded"] })
+    signal.addEventListener("abort", () => menuObserver.disconnect(), { once: true })
+
+    const dismiss = () => {
+      if (expanded()) {
+        menu.click()
+      }
+    }
+
+    document.addEventListener(
+      "focusin",
+      (event) => {
+        if (
+          event.target instanceof Node &&
+          event.target !== menu &&
+          !drawer.contains(event.target)
+        ) {
+          dismiss()
+        }
+      },
+      { signal },
+    )
+    window.matchMedia("(min-width: 840px)").addEventListener("change", dismiss, { signal })
+  }
+
+  if (!search || !trigger) {
+    return
+  }
+  search.id = search.id || "doc-reader-search"
+  trigger.setAttribute("aria-controls", search.id)
+  trigger.setAttribute("aria-expanded", String(search.hasAttribute("open")))
+
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === "k" &&
+        !search.hasAttribute("open")
+      ) {
+        const active = document.activeElement
+        if (drawer?.contains(active) && menu?.getAttribute("aria-expanded") === "true") {
+          source = menu
+        } else if (active instanceof HTMLElement && root.contains(active)) {
+          source = active
+        }
+      }
+    },
+    { capture: true, signal },
+  )
+
+  const searchObserver = new MutationObserver(() => {
+    const open = search.hasAttribute("open")
+    trigger.setAttribute("aria-expanded", String(open))
+    if (!open) {
+      // An index jump or a result activation may already own the new focus.
+      if (document.activeElement === trigger && source?.getClientRects().length) {
+        source.focus({ preventScroll: true })
+      }
+      source = null
+    }
+  })
+  searchObserver.observe(search, { attributes: true, attributeFilter: ["open"] })
+  signal.addEventListener("abort", () => searchObserver.disconnect(), { once: true })
+}
+
 const mountReader = () => {
   const root = document.querySelector<HTMLElement>(".lab-docs")
   if (!root) {
     return
   }
   const abort = new AbortController()
+  mountReaderFocus(root, abort.signal)
+  mountResultOptions(root, abort.signal)
+  let catalogueSource: HTMLElement | null = null
 
   const theme = () => {
     const value = document.documentElement.dataset.docTheme ?? root.dataset.docTheme ?? "system"
@@ -74,6 +192,7 @@ const mountReader = () => {
   theme()
 
   const catalogueView = () => {
+    const previous = root.dataset.docView
     const requested = requestedCatalogue(location.hash)
     const view =
       requested !== "article" && root.querySelector(`[data-doc-catalogue="${requested}"]`)
@@ -89,6 +208,11 @@ const mountReader = () => {
       }
     }
     updateNavigation(root, view)
+    if (previous && previous !== "article" && view === "article" && !location.hash) {
+      const fallback = root.querySelector<HTMLElement>("#doc-main")
+      const target = catalogueSource?.getClientRects().length ? catalogueSource : fallback
+      target?.focus({ preventScroll: true })
+    }
   }
 
   catalogueView()
@@ -137,6 +261,9 @@ const mountReader = () => {
       }
       const index = event.target.closest<HTMLAnchorElement>("[data-doc-index]")
       if (index) {
+        catalogueSource = index.closest("[data-doc-nav]")
+          ? root.querySelector<HTMLElement>("[data-doc-nav-toggle]")
+          : index
         root
           .querySelector<HTMLButtonElement>(
             "[data-doc-search-dialog][open] [data-doc-search-close]",
@@ -209,12 +336,14 @@ const mountReader = () => {
 
   window.addEventListener(
     "pagehide",
-    () => {
-      abort.abort()
-      observer.disconnect()
+    (event) => {
+      if (!event.persisted) {
+        abort.abort()
+        observer.disconnect()
+      }
     },
     {
-      once: true,
+      signal: abort.signal,
     },
   )
 }

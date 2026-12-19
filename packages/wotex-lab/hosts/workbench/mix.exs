@@ -21,7 +21,10 @@ defmodule WotexLabWorkbench.MixProject do
         include_priv_for: [:baml_elixir, :beamlens, :puck]
       ],
       test_coverage: [tool: ExCoveralls],
-      dialyzer: [plt_file: {:no_warn, "priv/plts/dialyxir.plt"}, plt_add_apps: [:mix, :ex_unit]],
+      dialyzer: [
+        plt_file: {:no_warn, "priv/plts/dialyxir.plt"},
+        plt_add_apps: dialyzer_apps(Mix.env())
+      ],
       releases: [wotex_lab_workbench: [include_executables_for: [:unix], strip_beams: true]]
     ]
   end
@@ -141,6 +144,9 @@ defmodule WotexLabWorkbench.MixProject do
         raise "DOC_SHELL_CANDIDATE requires WOTEX_PATH_DEPS=1"
     end
   end
+
+  defp dialyzer_apps(:test), do: [:mix, :ex_unit, :phoenix_test_playwright, :playwright_ex]
+  defp dialyzer_apps(_), do: [:mix, :ex_unit]
 
   defp elixirc_paths(:test), do: ["lib", "test/support"]
   defp elixirc_paths(_), do: ["lib"]

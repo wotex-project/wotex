@@ -1,7 +1,13 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.1. Contract: accepted. Implementation status:
+Specification version: 0.9.2. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.2 requires the hosted and static readers to preserve focus
+through inline search, navigation and catalogue history. Their search
+results expose one selectable target per link. The local browser suite
+checks keyboard and touch interaction, accessible names and automated
+accessibility rules on both surfaces.
 
 Version 0.9.1 tests the combined reader and Storybook over loopback HTTP
 at both supported bases. Verify the bytes of each index and two distinct
@@ -485,6 +491,23 @@ navigation, visible focus, keyboard operation, labelled dialogs and controls,
 focus restoration, contrast, reduced motion, reflow, zoom, locale language and
 direction, text status, and code/diagram fallbacks. Automated checks support
 review and do not claim certification.
+
+A keyboard shortcut into inline search preserves its origin. Closing
+search returns to that visible control. A narrow drawer moves focus to
+its first section link, releases focus on Escape and closes before search
+can cover its links. When the original control was inside the closed
+drawer, return to its toggle. Entering a catalogue focuses its heading.
+Back to the unanchored article restores the initiating link or visible
+toggle. Preserve native navigation to other anchors.
+
+The inline result list keeps Phoenix Assets' selected id and destination
+on one option per link. The combobox owns keyboard focus, Arrow keys
+change its active descendant, and Enter or a tap opens that destination.
+Give complementary landmarks distinct accessible names. Check the
+article, both catalogues, results, open filters, narrow drawer, RTL page
+and missing page using the development-only axe-core 4.13.0 rules.
+Do not ship the checker as a reader dependency. These fixture tests do
+not establish assistive technology or whole-site acceptance.
 
 The normal article path loads no Mermaid or API request code until the page
 needs it. Search loads on first use. CSS, browser core, search, highlighting,

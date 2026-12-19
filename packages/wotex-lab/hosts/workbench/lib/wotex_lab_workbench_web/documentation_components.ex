@@ -75,6 +75,7 @@ defmodule WotexLabWorkbenchWeb.DocumentationComponents do
           type="button"
           data-doc-search-open
           aria-label="Search documentation"
+          aria-keyshortcuts="Control+k Meta+k"
         ><img src={asset(@assets, "search.svg", "/icons/search.svg")} width="16" height="16" alt="" /><span>Search documentation</span><kbd>⌘ K</kbd></button>
         <a class="doc-return" href={@return_path} aria-label="Return to workbench"><span>Return to workbench</span><img
           src={asset(@assets, "arrow-up-right.svg", "/icons/arrow-up-right.svg")}
@@ -84,7 +85,13 @@ defmodule WotexLabWorkbenchWeb.DocumentationComponents do
         /></a>
       </header>
       <div class="doc-layout">
-        <aside :if={@site && @renderer?} id="doc-navigation" class="doc-sidebar" data-doc-nav>
+        <aside
+          :if={@site && @renderer?}
+          id="doc-navigation"
+          class="doc-sidebar"
+          aria-label="Documentation navigation"
+          data-doc-nav
+        >
           <nav class="doc-drawer-sections" aria-label="Documentation sections">
             <a href={@home}>Guides</a><a
               :if={@api != []}
@@ -131,7 +138,7 @@ defmodule WotexLabWorkbenchWeb.DocumentationComponents do
               </header>
             </:header>
             <:controls>
-              <div class="doc-search-scopes" aria-label="Search in">
+              <div class="doc-search-scopes" role="group" aria-label="Search in">
                 <button
                   :for={
                     {label, value} <- [

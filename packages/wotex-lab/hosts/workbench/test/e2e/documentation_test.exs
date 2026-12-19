@@ -6,7 +6,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
   alias PlaywrightEx.{BrowserContext, Frame, Route}
   alias WotexLabWorkbench.Documentation.BrowserFixture
   alias WotexLabWorkbench.Sessions
-  alias WotexLabWorkbench.Test.DocumentationServer
+  alias WotexLabWorkbench.Test.{BrowserAccessibility, DocumentationServer}
   alias WotexLabWorkbenchWeb.Endpoint
 
   @moduletag :e2e
@@ -113,6 +113,297 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       )
 
     :ok
+  end
+
+  test "keyboard search restores its source and keeps both readers' accessible names", ctx do
+    names =
+      for {_, origin} <- ctx.origins do
+        conn = reader_at(ctx.conn, origin)
+
+        before = BrowserAccessibility.snapshot(conn.frame_id, ".lab-docs")
+        assert {"link", "Skip to documentation"} in before
+        assert {"button", "Search documentation"} in before
+        assert {"navigation", "Documentation sections"} in before
+        assert {"navigation", "Documentation"} in before
+        assert {"main", nil} in before
+        assert {"heading", "Start"} in before
+        refute {"heading", "Search"} in before
+
+        conn
+        |> key("Tab")
+        |> assert_focus(".doc-skip-link")
+        |> key("Enter")
+        |> assert_focus("#doc-main")
+
+        conn
+        |> key("Control+k")
+        |> assert_focus(@input)
+
+        opened = BrowserAccessibility.snapshot(conn.frame_id, "#doc-main")
+        assert {"combobox", "Search"} in opened
+        assert {"button", "Close search"} in opened
+        assert {"heading", "Search"} in opened
+        refute {"heading", "Start"} in opened
+
+        conn
+        |> key("Escape")
+        |> assert_focus("#doc-main")
+
+        conn
+        |> click_button("Search documentation")
+        |> assert_focus(@input)
+
+        conn
+        |> click_button("Close search")
+        |> assert_focus("[data-doc-search-open]")
+
+        assert_has(conn, ~s([data-doc-search-open][aria-expanded="false"]))
+        assert_clean_browser()
+        {before, opened}
+      end
+
+    assert Enum.at(names, 0) == Enum.at(names, 1)
+  end
+
+  test "keyboard catalogue filtering survives search, Back and Forward", ctx do
+    for {_, origin} <- ctx.origins do
+      conn = reader_at(ctx.conn, origin)
+
+      link = ".doc-primary-nav [data-doc-index=api]"
+      filter = "[data-doc-catalogue-filter=api]"
+
+      conn
+      |> key("Tab")
+      |> key("Tab")
+      |> key("Tab")
+      |> key("Tab")
+      |> assert_focus(link)
+
+      conn
+      |> key("Enter")
+      |> assert_focus("#doc-api h1")
+
+      assert_has(conn, link <> "[aria-current=page]")
+
+      assert {"searchbox", "Filter API references"} in BrowserAccessibility.snapshot(
+               conn.frame_id,
+               "#doc-api"
+             )
+
+      conn
+      |> key("Tab")
+      |> assert_focus(filter)
+      |> key("z")
+
+      assert_has(conn, "#doc-api [role=status]", text: "No matches")
+      assert {"status", "No matches"} in BrowserAccessibility.snapshot(conn.frame_id, "#doc-api")
+
+      conn
+      |> key("Control+k")
+      |> assert_focus(@input)
+
+      assert_has(conn, ~s([data-doc-search-open][aria-expanded="true"]))
+
+      conn
+      |> key("Escape")
+      |> assert_focus(filter)
+
+      assert_has(conn, filter, value: "z")
+      value(conn, "history.back()")
+
+      conn
+      |> assert_has(".lab-docs[data-doc-view=article]")
+      |> assert_focus(link)
+
+      value(conn, "history.forward()")
+
+      conn
+      |> assert_focus("#doc-api h1")
+      |> key("Tab")
+      |> assert_focus(filter)
+
+      assert_has(conn, filter, value: "z")
+
+      conn
+      |> key("Backspace")
+      |> assert_has("#doc-api a", text: "Wotex.Thing")
+
+      assert_clean_browser()
+    end
+  end
+
+  test "narrow navigation opens on a link and never covers keyboard search", ctx do
+    for {_, origin} <- ctx.origins, width <- [320, 820] do
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 760}})
+
+      conn = reader_at(ctx.conn, origin)
+
+      menu = "[data-doc-nav-toggle]"
+      first = ".doc-drawer-sections a:first-child"
+
+      conn
+      |> key("Tab")
+      |> key("Tab")
+      |> assert_focus(menu)
+
+      conn
+      |> key("Enter")
+      |> assert_focus(first)
+
+      assert_has(conn, menu <> "[aria-expanded=true]")
+
+      assert {"navigation", "Documentation sections"} in BrowserAccessibility.snapshot(
+               conn.frame_id,
+               "#doc-navigation"
+             )
+
+      conn
+      |> key("Escape")
+      |> assert_focus(menu)
+
+      conn
+      |> key("Space")
+      |> assert_focus(first)
+
+      conn
+      |> key("Tab")
+      |> assert_focus(".doc-drawer-sections [data-doc-index=api]")
+
+      conn
+      |> key("Control+k")
+      |> assert_focus(@input)
+
+      assert_has(conn, menu <> "[aria-expanded=false]")
+      refute_has(conn, "[data-doc-nav][data-doc-nav-state=open]")
+
+      conn
+      |> key("Escape")
+      |> assert_focus(menu)
+
+      conn
+      |> key("Enter")
+      |> assert_focus(first)
+      |> key("Tab")
+      |> key("Tab")
+
+      conn
+      |> assert_focus(".doc-drawer-sections [data-doc-index=packages]")
+      |> key("Enter")
+
+      conn |> assert_focus("#doc-packages h1")
+      assert_has(conn, menu <> "[aria-expanded=false]")
+      value(conn, "history.back()")
+
+      conn
+      |> assert_has(".lab-docs[data-doc-view=article]")
+      |> assert_focus(menu)
+
+      assert_clean_browser()
+    end
+  end
+
+  @tag browser_context_opts: [
+         is_mobile: true,
+         has_touch: true,
+         service_workers: "block",
+         viewport: %{width: 360, height: 800}
+       ]
+  test "touch navigation and a Pagefind result open the same member in both readers", ctx do
+    for {_, origin} <- ctx.origins do
+      conn = reader_at(ctx.conn, origin)
+
+      assert value(conn, "navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches")
+      assert value(conn, "innerWidth === 360 && document.documentElement.scrollWidth <= innerWidth")
+
+      conn
+      |> touch("[data-doc-nav-toggle]")
+      |> assert_has("[data-doc-nav-state=open]")
+
+      conn
+      |> touch(".doc-drawer-sections [data-doc-index=api]")
+      |> assert_has("#doc-api h1")
+
+      assert_has(conn, "[data-doc-nav-toggle][aria-expanded=false]")
+
+      conn
+      |> touch("[data-doc-search-open]")
+      |> assert_focus(@input)
+
+      search(conn, "Decode one admitted Thing Description", "decode/1")
+
+      conn
+      |> touch(@results <> " a[aria-selected=true]")
+      |> assert_has("h1", text: "decode/1")
+
+      assert_has(conn, "article", text: "decode(document)")
+      assert_clean_browser()
+    end
+  end
+
+  test "the local accessibility rules cover the article, search, catalogues and fallback pages",
+       ctx do
+    for {kind, origin} <- ctx.origins do
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: 1280, height: 900}})
+
+      conn = reader_at(ctx.conn, origin)
+
+      BrowserAccessibility.audit(conn, {kind, :article})
+
+      conn
+      |> press(".doc-primary-nav [data-doc-index=api]", "Enter")
+      |> assert_focus("#doc-api h1")
+
+      BrowserAccessibility.audit(conn, {kind, :api})
+
+      conn
+      |> press(".doc-primary-nav [data-doc-index=packages]", "Enter")
+      |> assert_focus("#doc-packages h1")
+
+      BrowserAccessibility.audit(conn, {kind, :packages})
+
+      conn
+      |> click_button("Search documentation")
+      |> assert_focus(@input)
+
+      search(conn, "decode", "decode/1")
+      assert_selection(conn)
+      conn |> key("ArrowDown")
+      assert_selection(conn)
+      conn |> key("ArrowUp")
+      assert_selection(conn)
+      BrowserAccessibility.audit(conn, {kind, :search})
+
+      conn
+      |> press(".doc-search-filters summary", "Enter")
+      |> assert_has(".doc-search-filters[open]")
+
+      BrowserAccessibility.audit(conn, {kind, :filters})
+
+      conn
+      |> key("Escape")
+      |> assert_focus("[data-doc-search-open]")
+
+      command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 760}})
+
+      conn
+      |> click_button("Browse documentation")
+      |> assert_has("[data-doc-nav][data-doc-nav-state=open]")
+
+      BrowserAccessibility.audit(conn, {kind, :drawer})
+
+      conn
+      |> visit(origin <> "/docs/start/rtl-guide/")
+      |> assert_has(".doc-shell[dir=rtl]")
+
+      BrowserAccessibility.audit(conn, {kind, :rtl})
+
+      conn
+      |> visit(origin <> "/docs/not-present/")
+      |> assert_has("h1", text: "Page not found")
+
+      BrowserAccessibility.audit(conn, {kind, :missing})
+      assert_clean_browser()
+    end
   end
 
   test "the reader keeps one centered column and an inset search outline", %{
@@ -358,6 +649,53 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
       assert_clean_browser()
     end
+  end
+
+  defp reader_at(conn, origin) do
+    conn
+    |> visit(origin <> "/docs/start/")
+    |> assert_has(".lab-docs[data-doc-view]")
+  end
+
+  # Use actual keyboard input without moving focus to a selector first.
+  defp key(conn, key) do
+    command(conn.page_id, :keyboard_press, %{key: key})
+    conn
+  end
+
+  defp assert_focus(conn, selector) do
+    assert_has(conn, selector <> ":focus")
+
+    assert value(conn, """
+           (() => {
+             const field = document.activeElement
+             const box = field.getBoundingClientRect()
+             const x = box.left + box.width / 2
+             const y = box.top + box.height / 2
+             return box.width > 0 && box.height > 0 && field.contains(document.elementFromPoint(x, y))
+           })()
+           """),
+           "focus on #{selector} is covered or outside the viewport"
+
+    conn
+  end
+
+  defp touch(conn, selector) do
+    command(conn.frame_id, :tap, %{selector: selector, strict: true, timeout: 5000})
+    conn
+  end
+
+  defp assert_selection(conn) do
+    assert_has(conn, @results <> " a[role=option][aria-selected=true]", count: 1)
+
+    assert value(conn, """
+           (() => {
+             const field = document.activeElement
+             const selected = document.getElementById(field.getAttribute('aria-activedescendant'))
+             return field.matches('[data-doc-search-input]') &&
+               selected?.matches('a[role=option][aria-selected=true][href]') && selected.tabIndex === -1
+           })()
+           """)
   end
 
   defp search(conn, query, title) do
