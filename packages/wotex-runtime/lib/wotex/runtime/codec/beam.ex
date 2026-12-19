@@ -5,6 +5,8 @@ defmodule Wotex.Runtime.Codec.Beam do
   Supply a separate local supervisor with `max_children: 1` for each instance,
   the installed decoder and exact contract, and current-input/clock callbacks.
   One budget includes supervised startup, decoding and output admission.
+  Check the VM timer again at decoder entry. The clock at output must be
+  at least the worker's entry sample, including submillisecond precision.
   Stalled startup and owner loss retain bounded custody; unresolved cleanup is
   reported explicitly. Loading starts nothing. No VM or descendant isolation
   is claimed for trusted code.
@@ -39,22 +41,28 @@ defmodule Wotex.Runtime.Codec.Beam do
          true <- Grammar.flat?(metadata),
          :ok <- Admission.revalidate(call.plan.admission, config.current_inputs.()),
          {:ok, start, budget} <- budget(call, config.now.()) do
-      work = fn ->
+      work = fn check_entry ->
         with :ok <- Admission.revalidate(call.plan.admission, config.current_inputs.()),
-             :ok <- timely(call, start, budget, config.now.()) do
-          invoke(config.decoder, input, metadata, call.plan.configuration)
+             entry = config.now.(),
+             :ok <- timely(call, start, start, budget, entry),
+             :ok <- check_entry.() do
+          {:entered, entry, invoke(config.decoder, input, metadata, call.plan.configuration)}
         end
       end
 
       cleanup_ms = min(1000, call.plan.admission.value["limits"]["shutdown_ms"])
 
-      Execution.run(config.task_supervisor, budget, cleanup_ms, work, fn returned ->
-        result = output(returned, call)
+      Execution.run(config.task_supervisor, budget, cleanup_ms, work, fn
+        {:entered, entry, returned} ->
+          result = output(returned, call)
 
-        with :ok <- Admission.revalidate(call.plan.admission, config.current_inputs.()),
-             :ok <- timely(call, start, budget, config.now.()) do
-          result
-        end
+          with :ok <- Admission.revalidate(call.plan.admission, config.current_inputs.()),
+               :ok <- timely(call, start, entry, budget, config.now.()) do
+            result
+          end
+
+        {:error, %Error{}} = error ->
+          error
       end)
     else
       {:error, %Error{}} = error -> error
@@ -101,10 +109,11 @@ defmodule Wotex.Runtime.Codec.Beam do
     end
   end
 
-  defp timely(call, start, budget, now) do
+  defp timely(call, start, previous, budget, now) do
     with {:ok, elapsed} <- elapsed(start, now),
+         {:ok, since_previous} <- elapsed(previous, now),
          {:ok, _, _} <- budget(call, now),
-         true <- elapsed >= 0 and elapsed < budget do
+         true <- since_previous >= 0 and elapsed >= 0 and elapsed < budget do
       :ok
     else
       {:error, %Error{}} = error -> error
@@ -114,8 +123,9 @@ defmodule Wotex.Runtime.Codec.Beam do
 
   defp elapsed(start, now) when is_integer(start) and is_integer(now), do: {:ok, now - start}
 
+  # Keep a negative fractional millisecond negative on every supported Elixir.
   defp elapsed(%DateTime{} = start, %DateTime{} = now),
-    do: {:ok, DateTime.diff(now, start, :millisecond)}
+    do: {:ok, Integer.floor_div(DateTime.diff(now, start, :microsecond), 1000)}
 
   defp elapsed(_, _), do: failure(:enforcement_unavailable)
 

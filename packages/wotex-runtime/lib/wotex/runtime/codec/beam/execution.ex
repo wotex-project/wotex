@@ -3,21 +3,28 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
 
   alias Wotex.Runtime.Implementation.Error
 
+  @typep gate :: (-> :ok | {:error, Error.t()})
+
   @doc "Executes trusted decoder work under one deadline and bounded task cleanup."
-  @spec run(pid(), pos_integer(), non_neg_integer(), (-> term()), (term() -> term())) :: term()
+  @spec run(pid(), pos_integer(), non_neg_integer(), (gate() -> term()), (term() -> term())) ::
+          term()
   def run(supervisor, budget, cleanup_ms, work, accept) do
     owner = self()
     token = make_ref()
     {timer, relay, relay_ref, alias} = deadline(owner, token, budget)
 
+    check_entry = fn -> entry(owner, timer, relay) end
+
     {custodian, monitor} =
-      spawn_monitor(fn -> custody(owner, token, supervisor, cleanup_ms, work) end)
+      spawn_monitor(fn ->
+        custody(owner, token, supervisor, cleanup_ms, fn -> work.(check_entry) end)
+      end)
 
     try do
-      case await(custodian, monitor, token, cleanup_ms, relay_ref) do
+      case await(custodian, monitor, token, cleanup_ms, {relay, relay_ref}) do
         {:ok, returned} ->
           result = accept.(returned)
-          if Process.read_timer(timer) == false, do: failure(:deadline_exceeded), else: result
+          if Process.read_timer(timer) in [false, 0], do: failure(:deadline_exceeded), else: result
 
         error ->
           error
@@ -29,6 +36,17 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
       Process.demonitor(relay_ref, [:flush])
       Process.demonitor(monitor, [:flush])
       flush(token)
+    end
+  end
+
+  # The caller may be paused with the timeout notification in its mailbox.
+  # Check the same VM timer in the worker after all consumer callbacks.
+  defp entry(owner, timer, relay) do
+    cond do
+      not Process.alive?(owner) -> failure(:owner_lost)
+      Process.read_timer(timer) in [false, 0] -> failure(:deadline_exceeded)
+      not Process.alive?(relay) -> failure(:enforcement_unavailable)
+      true -> :ok
     end
   end
 
@@ -50,7 +68,7 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
     {Process.send_after(relay, {token, :expired}, budget), relay, monitor, alias}
   end
 
-  defp await(custodian, monitor, token, cleanup_ms, relay_ref) do
+  defp await(custodian, monitor, token, cleanup_ms, {relay, relay_ref}) do
     receive do
       {:DOWN, ^monitor, :process, ^custodian, {:shutdown, {^token, result}}} ->
         result
@@ -61,7 +79,7 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
       {^token, :expired} ->
         cancel(custodian, monitor, token, cleanup_ms, :deadline_exceeded)
 
-      {:DOWN, ^relay_ref, :process, _, _} ->
+      {:DOWN, ^relay_ref, :process, ^relay, _} ->
         cancel(custodian, monitor, token, cleanup_ms, :enforcement_unavailable)
     end
   end
@@ -175,7 +193,7 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
       {^token, :refused, code} -> loop(%{state | settled: true, returned: failure(code)})
       {^token, :cancel, reason} -> loop(close(state, reason))
       {^token, :cleanup_expired} -> abandon(state)
-      {:DOWN, ref, :process, _, _} -> loop(down(state, ref))
+      {:DOWN, ref, :process, pid, _} -> loop(down(state, ref, pid))
       _ -> loop(state)
     end
   end
@@ -208,15 +226,15 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
     end
   end
 
-  defp down(%{owner_ref: ref} = state, ref), do: close(state, :owner_lost)
-  defp down(%{worker_ref: ref} = state, ref), do: %{state | worker_down: true}
+  defp down(%{owner_ref: ref, owner: pid} = state, ref, pid), do: close(state, :owner_lost)
+  defp down(%{worker_ref: ref, worker: pid} = state, ref, pid), do: %{state | worker_down: true}
 
-  defp down(%{starter_ref: ref} = state, ref) do
+  defp down(%{starter_ref: ref, starter: pid} = state, ref, pid) do
     state = %{state | starter_down: true}
     if state.returned == nil, do: close(state, :codec_unavailable), else: state
   end
 
-  defp down(state, _), do: state
+  defp down(state, _, _), do: state
 
   defp close(%{closing: reason} = state, _) when reason != nil, do: state
 

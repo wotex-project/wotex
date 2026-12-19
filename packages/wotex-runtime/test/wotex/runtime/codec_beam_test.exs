@@ -78,6 +78,83 @@ defmodule Wotex.Runtime.CodecBeamTest do
     assert {:error, %Error{code: :deadline_exceeded}} = decode(plan, "value", %{}, backwards)
   end
 
+  test "a reply must not go backwards from the worker clock even within the original budget" do
+    plan = bounded_plan(500)
+    c = config(plan)
+    time = ~U[2026-12-19 00:00:00.500000Z]
+
+    for input <- ["value", "refusal"],
+        samples <- [
+          [100, 105, 104],
+          [time, DateTime.add(time, 2, :microsecond), DateTime.add(time, 1, :microsecond)]
+        ] do
+      clock = sampled(c, samples)
+      assert {:error, %Error{code: :deadline_exceeded}} = decode(plan, input, %{}, clock)
+      assert Task.Supervisor.children(c.task_supervisor) == []
+    end
+
+    for samples <- [[100, 105, 105], [time, time, time]] do
+      assert {:ok, _} = decode(plan, "value", %{}, sampled(c, samples))
+    end
+  end
+
+  test "a single microsecond of clock reversal prevents decoder entry" do
+    plan = bounded_plan(500)
+    now = ~U[2026-12-19 00:00:00.500001Z]
+    c = sampled(config(plan), [now, DateTime.add(now, -1, :microsecond), now])
+    input = "notify:" <> List.to_string(:erlang.pid_to_list(self()))
+    assert {:error, %Error{code: :deadline_exceeded}} = decode(plan, input, %{}, c)
+    refute_received {:codec_entered, _}
+    assert Task.Supervisor.children(c.task_supervisor) == []
+  end
+
+  test "a paused caller cannot let an expired worker enter under a stationary clock" do
+    plan = bounded_plan(200)
+    c = config(plan)
+    parent = self()
+    input = "notify:" <> List.to_string(:erlang.pid_to_list(parent))
+    samples = :atomics.new(1, [])
+
+    now = fn ->
+      if :atomics.add_get(samples, 1, 1) == 2 do
+        send(parent, {:sampling, self()})
+
+        receive do
+          :resume -> :ok
+        end
+      end
+
+      100
+    end
+
+    caller = spawn(fn -> send(parent, {:done, decode(plan, input, %{}, %{c | now: now})}) end)
+    assert_receive {:sampling, worker}, 1_000
+    ref = Process.monitor(worker)
+    true = :erlang.suspend_process(caller)
+
+    try do
+      {:links, links} = Process.info(worker, :links)
+      [custodian] = Enum.reject(links, &(&1 == c.task_supervisor))
+      {:monitors, monitors} = Process.info(caller, :monitors)
+      [relay] = for {:process, pid} <- monitors, pid != custodian, do: pid
+      expired = Process.monitor(relay)
+      assert_receive {:DOWN, ^expired, :process, ^relay, :normal}, 1_000
+      send(worker, :resume)
+      assert_receive {:DOWN, ^ref, :process, ^worker, _}, 1_000
+    after
+      :erlang.resume_process(caller)
+    end
+
+    assert_receive {:done, {:error, %Error{code: :deadline_exceeded}}}, 1_000
+    refute_received {:codec_entered, _}
+    assert Task.Supervisor.children(c.task_supervisor) == []
+  end
+
+  defp sampled(config, readings) do
+    count = :atomics.new(1, [])
+    %{config | now: fn -> Enum.fetch!(readings, :atomics.add_get(count, 1, 1) - 1) end}
+  end
+
   test "one active task admits no queue and owner death releases custody" do
     plan = F.plan()
     c = config(plan)

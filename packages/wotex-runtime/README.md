@@ -63,9 +63,11 @@ the decoder module, exact contract reference, supervisor pid, current-input
 callback and matching clock callback. One timer covers supervised startup,
 decoding and output admission. The executor checks admission before decoder
 entry and reply acceptance, kills timed-out workers and reaps them on owner
-death. A stalled startup remains bounded; unresolved cleanup returns
-`cleanup_unconfirmed` rather than claiming that resources were released. Trusted BEAM code has no VM or descendant isolation. Process executors
-and native qualification remain under development.
+death. The worker checks that timer after sampling the supplied clock.
+The clock must stay nondecreasing through output acceptance, even for
+submillisecond changes. Unresolved cleanup returns `cleanup_unconfirmed`.
+Trusted BEAM tasks provide no VM or descendant isolation. Protocol
+bindings own process executors and native qualification.
 
 `Wotex.Runtime.Codec.Wire` validates and canonically encodes the process-codec
 v1 frames. Its immutable stream supports fragmented and coalesced input under

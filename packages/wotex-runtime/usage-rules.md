@@ -1,6 +1,6 @@
 # Wotex Runtime usage rules
 
-These rules describe the completed contract defined by WRT.01–WRT.03 and its
+These rules describe the completed contract defined by WRT.01–WRT.06 and its
 completion contract. The package catalogue records implementation status
 separately.
 
@@ -19,3 +19,9 @@ separately.
 - Supervise subscription child specifications, bound receiver overload and
   close handles through the specified lifecycle. Runtime provides no durable
   recovery or exactly-once remote cleanup.
+- For optional implementations, supply the installed registration, exact
+  deployment, current policy and consumer-owned generation. Fence the old
+  generation until its resource cleanup is confirmed.
+- Run each trusted BEAM decoder under its own local Task.Supervisor with
+  one child. Supply a nondecreasing clock of one kind throughout each
+  call. A typed decoder result grants no authority.
