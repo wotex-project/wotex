@@ -102,6 +102,17 @@ defmodule Wotex.UDP.Admission do
   end
 
   @doc false
+  @spec retire(t()) :: [map()]
+  def retire(table) do
+    requests =
+      mutate(table, fn state ->
+        {%{state | requests: %{}, bytes: 0, closing: true}, state.requests}
+      end)
+
+    Map.values(requests)
+  end
+
+  @doc false
   @spec usage(t()) :: non_neg_integer()
   def usage(table) do
     state = read(table)

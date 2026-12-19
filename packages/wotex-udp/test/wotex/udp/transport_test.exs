@@ -576,6 +576,88 @@ defmodule Wotex.UDP.TransportTest do
              UDP.leave(handle, destination, "interface-canary")
   end
 
+  test "normal close never starts a replacement without an explicit supervisor policy" do
+    {:ok, local} = Endpoint.bind({127, 0, 0, 1}, 0)
+    {:ok, config} = Config.new(local: local)
+    assert Map.get(UDP.child_spec(config), :restart, :permanent) == :temporary
+    assert UDP.child_spec(config, restart: :transient).restart == :transient
+    {:ok, supervisor} = Supervisor.start_link([UDP.child_spec(config)], strategy: :one_for_one)
+    [{_, owner, _, _}] = Supervisor.which_children(supervisor)
+    {:ok, handle} = UDP.handle(owner)
+    assert :ok = UDP.close(handle)
+    assert Supervisor.which_children(supervisor) == []
+    assert :ok = Supervisor.stop(supervisor)
+  end
+
+  test "a matching multicast abort fences the epoch and cancels calls published without notification" do
+    for reason <- [:enodev, :enxio, :enetdown, :enetunreach, :eaddrnotavail] do
+      {:ok, local} = Endpoint.bind({127, 0, 0, 1}, 0)
+      {:ok, config} = Config.new(local: local, multicast: true, multicast_interface: local.address)
+      {:ok, group} = Endpoint.multicast({239, 1, 2, 3}, 4000)
+      {:ok, socket} = Wotex.UDP.Backend.open(config)
+      reply = :erlang.alias([:explicit_unalias])
+      timer = Process.send_after(self(), :expired, 60_000)
+      monitor = Process.monitor(self())
+
+      try do
+        table = Admission.new(4, 32, make_ref())
+        first = make_ref()
+        second = make_ref()
+        third = make_ref()
+
+        request = %{
+          id: first,
+          from: {self(), reply},
+          epoch: make_ref(),
+          operation: :send,
+          args: [group, <<1>>, 1000],
+          deadline: System.monotonic_time(:millisecond) + 1000
+        }
+
+        {:ok, _} = Admission.enqueue(table, request)
+        {:ok, _} = Admission.enqueue(table, %{request | id: second})
+        [claimed, queued] = Admission.take(table, make_ref())
+        {:ok, _} = Admission.enqueue(table, %{request | id: third})
+        ref = make_ref()
+        # The selection is synthetic. The installed Linux test drives real link loss.
+        active =
+          Map.merge(claimed, %{select: {:select_info, :sendto, ref}, timer: timer, monitor: monitor})
+
+        state = %{
+          socket: socket,
+          active: first,
+          pending: %{first => active, second => queued},
+          admission: table,
+          queue: :queue.new()
+        }
+
+        foreign = {:"$socket", socket.handle, :abort, {make_ref(), reason}}
+        assert {:noreply, ^state} = Wotex.UDP.Owner.handle_info(foreign, state)
+        assert Admission.usage(table) == 3 * 33 + 3
+        refute_received {:udp_reply, _, _}
+
+        abort = {:"$socket", socket.handle, :abort, {ref, reason}}
+        assert {:stop, :normal, %{socket: nil}} = Wotex.UDP.Owner.handle_info(abort, state)
+
+        assert_received {:udp_reply, ^first,
+                         {:owner_closed,
+                          {:error, %Error{kind: :socket, operation: :send, reason: ^reason}}}}
+
+        assert_received {:udp_reply, ^second, {:error, %Error{kind: :closed}}}
+        assert_received {:udp_reply, ^third, {:error, %Error{kind: :closed}}}
+        refute_received {:udp_reply, _, _}
+        assert {:error, :closed} = :socket.sockname(socket.handle)
+        assert Admission.usage(table) == 0
+        assert {:error, %Error{kind: :closed}} = Admission.enqueue(table, request)
+      after
+        Process.cancel_timer(timer)
+        Process.demonitor(monitor, [:flush])
+        :erlang.unalias(reply)
+        :socket.close(socket.handle)
+      end
+    end
+  end
+
   test "real socket abort retires the active request and ignores stale control messages" do
     {:ok, handle} = open_local()
     active = Task.async(fn -> UDP.recv(handle, 60_000) end)

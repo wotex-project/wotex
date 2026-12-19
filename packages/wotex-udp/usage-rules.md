@@ -6,14 +6,17 @@ catalogue records implementation status separately.
 - Construct numeric local and remote endpoints explicitly. The consumer owns
   name resolution and interface selection.
 - Create a finite configuration before explicitly opening a socket. Close the
-  socket on shutdown and supervise its owner process if needed.
+  socket on shutdown and supervise its owner process if needed. The default
+  child is temporary. Check permissions before choosing a replacement.
 - Pass the opaque handle unchanged. Obtain a fresh handle from each replacement
   owner. Numeric limits and scope indices must be integers.
 - Supply finite deadlines. A successful send proves only local OS acceptance.
 - Admit broadcast and multicast explicitly. Enabling multicast requires an
   explicit `multicast_interface` for egress. Join each receive group on a
   concrete interface; wildcard addresses, index zero and conflicting IPv6
-  scopes are refused. Release memberships during shutdown.
+  scopes are refused. Release memberships during shutdown. Close on interface
+  changes. A multicast route failure retires the entire owner and cancels
+  pending work. Open a new socket only after revalidating the route.
 - Treat incoming bytes and source metadata as untrusted. Interpret payloads
   in the consumer protocol layer, under its own correlation and policy.
 - Budget datagram bytes, queued bytes, receive credits and concurrent work.

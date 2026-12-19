@@ -54,7 +54,11 @@ defmodule Wotex.UDP do
     end
   end
 
-  @doc "Returns a child specification for a consumer supervisor."
+  @doc """
+  Returns a temporary child specification. The consumer may override `:restart`.
+
+  Recheck interface identity and permissions before replacing a retired owner.
+  """
   @spec child_spec(Config.t(), keyword()) :: Supervisor.child_spec()
   def child_spec(%Config{} = config, options \\ []) do
     Supervisor.child_spec({Owner, config}, options)
@@ -72,7 +76,13 @@ defmodule Wotex.UDP do
   @spec local(Handle.t()) :: result(Endpoint.t())
   def local(handle), do: Owner.call(handle, :local, [])
 
-  @doc "Sends one binary datagram before a finite timeout, without retry."
+  @doc """
+  Sends one binary datagram before a finite timeout, without retry.
+
+  A multicast route error (`:enodev`, `:enxio`, `:enetdown`, `:enetunreach` or
+  `:eaddrnotavail`) retires the owner and cancels other accepted operations.
+  The consumer must also close the owner on observed interface changes.
+  """
   @spec send(Handle.t(), Endpoint.t(), binary(), non_neg_integer()) :: :ok | {:error, Error.t()}
   def send(handle, destination, data, timeout) do
     Owner.call(handle, :send, [destination, data, timeout])

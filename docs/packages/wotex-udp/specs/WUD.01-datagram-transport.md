@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.6.3-target. The catalogue records implementation status and
+Version: 0.6.4-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -134,9 +134,31 @@ The local suite exercises a 100-cycle active receive cancellation workload,
 queued caller loss, live queued expiry, close during a batch, two-owner
 isolation, owner death and port reuse. It also covers atomic publication without
 notification, dead publishers, duplicate identities, repeated release, zero-timeout
-admission and retired reply aliases in a live caller. Exact kernel drop accounting
-and physical multi-platform qualification remain open; the catalogue retains
-`partial` status.
+admission and retired reply aliases in a live caller. The isolated Linux case below measures one socket's kernel drops.
+Physical interface churn remains unqualified.
+
+### Retirement on multicast route loss
+
+If an admitted multicast send returns `enodev`, `enxio`, `enetdown`,
+`enetunreach` or `eaddrnotavail`, retire the entire owner epoch. These
+are conservative stop conditions. They do not prove an interface changed.
+Apply the same rule to a matching asynchronous send abort. A stale
+notification, an invalid destination, disabled multicast or a failed
+unicast does not trigger this rule.
+
+Fence admission in one operation before responding to the failed send.
+Cancel the other accepted operations, including requests published ahead of
+their wakeup, with `closed`. Close the socket and its memberships once.
+Before returning the send's classified socket error, wait for the owner to
+exit under the existing bounded handoff deadline. A missed deadline remains
+a timeout. No queued send, membership or permission moves to a replacement.
+
+The default child specification uses `:temporary`. A consumer may supply
+an explicit restart policy. The consumer owns interface discovery and must
+close or stop the owner when it observes a route or identity change, including
+changes that the OS never reports through a send. Revalidate the interface
+and open a fresh owner before using the replacement. No background interface
+polling or inferred route selection is performed.
 
 ### Installed loopback consumer
 

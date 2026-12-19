@@ -28,7 +28,9 @@ after
 end
 ```
 
-The caller owns socket cleanup and any process supervision. Constructing
+The caller owns socket cleanup and any process supervision. Children use
+`:temporary` by default. Choose a different restart policy explicitly only
+if it also preserves the consumer’s interface policy. Constructing
 values does not open sockets. A successful send means the local OS accepted
 the datagram; it does not prove delivery or a remote effect.
 
@@ -53,10 +55,17 @@ obtains a local owner's opaque handle without adding a mailbox request.
 Unicast starts with a hop limit of 64; multicast starts with 1.
 Enabling multicast also requires `multicast_interface:`: a concrete IPv4
 interface address or a positive IPv6 interface index. The backend sets this
-egress option before binding and fails open if the OS refuses it. Membership
+egress option before binding and closes the socket if the OS refuses it. Membership
 calls separately name their receive interface; wildcard addresses, index zero
 and conflicting IPv6 scopes are refused. Changing egress requires reopening
 the owner with a new configuration.
+
+A multicast send that reports a missing or unreachable route, unavailable
+address or missing interface retires the owner. It cancels the other
+accepted calls and returns the OS classification after shutdown within
+the original deadline. Close the owner on observed interface changes even
+when sends succeed. The library does not monitor host routes.
+
 The OS may adjust the receive buffer size. Oversize datagrams
 are discarded with a typed error. `recv_batch/3` has one total deadline.
 

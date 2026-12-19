@@ -9,10 +9,12 @@ defmodule Wotex.UDP.Owner do
   monitors callers, cancels abandoned operations and checks original deadlines
   at dispatch and delivery. Close cancels pending work and releases the socket.
   Handle retrieval reads immutable process-local metadata without queueing work.
+  A multicast route failure closes the socket and fences all accepted work.
+  Owners are temporary unless a supervisor explicitly overrides that policy.
   No global registry or unsolicited datagram delivery is used.
   """
 
-  use GenServer
+  use GenServer, restart: :temporary
 
   alias Wotex.UDP.{Admission, Backend, Config, Endpoint, Error, Handle}
 
@@ -84,7 +86,7 @@ defmodule Wotex.UDP.Owner do
 
   defp await_reply(id, reply, monitor, owner, operation, deadline) do
     receive do
-      {:udp_reply, ^id, {:owner_closed, result}} when operation == :close ->
+      {:udp_reply, ^id, {:owner_closed, result}} when operation in [:close, :send] ->
         await_closed(monitor, owner, result, deadline)
 
       {:udp_reply, ^id, result} ->
@@ -180,28 +182,28 @@ defmodule Wotex.UDP.Owner do
 
   def handle_info({:deadline, id}, state) do
     case Map.fetch(state.pending, id) do
-      {:ok, request} -> {:noreply, advance(finish(state, id, timeout_result(request)))}
+      {:ok, request} -> advance(finish(state, id, timeout_result(request)))
       :error -> {:noreply, state}
     end
   end
 
   def handle_info({:DOWN, monitor, :process, _, _}, state) do
     case Enum.find(state.pending, fn {_, request} -> request.monitor == monitor end) do
-      {id, _} -> {:noreply, advance(finish(state, id, error(:closed, :owner)))}
+      {id, _} -> advance(finish(state, id, error(:closed, :owner)))
       nil -> {:noreply, state}
     end
   end
 
   def handle_info({:"$socket", socket, :select, reference}, state) do
     if selected?(state, socket, reference),
-      do: {:noreply, step(state)},
+      do: step(state),
       else: {:noreply, state}
   end
 
   def handle_info({:"$socket", socket, :abort, {reference, reason}}, state) do
     if selected?(state, socket, reference) do
-      result = {:error, Error.from_socket(state.pending[state.active].operation, reason)}
-      {:noreply, advance(finish(state, state.active, result))}
+      request = state.pending[state.active]
+      complete(state, state.active, request, {:error, Error.from_socket(request.operation, reason)})
     else
       {:noreply, state}
     end
@@ -235,7 +237,7 @@ defmodule Wotex.UDP.Owner do
 
     case Enum.reduce_while(requests, state, &ingest/2) do
       {:stopped, state} -> {:stop, :normal, state}
-      state -> {:noreply, advance(state)}
+      state -> advance(state)
     end
   end
 
@@ -298,11 +300,11 @@ defmodule Wotex.UDP.Owner do
   defp advance(%{active: nil} = state) do
     case :queue.out(state.queue) do
       {{:value, id}, queue} -> step(%{state | queue: queue, active: id})
-      {:empty, _} -> state
+      {:empty, _} -> {:noreply, state}
     end
   end
 
-  defp advance(state), do: state
+  defp advance(state), do: {:noreply, state}
 
   defp step(state) do
     id = state.active
@@ -318,7 +320,7 @@ defmodule Wotex.UDP.Owner do
   end
 
   defp accept(state, id, request, {:select, info}) do
-    put_in(state.pending[id], %{request | select: info})
+    {:noreply, put_in(state.pending[id], %{request | select: info})}
   end
 
   defp accept(state, id, %{operation: :recv_batch, args: [maximum, _]} = request, {:ok, datagram}) do
@@ -343,13 +345,35 @@ defmodule Wotex.UDP.Owner do
   defp accept(state, id, request, {:error, %Error{kind: :timeout}}),
     do: advance(finish(state, id, timeout_result(request)))
 
-  defp accept(state, id, request, result) do
-    result =
-      if expired?(request.deadline, request.operation, request.args),
-        do: timeout_result(request),
-        else: result
+  defp accept(state, id, request, result), do: complete(state, id, request, result)
 
-    advance(finish(state, id, result))
+  # A multicast failure can be the only indication that a selected interface
+  # disappeared. Fence both claimed and not-yet-woken calls before replying.
+  defp complete(
+         state,
+         id,
+         %{operation: :send, args: [%Endpoint{kind: :multicast} | _]} = request,
+         {:error, %Error{reason: reason}} = result
+       )
+       when reason in [:enodev, :enxio, :enetdown, :enetunreach, :eaddrnotavail] do
+    calls = Admission.retire(state.admission)
+    Backend.close(state.socket)
+
+    for call <- calls, call.id != id do
+      respond(call.from, call.id, error(:closed, :owner))
+    end
+
+    respond(request.from, id, {:owner_closed, timely(request, result)})
+    {:stop, :normal, %{state | socket: nil}}
+  end
+
+  defp complete(state, id, request, result),
+    do: advance(finish(state, id, timely(request, result)))
+
+  defp timely(request, result) do
+    if expired?(request.deadline, request.operation, request.args),
+      do: timeout_result(request),
+      else: result
   end
 
   defp finish(state, id, result) do
