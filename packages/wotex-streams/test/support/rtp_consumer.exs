@@ -66,6 +66,72 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
     assert [%{"accepted_bytes" => "1188", "clock_correlation_ref" => nil}] = status["streams"]
   end
 
+  test "an independent offline sender crosses rollover without admitting a changed source or type" do
+    bytes = File.read!(Path.join(__DIR__, "rtp_sender.json"))
+    assert sha256(bytes) == @inputs["sender"]
+    data = JSON.decode!(bytes)
+    assert data["format"] == "wotex.streams.offline-sender@1"
+    assert data["sender"] == "FFmpeg 9.1"
+    assert data["muxer"] == "libavformat 63.16.100"
+    ramp = for value <- -1188..1187, into: <<>>, do: <<value::signed-16>>
+    assert sha256(ramp) == data["source_sha256"]
+
+    captures = Map.new(data["captures"], fn {name, item} -> {name, capture(item, ramp)} end)
+    {report, packets} = Map.fetch!(captures, "accepted")
+    {identity, collisions} = Map.fetch!(captures, "other_ssrc")
+    {other_name, _} = Map.fetch!(captures, "other_cname")
+    {_, unsupported} = Map.fetch!(captures, "other_payload_type")
+
+    pid = start_supervised!(Session.child_spec(options("test")))
+    assert {:ok, _} = command(pid, 1, "open")
+    assert {:ok, _} = command(pid, 2, "start")
+    receipt = %{"clock_epoch" => @clock, "monotonic_us" => "0"}
+    offer = fn kind, packet -> RTP.ingest(pid, kind, packet, @peer, @stream, receipt) end
+
+    assert {:ok, mapping} = offer.(:rtcp, report)
+
+    assert mapping == %{
+             "ntp" => "17208499251762513838",
+             "rtp_ticks" => "2902113183",
+             "packet_count" => "0",
+             "octet_count" => "0",
+             "clock_trust" => "unknown"
+           }
+
+    for candidate <- [identity, other_name] do
+      assert {:error, %{"code" => "stale_basis"}} = offer.(:rtcp, candidate)
+    end
+
+    chunks =
+      for {packet, i} <- Enum.with_index(packets) do
+        assert {:error, %{"code" => "stale_basis"}} = offer.(:rtp, Enum.fetch!(collisions, i))
+
+        assert {:error, %{"code" => "unsupported_format"}} =
+                 offer.(:rtp, Enum.fetch!(unsupported, i))
+
+        refute_received {:wotex_frame, _, _, _}
+
+        assert {:ok, %{"report" => ^mapping, "marker" => false, "missing" => 0}} =
+                 offer.(:rtp, packet)
+
+        assert_receive {:wotex_frame, ^pid, token, frame}
+        assert frame["sequence"] == Integer.to_string(65_534 + i)
+        assert frame["source_ticks"] == Integer.to_string(2_902_113_135 + i * 594)
+        assert frame["flags"] == []
+        assert :ok = Session.release(pid, token)
+        frame["payload"]
+      end
+
+    assert IO.iodata_to_binary(chunks) == ramp
+    assert {:ok, %{"status" => %{"streams" => [stream]}}} = command(pid, 3, "status")
+    assert stream["clock_correlation_ref"] == nil
+    assert stream["accepted_bytes"] == "4752"
+    assert stream["last_sequence"] == "65537"
+    assert stream["lost_frames"] == "0"
+    assert stream["queued_bytes"] == 0
+    assert {:ok, _} = command(pid, 4, "close")
+  end
+
   test "a repeated sequence is counted once while pressure, late packets and collisions stay distinct" do
     pid = start_supervised!(Session.child_spec(options()))
     assert {:ok, _} = command(pid, 1, "open")
@@ -284,6 +350,26 @@ defmodule WotexStreamsArchiveConsumer.RTPTest do
       "lifecycle_contract" => ref.(":lifecycle_contract", "schema")
     }
   end
+
+  # The muxer passed the signed sample ramp through byte for byte. Only
+  # its headers and compound report need storage. Check the original file
+  # digest before handing any packet to the reader.
+  defp capture(item, ramp) do
+    report = Base.decode16!(item["report"])
+    assert byte_size(report) == 44
+    assert length(item["media_headers"]) == 4
+
+    packets =
+      for {hex, i} <- Enum.with_index(item["media_headers"]) do
+        <<header::binary-size(12)>> = Base.decode16!(hex)
+        header <> binary_part(ramp, i * 1188, 1188)
+      end
+
+    assert sha256([report, packets]) == item["sha256"]
+    {report, packets}
+  end
+
+  defp sha256(bytes), do: Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
 
   defp options(cname \\ "x") do
     registration = pin()

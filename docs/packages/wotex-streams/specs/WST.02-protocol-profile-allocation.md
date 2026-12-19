@@ -1,6 +1,6 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
-Version: 0.2.2. Updated: 2026-12-19. Status: accepted target.
+Version: 0.2.3. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. Packet vectors cover the selected offline receiver.
 
 ## Boundary and explicit entry
@@ -206,6 +206,24 @@ of the decoder. They use synthetic SSRC `01020304`, CNAME `test`, rollover
 and a missing packet. These cases exercise WST02-T1 and the delivery side
 of WST02-T5. Live transport, interoperable peers and consumer processing
 remain outside that evidence.
+
+### Independent offline sender
+
+Exercise the installed receiver with the four synthetic files described
+by `test/support/rtp_sender.json`. An independent FFmpeg 9.1 RTP muxer
+wrote these files from a signed 16-bit ramp. The consumer reconstructs
+each captured file from its literal headers, compound report and known
+input bytes. Compare the whole file's SHA-256 before ingestion. The
+library still treats each payload as opaque.
+
+For the accepted file, keep the sender report's mapping untrusted and
+separate from the first packet timestamp. Admit four 1,200-byte packets
+through a single slot. Extend the sequence across 65,535 and verify each
+594-tick step and all 4,752 delivered payload bytes. Interleave a different
+SSRC and an unsupported payload type. Refuse a report with a different
+CNAME or SSRC. Neither refusal may replace the accepted mapping or consume
+credit. This is offline packet evidence for WST02-T1. It selects no live
+peer, codec, player or additional registration.
 
 ## Acceptance and sources
 

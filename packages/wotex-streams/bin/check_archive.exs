@@ -27,7 +27,7 @@ defmodule Wotex.Streams.Check.Archive do
         File.write!(target, content, [:exclusive])
       end
 
-      for {name, count} <- [{"rtp", 6}, {"waveform", 6}] do
+      for {name, count} <- [{"rtp", 7}, {"waveform", 6}] do
         consumer = Path.join(workspace, name)
         write_consumer!(consumer, extracted, name)
         run!("mix", ["deps.get"], consumer, release_env())
@@ -132,6 +132,7 @@ defmodule Wotex.Streams.Check.Archive do
 
     %{
       "implementation" => :sha256 |> :crypto.hash(implementation) |> Base.encode16(case: :lower),
+      "sender" => digest("test/support/rtp_sender.json"),
       "schema" => digest(Path.join(extracted, "priv/schemas/rtp.json")),
       "vectors" => digest(Path.join(extracted, "priv/vectors/rtp.json"))
     }
@@ -170,6 +171,11 @@ defmodule Wotex.Streams.Check.Archive do
       _ -> :ok
     end)
     """)
+
+    if name == "rtp" do
+      File.cp!("test/support/rtp_sender.json", Path.join(consumer, "test/rtp_sender.json"))
+      IO.puts("offline sender sha256=#{pins["sender"]}")
+    end
 
     File.cp!("test/support/#{name}_consumer.exs", Path.join(consumer, "test/#{name}_test.exs"))
 
