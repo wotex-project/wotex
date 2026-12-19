@@ -127,6 +127,7 @@ namespace, credential store, transport connection or physical-state authority
 to a library package. Do not add an umbrella project. Do not make code read
 from `docs/`.
 
-Commits use a conventional prefix and a natural sentence, without
-specification or work-package identifiers, and carry the contributor's own
-identity. Open an issue before a compatibility-affecting change.
+Keep commit subjects to 70 characters or fewer, including the conventional
+prefix. Use a natural sentence without specification or work-package
+identifiers. Commit under your own identity. Open an issue before a
+compatibility-affecting change.
