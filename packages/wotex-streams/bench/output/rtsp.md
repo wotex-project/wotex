@@ -63,29 +63,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">refuse a changed token</td>
-    <td style="white-space: nowrap; text-align: right">14.24 K</td>
-    <td style="white-space: nowrap; text-align: right">70.20 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.33%</td>
-    <td style="white-space: nowrap; text-align: right">69.75 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">83.92 &micro;s</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">review four exchanges</td>
-    <td style="white-space: nowrap; text-align: right">8.60 K</td>
-    <td style="white-space: nowrap; text-align: right">116.24 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.71%</td>
-    <td style="white-space: nowrap; text-align: right">115.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">136.13 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">15.29 K</td>
+    <td style="white-space: nowrap; text-align: right">65.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7.01%</td>
+    <td style="white-space: nowrap; text-align: right">64.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">82.04 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">refuse the missing final reply</td>
-    <td style="white-space: nowrap; text-align: right">7.98 K</td>
-    <td style="white-space: nowrap; text-align: right">125.24 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.43%</td>
-    <td style="white-space: nowrap; text-align: right">123.29 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">164.28 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">9.09 K</td>
+    <td style="white-space: nowrap; text-align: right">110.06 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5.71%</td>
+    <td style="white-space: nowrap; text-align: right">108.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">136.25 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">review four exchanges</td>
+    <td style="white-space: nowrap; text-align: right">8.73 K</td>
+    <td style="white-space: nowrap; text-align: right">114.57 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5.42%</td>
+    <td style="white-space: nowrap; text-align: right">113.13 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">142.00 &micro;s</td>
   </tr>
 
 </table>
@@ -100,20 +100,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">refuse a changed token</td>
-    <td style="white-space: nowrap;text-align: right">14.24 K</td>
+    <td style="white-space: nowrap;text-align: right">15.29 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">review four exchanges</td>
-    <td style="white-space: nowrap; text-align: right">8.60 K</td>
-    <td style="white-space: nowrap; text-align: right">1.66x</td>
+    <td style="white-space: nowrap">refuse the missing final reply</td>
+    <td style="white-space: nowrap; text-align: right">9.09 K</td>
+    <td style="white-space: nowrap; text-align: right">1.68x</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">refuse the missing final reply</td>
-    <td style="white-space: nowrap; text-align: right">7.98 K</td>
-    <td style="white-space: nowrap; text-align: right">1.78x</td>
+    <td style="white-space: nowrap">review four exchanges</td>
+    <td style="white-space: nowrap; text-align: right">8.73 K</td>
+    <td style="white-space: nowrap; text-align: right">1.75x</td>
   </tr>
 
 </table>
@@ -134,13 +134,13 @@ Memory Usage
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">review four exchanges</td>
-    <td style="white-space: nowrap">120.66 KB</td>
-    <td>1.61x</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">refuse the missing final reply</td>
     <td style="white-space: nowrap">118.30 KB</td>
     <td>1.58x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">review four exchanges</td>
+    <td style="white-space: nowrap">120.66 KB</td>
+    <td>1.61x</td>
   </tr>
 </table>
