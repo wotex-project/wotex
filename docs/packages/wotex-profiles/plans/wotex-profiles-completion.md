@@ -1,6 +1,6 @@
 # External profile-reader completion contract
 
-Version: 0.2.7. Updated: 2026-12-19. Status: accepted target.
+Version: 0.2.8. Updated: 2026-12-19. Status: accepted target.
 Implementation: bounded v1 reader/compiler/interpreter. Evidence: focused suites
 and two independent archive consumers; authoring v1 and the public Proposal
 representation are implemented. The qualified scalar routine join is owned by
@@ -34,8 +34,12 @@ Consumer admission remains separate. See the
 4. Implement WPF.03 contract export, local-reference finalizer, structured
    diagnostics and CLI adapter through that same checker. Freeze declared
    draft-07 dialect/rules and provider-independent parity/refusal vectors.
-5. Exercise consumer-owned industrial multi-channel and second independent consumers
-   against archives; compare raw decoding, null/quality/time and projection.
+5. Compare the same two channels through independent installed readers as
+   specified in WPF02-T6. Run `mix pkg wotex-routines run --no-start bin/check_archive.exs --measurement-consumers`.
+   Record both locks, archive identities, loaded module paths, callback counts
+   and exact proposals. A changed basis requires a new review. The
+   [installed pressure comparison](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-routines/provenance/installed-measurement-2026-12.md)
+   applies to its recorded inputs and gives no physical calibration result.
 6. Prove manual/offline authoring, consumer-private draft/source custody and
    current-basis admission. Optional AI drafting follows that working path;
    unavailable providers and wrong-but-schema-valid mappings refuse honestly.
@@ -47,7 +51,7 @@ Consumer admission remains separate. See the
 The owning [WPF.01](../specs/WPF.01-external-profile-language.md) and
 [WPF.02](../specs/WPF.02-profile-interpretation.md) and
 [WPF.03](../specs/WPF.03-profile-authoring-contract.md) define fields/defaults/errors,
-rather than leaving them to a implementation convention. Broader binary-float,
+rather than leaving them to an implementation convention. Broader binary-float,
 nonlinear math or schema operators need a new explicit projection contract.
 Consumer templates release and qualify independently of this reader. No new
 definitions repository or provider dependency is required. The

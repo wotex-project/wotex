@@ -1,6 +1,6 @@
 # WPF.02 — Bounded profile compilation and interpretation
 
-Version: 0.2.8. Updated: 2026-10-14. Status: accepted target.
+Version: 0.2.9. Updated: 2026-12-19. Status: accepted target.
 Implementation: bounded v1 compiler, capture and report interpretation.
 Evidence: independent identity/math/domain vectors and focused tests;
 archive correspondence is retained in owning provenance.
@@ -219,6 +219,33 @@ stream profile; the 64-KiB C02 output is not an unbounded blob escape.
 | WPF02-T3 | 03–05 | Retained/replayed/stale/invalid reports, null source time and changed epoch | Provenance preserved; no fabricated freshness/truth |
 | WPF02-T4 | 04 | Independent rational vectors, dimensions versus quantity kinds, extrema/inexact/overflow and nested schemas | Exact value or bounded error, no rounding/clipping |
 | WPF02-T5 | 01–05 | Replace/revoke basis between compile/project/use; large selected closure and unrelated catalogue | No stale acceptance, no catalogue scan/hidden fetch |
+| WPF02-T6 | 01–05 | Transfer a reviewed measurement between a live software peer and a second installed decoder | Reject an unsupported operator before adapter load. Both interpretations agree on value, unit, quality, time and invalid inputs. |
+
+**Installed measurement transfer.** Run each consumer in a fresh VM with
+application startup disabled. Give both the same reviewed profile and
+one definition for two channels. Replace the fingerprint operator with
+`prefix`. Require refusal at `/fingerprint/0` while the selected protocol
+module remains unloaded. In the positive control, actually load the
+module. No generated model or profile can select new executable code.
+
+For the first consumer, change the profile and capture separately, each
+with a valid new digest. Require renewed consumer review before the read
+callback. Then supply the approved inputs through a loopback adapter.
+In a second consumer, decode independent response bytes. Reject a wrong
+transaction identity before interpretation. Check all three cases below
+against literal expectations in both consumers.
+
+| Input domain | Supplied value | Required result |
+| --- | --- | --- |
+| Raw counts | 40, scale 2 and offset 3 | 83 Pa, usable |
+| Engineering units | 83 Pa | 83 Pa, usable |
+| Raw sentinel | Signed −1 | Null, invalid with reason `profile_sentinel` |
+
+A value of 169 Pa exposes a second conversion. Preserve absent source
+time and the original receipt time. Reject the old report after replacing
+the capture epoch. The first consumer must work without Routines. A
+separately installed routine mapping that cannot represent pressure must
+refuse without changing the usable reading.
 
 The [completion plan](../plans/wotex-profiles-completion.md) keeps these obligations
 separate from software, installed and actual device evidence.
