@@ -1,6 +1,6 @@
 # WZG.01 — Coordinator host boundary
 
-Version: 0.14.0-target. The catalogue records implementation status; hardware
+Version: 0.15.0-target. The catalogue records implementation status; hardware
 qualification is separate.
 
 ## NCP architecture
@@ -30,7 +30,8 @@ call rejected before writing leaves the owner usable. Serial callbacks must
 return within the consumer's budget; the owner cannot preempt a blocking
 callback. External callback error text stays outside public errors and results.
 
-Interviews, bindings, network inspection, channel migration and key rotation recheck caller liveness when
+Ordinary commands, interviews, bindings, network inspection, channel
+migration and key rotation recheck caller liveness when
 advancing or finishing on a reply. A queued reply cannot release that caller's
 monitor or start another workflow step after caller death, even when the
 reply precedes the monitor notification in the owner's mailbox.
@@ -59,6 +60,15 @@ Caller-owned owners trap linked exits so adapter loss follows the same
 redacted failure/cleanup path. A consumer-supervised `Owner.start_link/1`
 retains its supervisor's lifetime policy; `Owner.start/1` remains the separate
 unlinked startup/ready seam.
+
+When an adapter returns a local pid as its port, the owner monitors that
+process even without a link. Its exit ends the epoch and fails pending work.
+Check the pid before using queued input, admitting a call or invoking a write.
+A queued version response cannot complete after that adapter has died.
+Match a monitor notification to both the process and its active reference.
+The owner still attempts close once. Preserve a negotiated failure already
+recorded before the port was closed. Opaque references continue to rely on
+the explicit serial disconnection message.
 
 Known startup failures use a shutdown result with
 the public error, avoiding a crash report of callback state or queued bytes.
@@ -471,7 +481,7 @@ redaction, partial failures and cleanup without an activation claim.
 | --- | --- | --- |
 | Serial adapter | `circuits_uart_test.exs` mocks the UART API and covers exact USB identity, post-open drift, open/write errors, owner cleanup and a `SYS_VERSION` handshake through `Wotex.Zigbee.Owner`. | A real coordinator on macOS and Nerves, unplug/replug, exclusive open and permissions on both hosts. |
 | Host protocol | `frame_test.exs`, `owner_test.exs`, `event_test.exs` and `zdo_test.exs` exercise the bounded software profile with an independently encoded simulated peer. | Exact firmware artifact, real NCP reset/recovery and physical endpoint evidence. |
-| Startup and teardown | `startup_test.exs` and `test/support/startup_serial.ex` exercise delayed serial open/write, queued version delivery, original and ready-caller loss, one ready waiter, shorter budgets, malformed input, redacted callback faults, immediate close on failed negotiation and one close attempt with an explicit failure result. Suspended callers exercise the version-to-ready gap, link-before-delivery, foreign handoff refusal and expiry within the original budget. Normal caller exit and linked adapter loss close once and preserve redacted pending failures. Existing owner and UART tests cover timely negotiation and consumer supervision. | Qualified callback timing and cleanup on the physical serial hosts. |
+| Startup and teardown | `startup_test.exs` and `test/support/startup_serial.ex` exercise delayed serial open/write, queued version delivery, original and ready-caller loss, one ready waiter, shorter budgets, malformed input, redacted callback faults, immediate close on failed negotiation and one close attempt with an explicit failure result. Suspended callers exercise the version-to-ready gap, link-before-delivery, foreign handoff refusal and expiry within the original budget. Normal caller exit and linked adapter loss close once and preserve redacted pending failures. The owner tests cover queued calls and replies after process loss. `serial_pty_test.exs` checks idle and pending unlinked adapter loss with the real UART driver and a private pseudoterminal. | Qualified callback timing and cleanup on the physical serial hosts. |
 | Request identity | `data_request_test.exs` validates EUI-64, route, payload and caller correlation and sends through the simulated serial peer without placing host-only identity in the wire frame. | Manufacturer/direction semantics and resident credential qualification. |
 | Identity and node queries | `command_test.exs`, `zdo_test.exs` and `owner_test.exs` cover exact request bytes, bounded identity/node values, failed/malformed replies, independently framed later responses and owner rejection of uncatalogued commands. | Exact real firmware layouts and physical interview qualification. |
 | Bounded interview | `interview_test.exs` and `interview_owner_test.exs` cover the independently framed workflow, early responses, duplicate lists/records, wrong sources, identity conflict, partial failures, one deadline, caller death with replies queued before its monitor notification, real route/token exhaustion and a new route for the same IEEE. `owner_test.exs` covers queued late SRSPs and delayed/failed serial callbacks. | Physical firmware and endpoint qualification, resident credential qualification and remaining network administration. |

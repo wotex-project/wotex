@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.6.1. The catalogue is authoritative for implementation status.
+Version: 1.7.0. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -12,6 +12,10 @@ Version: 1.6.1. The catalogue is authoritative for implementation status.
   link before delivery and closes on normal or abnormal caller exit. Linked
   adapter loss fails pending operations with redacted cleanup. Explicit close
   reports failure and attempts acquired-port cleanup once.
+  A local serial pid has its own monitor. Test a killed unlinked adapter both
+  idle and in a command, queued version delivery and queued dispatch after
+  adapter loss, queued command admission after caller death, unrelated
+  monitor notifications and explicit loss with an opaque port token.
 - Non-administrative IEEE identity, node, active-endpoint, simple-descriptor and AF data requests.
   Synchronous reply and later indications remain distinct. Finite ZDO
   identity and descriptor responses decode into typed values. The owner

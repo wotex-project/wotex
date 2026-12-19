@@ -297,6 +297,58 @@ defmodule Wotex.Zigbee.StartupTest do
     assert {:error, %Error{kind: :invalid_config}} = Owner.open(nil)
   end
 
+  test "an opaque adapter still uses explicit loss notifications" do
+    assert {:ok, handle} = Zigbee.open(%{config() | device_id: "opaque"})
+    assert_receive {:opaque, port}
+    owner = handle.owner
+    assert is_nil(:sys.get_state(owner).serial_monitor)
+    send(owner, {:DOWN, nil, :process, self(), :normal})
+    assert {:ok, ^handle} = Zigbee.handle(owner)
+    send(owner, {:zigbee_serial_down, port, :removed})
+    assert_receive {:closed, ^port}
+    assert_dead(owner)
+    refute_received {:closed, ^port}
+  end
+
+  test "a version response queued before unlinked adapter loss cannot deliver a handle" do
+    config = config(unlink: true, drop_version: true, timeout_ms: 2_000)
+    call = Task.async(fn -> Zigbee.open(config) end)
+    assert_receive {:serial_open, peer, _}
+    assert_receive {:serial_callback, :write, owner}
+    wait_ready(owner)
+    :ok = :sys.suspend(owner)
+
+    try do
+      send(owner, {:zigbee_serial, peer, version_frame()})
+      ref = Process.monitor(peer)
+      Process.exit(peer, :kill)
+      assert_receive {:DOWN, ^ref, :process, ^peer, :killed}
+    after
+      :ok = :sys.resume(owner)
+    end
+
+    assert {:error, %Error{kind: :coordinator_lost}} = Task.await(call)
+    assert_receive {:serial_callback, :close, ^owner}
+    assert_dead(owner)
+    refute_received {:serial_callback, :close, ^owner}
+  end
+
+  test "negotiation monitors bind each process before an unlinked port ends" do
+    {:ok, owner} = Owner.start(config(unlink: true, drop_version: true, timeout_ms: 2_000))
+    assert_receive {:serial_open, peer, _}
+    waiting = Task.async(fn -> Owner.ready(owner, 2_000) end)
+    wait_ready(owner)
+    state = :sys.get_state(owner)
+    send(owner, {:DOWN, state.startup_monitor, :process, peer, :normal})
+    send(owner, {:DOWN, state.ready_monitor, :process, peer, :normal})
+    assert :sys.get_state(owner).ready_waiter == state.ready_waiter
+    send(peer, :close)
+    assert {:ok, {:error, %Error{kind: :coordinator_lost}}} = Task.yield(waiting, 500)
+    assert_receive {:serial_callback, :close, ^owner}
+    assert_dead(owner)
+    refute_received {:serial_callback, :close, ^owner}
+  end
+
   test "explicit close failures are redacted, attempt close once and end ownership" do
     log =
       capture_log(fn ->

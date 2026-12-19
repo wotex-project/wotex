@@ -67,8 +67,9 @@ defmodule Wotex.Zigbee.SerialPtyTest do
   test "master hangup during a request requires a new negotiation and rejects the old handle" do
     peer = peer("disconnect")
     {old, monitors} = open(peer)
-    assert {:error, %Error{kind: :coordinator_lost}} = Zigbee.active_endpoints(old, 0x1234, 3_000)
-    expect_line(peer, "active_ep")
+    work = pending_request(peer, old)
+    assert Port.command(peer, "+")
+    assert {:error, %Error{kind: :coordinator_lost}} = Task.await(work)
     released(peer, monitors, "hangup")
 
     next = peer("owner_exit")
@@ -96,6 +97,41 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     {ref, _} = Map.fetch!(monitors, owner)
     released(peer, Map.put(monitors, owner, {ref, [:killed]}))
     assert_lost(handle)
+  end
+
+  test "loss of the unlinked serial adapter retires an idle owner" do
+    peer = peer("owner_exit")
+    {handle, serial, uart} = started(peer)
+    owner = handle.owner
+    ref = Process.monitor(owner)
+    refs = monitors([serial, uart], [:killed])
+    Process.exit(serial, :kill)
+    released(peer, refs)
+    assert_receive {:DOWN, ^ref, :process, ^owner, :normal}, 1_000
+    assert_lost(handle)
+  end
+
+  test "loss of the unlinked serial adapter interrupts a pending request" do
+    peer = peer("silence")
+    {handle, serial, uart} = started(peer)
+    owner = handle.owner
+    ref = Process.monitor(owner)
+    refs = monitors([serial, uart], [:killed])
+    work = pending_request(peer, handle)
+    Process.exit(serial, :kill)
+    released(peer, refs)
+    assert {:ok, {:error, %Error{kind: :coordinator_lost}}} = Task.yield(work, 1_000)
+    assert_receive {:DOWN, ^ref, :process, ^owner, :normal}, 1_000
+    assert_lost(handle)
+  end
+
+  defp pending_request(peer, handle) do
+    work = Task.async(fn -> Zigbee.active_endpoints(handle, 0x1234, 3_000) end)
+    expect_line(peer, "active_ep")
+    # The peer can read bytes before the driver's write returns. Wait until
+    # the owner has admitted the first request before removing the adapter.
+    assert {:error, %Error{kind: :overload}} = Zigbee.active_endpoints(handle, 0x5678, 1_000)
+    work
   end
 
   defp peer(scenario) do
@@ -135,10 +171,15 @@ defmodule Wotex.Zigbee.SerialPtyTest do
   end
 
   defp open(peer) do
+    {handle, serial, uart} = started(peer)
+    {handle, monitors([handle.owner, serial, uart])}
+  end
+
+  defp started(peer) do
     assert {:ok, %Handle{} = handle} = Zigbee.open(config())
     expect_line(peer, "version")
     assert_receive {:opening, serial, uart}
-    {handle, monitors([handle.owner, serial, uart])}
+    {handle, serial, uart}
   end
 
   defp monitors(pids, allowed \\ [:normal]) do

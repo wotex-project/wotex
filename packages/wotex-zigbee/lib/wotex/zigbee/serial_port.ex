@@ -8,6 +8,11 @@ defmodule Wotex.Zigbee.SerialPort do
   disconnection. `bytes` may split or coalesce MT frames. The adapter must
   never silently select a different USB device after reconnect.
 
+  When a successful open returns a local pid, the owner monitors it for the
+  port lifetime and treats its exit as a disconnect. An adapter returning an
+  opaque token must still deliver explicit disconnection notifications.
+  A returned pid must therefore represent the whole session.
+
   `Wotex.Zigbee.Serial.CircuitsUART` implements this contract for macOS and
   Linux hosts, including Nerves systems with a compatible serial device.
   Consumers may supply another adapter. The package owns MT framing; the

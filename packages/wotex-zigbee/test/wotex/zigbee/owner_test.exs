@@ -293,6 +293,78 @@ defmodule Wotex.Zigbee.OwnerTest do
     assert {:error, %Error{kind: :coordinator_lost}} = Zigbee.handle(handle.owner)
   end
 
+  test "a queued admission cannot release a dead command caller's monitor" do
+    {:ok, handle} = open(timeout_ms: 2_000, serial_options: [test_pid: self(), drop_reply: true])
+    owner = handle.owner
+    monitor = Process.monitor(owner)
+    assert_receive {:serial_open, peer, _}
+    {caller, ref} = spawn_monitor(fn -> Zigbee.ieee_address(handle, 0x1234, 2_000) end)
+    assert_receive {:serial_write, <<0xFE, 4, 0x25, 1, _::binary>>}
+
+    :ok = :sys.suspend(owner)
+
+    try do
+      send(peer, {:inject, peer_frame(0x65, 1, <<0>>)})
+      wait_queued_call(owner)
+      Process.exit(caller, :kill)
+      assert_receive {:DOWN, ^ref, :process, ^caller, :killed}
+    after
+      :ok = :sys.resume(owner)
+    end
+
+    assert_receive {:DOWN, ^monitor, :process, ^owner, :normal}, 500
+    assert {:error, %Error{kind: :coordinator_lost}} = Zigbee.handle(owner)
+  end
+
+  test "only an exact process and monitor pair can end an active command" do
+    {:ok, handle} = open(timeout_ms: 2_000, serial_options: [test_pid: self(), drop_reply: true])
+    owner = handle.owner
+    assert_receive {:serial_open, peer, _}
+    call = Task.async(fn -> Zigbee.ieee_address(handle, 0x1234, 2_000) end)
+    assert_receive {:serial_write, <<0xFE, 4, 0x25, 1, _::binary>>}
+    state = :sys.get_state(owner)
+
+    for {monitor, other} <- [
+          {state.consumer_monitor, peer},
+          {state.pending.monitor, self()},
+          {state.serial_monitor, self()},
+          {make_ref(), peer},
+          {nil, self()}
+        ] do
+      send(owner, {:DOWN, monitor, :process, other, :normal})
+    end
+
+    assert {:ok, ^handle} = Zigbee.handle(owner)
+    send(peer, {:inject, peer_frame(0x65, 1, <<0>>)})
+    assert {:ok, %Reply{id: 1, status: 0}} = Task.await(call)
+    assert :ok = Zigbee.close(handle)
+  end
+
+  test "queued commands cannot write after local adapter death" do
+    {:ok, handle} = open(serial: Wotex.Zigbee.TestStartupSerial, timeout_ms: 2_000)
+    assert_receive {:serial_open, peer, _}
+    owner = handle.owner
+    assert_receive {:serial_callback, :write, ^owner}
+    ref = Process.monitor(peer)
+    :ok = :sys.suspend(owner)
+
+    call = Task.async(fn -> Zigbee.active_endpoints(handle, 0x1234, 2_000) end)
+
+    try do
+      wait_queued_call(owner)
+      Process.exit(peer, :kill)
+      assert_receive {:DOWN, ^ref, :process, ^peer, :killed}
+    after
+      :ok = :sys.resume(owner)
+    end
+
+    assert {:error, %Error{kind: :coordinator_lost}} = Task.await(call)
+    assert_receive {:serial_callback, :close, ^owner}
+    assert {:error, %Error{kind: :coordinator_lost}} = Zigbee.handle(owner)
+    refute_received {:serial_callback, :write, ^owner}
+    refute_received {:serial_callback, :close, ^owner}
+  end
+
   test "serial callback delay cannot extend the command deadline" do
     {:ok, handle} =
       open(

@@ -7,7 +7,9 @@ defmodule Wotex.Zigbee.Owner do
   timeout ends the owner instead of matching a late SRSP to a later request.
   An interview, binding, network inspection or channel migration holds that slot
   across its observations while preserving unrelated indications. Caller
-  death also ends a pending epoch.
+  death also ends a pending epoch. A local process returned as the serial
+  port is monitored independently of the link and disconnection message.
+  Pending work cannot outlive that adapter.
   Neither startup nor timeout forms or resets a Zigbee network. The serial
   adapter and supervision policy belong to the consumer.
 
@@ -198,12 +200,22 @@ defmodule Wotex.Zigbee.Owner do
   end
 
   @impl GenServer
-  def handle_call({:ready, _}, {caller, _}, %{handoff_pending: true} = state)
-      when caller != state.startup_caller,
-      do: {:reply, {:error, error(:invalid_value, :ready)}, state}
+  def handle_call(message, from, state) do
+    # A caller or peer can be ahead of the driver monitor in the mailbox.
+    if state.close_attempted or serial_alive?(state) do
+      dispatch_call(message, from, state)
+    else
+      fail_waiters(state, :coordinator_lost)
+      {:stop, :normal, {:error, error(:coordinator_lost, :owner)}, state}
+    end
+  end
 
-  def handle_call({:ready, deadline}, from, %{mode: :negotiating, ready_waiter: nil} = state)
-      when is_integer(deadline) do
+  defp dispatch_call({:ready, _}, {caller, _}, %{handoff_pending: true} = state)
+       when caller != state.startup_caller,
+       do: {:reply, {:error, error(:invalid_value, :ready)}, state}
+
+  defp dispatch_call({:ready, deadline}, from, %{mode: :negotiating, ready_waiter: nil} = state)
+       when is_integer(deadline) do
     deadline = min(deadline, state.version_deadline)
 
     if expired?(deadline) do
@@ -222,34 +234,34 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call({:ready, _}, _, %{mode: :negotiating} = state),
+  defp dispatch_call({:ready, _}, _, %{mode: :negotiating} = state),
     do: {:reply, {:error, error(:overload, :ready)}, state}
 
-  def handle_call({:ready, deadline}, _, %{mode: :awaiting_handoff} = state)
-      when is_integer(deadline) do
+  defp dispatch_call({:ready, deadline}, _, %{mode: :awaiting_handoff} = state)
+       when is_integer(deadline) do
     case startup_admission(min(deadline, state.version_deadline), state.startup_caller) do
       :ok -> {:reply, {:ok, handle_for(state)}, complete_startup(state)}
       kind -> {:stop, :normal, {:error, error(kind, :ready)}, state}
     end
   end
 
-  def handle_call({:ready, deadline}, _, %{mode: :ready} = state) when is_integer(deadline) do
+  defp dispatch_call({:ready, deadline}, _, %{mode: :ready} = state) when is_integer(deadline) do
     result =
       if expired?(deadline), do: {:error, error(:timeout, :ready)}, else: {:ok, handle_for(state)}
 
     {:reply, result, state}
   end
 
-  def handle_call({:ready, _}, _, %{mode: {:failed, kind}} = state),
+  defp dispatch_call({:ready, _}, _, %{mode: {:failed, kind}} = state),
     do: {:stop, :normal, {:error, error(kind, :ready)}, state}
 
-  def handle_call(:handle, _, %{mode: :ready} = state),
+  defp dispatch_call(:handle, _, %{mode: :ready} = state),
     do: {:reply, {:ok, handle_for(state)}, state}
 
-  def handle_call(:handle, _, state),
+  defp dispatch_call(:handle, _, state),
     do: {:reply, {:error, error(:coordinator_lost, :handle)}, state}
 
-  def handle_call({:close, epoch, []}, _, state) do
+  defp dispatch_call({:close, epoch, []}, _, state) do
     if epoch == state.epoch do
       fail_waiters(state, :coordinator_lost)
       result = if serial_close(state) == :ok, do: :ok, else: {:error, error(:serial, :close)}
@@ -259,7 +271,7 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call({:drain, epoch, [count]}, _, state) do
+  defp dispatch_call({:drain, epoch, [count]}, _, state) do
     cond do
       epoch != state.epoch ->
         {:reply, {:error, error(:stale_handle, :drain)}, state}
@@ -287,7 +299,7 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call({:command, epoch, [frame, timeout, deadline]}, from, state) do
+  defp dispatch_call({:command, epoch, [frame, timeout, deadline]}, from, state) do
     deadline = bounded_deadline(deadline, timeout, state.config.timeout_ms)
 
     cond do
@@ -320,7 +332,7 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call({:interview, epoch, [request, timeout, deadline]}, from, state) do
+  defp dispatch_call({:interview, epoch, [request, timeout, deadline]}, from, state) do
     deadline = bounded_deadline(deadline, timeout, state.config.timeout_ms)
 
     case interview_admission(state, epoch, request, timeout, deadline, from) do
@@ -347,7 +359,7 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call({:routed, epoch, [routes, request, timeout, deadline]}, from, state) do
+  defp dispatch_call({:routed, epoch, [routes, request, timeout, deadline]}, from, state) do
     with {:ok, expiry} <-
            Routes.check_request(routes, request, state.epoch, System.monotonic_time(:millisecond)),
          {:ok, frame} <-
@@ -369,7 +381,7 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call({:binding, epoch, [routes, request, timeout, deadline]}, from, state) do
+  defp dispatch_call({:binding, epoch, [routes, request, timeout, deadline]}, from, state) do
     deadline = bounded_deadline(deadline, timeout, state.config.timeout_ms)
 
     with :ok <- binding_admission(state, epoch, request, timeout, deadline, from),
@@ -387,7 +399,7 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call({:network, epoch, [timeout, deadline]}, from, state) do
+  defp dispatch_call({:network, epoch, [timeout, deadline]}, from, state) do
     deadline = bounded_deadline(deadline, timeout, state.config.timeout_ms)
 
     case network_admission(state, epoch, timeout, deadline, from) do
@@ -396,7 +408,7 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call({:permit_join, epoch, [credentials, request, timeout, deadline]}, from, state) do
+  defp dispatch_call({:permit_join, epoch, [credentials, request, timeout, deadline]}, from, state) do
     deadline = bounded_deadline(deadline, timeout, state.config.timeout_ms)
 
     with :ok <- network_admission(state, epoch, timeout, deadline, from),
@@ -408,7 +420,7 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call({:queued, epoch, [routes, delivery, timeout, deadline]}, from, state) do
+  defp dispatch_call({:queued, epoch, [routes, delivery, timeout, deadline]}, from, state) do
     cond do
       epoch != state.epoch ->
         {:reply, {:error, error(:stale_handle, :queued)}, state}
@@ -433,11 +445,11 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call(
-        {:channel_migration, epoch, [credentials, routes, request, timeout, deadline]},
-        from,
-        state
-      ) do
+  defp dispatch_call(
+         {:channel_migration, epoch, [credentials, routes, request, timeout, deadline]},
+         from,
+         state
+       ) do
     with :ok <- network_admission(state, epoch, timeout, deadline, from),
          true <- Credentials.valid?(credentials) and ChannelMigration.valid?(request),
          {:ok, bounded} <- migration_custody(routes, request, state.epoch, deadline),
@@ -450,11 +462,11 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call(
-        {:key_rotation, epoch, [credentials, routes, request, timeout, deadline]},
-        from,
-        state
-      ) do
+  defp dispatch_call(
+         {:key_rotation, epoch, [credentials, routes, request, timeout, deadline]},
+         from,
+         state
+       ) do
     with :ok <- network_admission(state, epoch, timeout, deadline, from),
          true <- Credentials.valid?(credentials) and KeyRotation.valid?(request),
          {:ok, bounded} <- migration_custody(routes, request, state.epoch, deadline),
@@ -467,31 +479,25 @@ defmodule Wotex.Zigbee.Owner do
     end
   end
 
-  def handle_call(_, _, state), do: {:reply, {:error, error(:invalid_command, :owner)}, state}
+  defp dispatch_call(_, _, state), do: {:reply, {:error, error(:invalid_command, :owner)}, state}
 
   @impl GenServer
   def handle_info({:zigbee_serial, port, chunk}, %{port: port} = state) do
-    case Frame.feed(state.buffer, chunk, state.config.max_buffer_bytes) do
-      {:ok, frames, buffer, faults} ->
-        updated =
-          Enum.reduce(
-            frames,
-            %{state | buffer: buffer, framing_faults: state.framing_faults + faults},
-            &accept_frame/2
-          )
-
-        if updated.mode == :failed, do: {:stop, :normal, updated}, else: {:noreply, updated}
-
-      {:error, _} ->
-        fail_waiters(state, :overload)
-        {:stop, :normal, state}
+    cond do
+      state.close_attempted -> {:noreply, state}
+      serial_alive?(state) -> receive_bytes(state, chunk)
+      true -> serial_lost(state)
     end
   end
 
-  def handle_info({:zigbee_serial_down, port, _}, %{port: port} = state) do
-    fail_waiters(state, :coordinator_lost)
-    {:stop, :normal, state}
-  end
+  def handle_info({:zigbee_serial_down, port, _}, %{port: port} = state), do: serial_lost(state)
+
+  def handle_info(
+        {:DOWN, monitor, :process, port, _},
+        %{serial_monitor: monitor, port: port} = state
+      )
+      when is_reference(monitor),
+      do: serial_lost(state)
 
   def handle_info(:version_timeout, %{mode: :negotiating} = state) do
     updated = fail_negotiation(state, :timeout)
@@ -501,13 +507,25 @@ defmodule Wotex.Zigbee.Owner do
   def handle_info(:version_timeout, %{mode: :awaiting_handoff} = state),
     do: {:noreply, fail_negotiation(state, :timeout)}
 
-  def handle_info({:DOWN, monitor, :process, _, _}, %{startup_monitor: monitor} = state),
-    do: {:stop, :normal, state}
+  def handle_info(
+        {:DOWN, monitor, :process, pid, _},
+        %{startup_monitor: monitor, startup_caller: pid} = state
+      )
+      when is_reference(monitor),
+      do: {:stop, :normal, state}
 
-  def handle_info({:DOWN, monitor, :process, _, _}, %{ready_monitor: monitor} = state),
-    do: {:stop, :normal, state}
+  def handle_info(
+        {:DOWN, monitor, :process, pid, _},
+        %{ready_monitor: monitor, ready_waiter: {pid, _}} = state
+      )
+      when is_reference(monitor),
+      do: {:stop, :normal, state}
 
-  def handle_info({:DOWN, monitor, :process, _, _}, %{consumer_monitor: monitor} = state) do
+  def handle_info(
+        {:DOWN, monitor, :process, pid, _},
+        %{consumer_monitor: monitor, consumer_caller: pid} = state
+      )
+      when is_reference(monitor) do
     fail_waiters(state, :coordinator_lost)
     {:stop, :normal, state}
   end
@@ -563,31 +581,68 @@ defmodule Wotex.Zigbee.Owner do
       do: migration_info(expire_migration_peer(state))
 
   def handle_info(
-        {:DOWN, monitor, :process, _, _},
-        %{pending: %{monitor: monitor}} = state
+        {:DOWN, monitor, :process, pid, _},
+        %{pending: %{monitor: monitor, from: {pid, _}}} = state
       ),
       do: {:stop, :normal, clear_pending(state)}
 
   def handle_info(
-        {:DOWN, monitor, :process, _, _},
-        %{interview: %{monitor: monitor}} = state
+        {:DOWN, monitor, :process, pid, _},
+        %{interview: %{monitor: monitor, from: {pid, _}}} = state
       ),
       do: {:stop, :normal, end_interview(state, :caller_lost, true)}
 
-  def handle_info({:DOWN, monitor, :process, _, _}, %{binding: %{monitor: monitor}} = state),
-    do: {:stop, :normal, end_binding(state, :coordinator_lost, true)}
+  def handle_info(
+        {:DOWN, monitor, :process, pid, _},
+        %{binding: %{monitor: monitor, from: {pid, _}}} = state
+      ),
+      do: {:stop, :normal, end_binding(state, :coordinator_lost, true)}
 
-  def handle_info({:DOWN, monitor, :process, _, _}, %{network: %{monitor: monitor}} = state),
-    do: {:stop, :normal, end_network(state, :coordinator_lost)}
+  def handle_info(
+        {:DOWN, monitor, :process, pid, _},
+        %{network: %{monitor: monitor, from: {pid, _}}} = state
+      ),
+      do: {:stop, :normal, end_network(state, :coordinator_lost)}
 
-  def handle_info({:DOWN, monitor, :process, _, _}, %{migration: %{monitor: monitor}} = state),
-    do: {:stop, :normal, end_migration(state, :coordinator_lost, true)}
+  def handle_info(
+        {:DOWN, monitor, :process, pid, _},
+        %{migration: %{monitor: monitor, from: {pid, _}}} = state
+      ),
+      do: {:stop, :normal, end_migration(state, :coordinator_lost, true)}
 
   def handle_info(_, state), do: {:noreply, state}
 
   @impl GenServer
   def terminate(_, %{close_attempted: true}), do: :ok
   def terminate(_, state), do: serial_close(state)
+
+  defp serial_lost(%{close_attempted: true} = state), do: {:noreply, state}
+
+  defp serial_lost(state) do
+    fail_waiters(state, :coordinator_lost)
+    {:stop, :normal, state}
+  end
+
+  defp serial_alive?(%{serial_monitor: nil}), do: true
+  defp serial_alive?(state), do: Process.alive?(state.port)
+
+  defp receive_bytes(state, chunk) do
+    case Frame.feed(state.buffer, chunk, state.config.max_buffer_bytes) do
+      {:ok, frames, buffer, faults} ->
+        updated =
+          Enum.reduce(
+            frames,
+            %{state | buffer: buffer, framing_faults: state.framing_faults + faults},
+            &accept_frame/2
+          )
+
+        if updated.mode == :failed, do: {:stop, :normal, updated}, else: {:noreply, updated}
+
+      {:error, _} ->
+        fail_waiters(state, :overload)
+        {:stop, :normal, state}
+    end
+  end
 
   defp send_command(state, frame, deadline, from) do
     reference = make_ref()
@@ -717,8 +772,12 @@ defmodule Wotex.Zigbee.Owner do
   end
 
   defp accept_admission(state, pending, reply) do
-    GenServer.reply(pending.from, {:ok, reply})
-    clear_pending(state)
+    if Process.alive?(elem(pending.from, 0)) do
+      GenServer.reply(pending.from, {:ok, reply})
+      clear_pending(state)
+    else
+      %{clear_pending(state) | mode: :failed}
+    end
   end
 
   defp accept_event(%{migration: %{phase: :peer}} = state, event) do
@@ -894,13 +953,15 @@ defmodule Wotex.Zigbee.Owner do
   end
 
   defp serial_write(state, bytes) do
-    case serial_callback(state.config.serial, :write, [state.port, bytes]) do
-      :ok -> :ok
-      _ -> :error
-    end
+    if serial_alive?(state) and
+         serial_callback(state.config.serial, :write, [state.port, bytes]) == :ok,
+       do: :ok,
+       else: :error
   end
 
   defp serial_close(state) do
+    if state.serial_monitor, do: Process.demonitor(state.serial_monitor, [:flush])
+
     case serial_callback(state.config.serial, :close, [state.port]) do
       :ok -> :ok
       _ -> :error
@@ -942,6 +1003,7 @@ defmodule Wotex.Zigbee.Owner do
     %{
       config: config,
       port: port,
+      serial_monitor: if(is_pid(port) and node(port) == node(), do: Process.monitor(port)),
       close_attempted: false,
       epoch: make_ref(),
       mode: :negotiating,

@@ -124,5 +124,7 @@ catalogue records implementation status separately.
 - Keep serial open, version negotiation and callback cleanup within the
   configured startup budget, including handle handoff. A ready wait cannot
   renew that budget. An adapter must clean up resources if open fails before
-  returning a port.
+  returning a port. A local pid returned as the port must stay alive for
+  the session. Its exit invalidates the epoch. With an opaque token, the
+  adapter must signal disconnection explicitly.
   Treat an explicit close error as unconfirmed adapter cleanup.

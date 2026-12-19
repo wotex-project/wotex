@@ -6,15 +6,34 @@ defmodule Wotex.Zigbee.TestStartupSerial do
   alias Wotex.Zigbee.TestSerialPeer
 
   @impl Wotex.Zigbee.SerialPort
+  def open("opaque", options, _), do: {:ok, {make_ref(), Keyword.fetch!(options, :test_pid)}}
+
   def open(identity, options, owner) do
     Process.put(:zigbee_startup_test, options)
-    effect(:open, fn -> TestSerialPeer.open(identity, options, owner) end)
+
+    effect(:open, fn ->
+      with {:ok, peer} <- TestSerialPeer.open(identity, options, owner) do
+        if options[:unlink], do: Process.unlink(peer)
+        {:ok, peer}
+      end
+    end)
   end
 
   @impl Wotex.Zigbee.SerialPort
+  def write({ref, test} = port, <<0xFE, 0, 0x21, 2, 0x23>>) when is_reference(ref) do
+    send(test, {:opaque, port})
+    send(self(), {:zigbee_serial, port, <<0xFE, 5, 0x61, 2, 2, 0, 3, 2, 0, 0x65>>})
+    :ok
+  end
+
   def write(port, bytes), do: effect(:write, fn -> TestSerialPeer.write(port, bytes) end)
 
   @impl Wotex.Zigbee.SerialPort
+  def close({ref, test} = port) when is_reference(ref) do
+    send(test, {:closed, port})
+    :ok
+  end
+
   def close(port) do
     TestSerialPeer.close(port)
     effect(:close, fn -> :ok end)

@@ -79,6 +79,7 @@ def run(master, scenario):
         noise = bytes.fromhex("00 01 02 fe 00 45 85 00")
         emit(master, noise + first + second + first + frame(b"\x65\x05", b"\x00"))
     elif scenario == "disconnect":
+        expect(sys.stdin.fileno(), b"+")
         print("hangup")
         return
     elif scenario == "wrong_reply":
