@@ -31,7 +31,7 @@ defmodule Wotex.Routines.CivilRequest do
   authority.
   """
 
-  alias Wotex.Routines.{Error, Limits, Schedule, Validation}
+  alias Wotex.Routines.{Error, Limits, OccurrenceProvider, Schedule, Validation}
 
   @enforce_keys [:schedule, :query, :database]
   defstruct [:schedule, :query, :database]
@@ -52,7 +52,7 @@ defmodule Wotex.Routines.CivilRequest do
          {:ok, schedule} <- Schedule.to_map(schedule, limits),
          true <- schedule["kind"] == "civil",
          {:ok, query} <- query(query, limits),
-         true <- database?(database, limits) do
+         true <- OccurrenceProvider.database?(database, limits) do
       {:ok, %__MODULE__{schedule: schedule, query: query, database: database}}
     else
       false -> Error.refusal(:invalid_civil_request)
@@ -102,22 +102,4 @@ defmodule Wotex.Routines.CivilRequest do
   end
 
   defp timestamp(_), do: Error.refusal(:invalid_civil_query)
-
-  defp database?(database, _) when is_atom(database),
-    do:
-      Code.ensure_loaded?(database) and
-        function_exported?(database, :time_zone_periods_from_wall_datetime, 2) and
-        function_exported?(database, :time_zone_period_from_utc_iso_days, 2)
-
-  defp database?(%{__struct__: ExBooking.TimeZoneProvider, context: context} = provider, limits)
-       when is_binary(context) do
-    arguments = [provider]
-
-    byte_size(context) <= limits.data["max_bytes"] and
-      apply(ExBooking.TimeZoneProvider, :valid?, arguments)
-  rescue
-    _ -> false
-  end
-
-  defp database?(_, _), do: false
 end

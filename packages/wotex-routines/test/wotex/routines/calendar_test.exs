@@ -84,8 +84,10 @@ defmodule Wotex.Routines.CalendarTest do
                )
     end
 
-    assert {:error, %Error{}} =
-             CalendarRequest.new(c.schedule, c.query, "Tz.TimeZoneDatabase", nil, c.limits)
+    for database <- ["Tz.TimeZoneDatabase", nil, false, :missing, DateTime] do
+      assert {:error, %Error{code: :invalid_calendar_request}} =
+               CalendarRequest.new(c.schedule, c.query, database, nil, c.limits)
+    end
 
     assert {:error, %Error{}} = CalendarRequest.current(%{__struct__: CalendarRequest}, c.limits)
 

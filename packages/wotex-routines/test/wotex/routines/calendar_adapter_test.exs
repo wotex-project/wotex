@@ -23,6 +23,9 @@ defmodule Wotex.Routines.CalendarAdapterTest do
             def occurrences("work", _, _), do: {:error, {:limit, :occurrences, :work}}
             def occurrences("cursor", _, _), do: {:error, {:stale, :occurrences, :cursor_basis}}
             def occurrences("refuse", _, _), do: {:error, {:private, "PRIVATE_PRODUCER_CANARY"}}
+            def occurrences("throw", _, _), do: throw("PRIVATE_PRODUCER_CANARY")
+            def occurrences("exit", _, _), do: exit("PRIVATE_PRODUCER_CANARY")
+            def occurrences("missing", _, _), do: {:ok, %{__struct__: ExBooking.OccurrencePage, other: [], next_cursor: nil}}
             def occurrences("wrong", _, _), do: :unexpected
             def occurrences("raise", _, _), do: raise("PRIVATE_PRODUCER_CANARY")
             def occurrences(rule, start, options) do
@@ -41,7 +44,14 @@ defmodule Wotex.Routines.CalendarAdapterTest do
                 else: nil
               selected = case rule do
                 "bad-list" -> nil
-            "many" -> values
+                "many" -> values
+                "improper" -> [hd(selected) | :bad_tail]
+                "hidden-digits" -> [Map.update!(hd(selected), :starts_at, &%{&1 | microsecond: {123000, 1}})]
+                "shifted-fraction" -> [Map.update!(hd(selected), :nominal, &%{&1 | microsecond: {123000, 3}})]
+                "milliseconds" -> [Map.merge(hd(selected), %{nominal: %{hd(selected).nominal | microsecond: {123000, 3}}, starts_at: %{hd(selected).starts_at | microsecond: {123000, 6}}})]
+                "offset" -> [Map.update!(hd(selected), :starts_at, &%{&1 | utc_offset: 60})]
+                "month" -> [Map.update!(hd(selected), :nominal, &%{&1 | month: 13})]
+                "extra" -> [Map.update!(hd(selected), :nominal, &Map.put(&1, :extra, true))]
                 "bad-order" -> Enum.reverse(selected)
                 "bad-shape" -> [%{}]
                 "bad-coordinate" -> [Map.put(hd(selected), :starts_at, nil)]
@@ -106,6 +116,69 @@ defmodule Wotex.Routines.CalendarAdapterTest do
       }
     }
   end
+
+  test "retained pages preserve integer coordinates in both time grammars", c do
+    request = request(c, "good", 1)
+    program = program(c, request)
+
+    independent =
+      Map.merge(c.time, %{
+        "format" => "wotex.routines.time@2",
+        "utc_generation" => "utc:1",
+        "utc_low_ms" => 0,
+        "utc_high_ms" => 0
+      })
+
+    for time <- [c.time, independent] do
+      assert {:ok, page} = Adapter.page(request, time, c.limits)
+      [one] = page.occurrences
+
+      for point <- [
+            %{one | "ordinal" => 1.0},
+            put_in(one, ["event", "due_ms"], one["due_ms"] * 1.0)
+          ] do
+        altered = %{page | occurrences: [point]}
+        assert {:error, %Error{code: :stale_calendar_page}} = Adapter.to_map(altered, c.limits)
+
+        assert {:error, %Error{code: :stale_calendar_page}} =
+                 Adapter.event(altered, one, program, time, c.profile, c.limits)
+      end
+    end
+  end
+
+  test "malformed retained shapes and limits fail before a producer call", c do
+    request = request(c, "good", 1)
+    program = program(c, request)
+    assert {:ok, page} = Adapter.page(request, c.time, c.limits)
+    calls = Process.get({__MODULE__, :calls})
+    [one] = page.occurrences
+
+    for bad <- [nil, %{}, %{c.limits | data: %{}}] do
+      assert {:error, %Error{code: :invalid_limits}} = Adapter.to_map(page, bad)
+
+      assert {:error, %Error{code: :invalid_limits}} =
+               Adapter.event(page, one, program, c.time, c.profile, bad)
+    end
+
+    for field <- [:time, :request, :occurrences, :next_cursor] do
+      assert {:error, %Error{code: :invalid_calendar_page}} =
+               Adapter.to_map(replace_field(page, field), c.limits)
+    end
+
+    for field <- [:schedule, :query, :database, :cursor] do
+      assert {:error, %Error{code: :invalid_calendar_request}} =
+               Adapter.page(replace_field(request, field), c.time, c.limits)
+    end
+
+    for field <- [:basis_digest, :clock_generation, :producer_cursor] do
+      bad = %{request | cursor: replace_field(page.next_cursor, field)}
+      assert {:error, %Error{code: :invalid_calendar_cursor}} = Adapter.page(bad, c.time, c.limits)
+    end
+
+    assert Process.get({__MODULE__, :calls}) == calls
+  end
+
+  defp replace_field(value, field), do: Map.put(Map.delete(value, field), :other, nil)
 
   test "adapter preserves bounded members, cursor and event identity under regeneration", c do
     request = request(c, "good", 1)
@@ -208,11 +281,29 @@ defmodule Wotex.Routines.CalendarAdapterTest do
     assert Process.get({__MODULE__, :calls}, 0) == 0
   end
 
+  test "matching fractions retain their original precision at the millisecond boundary", c do
+    assert {:ok, page} = Adapter.page(request(c, "milliseconds", 1), c.time, c.limits)
+    assert [point] = page.occurrences
+    assert point["due_ms"] == 1_791_874_800_123
+    assert String.ends_with?(point["starts_at"], ".123000Z")
+    assert String.ends_with?(point["nominal"], ".123")
+    assert {:ok, _} = Adapter.to_map(page, c.limits)
+  end
+
   test "foreign producer output and faults stay typed and payload free", c do
     for {rule, expected} <- [
           {"work", :recurrence_work_bound},
           {"cursor", :stale_calendar_cursor},
           {"refuse", :recurrence_refused},
+          {"missing", :producer_contract_error},
+          {"improper", :producer_contract_error},
+          {"hidden-digits", :producer_contract_error},
+          {"shifted-fraction", :producer_contract_error},
+          {"offset", :producer_contract_error},
+          {"month", :producer_contract_error},
+          {"extra", :producer_contract_error},
+          {"throw", :producer_contract_error},
+          {"exit", :producer_contract_error},
           {"wrong", :producer_contract_error},
           {"raise", :producer_contract_error},
           {"many", :producer_contract_error},

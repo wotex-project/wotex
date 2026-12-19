@@ -78,7 +78,7 @@ defmodule Wotex.Routines.Temporal do
          {:ok, time} <- Time.to_map(time, limits),
          :ok <- time_basis(schedule, time),
          {:ok, expected} <- candidate(schedule, occurrence["ordinal"], time, limits),
-         true <- occurrence == expected,
+         true <- occurrence === expected,
          :ok <- matches(program, schedule) do
       Event.new(Map.put(occurrence["event"], "program_digest", program["ir_digest"]), limits)
     else

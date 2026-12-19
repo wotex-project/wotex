@@ -69,13 +69,11 @@ defmodule Wotex.Routines.Civil do
     Error,
     Event,
     Limits,
+    OccurrenceProvider,
     Profile,
     Time,
     Validation
   }
-
-  @naive_keys Enum.sort(Map.keys(struct(NaiveDateTime)))
-  @utc_keys Enum.sort(Map.keys(struct(DateTime)))
 
   @doc """
   Returns the complete finite civil result or a payload-free refusal.
@@ -134,7 +132,7 @@ defmodule Wotex.Routines.Civil do
     with {:ok, limits} <- Limits.new(limits),
          :ok <- Validation.bounded(wire(value), limits),
          {:ok, rebuilt} <- page(request, time, limits) do
-      if rebuilt == value, do: {:ok, rebuilt}, else: Error.refusal(:stale_civil_page)
+      if rebuilt === value, do: {:ok, rebuilt}, else: Error.refusal(:stale_civil_page)
     end
   end
 
@@ -188,6 +186,8 @@ defmodule Wotex.Routines.Civil do
 
     _ ->
       Error.refusal(:producer_contract_error)
+  catch
+    _, _ -> Error.refusal(:producer_contract_error)
   end
 
   defp gap_policy("skip"), do: :skip
@@ -198,7 +198,7 @@ defmodule Wotex.Routines.Civil do
   defp fold_policy("reject"), do: :reject
 
   defp project(raw, request, time, database_basis, limits) do
-    with :ok <- list_bound(raw, 0) do
+    with :ok <- OccurrenceProvider.list_bound(raw, 732) do
       Enum.reduce_while(raw, {:ok, []}, fn value, {:ok, points} ->
         case occurrence(value, request, time, database_basis, limits) do
           {:ok, point} -> {:cont, {:ok, [point | points]}}
@@ -208,10 +208,6 @@ defmodule Wotex.Routines.Civil do
       |> ordered()
     end
   end
-
-  defp list_bound([], _), do: :ok
-  defp list_bound([_ | rest], count) when count < 732, do: list_bound(rest, count + 1)
-  defp list_bound(_, _), do: Error.refusal(:producer_contract_error)
 
   defp occurrence(%{__struct__: ExBooking.CivilOccurrence} = raw, request, time, basis, limits)
        when map_size(raw) == 4 do
@@ -225,25 +221,12 @@ defmodule Wotex.Routines.Civil do
   defp occurrence(_, _, _, _, _), do: Error.refusal(:producer_contract_error)
 
   defp coordinates(raw, request) do
-    if native?(raw.nominal, NaiveDateTime, @naive_keys) and
-         native?(raw.starts_at, DateTime, @utc_keys) and
-         raw.starts_at.time_zone == "Etc/UTC" and raw.starts_at.utc_offset == 0 and
-         raw.starts_at.std_offset == 0 and text?(raw.starts_at.zone_abbr) do
+    if OccurrenceProvider.coordinates?(raw.nominal, raw.starts_at) do
       selected_coordinate(raw, request)
     else
       Error.refusal(:producer_contract_error)
     end
   end
-
-  defp native?(value, module, keys) do
-    is_struct(value, module) and map_size(value) == length(keys) and
-      Enum.sort(Map.keys(value)) == keys and value.calendar == Calendar.ISO and
-      value.year in 0..9999 and
-      match?({:ok, _}, Date.new(value.year, value.month, value.day)) and
-      match?({:ok, _}, Elixir.Time.new(value.hour, value.minute, value.second, value.microsecond))
-  end
-
-  defp text?(value), do: is_binary(value) and byte_size(value) <= 256 and String.valid?(value)
 
   defp selected_coordinate(raw, request) do
     {:ok, first} = Date.from_iso8601(request.query["first_date"])

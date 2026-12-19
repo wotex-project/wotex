@@ -48,6 +48,7 @@ defmodule Wotex.Routines.Calendar do
     Error,
     Event,
     Limits,
+    OccurrenceProvider,
     Profile,
     Time,
     Validation
@@ -104,10 +105,12 @@ defmodule Wotex.Routines.Calendar do
     end
   end
 
-  defp current(%CalendarPage{} = page, limits) when map_size(page) == 5 do
-    with :ok <- Validation.bounded(wire(page), limits),
+  defp current(%CalendarPage{request: _, time: _, occurrences: _, next_cursor: _} = page, limits)
+       when map_size(page) == 5 do
+    with {:ok, limits} <- Limits.new(limits),
+         :ok <- Validation.bounded(wire(page), limits),
          {:ok, rebuilt} <- page(page.request, page.time, limits) do
-      if rebuilt == page, do: {:ok, rebuilt}, else: Error.refusal(:stale_calendar_page)
+      if rebuilt === page, do: {:ok, rebuilt}, else: Error.refusal(:stale_calendar_page)
     end
   end
 
@@ -149,13 +152,15 @@ defmodule Wotex.Routines.Calendar do
   defp start(request) do
     with {:ok, utc, supplied_offset} <- DateTime.from_iso8601(request.schedule["dtstart"]),
          {:ok, local} <- localize(utc, request.schedule["time_zone"], request.database),
-         true <- local.utc_offset + local.std_offset == supplied_offset do
+         true <- local.utc_offset + local.std_offset === supplied_offset do
       {:ok, local}
     else
       _ -> Error.refusal(:invalid_calendar_start)
     end
   rescue
     _ -> Error.refusal(:invalid_calendar_start)
+  catch
+    _, _ -> Error.refusal(:invalid_calendar_start)
   end
 
   defp localize(utc, zone, database) when is_atom(database),
@@ -187,9 +192,13 @@ defmodule Wotex.Routines.Calendar do
 
     _ ->
       Error.refusal(:producer_contract_error)
+  catch
+    _, _ -> Error.refusal(:producer_contract_error)
   end
 
-  defp producer_result({:ok, %{__struct__: ExBooking.OccurrencePage} = page})
+  defp producer_result(
+         {:ok, %{__struct__: ExBooking.OccurrencePage, occurrences: _, next_cursor: _} = page}
+       )
        when map_size(page) == 3,
        do: {:ok, page}
 
@@ -203,7 +212,7 @@ defmodule Wotex.Routines.Calendar do
   defp producer_result(_), do: Error.refusal(:producer_contract_error)
 
   defp project(raw, request, time, limits) do
-    if is_list(raw.occurrences) and length(raw.occurrences) <= request.query["limit"] do
+    with :ok <- OccurrenceProvider.list_bound(raw.occurrences, request.query["limit"]) do
       Enum.reduce_while(raw.occurrences, {:ok, []}, fn value, {:ok, values} ->
         case occurrence(value, request.schedule, time, limits) do
           {:ok, value} -> {:cont, {:ok, [value | values]}}
@@ -211,8 +220,6 @@ defmodule Wotex.Routines.Calendar do
         end
       end)
       |> ordered(request.query)
-    else
-      Error.refusal(:producer_contract_error)
     end
   end
 
@@ -257,17 +264,15 @@ defmodule Wotex.Routines.Calendar do
   defp occurrence(_, _, _, _), do: Error.refusal(:producer_contract_error)
 
   defp coordinates(raw) do
-    valid =
-      is_struct(raw.nominal, NaiveDateTime) and raw.nominal.calendar == Calendar.ISO and
-        is_struct(raw.starts_at, DateTime) and raw.starts_at.calendar == Calendar.ISO and
-        raw.starts_at.time_zone == "Etc/UTC"
-
     cond do
-      not valid ->
+      not OccurrenceProvider.coordinates?(raw.nominal, raw.starts_at) ->
         Error.refusal(:producer_contract_error)
 
       rem(elem(raw.starts_at.microsecond, 0), 1000) != 0 ->
         Error.refusal(:unsupported_temporal_precision)
+
+      elem(raw.starts_at.microsecond, 0) != elem(raw.nominal.microsecond, 0) ->
+        Error.refusal(:producer_contract_error)
 
       true ->
         :ok

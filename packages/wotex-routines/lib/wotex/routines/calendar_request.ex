@@ -1,7 +1,7 @@
 defmodule Wotex.Routines.CalendarRequest do
   @moduledoc "Explicit calendar calculation input with a caller-selected database and native producer continuation."
 
-  alias Wotex.Routines.{CalendarCursor, Error, Limits, Schedule, Validation}
+  alias Wotex.Routines.{CalendarCursor, Error, Limits, OccurrenceProvider, Schedule, Validation}
 
   @enforce_keys [:schedule, :query, :database, :cursor]
   defstruct [:schedule, :query, :database, :cursor]
@@ -20,7 +20,7 @@ defmodule Wotex.Routines.CalendarRequest do
          {:ok, schedule} <- Schedule.to_map(schedule, limits),
          true <- schedule["kind"] == "calendar",
          {:ok, query} <- query(query, limits),
-         true <- database?(database, limits),
+         true <- OccurrenceProvider.database?(database, limits),
          :ok <- cursor(cursor, limits) do
       {:ok, %__MODULE__{schedule: schedule, query: query, database: database, cursor: cursor}}
     else
@@ -31,24 +31,14 @@ defmodule Wotex.Routines.CalendarRequest do
 
   @doc "Revalidates the exact native request shape and every retained argument."
   @spec current(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
-  def current(%__MODULE__{} = request, limits) when map_size(request) == 5,
-    do: new(request.schedule, request.query, request.database, request.cursor, limits)
+  def current(
+        %__MODULE__{schedule: schedule, query: query, database: database, cursor: cursor} = request,
+        limits
+      )
+      when map_size(request) == 5,
+      do: new(schedule, query, database, cursor, limits)
 
   def current(_, _), do: Error.refusal(:invalid_calendar_request)
-
-  defp database?(database, _) when is_atom(database), do: database != nil
-
-  defp database?(%{__struct__: ExBooking.TimeZoneProvider, context: context} = provider, limits)
-       when is_binary(context) do
-    arguments = [provider]
-
-    byte_size(context) <= limits.data["max_bytes"] and
-      apply(ExBooking.TimeZoneProvider, :valid?, arguments)
-  rescue
-    _ -> false
-  end
-
-  defp database?(_, _), do: false
 
   defp query(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, nil),
@@ -71,7 +61,11 @@ defmodule Wotex.Routines.CalendarRequest do
 
   defp cursor(nil, _), do: :ok
 
-  defp cursor(%CalendarCursor{} = cursor, limits) when map_size(cursor) == 4 do
+  defp cursor(
+         %CalendarCursor{basis_digest: _, clock_generation: _, producer_cursor: _} = cursor,
+         limits
+       )
+       when map_size(cursor) == 4 do
     data = %{"basis_digest" => cursor.basis_digest, "clock_generation" => cursor.clock_generation}
 
     with true <- cursor.producer_cursor != nil,

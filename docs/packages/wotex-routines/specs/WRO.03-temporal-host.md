@@ -1,6 +1,6 @@
 # WRO.03 — Temporal calculation and consumer host
 
-Version: 0.2.17. Updated: 2026-10-24. Status: accepted target; implementation partial.
+Version: 0.2.18. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Calculation seam
 
@@ -145,7 +145,13 @@ projection refuses reuse; a fresh page may project the same original under the
 new generation. Cursor positions outside the query's candidate-index range
 refuse; an internally consistent cursor is still no proof of prior processing.
 
-Implemented evidence: `temporal_test.exs` covers an independent finite UTC tick oracle, global ordinal paging, far-future closed-form calculation, immutable schedule binding, cursor/clock replacement, exact elapsed windows and overflow. The direct optional calendar adapter is implemented with exact request/page regeneration and published-producer unavailability tests. The exact development producer archive was adopted in one isolated calendar consumer with eight passing cases; see the temporal archive provenance. Owned driver, real host transactions and independent composition consumers remain obligations.
+`temporal_test.exs` exercises a finite UTC tick oracle, global ordinal paging,
+far-future calculation, immutable schedule binding, clock replacement, exact
+elapsed windows and overflow. Each scalar occurrence and each retained calendar
+or civil page must match its regeneration exactly under both time grammars.
+Replacing an integer with a numerically equal float anywhere in the occurrence
+or its event makes the projection stale. This applies before Event construction
+and before a retained page can yield a fresh wire value.
 
 ## Calendar adapter and native continuation
 
@@ -172,6 +178,16 @@ than round or change an original. Native producer errors map to payload-free
 recurrence_refused, recurrence_work_bound, stale_calendar_cursor,
 recurrence_unavailable or producer_contract_error. No availability fallback or
 replacement recurrence implementation is permitted.
+
+The calendar and civil adapters validate the selected database callbacks or
+the public immutable provider before dispatch. They require a proper list
+within the requested calendar page limit or the civil ceiling of 732 points,
+stopping at the first excess cell. Native coordinates have the complete ISO
+calendar shape, valid dates and times, and exactly zero UTC offsets for the
+start. The nominal and UTC fractions must agree and retain every significant
+digit at their declared precisions. A producer exception, throw or exit
+returns a fixed error without its payload. Malformed retained requests,
+cursors, pages and Limits fail before producer enumeration.
 
 Each projected occurrence has original, ordinal, due_ms, nominal, starts_at,
 resolution, schedule_digest, time_zone_basis, producer_basis and event. Original

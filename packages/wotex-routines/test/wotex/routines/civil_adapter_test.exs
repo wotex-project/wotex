@@ -65,6 +65,8 @@ defmodule Wotex.Routines.CivilAdapterTest do
     {:ok, values}
   end
 
+  def producer(:throw, _), do: throw("PRIVATE_CIVIL_CANARY")
+  def producer(:exit, _), do: exit("PRIVATE_CIVIL_CANARY")
   def producer(:raise, _), do: raise("PRIVATE_CIVIL_CANARY")
 
   def producer(:undef, _),
@@ -172,6 +174,32 @@ defmodule Wotex.Routines.CivilAdapterTest do
     assert Process.get({__MODULE__, :calls}, 0) == 0
   end
 
+  test "regeneration preserves integer coordinates throughout both time grammars", c do
+    program = F.program(c, c.schedule)
+
+    independent =
+      Map.merge(c.time, %{
+        "format" => "wotex.routines.time@2",
+        "utc_generation" => "utc:1",
+        "utc_low_ms" => 0,
+        "utc_high_ms" => 0
+      })
+
+    for time <- [c.time, independent] do
+      assert {:ok, page} = Civil.page(request(c), time, c.limits)
+      [one] = page.occurrences
+      due = one["due_ms"] * 1.0
+
+      for point <- [%{one | "due_ms" => due}, put_in(one, ["event", "due_ms"], due)] do
+        altered = %{page | occurrences: [point]}
+        assert {:error, %Error{code: :stale_civil_page}} = Civil.to_map(altered, c.limits)
+
+        assert {:error, %Error{code: :stale_civil_page}} =
+                 Civil.event(altered, one, program, time, c.profile, c.limits)
+      end
+    end
+  end
+
   test "checked JSON and events regenerate, preserve originals and bind current programs", c do
     request = request(c)
     assert {:ok, page} = Civil.page(request, c.time, c.limits)
@@ -239,6 +267,8 @@ defmodule Wotex.Routines.CivilAdapterTest do
 
     for mode <- [
           :wrong,
+          :throw,
+          :exit,
           :raise,
           :undef,
           :improper,

@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.42. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.43. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -324,3 +324,13 @@ count domain claims and compatibility checks at one, sixteen and sixty-four
 members. Preserve the final member's conflict before cutting the first
 sixteen groups. Run `mix bench --package wotex-routines` to measure the
 complete public operations separately from the traversal counts.
+
+## Exact occurrence regeneration
+
+R3 requires strict equality across scalar, calendar and civil projections
+under both time grammars. The adapter tests cover invalid native envelopes,
+integer-to-float substitutions, improper or oversized lists, malformed UTC
+coordinates, precision loss and payload-free producer failures. The same
+tests preserve exact millisecond points with trailing zeros. These fixtures
+exercise the consumer boundary. A new producer cohort still needs its own
+extracted-archive checks.

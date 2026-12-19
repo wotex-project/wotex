@@ -164,6 +164,30 @@ defmodule Wotex.Routines.TemporalTest do
              )
   end
 
+  test "scalar candidate regeneration preserves integer coordinates in both time grammars", c do
+    schedule = schedule(c, "interval", %{"first_due_ms" => 1000, "period_ms" => 1000})
+    program = program(c, schedule)
+    query = %{"from_ms" => 0, "until_ms" => 2000, "limit" => 1}
+
+    independent =
+      Map.merge(c.time, %{
+        "format" => "wotex.routines.time@2",
+        "utc_generation" => "utc:1",
+        "utc_low_ms" => 0,
+        "utc_high_ms" => 0
+      })
+
+    for time <- [c.time, independent] do
+      assert {:ok, %{"occurrences" => [one]}} = Temporal.page(schedule, query, time, nil, c.limits)
+      assert {:ok, _} = Temporal.event(schedule, one, program, time, c.profile, c.limits)
+
+      for changed <- [%{one | "due_ms" => 1000.0}, put_in(one, ["event", "due_ms"], 1000.0)] do
+        assert {:error, %Error{code: :stale_temporal_projection}} =
+                 Temporal.event(schedule, changed, program, time, c.profile, c.limits)
+      end
+    end
+  end
+
   test "countdown runs under boot-local elapsed bounds without UTC confidence", c do
     schedule =
       schedule(c, "countdown", %{
