@@ -98,7 +98,12 @@ Send `%{type: :read, service: 0x180F, characteristic: 0x2A19}` or an explicit
 For a persistent session, also select `lifecycle: :persistent`; `executable`,
 `executable_sha256`, `guardian` and `guardian_sha256` then name the built native
 host and runtime guardian. Supply a validated `Wotex.BLE.Peer`, `bus_address` and the
-explicit connection mode. `discover/2` returns paginated characteristic values;
+explicit connection mode. The `owner` must be a local process and defaults to
+the caller. Keep both alive through startup. An expired startup or a lost
+participant prevents the next step, including guardian launch or session
+delivery. The owner retains the session after startup.
+
+`discover/2` returns paginated characteristic values;
 `Wotex.BLE.Characteristic.address/1` preserves an exact discovery generation.
 `read/3` and `write/4` accept `value_type` and `byte_order` options. `pair/2`
 requires a consumer `Wotex.BLE.Agent` decision callback; no default acceptance

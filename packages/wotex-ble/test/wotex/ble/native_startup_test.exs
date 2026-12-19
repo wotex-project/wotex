@@ -4,7 +4,7 @@ defmodule Wotex.BLE.NativeStartupTest do
   use ExUnit.Case, async: false
 
   alias Wotex.BLE
-  alias Wotex.BLE.{BlueZ, Error, Peer}
+  alias Wotex.BLE.{BlueZ, Error, Peer, StartupBarrier}
   alias Wotex.BLE.BlueZ.{Connection, Options}
 
   @root Path.expand("../../..", __DIR__)
@@ -299,6 +299,64 @@ defmodule Wotex.BLE.NativeStartupTest do
 
     assert {:error, %Error{code: :incompatible_backend, field: :executable}} =
              BLE.connect(forged)
+
+    refute File.exists?(context.marker)
+  end
+
+  test "an abandoned connection expires even without an open call", context do
+    File.rm(context.marker)
+    connection = start_held!(context, self(), now() + 100)
+    monitor = Process.monitor(connection)
+    assert_receive {:DOWN, ^monitor, :process, ^connection, :normal}, 1_000
+    refute File.exists?(context.marker)
+  end
+
+  for phase <- [:requested, :verified, :ready, :open], cause <- [:owner, :starter] do
+    test "BlueZ stops after #{phase} if the #{cause} is gone", context do
+      interrupt_startup(context, unquote(phase), unquote(cause))
+    end
+  end
+
+  defp interrupt_startup(context, phase, cause) do
+    owner = StartupBarrier.owner()
+    File.rm(context.marker)
+    connection = start_held!(context, owner, now() + 5_000)
+    :ok = StartupBarrier.interrupt(connection, phase, owner, cause)
+    assert File.exists?(context.marker) == phase in [:ready, :open]
+  end
+
+  test "an on-time verification cannot spawn the guardian after expiry", context do
+    File.rm(context.marker)
+    deadline = now() + 200
+    connection = start_held!(context, self(), deadline)
+    :ok = StartupBarrier.interrupt(connection, :verified, self(), deadline)
+    refute File.exists?(context.marker)
+  end
+
+  defp start_held!(context, owner, deadline) do
+    options =
+      context.options
+      |> Keyword.drop([:client, :lifecycle])
+      |> Keyword.put(:owner, owner)
+
+    assert {:ok, options} = Options.new(options)
+    assert {:ok, pid} = GenServer.start(Connection, Map.put(options, :deadline, deadline))
+    pid
+  end
+
+  test "persistent BlueZ refuses an owner from another node before startup", context do
+    File.rm(context.marker)
+    name = Atom.to_string(:ble_owner@unavailable)
+    # A local fixture for a PID on another node. No distribution or connection is needed.
+    pid =
+      :erlang.binary_to_term(<<131, 88, 119, byte_size(name), name::binary, 1::32, 0::32, 0::32>>, [
+        :safe
+      ])
+
+    assert node(pid) == :ble_owner@unavailable
+
+    assert {:error, %Error{code: :invalid_options}} =
+             BLE.connect(Keyword.put(context.options, :owner, pid))
 
     refute File.exists?(context.marker)
   end

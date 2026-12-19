@@ -1,5 +1,6 @@
 ExUnit.start(exclude: [:interop, :hardware, :software])
 Code.require_file("support/client.ex", __DIR__)
+Code.require_file("support/startup_barrier.ex", __DIR__)
 Code.require_file("support/runtime_error_port.ex", __DIR__)
 Code.require_file("support/runtime_client.ex", __DIR__)
 Code.require_file("support/runtime_recording_transport.ex", __DIR__)

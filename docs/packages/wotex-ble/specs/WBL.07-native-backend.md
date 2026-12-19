@@ -3,9 +3,9 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.1.0
+  version: 1.1.1
   owner: wotex-ble
-  updated: 2026-10-20
+  updated: 2026-12-19
 ---
 
 # WBL.07 Native backend, build and IPC contract
@@ -910,6 +910,24 @@ permanent classification. The error field is `executable` or `guardian`; no path
 file content or operating-system diagnostic enters details. Both verifications
 must succeed before any native process is started. A monitored startup worker
 must retain the original owner and deadline while filesystem work is pending.
+
+The persistent BlueZ owner must be a local process. Refuse a remote owner
+with `invalid_options` before verification. Arm the startup timer at
+connection initialization. A connection abandoned before the initiating
+call must expire even when its separate owner is still alive. Both the
+owner and the initiating caller must be alive before verification begins,
+when verified artifacts reach the connection,
+before flow initialization, before sending `open` and before returning the
+session. Check the original startup deadline at each step. A successful
+receipt can be ahead of the timer or the process monitor in the mailbox.
+It cannot extend the deadline or replace either participant.
+
+If the deadline has elapsed, return `timeout`. If a participant has exited,
+return `disconnected` to a surviving caller. Before spawning the guardian,
+either refusal must leave both native programs unstarted. After spawning,
+retire this generation through its normal bounded cleanup. No later startup
+request or successful handle may follow a detected loss. Once startup
+succeeds, the explicit owner retains the session independently of the caller.
 
 These checks require immutable consumer deployment files. Later path-based
 execution is not atomic against adversarial replacement, including mutation by

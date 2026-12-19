@@ -4,10 +4,11 @@ defmodule Wotex.BLE.BlueZ.Options do
 
   This implementation helper rejects unknown or duplicate options, validates
   an explicit `Wotex.BLE.Peer`, and admits only local Unix D-Bus addresses.
-  The owner defaults to the caller, connection mode to borrowed, and timeout to
-  5000 ms within the accepted 1 to 60,000 ms range. The native host requires the
-  complete executable/digest/guardian/digest cohort; its pure selector
-  validation performs no filesystem access. There is no interpreter backend.
+  The owner must be local and defaults to the caller. Connection mode defaults to
+  borrowed, with a timeout of 5000 ms within the accepted 1 to 60,000 ms range.
+  The native host requires both executable and guardian paths and digests.
+  Pure selector validation performs no filesystem access. There is no
+  interpreter backend.
 
   Discovery pages have a limit from 1 to 64 and an optional 32-byte cursor.
   The live bridge separately validates cursor identity and generation. No
@@ -31,7 +32,7 @@ defmodule Wotex.BLE.BlueZ.Options do
     with true <- keyword?(options, @base_fields ++ @native_fields),
          {:ok, peer} <- Peer.new(Keyword.get(options, :peer)),
          mode when mode in [:owned, :borrowed] <- Keyword.get(options, :connection, :borrowed),
-         owner when is_pid(owner) <- Keyword.get(options, :owner, self()),
+         owner when is_pid(owner) and node(owner) == node() <- Keyword.get(options, :owner, self()),
          executable = Keyword.get(options, :executable),
          true <- absolute?(executable),
          timeout = Keyword.get(options, :timeout, 5000),

@@ -7,9 +7,10 @@ defmodule Wotex.BLE.BlueZ.Connection do
   selects the first-party SDK host and is required. Both files are verified
   under the original startup deadline in a monitored worker before the guardian
   starts either process.
-  The caller supplies local `:bus_address` and peer identity; `:owner` defaults
-  to the caller. `start_link/1` supports consumer supervision, and `session/1`
-  retrieves the session.
+  The caller supplies a local `:bus_address` and peer identity. The local
+  `:owner` defaults to the caller. Both must survive until handoff under
+  the same startup deadline. `start_link/1` supports consumer supervision
+  and `session/1` retrieves the session.
 
   The owner bounds ordinary pending work and concurrent subscriptions to 64
   each. Discovery, pairing and GATT procedures share serial data dispatch;
@@ -43,7 +44,7 @@ defmodule Wotex.BLE.BlueZ.Connection do
     SubscriptionOwner
   }
 
-  alias Wotex.BLE.{Error, Procedure, Session}
+  alias Wotex.BLE.{Error, NativeStartup, Procedure, Session}
 
   @derive {Inspect, only: [:pid, :generation]}
   @enforce_keys [:pid, :reference, :generation]
@@ -171,7 +172,8 @@ defmodule Wotex.BLE.BlueZ.Connection do
        port: nil,
        waiter: nil,
        start_ref: nil,
-       startup_timer: nil,
+       startup_timer:
+         Process.send_after(self(), :startup_timeout, max(options.deadline - now(), 0)),
        verifier_pid: nil,
        verifier_ref: nil,
        pending: %{},
@@ -194,8 +196,14 @@ defmodule Wotex.BLE.BlueZ.Connection do
   end
 
   @impl GenServer
-  def handle_call(:open, from, %{status: :new} = state),
-    do: {:noreply, verify_native(state, from)}
+  def handle_call(:open, from, %{status: :new} = state) do
+    state = %{state | waiter: from}
+
+    case startup_budget(state, :native_artifacts) do
+      {:ok, _} -> {:noreply, verify_native(state)}
+      {:error, error} -> startup_failure(state, error)
+    end
+  end
 
   def handle_call(:session, _, %{status: :ready} = state) do
     {:reply,
@@ -313,8 +321,10 @@ defmodule Wotex.BLE.BlueZ.Connection do
       ) do
     Process.demonitor(state.verifier_ref, [:flush])
 
-    case result do
-      {:ok, verified} -> open_bridge(state, state.waiter, verified)
+    with {:ok, verified} <- result,
+         {:ok, _} <- startup_budget(state, :native_artifacts) do
+      open_bridge(state, verified)
+    else
       {:error, %Error{} = error} -> startup_failure(state, error)
     end
   end
@@ -327,17 +337,16 @@ defmodule Wotex.BLE.BlueZ.Connection do
 
   def handle_info(
         {:DOWN, ref, :process, _, _},
-        %{status: :verifying, owner_ref: owner_ref, start_ref: start_ref} = state
+        %{status: status, owner_ref: owner_ref, start_ref: start_ref} = state
       )
-      when ref == owner_ref or ref == start_ref do
-    if state.verifier_pid, do: Process.exit(state.verifier_pid, :kill)
+      when status in [:new, :verifying] and is_reference(ref) and
+             (ref == owner_ref or ref == start_ref) do
     startup_failure(state, Error.new(:disconnected))
   end
 
-  def handle_info(:startup_timeout, %{status: :verifying} = state) do
-    if state.verifier_pid, do: Process.exit(state.verifier_pid, :kill)
-    startup_failure(state, Error.new(:timeout, :native_artifacts))
-  end
+  def handle_info(:startup_timeout, %{status: status} = state)
+      when status in [:new, :verifying],
+      do: startup_failure(state, Error.new(:timeout, :native_artifacts))
 
   def handle_info(:startup_timeout, %{status: status} = state) when status in [:starting, :opening],
     do: {:noreply, close(state, :timeout)}
@@ -440,20 +449,17 @@ defmodule Wotex.BLE.BlueZ.Connection do
     :exit, _ -> {:error, Error.new(:disconnected)}
   end
 
-  defp open_bridge(state, from, verified) do
+  defp startup_budget(state, field \\ nil) do
+    NativeStartup.remaining(state.options.owner, state.waiter, state.options.deadline, field)
+  end
+
+  defp open_bridge(state, verified) do
     case open_port(state.options, verified) do
       {:ok, port} ->
-        timer =
-          state.startup_timer ||
-            Process.send_after(self(), :startup_timeout, max(state.options.deadline - now(), 0))
-
         {:noreply,
          %{
            state
            | port: port,
-             waiter: from,
-             start_ref: state.start_ref || Process.monitor(elem(from, 0)),
-             startup_timer: timer,
              verifier_pid: nil,
              verifier_ref: nil,
              status: :starting
@@ -483,7 +489,7 @@ defmodule Wotex.BLE.BlueZ.Connection do
     _ -> :error
   end
 
-  defp verify_native(state, from) do
+  defp verify_native(state) do
     parent = self()
 
     {pid, ref} =
@@ -498,10 +504,7 @@ defmodule Wotex.BLE.BlueZ.Connection do
     %{
       state
       | status: :verifying,
-        waiter: from,
-        start_ref: Process.monitor(elem(from, 0)),
-        startup_timer:
-          Process.send_after(self(), :startup_timeout, max(state.options.deadline - now(), 0)),
+        start_ref: Process.monitor(elem(state.waiter, 0)),
         verifier_pid: pid,
         verifier_ref: ref
     }
@@ -609,59 +612,45 @@ defmodule Wotex.BLE.BlueZ.Connection do
          %{status: :starting, options: %{backend: :bluez_native}} = state
        )
        when map_size(frame) == 4 do
-    remaining = state.options.deadline - now()
-
-    if remaining > 0 do
-      generation = Base.encode16(:crypto.strong_rand_bytes(16), case: :lower)
-      report_flow = ReportFlow.new(generation)
-
-      initialized =
-        event(state.port, %{
-          "version" => 1,
-          "event" => "flow_open",
-          "session_generation" => generation
-        })
-
-      opened =
-        initialized &&
-          request(state.port, "open", "open", state.options.parameters, remaining)
-
-      if opened do
-        {:noreply,
-         %{
-           state
-           | status: :opening,
-             session_generation: generation,
-             report_flow: report_flow
-         }}
-      else
-        {:noreply, close(state, :transport_error)}
-      end
+    with {:ok, _} <- startup_budget(state),
+         generation = Base.encode16(:crypto.strong_rand_bytes(16), case: :lower),
+         report_flow = ReportFlow.new(generation),
+         true <-
+           event(state.port, %{
+             "version" => 1,
+             "event" => "flow_open",
+             "session_generation" => generation
+           }),
+         {:ok, remaining} <- startup_budget(state),
+         true <- request(state.port, "open", "open", state.options.parameters, remaining) do
+      {:noreply,
+       %{
+         state
+         | status: :opening,
+           session_generation: generation,
+           report_flow: report_flow
+       }}
     else
-      {:noreply, close(state, :timeout)}
+      {:error, %Error{code: code}} -> {:noreply, close(state, code)}
+      false -> {:noreply, close(state, :transport_error)}
     end
   rescue
     _ -> {:noreply, close(state, :transport_error)}
   end
 
   defp frame(%{"id" => "open"} = frame, %{status: :opening} = state) do
-    case timed_parse(frame, "open", state.options.deadline) do
-      :expired ->
-        {:noreply, close(state, :timeout)}
+    with {:ok, %{"generation" => generation}} <- timed_parse(frame, "open", state.options.deadline),
+         {:ok, _} <- startup_budget(state) do
+      Process.cancel_timer(state.startup_timer)
+      Process.demonitor(state.start_ref, [:flush])
+      GenServer.reply(state.waiter, {:ok, state.handle})
 
-      {:ok, %{"generation" => generation}} ->
-        Process.cancel_timer(state.startup_timer)
-        Process.demonitor(state.start_ref, [:flush])
-        GenServer.reply(state.waiter, {:ok, state.handle})
-
-        {:noreply,
-         %{state | status: :ready, waiter: nil, start_ref: nil, discovery_generation: generation}}
-
-      {:error, error} ->
-        {:noreply, close(state, error.code)}
-
-      :invalid ->
-        {:noreply, close(state, :invalid_response)}
+      {:noreply,
+       %{state | status: :ready, waiter: nil, start_ref: nil, discovery_generation: generation}}
+    else
+      :expired -> {:noreply, close(state, :timeout)}
+      {:error, %Error{code: code}} -> {:noreply, close(state, code)}
+      :invalid -> {:noreply, close(state, :invalid_response)}
     end
   end
 
