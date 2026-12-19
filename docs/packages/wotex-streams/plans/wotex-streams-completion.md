@@ -1,8 +1,17 @@
 # Protocol-stream completion contract
 
-Version: 0.3.7. Updated: 2026-12-19. Status: accepted target.
+Version: 0.3.8. Updated: 2026-12-19. Status: accepted target.
 The [local session](../provenance/local-lifecycle-2026-12.md) is implemented.
 The [package catalogue](../specs/catalogue.yaml) records the separate protocol scopes.
+
+For [offline control review](../specs/rtsp-control-v1.md), check a
+Media2 service report against a private approval. Exercise RTSP 1.0
+with and without PAUSE, unsupported RTSP 2.0 and UDP transport, changed
+service and destinations, authentication, session timeout and incomplete
+teardown. Use an independent client for the three-command request bytes.
+Extract a third consumer with separate build inputs and verify all
+registration identities against the installed package before review.
+Keep this control evidence separate from packet delivery.
 
 The first packet profile is an offline receiver for one opaque RTP track.
 Exercise independent datagrams, sender reports, refusal paths and supervised

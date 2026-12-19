@@ -1,6 +1,6 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
-Version: 0.2.4. Updated: 2026-12-19. Status: accepted target.
+Version: 0.2.5. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. Packet vectors cover the selected offline receiver.
 
 ## Boundary and explicit entry
@@ -145,6 +145,14 @@ never route them to another protocol, decoder or default OS output silently.
 Loss/retransmission/reassembly and deadline rules preserve gap/unknown outcomes.
 WST.01 guard/ownership cleanup applies, with the exact protocol's remote tail
 and cancellation behavior. No unknown handoff becomes a second PLAY/start.
+
+## Selected RTSP control review, version 1.0.0
+
+The [offline RTSP contract](rtsp-control-v1.md) defines the WST02-T2
+cell for a private Media2 observation and three or four complete
+RTSP 1.0 control exchanges. It specifies the installed pin, independent
+destination approval, message limits and refusal cases. It adds no
+network client, service discovery or media authorization.
 
 ## Selected receiver contract, version 1.0.1
 
