@@ -2,7 +2,7 @@
 
 The `wotex_udp` development package supplies partial bounded datagram mechanics, not application or device semantics.
 
-- [WUD.01 — Datagram transport](WUD.01-datagram-transport.md), version 0.6.3-target.
+- [WUD.01 — Datagram transport](WUD.01-datagram-transport.md), version 0.6.7-target.
 - [Catalogue and required evidence](catalogue.yaml)
 - [Installed loopback on macOS and Linux](../provenance/cross-platform-datagrams-2026-12.md)
 

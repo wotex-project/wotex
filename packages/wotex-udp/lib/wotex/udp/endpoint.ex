@@ -8,8 +8,10 @@ defmodule Wotex.UDP.Endpoint do
   send a broadcast or multicast through an ordinary unicast path.
 
   Addresses are numeric tuples. Resolution and interface discovery belong to
-  the consumer. IPv4 addresses ending in `.255` must be constructed with
-  `broadcast/2`; this conservative rule also covers directed broadcast.
+  the consumer. IPv4 groups always require `multicast/3`. Other IPv4
+  destinations ending in `.255` require `broadcast/2`. Consumers check
+  subnet-specific broadcast addresses. IPv4-mapped IPv6 destinations
+  must satisfy the IPv4 unicast rules.
   IPv6 link-local and link-local multicast addresses require an explicit
   `scope_id:` interface index. IPv4 addresses reject a scope index.
   """
@@ -40,7 +42,7 @@ defmodule Wotex.UDP.Endpoint do
   @spec unicast(address(), pos_integer(), keyword()) :: {:ok, t()} | {:error, Error.t()}
   def unicast(address, port, options \\ []), do: build(address, port, :unicast, options)
 
-  @doc "Creates an explicitly marked IPv4 broadcast destination ending in `.255`."
+  @doc "Marks a non-multicast IPv4 address ending in `.255` as a broadcast destination."
   @spec broadcast(ipv4(), pos_integer()) :: {:ok, t()} | {:error, Error.t()}
   def broadcast(address, port), do: build(address, port, :broadcast, [])
 
@@ -150,10 +152,17 @@ defmodule Wotex.UDP.Endpoint do
       not ipv4_multicast?(address) and elem(address, 3) != 255 and
         address != {0, 0, 0, 0}
 
+  defp allowed_kind?({0, 0, 0, 0, 0, 0xFFFF, high, low}, :inet6, :unicast) do
+    <<a, b, c, d>> = <<high::16, low::16>>
+    allowed_kind?({a, b, c, d}, :inet, :unicast)
+  end
+
   defp allowed_kind?(address, :inet6, :unicast),
     do: not ipv6_multicast?(address) and address != {0, 0, 0, 0, 0, 0, 0, 0}
 
-  defp allowed_kind?(address, :inet, :broadcast), do: elem(address, 3) == 255
+  defp allowed_kind?(address, :inet, :broadcast),
+    do: elem(address, 3) == 255 and not ipv4_multicast?(address)
+
   defp allowed_kind?(address, :inet, :multicast), do: ipv4_multicast?(address)
   defp allowed_kind?(address, :inet6, :multicast), do: ipv6_multicast?(address)
   defp allowed_kind?(_, _, _), do: false

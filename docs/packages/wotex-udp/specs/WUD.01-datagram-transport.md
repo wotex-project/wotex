@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.6.6-target. The catalogue records implementation status and
+Version: 0.6.7-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -48,6 +48,30 @@ extra configuration fields return `invalid_config`. Opening checks the full
 configuration before starting an owner. Endpoint and configuration predicates
 return false on malformed input. IPv4 accepts only integer zero for its scope.
 If a socket address declares a family, it must agree with the address tuple.
+
+### Destination kinds
+
+The IPv4 multicast range takes precedence over the package's conservative
+broadcast rule. Every address from 224.0.0.0 through 239.255.255.255,
+including a group ending in `.255`, requires `Endpoint.multicast/3`.
+See [RFC 1112 §4](https://www.rfc-editor.org/rfc/rfc1112.html#section-4).
+Other IPv4 destinations ending in `.255` require `Endpoint.broadcast/2`.
+The package has no subnet mask and cannot infer a network's other directed
+broadcast addresses. Consumers must check their interface and subnet policy.
+
+For an [IPv4-mapped IPv6 address](https://www.rfc-editor.org/rfc/rfc4291.html#section-2.5.5.2)
+with prefix `::ffff:0:0/96`, check the final 32 bits against the IPv4
+unicast rules. Refuse the unspecified IPv4 address, multicast groups and
+addresses ending in `.255` with `invalid_endpoint`. Use a native IPv4
+destination and explicit permission for group or broadcast sends.
+A valid mapped unicast keeps its full IPv6 tuple and family. This check
+does not enable dual-stack operation or change the socket's routing options.
+
+Revalidate destination kinds before admitting sends. A modified struct
+must fail the same check as the constructor. A source retained as a bind
+address gives no permission to reply.
+
+### Multicast interfaces
 
 `multicast: true` requires `multicast_interface:` in `Wotex.UDP.Config.new/1`.
 An IPv4 socket takes a concrete unicast interface address; an IPv6 socket takes
@@ -103,6 +127,8 @@ datagram, discards a partial batch and starts no further receive. A packet
 filtered by the kernel produces no application observation. An otherwise
 empty receive still times out. This Linux rule makes no claim about filtering
 on other hosts.
+
+### Passive receive and request limits
 
 The passive receive mode has no unsolicited mailbox deliveries.
 `max_batch_datagrams` is the per-call receive credit. The kernel receive
@@ -209,6 +235,11 @@ The checker builds the consumer offline with its own dependency and build
 directories. The consumer verifies the extracted source and compiled paths,
 passive load and absence of coverage tools before using the public API.
 
+Exercise the [destination rules](#destination-kinds) in this installation.
+Try changing a group's kind and replacing a mapped unicast address.
+Require `invalid_endpoint` before size rejection for an oversized body.
+Use only loopback for the subsequent permitted exchange.
+
 The independent peer uses the OTP inet driver on both loopback families.
 Only the test peer interprets its binary frames. The consumer checks complete
 source addresses, distinct senders, batch credit and empty payloads. At a
@@ -252,7 +283,7 @@ mix pkg wotex-udp run --no-start bin/check_archive.exs \\
 ```
 
 This selection must never trigger a local archive build. It adds fifteen
-cases to the eight ordinary installed checks. Each starts with only loopback.
+cases to the nine ordinary installed checks. Each starts with only loopback.
 Fourteen create two dummy interfaces and retire them before returning.
 Five exercise IPv4 and IPv6 link shutdown and deletion plus IPv4 address removal.
 Use the independent inet driver to observe the initial multicast bytes

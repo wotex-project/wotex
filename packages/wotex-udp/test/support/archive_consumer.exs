@@ -30,6 +30,32 @@ defmodule WotexUDPArchiveConsumerTest do
     end
   end
 
+  test "an endpoint cannot move between unicast, broadcast and multicast by relabelling it" do
+    {_, handle, local} = subject(@ipv4, max_datagram_bytes: 1)
+    group = {239, 1, 2, 255}
+    assert {:ok, multicast} = Endpoint.multicast(group, 123)
+    assert {:error, %Error{kind: :invalid_endpoint}} = Endpoint.broadcast(group, 123)
+
+    assert {:ok, mapped} = Endpoint.unicast({0, 0, 0, 0, 0, 0xFFFF, 0x7F00, 1}, 123)
+
+    for destination <- [
+          %{multicast | kind: :broadcast},
+          %{multicast | kind: :unicast},
+          %{mapped | address: {0, 0, 0, 0, 0, 0xFFFF, 0xEF01, 0x02FF}},
+          %{mapped | address: {0, 0, 0, 0, 0, 0xFFFF, 0xC000, 0x02FF}},
+          %{mapped | address: {0, 0, 0, 0, 0, 0xFFFF, 0, 0}}
+        ] do
+      refute Endpoint.valid?(destination)
+
+      # A two-byte body cannot pass the owner's one-byte limit even if validation regresses.
+      assert {:error, %Error{kind: :invalid_endpoint, operation: :send, reason: nil}} =
+               UDP.send(handle, destination, <<0, 1>>, 500)
+    end
+
+    assert :ok = UDP.send(handle, local, <<1>>, 500)
+    assert {:ok, %{data: <<1>>, source: ^local}} = UDP.recv(handle, 500)
+  end
+
   test "a consumer can send to itself, wait for shutdown and bind a new epoch" do
     {_, handle, destination} = subject(@ipv4, [])
     assert :ok = UDP.send(handle, destination, <<0, 255>>, 500)

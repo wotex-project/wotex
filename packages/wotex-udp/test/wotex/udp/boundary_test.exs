@@ -97,6 +97,56 @@ defmodule Wotex.UDP.BoundaryTest do
              Endpoint.unicast({127, 0, 0, 1}, 123, scope_id: 1, scope_id: 2)
   end
 
+  test "an IPv4 group ending in .255 admits only multicast even at either end of the range" do
+    for first <- 224..239 do
+      group = {first, 1, 2, 255}
+      assert {:ok, multicast} = Endpoint.multicast(group, 123)
+      assert Endpoint.valid?(multicast)
+      assert {:error, %Error{kind: :invalid_endpoint}} = Endpoint.broadcast(group, 123)
+      assert {:error, %Error{kind: :invalid_endpoint}} = Endpoint.unicast(group, 123)
+      refute Endpoint.valid?(%{multicast | kind: :broadcast})
+      refute Endpoint.valid?(%{multicast | kind: :unicast})
+    end
+
+    for address <- [{192, 0, 2, 255}, {223, 255, 255, 255}, {255, 255, 255, 255}] do
+      assert {:ok, %Endpoint{kind: :broadcast}} = Endpoint.broadcast(address, 123)
+      assert {:error, %Error{kind: :invalid_endpoint}} = Endpoint.multicast(address, 123)
+    end
+  end
+
+  test "mapped unicast follows the embedded IPv4 address without changing its socket family" do
+    for first <- 0..255, last <- [0, 1, 254, 255] do
+      address = {0, 0, 0, 0, 0, 0xFFFF, first * 256 + 1, 2 * 256 + last}
+      result = Endpoint.unicast(address, 123)
+
+      if first in 224..239 or last == 255 do
+        assert {:error, %Error{kind: :invalid_endpoint}} = result
+      else
+        assert {:ok, %Endpoint{address: ^address, family: :inet6, kind: :unicast} = peer} = result
+        assert Endpoint.valid?(peer)
+        assert {:ok, ^peer} = Endpoint.from_sockaddr(Endpoint.sockaddr(peer))
+      end
+    end
+
+    for address <- [
+          {0, 0, 0, 0, 0, 0xFFFF, 0, 0},
+          {0, 0, 0, 0, 0, 0xFFFF, 0xE000, 1},
+          {0, 0, 0, 0, 0, 0xFFFF, 0xEFFF, 0xFFFF},
+          {0, 0, 0, 0, 0, 0xFFFF, 0xFFFF, 0xFFFF}
+        ] do
+      assert {:error, %Error{kind: :invalid_endpoint}} = Endpoint.unicast(address, 123)
+      assert {:error, %Error{kind: :invalid_endpoint}} = Endpoint.multicast(address, 123)
+
+      assert {:ok, %Endpoint{kind: :bind} = source} =
+               Endpoint.from_sockaddr(%{family: :inet6, addr: address, port: 123})
+
+      refute Endpoint.valid?(%{source | kind: :unicast})
+    end
+
+    assert {:ok, %Endpoint{family: :inet6, kind: :unicast}} =
+             Endpoint.unicast({0x2001, 0xDB8, 0, 0, 0, 0xFFFF, 0xEFFF, 0xFFFF}, 123)
+  end
+
   test "a failed bind closes its newly opened socket and preserves the first owner" do
     {:ok, local} = Endpoint.bind({127, 0, 0, 1}, 0)
     {:ok, config} = Config.new(local: local)

@@ -37,7 +37,9 @@ the datagram; it does not prove delivery or a remote effect.
 Broadcast and multicast start disabled. Explicitly mark those destinations
 with `Endpoint.broadcast/2` or `Endpoint.multicast/2` and opt in through
 `Wotex.UDP.Config.new/1`. Multicast group membership requires a chosen IPv4 interface
-address or IPv6 interface index.
+address or IPv6 interface index. An IPv4 group ending in `.255` still needs
+multicast permission. Use IPv4-mapped IPv6 addresses only for unicast.
+Check subnet-specific broadcast addresses in the consumer.
 
 Defaults cap datagrams at 1,472 bytes, request a 65,536-byte kernel receive
 buffer, cap a batch at 32 datagrams, admit 32 concurrent owner operations and

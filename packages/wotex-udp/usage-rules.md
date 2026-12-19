@@ -11,6 +11,9 @@ catalogue records implementation status separately.
 - Pass the opaque handle unchanged. Obtain a fresh handle from each replacement
   owner. Numeric limits and scope indices must be integers.
 - Supply finite deadlines. A successful send proves only local OS acceptance.
+- Use native IPv4 addresses for broadcast and IPv4 multicast. A group
+  ending in `.255` still requires multicast permission. Check directed
+  broadcasts against the subnet mask before selecting unicast.
 - Admit broadcast and multicast explicitly. Enabling multicast requires an
   explicit `multicast_interface` for egress. Join each receive group on a
   concrete interface; wildcard addresses, index zero and conflicting IPv6
