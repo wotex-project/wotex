@@ -2,9 +2,15 @@ defmodule WotexLabWorkbench.Documentation.SearchAdapter do
   @moduledoc """
   Adds the canonical DocShell records to Phoenix Assets' pinned Pagefind tree.
 
-  Pagefind remains the browser index; `search-records.json` is the complete
+  Pagefind remains the browser index. `search-records.json` is the complete
   renderer-neutral machine corpus used for parity and downstream consumers.
+
+  If another VM occupies a temporary directory, the builder can try up to
+  three fresh names. Each attempt repeats the executable version check.
+  Indexing runs at most once.
   """
+
+  @workspace_attempts 4
 
   @doc "Builds Pagefind assets and the canonical machine-readable record set."
   @spec build([struct()], keyword()) :: {:ok, struct()} | {:error, term()}
@@ -12,7 +18,7 @@ defmodule WotexLabWorkbench.Documentation.SearchAdapter do
     adapter = PhoenixAssets.DocShell.Pagefind
 
     with true <- Code.ensure_loaded?(adapter) and function_exported?(adapter, :build, 2),
-         {:ok, output} <- :erlang.apply(adapter, :build, [records, options]),
+         {:ok, output} <- pagefind(adapter, records, options, @workspace_attempts),
          {:ok, bytes} <- canonical_records(records),
          asset <-
            struct!(DocShell.Presentation.Asset,
@@ -29,6 +35,15 @@ defmodule WotexLabWorkbench.Documentation.SearchAdapter do
     else
       false -> {:error, :pagefind_candidate_unavailable}
       {:error, _} = error -> error
+    end
+  end
+
+  # Phoenix Assets 2.0.1 allocates names with a per-VM counter. It returns
+  # bare :eexist only while reserving directories, before starting the indexer.
+  defp pagefind(adapter, records, options, attempts) do
+    case :erlang.apply(adapter, :build, [records, options]) do
+      {:error, :eexist} when attempts > 1 -> pagefind(adapter, records, options, attempts - 1)
+      result -> result
     end
   end
 

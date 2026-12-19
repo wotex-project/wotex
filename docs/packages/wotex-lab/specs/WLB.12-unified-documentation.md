@@ -1,7 +1,13 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.3. Contract: accepted. Implementation status:
+Specification version: 0.9.4. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.4 adds browser acceptance against a complete publication and
+bounds how many times the index builder can reserve a temporary directory.
+Compare the built-in site and the combined manifest before reading the
+selected pages. Check each landing page on its own merits, including
+the source content that a small generated fixture omits.
 
 Version 0.9.3 requires code and diagram source to reflow in both readers
 while preserving the source text, including indentation and line breaks.
@@ -59,6 +65,30 @@ refuses external requests, and browser exceptions and unexpected console errors
 fail acceptance. Run the browser suite with the published dependencies
 and the Workbench Pagefind executable. The fixture establishes local reader
 behavior. Full publication and release archive qualification are separate.
+
+The pinned Pagefind adapter allocates a temporary directory using a
+per-VM counter. Two concurrent VMs can choose the same name. Only a bare
+`:eexist` before indexing permits another attempt, up to four allocations
+in all. Each uses the same records, options and version check. Leave the
+occupied directory intact. Propagate the final collision and every other
+error, including any indexer failure or timeout, without replaying indexing.
+
+The separate `hosts/workbench/test/e2e/documentation_publication_test.exs`
+suite takes a built artifact with its hosted site and search files. Run it
+with the `documentation_publication` tag explicitly included. A missing
+manifest or source, a profile mismatch, an altered route or page digest,
+or a different design-system contract must fail the run.
+
+For each declared source, check its landing page once at each of 320 and
+1280 CSS pixels. Include one module member, one specification and one
+evidence page. Run the accessibility checks on every sampled page and on
+actual search results. The domain-root build must match the Workbench on
+article text, headings, links, navigation and article accessibility tree.
+The repository-subpath build exercises static routes under the configured
+prefix. Both must load Pagefind only on demand and leave the room count
+unchanged. These samples supplement the full route inventory and fixture
+journeys. Keep physical assistive technology and release installation as
+separate evidence.
 
 ## Implemented source and evidence boundary
 

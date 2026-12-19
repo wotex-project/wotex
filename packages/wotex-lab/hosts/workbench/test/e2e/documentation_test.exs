@@ -3,10 +3,12 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
   use PhoenixTest.Playwright.Case, async: false
 
-  alias PlaywrightEx.{BrowserContext, Frame, Route}
+  import WotexLabWorkbench.Test.DocumentationBrowser
+
+  alias PlaywrightEx.Frame
   alias WotexLabWorkbench.Documentation.BrowserFixture
   alias WotexLabWorkbench.Sessions
-  alias WotexLabWorkbench.Test.{BrowserAccessibility, DocumentationServer}
+  alias WotexLabWorkbench.Test.BrowserAccessibility
   alias WotexLabWorkbenchWeb.Endpoint
 
   @moduletag :e2e
@@ -56,64 +58,10 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
         pagefind_executable: Path.expand("../../node_modules/.bin/pagefind", __DIR__)
       )
 
-    settings = [
-      documentation_site_path: built.hosted_artifact,
-      documentation_search_root: Path.join(Path.dirname(built.hosted_artifact), "search")
-    ]
-
-    previous = for {key, _} <- settings, do: {key, Application.fetch_env(:wotex_lab_workbench, key)}
-
-    on_exit(fn ->
-      for {key, value} <- previous do
-        case value do
-          {:ok, value} -> Application.put_env(:wotex_lab_workbench, key, value)
-          :error -> Application.delete_env(:wotex_lab_workbench, key)
-        end
-      end
-    end)
-
-    Application.put_all_env(wotex_lab_workbench: settings)
-
-    server =
-      start_supervised!(
-        {Bandit,
-         plug: {DocumentationServer, directory}, ip: {127, 0, 0, 1}, port: 0, startup_log: false}
-      )
-
-    {:ok, {_, static_port}} = ThousandIsland.listener_info(server)
-
-    %{
-      origins: [live: "http://127.0.0.1:#{live_port}", static: "http://127.0.0.1:#{static_port}"],
-      cohort_digest: built.site.cohort_digest
-    }
+    %{origins: serve!(directory, live_port), cohort_digest: built.site.cohort_digest}
   end
 
-  setup %{conn: conn, origins: origins} do
-    owner = self()
-    :ok = PlaywrightEx.subscribe(conn.page_id)
-    :ok = PlaywrightEx.subscribe(conn.context_id)
-
-    {:ok, _} =
-      BrowserContext.route(
-        conn.context_id,
-        "**/*",
-        fn route, request ->
-          uri = URI.parse(request.url)
-          origin = "#{uri.scheme}://#{uri.host}:#{uri.port}"
-          send(owner, {:documentation_request, uri.path})
-
-          if origin in Keyword.values(origins) do
-            {:ok, _} = Route.continue(route)
-          else
-            send(owner, {:documentation_external, request.url})
-            {:ok, _} = Route.abort(route, error_code: "blockedbyclient")
-          end
-        end,
-        timeout: 5_000
-      )
-
-    :ok
-  end
+  setup :offline
 
   test "keyboard search restores its source and keeps both readers' accessible names", ctx do
     names =
@@ -745,54 +693,6 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
                  options: "",
                  timeout: 5_000
                )
-    end
-  end
-
-  defp reader(conn) do
-    value(conn, """
-    ({
-      title: document.querySelector('h1')?.textContent?.trim(),
-      article: document.querySelector('article')?.textContent?.replace(/\\s+/g, ' ').trim(),
-      headings: Array.from(document.querySelectorAll('article h1, article h2, article h3'), item => item.textContent?.trim()),
-      navigation: Array.from(document.querySelectorAll('nav[aria-label=Documentation] a'), item => [item.textContent?.trim(), item.getAttribute('href')]),
-      searchName: document.querySelector('[data-doc-search-open]')?.textContent?.trim(),
-      renderer: document.querySelector('.doc-shell').hasAttribute('data-pa-doc-shell')
-    })
-    """)
-  end
-
-  defp value(conn, expression) do
-    assert {:ok, result} = Frame.evaluate(conn.frame_id, expression: expression, timeout: 5_000)
-    result
-  end
-
-  # PlaywrightEx 0.15 exposes no helpers for these driver operations. The names
-  # and parameter shapes are verified against the pinned Playwright 1.64 driver.
-  defp command(guid, method, params) do
-    response = PlaywrightEx.send(%{guid: guid, method: method, params: params}, timeout: 5_000)
-    refute Map.has_key?(response, :error), inspect(response)
-    Map.get(response, :result, %{})
-  end
-
-  defp requests(paths \\ []) do
-    receive do
-      {:documentation_request, path} -> requests([path | paths])
-    after
-      0 -> Enum.reverse(paths)
-    end
-  end
-
-  defp assert_clean_browser do
-    refute_received {:documentation_external, _}
-    refute_received {:playwright_msg, %{method: :page_error}}
-
-    receive do
-      {:playwright_msg,
-       %{method: :console, params: %{type: "error", location: %{url: url}}} = event} ->
-        assert URI.parse(url).path == "/docs/not-present/", inspect(event)
-        assert_clean_browser()
-    after
-      0 -> :ok
     end
   end
 end

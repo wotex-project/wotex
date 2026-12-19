@@ -1,7 +1,14 @@
 # Wotex Lab completion contract
 
-Plan version: 1.33.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.34.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.34 extends WLB-C14 to the complete publication. Compare the
+built-in and static route sets, content identities and design contract.
+Exercise all source landing pages and selected reference pages in Chromium
+with external requests blocked. Include the repository-subpath build.
+Check that parallel index builds can recover from up to three directory
+collisions and that a fourth returns the allocation error.
 
 Version 1.33 checks long code and diagram sources in WLB-C14. Both readers
 must preserve the exact text while reflowing each block in a narrow and a

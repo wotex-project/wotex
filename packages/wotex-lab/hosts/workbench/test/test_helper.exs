@@ -11,7 +11,11 @@ simulators = if System.get_env("WOTEX_LAB_SIMULATORS") == "1", do: [], else: [si
 documentation =
   if System.get_env("WOTEX_LAB_DOCUMENTATION") == "1", do: [], else: [documentation: true]
 
-ExUnit.start(exclude: grafana ++ greptime ++ e2e ++ simulators ++ documentation)
+ExUnit.start(
+  exclude: [
+    {:documentation_publication, true} | grafana ++ greptime ++ e2e ++ simulators ++ documentation
+  ]
+)
 
 if System.get_env("WOTEX_LAB_E2E") == "1" do
   {:ok, {_, port}} = WotexLabWorkbenchWeb.Endpoint.server_info(:http)

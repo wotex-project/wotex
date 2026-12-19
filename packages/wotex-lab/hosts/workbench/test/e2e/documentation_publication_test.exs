@@ -1,0 +1,180 @@
+defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
+  @moduledoc false
+
+  use PhoenixTest.Playwright.Case, async: false
+
+  import WotexLabWorkbench.Test.DocumentationBrowser
+
+  alias PlaywrightEx.Frame
+  alias Wotex.Lab.Docs.Catalogue
+  alias WotexLabWorkbench.{Documentation, Sessions}
+  alias WotexLabWorkbench.Documentation.DesignContract
+  alias WotexLabWorkbench.Test.BrowserAccessibility
+  alias WotexLabWorkbenchWeb.Endpoint
+
+  # Explicit file selection keeps this separate from the self-contained fixture.
+  # A missing or incomplete publication must fail the requested run.
+  @moduletag :e2e
+  @moduletag :documentation
+  @moduletag :documentation_publication
+  @moduletag browser_context_opts: [service_workers: "block"]
+  @moduletag timeout: 360_000
+
+  @examples ~w(
+    api/wotex-streams/wotex-streams-rtp/function/ingest-6/
+    specifications/wotex-streams/wst-02-protocol-profile-allocation/
+    evidence/wotex-streams/installed-streams-2026-12/
+  )
+
+  setup_all do
+    root = System.fetch_env!("WOTEX_LAB_DOCUMENTATION_ARTIFACT")
+    assert Path.type(root) == :absolute
+    publication = read(root, "publication-manifest.json")
+    docs = read(root, "site-manifest.json")
+    base = docs["base_path"]
+    assert base == publication["documentation_base_path"]
+    assert Regex.match?(~r{\A/(?:[A-Za-z0-9._-]+/)?docs/\z}, base)
+
+    assert publication["storybook_base_path"] ==
+             String.replace_suffix(base, "/docs/", "/design-system/")
+
+    {:ok, {_, port}} = Endpoint.server_info(:http)
+    origins = serve!(root, port)
+    check_generation(root, publication, docs)
+
+    # Workbench mounts at /docs/. A repository prefix belongs to static hosting.
+    surfaces = if base == "/docs/", do: origins, else: Keyword.take(origins, [:static])
+
+    %{
+      origins: surfaces,
+      base: base,
+      pages: examples(docs["routes"], base),
+      cohort: docs["cohort_digest"]
+    }
+  end
+
+  setup :offline
+
+  for width <- [320, 1280] do
+    test "source entry points and reference pages at #{width} CSS pixels", ctx do
+      width = unquote(width)
+      count = Sessions.count()
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+
+      for page <- ctx.pages do
+        views =
+          for {kind, origin} <- ctx.origins do
+            conn =
+              ctx.conn
+              |> visit(origin <> page["route"])
+              |> assert_has("article", timeout: 15_000)
+
+            check_article(conn, page, ctx.cohort, width)
+            BrowserAccessibility.audit(conn, {kind, page["route"], width})
+            assert_clean_browser()
+            {reader(conn), BrowserAccessibility.snapshot(conn.frame_id, "article")}
+          end
+
+        assert length(Enum.uniq(views)) == 1, "Readers disagree at #{page["route"]}"
+      end
+
+      refute Enum.any?(requests(), &String.contains?(&1, "pagefind"))
+      assert Sessions.count() == count
+    end
+  end
+
+  test "the published index answers a module query without external requests", ctx do
+    count = Sessions.count()
+
+    for {kind, origin} <- ctx.origins do
+      conn =
+        ctx.conn
+        |> visit(origin <> ctx.base <> "start/")
+        |> click_button("Search documentation")
+
+      assert {:ok, _} =
+               Frame.fill(conn.frame_id,
+                 selector: "[data-doc-search-input]",
+                 value: "Wotex.Streams.RTP",
+                 timeout: 5_000
+               )
+
+      assert_has(conn, "[data-doc-search-results][data-doc-search-state='ready']",
+        text: "Wotex.Streams.RTP",
+        timeout: 15_000
+      )
+
+      paths = requests()
+      assert Enum.any?(paths, &String.ends_with?(&1, "/pagefind.js"))
+      assert Enum.any?(paths, &String.contains?(&1, ".pf_"))
+      BrowserAccessibility.audit(conn, {kind, :results})
+      assert_clean_browser()
+    end
+
+    assert Sessions.count() == count
+  end
+
+  defp check_generation(root, publication, docs) do
+    {:ok, cohort} = Catalogue.load(Path.join(root, ".wotex/cohort.json"))
+    if cohort["profile"] == "release", do: assert(:ok == Catalogue.validate_locked(cohort))
+    {:ok, site} = Documentation.site()
+    {:ok, design} = DesignContract.current()
+    prefix = String.trim(publication["storybook_base_path"], "/")
+    stories = read(root, Path.join(prefix, "storybook-manifest.json"))
+
+    assert docs["generation_id"] == site.generation_id
+    assert docs["base_path"] == site.base_path
+    assert docs["profile"] == cohort["profile"]
+    assert docs["profile"] == site.profile
+    assert docs["cohort_digest"] == publication["cohort_digest"]
+    assert docs["cohort_digest"] == site.cohort_digest
+    assert stories["design_system"] == design
+    assert publication["design_system"] == design
+    assert site.metadata["design_system"] == design
+    assert length(docs["routes"]) == map_size(site.routes)
+
+    for entry <- docs["routes"] do
+      assert %{"id" => id, "route" => route, "content_digest" => digest} = entry
+      assert Map.fetch!(site.routes, route) == id
+      assert Map.fetch!(site.pages, id).content_digest == digest
+    end
+  end
+
+  defp examples(routes, base) do
+    entries =
+      Enum.filter(routes, fn %{"route" => route} ->
+        route == base <> "start/" or String.ends_with?(route, "/readme/")
+      end)
+
+    ids = Enum.map(entries, &hd(String.split(&1["id"], ":", parts: 2)))
+    expected = Enum.map(Catalogue.source_ids(), &String.replace(&1, "-", "_"))
+    assert Enum.sort(ids) == Enum.sort(expected)
+    index = Map.new(routes, &{&1["route"], &1})
+    assert map_size(index) == length(routes)
+
+    entries ++ Enum.map(@examples, &Map.fetch!(index, base <> &1))
+  end
+
+  defp check_article(conn, page, cohort, width) do
+    assert value(conn, "document.querySelector('.doc-shell').dataset.cohortDigest") == cohort
+
+    assert value(conn, "document.querySelector('.doc-shell').dataset.contentDigest") ==
+             page["content_digest"]
+
+    assert value(conn, "innerWidth") == width
+
+    assert value(conn, """
+           document.documentElement.scrollWidth <= innerWidth &&
+             Array.from(document.querySelectorAll('article pre')).every(block =>
+               block.scrollWidth <= block.clientWidth)
+           """),
+           "Overflow at #{page["route"]}"
+  end
+
+  defp read(root, path) do
+    root
+    |> Path.join(path)
+    |> File.read!()
+    |> JSON.decode!()
+  end
+end

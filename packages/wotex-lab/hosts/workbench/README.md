@@ -137,6 +137,24 @@ The tests use a local fixture and block external requests. They leave the
 public site unchanged. Explicit local renderer and DocShell source overrides
 remain available for separate development checks.
 
+To check a complete local publication, point the Workbench at the
+absolute path of a trusted tree produced by `mix wotex_lab.docs.build`.
+Include its hidden `.wotex` directory when extracting a local archive.
+
+```sh
+WOTEX_PATH_DEPS=1 WOTEX_LAB_E2E=1 WOTEX_LAB_DOCUMENTATION=1 \
+  WOTEX_LAB_DOCUMENTATION_ARTIFACT="$PUBLICATION" \
+  mix test test/e2e/documentation_publication_test.exs \
+  --include documentation_publication --warnings-as-errors
+```
+
+This checks route identities and page digests against the built-in site.
+Chromium reads each source's landing page plus a module member, specification
+and evidence page at two widths. It runs the local accessibility checks
+and searches the generated Pagefind index with external requests blocked.
+A `/docs/` build also compares both readers' article contents, links and
+accessible names. A repository subpath exercises the static reader only.
+
 Biome owns frontend formatting and linting, including Svelte scripts and markup.
 The pinned configuration uses two-space indentation, a 100-column line width,
 semicolon-free JavaScript/TypeScript, braces on control flow, sorted imports and

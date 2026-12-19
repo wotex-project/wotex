@@ -12,8 +12,9 @@ built and served two local static sites with DocShell 1.0.0, Phoenix Assets
 | Documentation cohort | `sha256:7d43f2a543fc02680accf8fa8112731c49cccc092c011433967ca80dc30fba1e` |
 
 The isolated collector rebuilt the family inputs from their pinned trees.
-The [cohort](../../../../packages/wotex-lab/priv/documentation/cohort.json)
-records the expected collection digests. Both runs of
+The cohort at `721ea9d3f1116a99122c52dc84cddc12f8501c11` in
+`packages/wotex-lab/priv/documentation/cohort.json` records the collection
+digests used for these historical checks. Both runs of
 `mix wotex_lab.docs.build` used the release profile, offline resolution,
 the local organisation checkout and the Workbench Storybook source.
 The generation ID was the family revision. The Workbench source tree
