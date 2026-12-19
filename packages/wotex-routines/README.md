@@ -82,6 +82,13 @@ exact completion counts without starting an interpreter. The consumer still
 verifies the record's origin and the current installation. Use
 `AnalysisResult.current/3` to compare bindings on other results.
 
+Use `Wotex.Routines.ProposalTrace.replay/6` for a path before admission.
+The first manual request must produce the exact Boolean Property write.
+Duplicates and cancellation keep the count at one. Use the same original,
+snapshot and request Time throughout. The standalone
+`fixed_absolute_proposal` Witness property checks emitted descriptors
+without requiring a proposal to appear.
+
 Use `Wotex.Routines.DelayTrace.replay/6` for one ordered path through the
 delay model. Supply every event, snapshot and Time sample, including
 the final clock value after cancellation or expiry. The check compares

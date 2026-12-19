@@ -107,6 +107,11 @@ defmodule Wotex.Routines.Model do
     end
   end
 
+  # Witness checks run only after full Program regeneration.
+  @doc false
+  @spec proposal_program?(map()) :: boolean()
+  def proposal_program?(program), do: match?({:ok, _}, project(program, "proposal-prefix@1"))
+
   defp project(program, name) do
     source = program["source"]
     ir = program["ir"]

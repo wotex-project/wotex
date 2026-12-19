@@ -14,6 +14,7 @@ defmodule ProposalModelArchiveConsumerTest do
     Limits,
     Model,
     Profile,
+    ProposalTrace,
     ReceiptTrace,
     Witness
   }
@@ -191,6 +192,14 @@ defmodule ProposalModelArchiveConsumerTest do
       {:ok, model} = Model.compile(program, c.scope, c.profile, c.limits)
       identity = search(model.data["model_bytes"], "requested", "B:Bool", nil)
       request = analysis_request(model, identity)
+      # Enumerating the three states needs depth two. Replaying a stopped
+      # self-loop from the start needs one more step under the same binding.
+      budget = Map.put(request["effective_limits"], "max_depth", 3)
+
+      request =
+        request
+        |> Map.put("effective_limits", budget)
+        |> put_in(["binding", "budget_digest"], hash(budget))
 
       options = %{
         maude_path: System.fetch_env!("WOTEX_ROUTINES_MAUDE_PATH"),
@@ -200,6 +209,7 @@ defmodule ProposalModelArchiveConsumerTest do
       assert {:ok, result} = Analysis.run(model, request, options, c.profile, c.limits)
       assert result.data["execution"] == "completed_bounded", inspect(result)
       check_completion(c, model, request, result)
+      check_proposal_paths(c, program, model, request, value)
       assert result.data["admission"] == "inconclusive"
       assert result.data["counts"] == %{"states" => 3, "transitions" => 5}
       assert result.data["findings"] == []
@@ -916,6 +926,63 @@ defmodule ProposalModelArchiveConsumerTest do
         "facts" => %{"output" => nil}
       }
     }
+  end
+
+  defp check_proposal_paths(c, program, model, request, literal) do
+    first = frame(c, program)
+    manual = Map.put(first, "time", request["time_basis"])
+    cancel = put_in(manual["event"]["kind"], "cancel")
+    initial = ["fresh", 0]
+    active = ["proposed", 1]
+    stopped = ["cancelled", 1]
+    start = %{"from" => initial, "event" => "manual", "to" => active}
+    stop = %{"from" => active, "event" => "cancel", "to" => stopped}
+
+    paths = [
+      {[manual], [start]},
+      {[manual, manual], [start, %{start | "from" => active}]},
+      {[manual, cancel], [start, stop]},
+      {[manual, cancel, manual], [start, stop, %{start | "from" => stopped, "to" => stopped}]},
+      {[manual, cancel, cancel], [start, stop, %{stop | "from" => stopped}]}
+    ]
+
+    for {frames, edges} <- paths, property <- ~w(proposal_once fixed_absolute_proposal) do
+      witness = %{
+        "format" => "wotex.routines.witness@1",
+        "program_digest" => program.data["ir_digest"],
+        "source_digest" => program.data["source_digest"],
+        "compiler_basis" => program.data["context"]["compiler_basis"],
+        "initial" => %{"edge" => nil, "runs" => []},
+        "max_originals" => 1,
+        "max_steps" => length(frames),
+        "frames" => frames,
+        "property" => property
+      }
+
+      trace = %{
+        "format" => "wotex.routines.proposal.trace@1",
+        "binding" => request["binding"],
+        "property" => property,
+        "witness_digest" => hash(witness),
+        "edges" => edges
+      }
+
+      assert {:ok, replay} =
+               ProposalTrace.replay(model, request, trace, frames, c.profile, c.limits)
+
+      assert {:ok, ^replay} = Witness.replay(program, witness, c.profile, c.limits)
+      refute replay["reproduced"]
+      assert [proposal] = Enum.flat_map(replay["transitions"], & &1["proposals"])
+      assert proposal["thing_id"] === c.context["bindings"]["output"]["thing_id"]
+      assert proposal["installed_basis"] === c.context["bindings"]["output"]["basis"]
+      assert proposal["input"] === literal
+
+      moved = Enum.map(frames, &update_in(&1["time"]["elapsed_ms"], fn n -> n + 1 end))
+      changed = %{trace | "witness_digest" => hash(%{witness | "frames" => moved})}
+
+      assert {:error, %Error{code: :proposal_trace_mismatch}} =
+               ProposalTrace.replay(model, request, changed, moved, c.profile, c.limits)
+    end
   end
 
   defp check_completion(c, model, request, result) do

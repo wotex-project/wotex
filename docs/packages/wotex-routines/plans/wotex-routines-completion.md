@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.62. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.63. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -157,6 +157,22 @@ physical qualification remain consumer obligations. No release or dependency pin
 changes from this plan. The historical continuation run alone cannot determine
 the broader catalogue status. Use focused checks between logical commits and
 remove every disposable workspace on exit.
+
+## Proposal paths
+
+Compare the [proposal trace](../specs/WRO.04-analysis-correspondence.md#proposal-trace-correspondence)
+against each of the five emitted rules and the complete direct Witness
+for both literals, Time grammars and claims. Check each of the thirteen
+descriptor fields independently. Use exact and one-under limits and the
+256-step cancellation path. Require a passing seven-test baseline and
+assertion failures for all thirteen changes with
+`bin/check_correspondence.exs --proposal-trace`. Repeat the receipt and
+satisfaction path checks after modifying their shared frozen inputs.
+
+In the extracted consumer, select depth three to include both stopped
+loops under the original request binding. Run the bounded native search,
+then replay all five concrete prefixes under both claims. Move the frozen
+clock and recompute the witness digest. The replay must still refuse it.
 
 ## Receipt trace correspondence
 

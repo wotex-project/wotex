@@ -5,6 +5,7 @@ defmodule Wotex.Routines.TraceReplay do
 
   @fields ~w(format binding property witness_digest edges)
   @traces %{
+    proposal: {"proposal-prefix@1", "wotex.routines.proposal.trace@1", :invalid_proposal_trace},
     receipt: {"receipt-prefix@1", "wotex.routines.receipt.trace@1", :invalid_receipt_trace},
     satisfaction:
       {"satisfaction-prefix@1", "wotex.routines.satisfaction.trace@1", :invalid_receipt_trace},
@@ -15,7 +16,7 @@ defmodule Wotex.Routines.TraceReplay do
   # transition relations and their checks of the concrete result separate.
   @doc false
   @spec prepare(
-          :delay | :receipt | :satisfaction,
+          :delay | :proposal | :receipt | :satisfaction,
           term(),
           term(),
           term(),
@@ -58,6 +59,51 @@ defmodule Wotex.Routines.TraceReplay do
       end
     else
       Error.refusal(:analysis_bound)
+    end
+  end
+
+  # All fixed-time projections bind every frame to one snapshot and
+  # original. Each model supplies its own relation and event labels.
+  @doc false
+  @spec frozen(map(), list(), (list(), term(), term() -> boolean()), (map() -> term()), atom()) ::
+          {:ok, MapSet.t()} | {:error, Error.t()}
+  def frozen(input, initial, edge?, label, mismatch) do
+    environment = Map.merge(input.env, %{edge?: edge?, label: label, mismatch: mismatch})
+    pairs = Enum.zip(input.edges, input.frames)
+    state = %{last: initial, states: MapSet.new([initial]), events: %{}}
+
+    result =
+      Enum.reduce_while(pairs, state, fn {edge, frame}, acc ->
+        case step(edge, frame, acc, environment) do
+          {:ok, next} -> {:cont, next}
+          error -> {:halt, error}
+        end
+      end)
+
+    case result do
+      %{states: states} -> {:ok, states}
+      error -> error
+    end
+  end
+
+  defp step(edge, frame, acc, environment) do
+    with :ok <- Validation.fields(edge, ~w(from event to), [], "/edges"),
+         :ok <- Validation.fields(frame, ~w(event snapshot time), [], "/frames"),
+         true <- edge["from"] === acc.last,
+         true <- environment.edge?.(acc.last, edge["event"], edge["to"]),
+         true <- frame["snapshot"] === environment.snapshot and frame["time"] === environment.time,
+         %{"original" => original} = event <- frame["event"],
+         true <- original === environment.original and environment.label.(event) === edge["event"],
+         true <- Map.get(acc.events, edge["event"], event) === event do
+      {:ok,
+       %{
+         last: edge["to"],
+         states: MapSet.put(acc.states, edge["to"]),
+         events: Map.put(acc.events, edge["event"], event)
+       }}
+    else
+      {:error, _} = error -> error
+      _ -> Error.refusal(environment.mismatch)
     end
   end
 

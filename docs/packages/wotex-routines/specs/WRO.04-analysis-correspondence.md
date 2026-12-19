@@ -1,6 +1,11 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.32. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.33. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.33 adds [proposal trace correspondence](#proposal-trace-correspondence)
+to WRO04-T2 and WRO04-T3. The Witness vocabulary now includes the
+existing model claim `fixed_absolute_proposal`. Model bytes, queries
+and earlier replay properties retain their meaning.
 
 Version 0.2.32 adds a [completed search check](#checking-a-completed-search)
 to WRO04-T3. The four projections, existing binding check, analysis
@@ -277,6 +282,7 @@ Select a named property from the following table. Callers cannot supply code.
 | Property | Concrete violation |
 | --- | --- |
 | proposal_once | A step original is proposed twice, including one already started in initial retained history |
+| fixed_absolute_proposal | An emitted proposal differs from the single root Boolean Property write or the transition emits more than one |
 | held_spend_retained | A previously held exact original/ref pair disappears or changes on that original's next transition |
 | stopped_continuation | A previously completed/refused/failed/unknown/cancelled/expired/partial root produces a new proposal |
 | completion_evidence | A completed effect lacks its handoff or accepted receipt at/above its installed completion threshold |
@@ -371,6 +377,66 @@ bounded query with no counterexample remains inconclusive for admission.
 Implemented prefix projection evidence is `model_test.exs`: both Boolean values and actual emitted model-transition syntax agree with public Kernel prefixes; unknown/timer/invocation/composition/parameter profiles refuse; changed subjects and recomputed forged bytes fail regeneration. Native prefix execution is separately exercised by the exact archive lane below; wider projections remain separate obligations.
 
 The opt-in archive lane `bin/check_archive.exs --model-consumer --maude-path /absolute/maude` selects exact released ExMaude 0.5.0 in a fresh consumer and supplies explicit per-search absolute deadlines/response bounds. [Its cohort record](../provenance/model-archive-cohort.md) binds three passing native/code-identity tests and the abstract model mutation that actual Witness replay does not reproduce. This historical lane predates the package runner below and does not establish its complete budgets/containment. The initially refused abbreviated Boolean query was diagnosed and rerun successfully with explicit `= true`, preserving the producer exact-token echo guard. Only the recorded canonical form has executed evidence.
+
+## Proposal trace correspondence
+
+`Wotex.Routines.ProposalTrace.replay/6` takes the current Model, complete
+analysis request, trace, concrete frames, Profile and Limits. Use the
+[proposal projection](#first-inert-proposal-projection). Check the model,
+scope and all eleven binding subjects before accepting a trace. The
+request time is frozen for the whole path. This operation is pure and
+starts no search.
+
+The closed `wotex.routines.proposal.trace@1` object has exactly `format`,
+`binding`, `property`, `witness_digest` and `edges`. Select `proposal_once` or
+`fixed_absolute_proposal`. Supply the canonical digest of the complete
+[Witness](#bounded-concrete-witness-replay) with the selected property and
+current Program subjects, no initial runs, null edge, one permitted original
+and a step limit equal to the exact frame count.
+
+Each edge contains only `from`, `event` and `to`. Start in `["fresh", 0]`
+and use the previous destination as the next source. The second component
+counts proposals. Use integer counts. The event names the concrete action.
+Its source state determines the corresponding model rule.
+
+| From | Event | To | Rule |
+| --- | --- | --- | --- |
+| `["fresh", 0]` | manual | `["proposed", 1]` | manual-first |
+| `["proposed", 1]` | manual | `["proposed", 1]` | manual-repeat |
+| `["proposed", 1]` | cancel | `["cancelled", 1]` | cancel |
+| `["cancelled", 1]` | manual | `["cancelled", 1]` | manual-stopped |
+| `["cancelled", 1]` | cancel | `["cancelled", 1]` | cancel-repeat |
+
+Supply one frame per edge with a matching event, the same original,
+the identical snapshot with exactly the current Program active, and the
+request Time. Repeat events exactly. Every edge consumes one transition
+and one depth unit, including loops. Charge distinct states including
+the initial state. Limit paths to 256 edges and enforce the request's
+model, state, transition, depth and encoded replay byte bounds.
+
+Require the first transition to emit exactly one descriptor. Check
+all thirteen fields against the regenerated root step, installed
+binding, Run and step original using the independent transition verifier.
+Both claims require the complete descriptor. The Run and outcome stay
+`running` while the step is `proposed`. Cancellation leaves all three
+`cancelled`. No step has an admission, handoff, receipt or held spend.
+A replay returns the complete Witness result, including the first
+violation if any. Retain the request, trace and frames with the result.
+
+The standalone `fixed_absolute_proposal` Witness property requires a
+Program in the same projection. It checks every emission. By itself it
+cannot detect an omitted proposal or establish the count or path.
+Other Program shapes return `unsupported_model_scope` for this property.
+
+Keep the common request, field and Witness refusals. Return
+`invalid_proposal_trace` for empty or unequal path and frame lists, or
+an unavailable initial event identity. Use `unsupported_model_scope`
+for another model or initial active set, `stale_analysis_binding` for
+a different binding, `stale_witness` for a changed Witness digest,
+`analysis_bound` for a path budget overrun and `proposal_trace_mismatch`
+for a disconnected edge, event mismatch, moved snapshot or clock, or
+inconsistent concrete step. No positive result establishes search
+provenance, admission, handoff or physical effect.
 
 ## Installed interpreter retirement
 

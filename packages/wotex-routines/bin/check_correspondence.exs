@@ -43,6 +43,34 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "defp gate(_, node, deadline, state), do: visit(node, deadline, state)"}
   ]
 
+  @proposal_trace_mutations [
+    {"proposal_cancel", "proposal_trace.ex", ~s|{@proposed, "cancel"} => @cancelled|,
+     ~s|{@proposed, "cancel"} => @proposed|},
+    {"proposal_repeat", "proposal_trace.ex", ~s|{@cancelled, "manual"} => @cancelled|,
+     ~s|{@cancelled, "manual"} => @proposed|},
+    {"proposal_charge", "proposal_trace.ex", ~s|before + length(transition["proposals"])|,
+     ~s|length(transition["proposals"])|},
+    {"proposal_stopped", "proposal_trace.ex", ~s|else: "cancelled")|, ~s|else: "running")|},
+    {"proposal_value", "proposal.ex", ~s|"input" => node["input"]|,
+     ~s|"input" => not node["input"]|},
+    {"proposal_target", "proposal.ex", ~s|"thing_id" => binding["thing_id"]|,
+     ~s|"thing_id" => "urn:other"|},
+    {"proposal_mapping", "proposal.ex", ~s|"resource_roles" => binding["resource_roles"]|,
+     ~s|"resource_roles" => %{}|},
+    {"proposal_identity", "witness_properties.ex", ~s|step, proposal) == :ok|,
+     ~s|step, proposal) != :error|},
+    {"proposal_time", "trace_replay.ex", ~s| and frame["time"] === environment.time|, ""},
+    {"proposal_snapshot", "trace_replay.ex", ~s|frame["snapshot"] === environment.snapshot and |,
+     ""},
+    {"proposal_subject", "trace_replay.ex", ~s|trace["binding"] === prepared.binding|,
+     ~s|trace["binding"]["model_digest"] === prepared.binding["model_digest"]|},
+    {"proposal_digest", "trace_replay.ex", ~s|if digest == trace["witness_digest"]|,
+     ~s|if is_binary(digest) and is_binary(trace["witness_digest"])|},
+    {"proposal_depth", "trace_replay.ex",
+     ~s|min(256, min(budget["max_depth"], budget["max_transitions"]))|,
+     ~s|min(256, budget["max_transitions"])|}
+  ]
+
   @receipt_mutations [
     {"trace_literal", "receipt_trace.ex", "do: [literal], else: []", "do: [not literal], else: []"},
     {"trace_ack", "receipt_trace.ex", "receipts[\"protocol_response\"]) -> \"ack\"",
@@ -54,7 +82,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "receipts[\"handoff\"] == nil"},
     {"trace_binding", "trace_replay.ex", "trace[\"binding\"] === prepared.binding",
      "Map.take(trace[\"binding\"], [\"model_digest\"]) == Map.take(prepared.binding, [\"model_digest\"])"},
-    {"trace_time", "receipt_trace.ex", " and frame[\"time\"] === environment.time", ""},
+    {"trace_time", "trace_replay.ex", " and frame[\"time\"] === environment.time", ""},
     {"trace_digest", "trace_replay.ex", "if digest == trace[\"witness_digest\"]",
      "if is_binary(digest)"}
   ]
@@ -140,8 +168,8 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     {"fact_clock", "observation_view.ex",
      "fact[\"source_time_basis\"] == expected[\"source_time_basis\"] and\n         time[\"utc_low_ms\"]",
      "time[\"utc_low_ms\"]"},
-    {"fact_frozen", "receipt_trace.ex", "frame[\"snapshot\"] === environment.snapshot and ", ""},
-    {"fact_duplicate", "receipt_trace.ex", "Map.get(acc.events, edge[\"event\"], event) === event",
+    {"fact_frozen", "trace_replay.ex", "frame[\"snapshot\"] === environment.snapshot and ", ""},
+    {"fact_duplicate", "trace_replay.ex", "Map.get(acc.events, edge[\"event\"], event) === event",
      "is_map(event)"},
     {"fact_stage", "receipt_trace.ex", "receipts[\"satisfied\"]) -> \"satisfied\"",
      "receipts[\"satisfied\"]) -> \"match\""},
@@ -183,7 +211,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
                           ]
 
   def run(["--child", suite, replacement])
-      when suite in ~w(kernel receipt delay delay_trace satisfaction satisfaction_trace completion) do
+      when suite in ~w(kernel receipt delay delay_trace satisfaction satisfaction_trace completion proposal_trace) do
     Application.load(:wotex_routines)
 
     if replacement != "baseline" do
@@ -201,6 +229,9 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     )
 
     case suite do
+      "proposal_trace" ->
+        Code.require_file("test/wotex/routines/proposal_trace_test.exs", root)
+
       "completion" ->
         Code.require_file("test/wotex/routines/analysis_completion_test.exs", root)
 
@@ -230,6 +261,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   end
 
   def run([]), do: check("kernel", @mutations)
+  def run(["--proposal-trace"]), do: check("proposal_trace", @proposal_trace_mutations)
   def run(["--completion"]), do: check("completion", @completion_mutations)
   def run(["--receipt"]), do: check("receipt", @receipt_mutations)
   def run(["--delay"]), do: check("delay", @delay_mutations)
@@ -240,7 +272,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   def run(_),
     do:
       raise(
-        "usage: mix run --no-start bin/check_correspondence.exs [--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--completion]"
+        "usage: mix run --no-start bin/check_correspondence.exs [--proposal-trace|--receipt|--delay|--delay-trace|--satisfaction|--satisfaction-trace|--completion]"
       )
 
   defp check(suite, mutations) do
@@ -249,6 +281,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     minimum =
       Map.fetch!(
         %{
+          "proposal_trace" => 7,
           "receipt" => 8,
           "kernel" => 17,
           "delay" => 2,

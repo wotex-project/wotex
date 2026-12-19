@@ -33,6 +33,10 @@ catalogue records implementation status separately.
   Preserve original coordinates and database basis, regenerate checked pages,
   and reproject after clock-generation changes. Output overflow refuses the
   whole result. Missing producer capability never falls back to availability.
+- Check a `proposal-prefix@1` path with `ProposalTrace.replay/6`. Supply
+  the complete request, a `wotex.routines.proposal.trace@1` trace and
+  identical input conditions for every step. Keep the same original
+  on manual replay and cancellation. The count measures proposals only.
 - Select `satisfaction-prefix@1` only with a frozen, qualified Fact matching
   the requested Boolean. Check its id, source, age, value and report contract
   before using the model. An unsent completion retains any held spend.

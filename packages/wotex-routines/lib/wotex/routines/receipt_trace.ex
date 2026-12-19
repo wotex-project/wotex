@@ -53,10 +53,12 @@ defmodule Wotex.Routines.ReceiptTrace do
            TraceReplay.prepare(kind, model, request, trace, frames, profile, limits),
          {:ok, relation} <- relation(kind, input),
          {:ok, states} <-
-           walk(
-             Enum.zip(input.edges, input.frames),
-             Map.put(input.env, :edge?, relation),
-             ReceiptModel.initial()
+           TraceReplay.frozen(
+             input,
+             ReceiptModel.initial(),
+             relation,
+             &label/1,
+             :receipt_trace_mismatch
            ),
          {:ok, replay} <- TraceReplay.run(input, states),
          :ok <- compare(input.program, input.edges, replay["transitions"]) do
@@ -82,44 +84,6 @@ defmodule Wotex.Routines.ReceiptTrace do
       if Map.get(values, node["binding"]) === {:known, node["input"]},
         do: {:ok, &ReceiptModel.satisfaction_edge?/3},
         else: Error.refusal(:unsupported_model_scope, "/snapshot/facts")
-    end
-  end
-
-  defp walk(pairs, environment, initial) do
-    state = %{last: initial, states: MapSet.new([initial]), events: %{}}
-
-    result =
-      Enum.reduce_while(pairs, state, fn {edge, frame}, acc ->
-        case step(edge, frame, acc, environment) do
-          {:ok, next} -> {:cont, next}
-          error -> {:halt, error}
-        end
-      end)
-
-    case result do
-      %{states: states} -> {:ok, states}
-      error -> error
-    end
-  end
-
-  defp step(edge, frame, acc, environment) do
-    with :ok <- Validation.fields(edge, ~w(from event to), [], "/edges"),
-         :ok <- Validation.fields(frame, ~w(event snapshot time), [], "/frames"),
-         true <- edge["from"] === acc.last,
-         true <- environment.edge?.(acc.last, edge["event"], edge["to"]),
-         true <- frame["snapshot"] === environment.snapshot and frame["time"] === environment.time,
-         %{"original" => original} = event <- frame["event"],
-         true <- original === environment.original and label(event) === edge["event"],
-         true <- Map.get(acc.events, edge["event"], event) === event do
-      {:ok,
-       %{
-         last: edge["to"],
-         states: MapSet.put(acc.states, edge["to"]),
-         events: Map.put(acc.events, edge["event"], event)
-       }}
-    else
-      {:error, _} = error -> error
-      _ -> Error.refusal(:receipt_trace_mismatch)
     end
   end
 

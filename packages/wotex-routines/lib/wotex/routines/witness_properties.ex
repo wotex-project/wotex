@@ -1,6 +1,8 @@
 defmodule Wotex.Routines.WitnessProperties do
   @moduledoc false
 
+  alias Wotex.Routines.TransitionTree
+
   @stopped ~w(completed refused failed unknown cancelled expired partial)
   @ranks %{
     "local_queue" => 0,
@@ -26,6 +28,9 @@ defmodule Wotex.Routines.WitnessProperties do
     Enum.any?(originals, &MapSet.member?(seen, &1)) or
       length(originals) != length(Enum.uniq(originals))
   end
+
+  def violated?("fixed_absolute_proposal", _, transition, program, _),
+    do: not fixed_proposal?(transition, program)
 
   def violated?(property, _, %{"proposals" => []}, _, _)
       when property in ~w(delay_not_early deadline_closed), do: false
@@ -63,6 +68,16 @@ defmodule Wotex.Routines.WitnessProperties do
         missing_evidence?(record, Map.fetch!(thresholds, record["path"]))
     end)
   end
+
+  # Use the independent transition verifier, never the forward builder.
+  @doc false
+  @spec fixed_proposal?(map(), map()) :: boolean()
+  def fixed_proposal?(%{"proposals" => []}, _), do: true
+
+  def fixed_proposal?(%{"proposals" => [proposal], "run" => %{"steps" => [step]} = run}, program),
+    do: TransitionTree.proposal(program, run, program["ir"]["steps"], step, proposal) == :ok
+
+  def fixed_proposal?(_, _), do: false
 
   defp missing_evidence?(record, threshold) do
     not satisfied?(record, threshold) and missing_staged_evidence?(record, threshold)

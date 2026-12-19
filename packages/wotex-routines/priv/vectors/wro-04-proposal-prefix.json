@@ -22,5 +22,78 @@
       "physical_effects"
     ],
     "policy_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "runner": {
+    "states": [
+      [
+        "fresh",
+        0
+      ],
+      [
+        "proposed",
+        1
+      ],
+      [
+        "cancelled",
+        1
+      ]
+    ],
+    "edges": [
+      {
+        "from": [
+          "fresh",
+          0
+        ],
+        "event": "manual",
+        "to": [
+          "proposed",
+          1
+        ]
+      },
+      {
+        "from": [
+          "proposed",
+          1
+        ],
+        "event": "manual",
+        "to": [
+          "proposed",
+          1
+        ]
+      },
+      {
+        "from": [
+          "proposed",
+          1
+        ],
+        "event": "cancel",
+        "to": [
+          "cancelled",
+          1
+        ]
+      },
+      {
+        "from": [
+          "cancelled",
+          1
+        ],
+        "event": "manual",
+        "to": [
+          "cancelled",
+          1
+        ]
+      },
+      {
+        "from": [
+          "cancelled",
+          1
+        ],
+        "event": "cancel",
+        "to": [
+          "cancelled",
+          1
+        ]
+      }
+    ]
   }
 }

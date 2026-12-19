@@ -10,17 +10,25 @@ defmodule Wotex.Routines.Witness do
   by the caller's Limits. Initial state may contain at most one live run.
 
   Replay retains an original ledger, calls `Wotex.Routines.Kernel.advance/7`
-  for each frame and checks `"proposal_once"`, `"held_spend_retained"`,
-  `"stopped_continuation"`, `"completion_evidence"`, `"delay_not_early"` or
-  `"deadline_closed"`. The delay check accepts only a two-step root sequence
+  for each frame and checks `"proposal_once"`, `"fixed_absolute_proposal"`,
+  `"held_spend_retained"`, `"stopped_continuation"`, `"completion_evidence"`,
+  `"delay_not_early"` or `"deadline_closed"`.
+  The delay check accepts only a two-step root sequence
   of a delay followed by an effect. It checks the elapsed time since the
   delay began. The deadline check compares the accepted elapsed time of
   each new proposal with the exclusive root deadline. Success returns
   `{:ok, result}` with the trace/program identities, complete transitions,
   `"reproduced"` and the first zero-based `"violation_step"` or `nil`.
   Invalid inputs or failed transition correspondence return `{:error, error}`
-  with a `Wotex.Routines.Error`; full nested results must fit the supplied
+  with a `Wotex.Routines.Error`. Full nested results must fit the supplied
   limits without truncation.
+
+  The fixed proposal check takes the same single Boolean Property write
+  as `proposal-prefix@1`. Every emitted descriptor must match the installed
+  binding, root step and run identity, including the completion threshold.
+  A transition with no proposal meets that property vacuously. Use
+  `Wotex.Routines.ProposalTrace.replay/6` to check the required emission,
+  count and event sequence as well.
 
   The completion-evidence property accepts a coherent satisfied receipt for an
   unsent absolute Property write requiring `"reported_match"`, as well as the
@@ -42,6 +50,7 @@ defmodule Wotex.Routines.Witness do
     Error,
     Kernel,
     Limits,
+    Model,
     Profile,
     Run,
     Validation,
@@ -49,7 +58,7 @@ defmodule Wotex.Routines.Witness do
   }
 
   @fields ~w(format property program_digest source_digest compiler_basis max_steps max_originals initial frames)
-  @properties ~w(proposal_once held_spend_retained stopped_continuation completion_evidence delay_not_early deadline_closed)
+  @properties ~w(proposal_once fixed_absolute_proposal held_spend_retained stopped_continuation completion_evidence delay_not_early deadline_closed)
   @terminal ~w(completed refused failed unknown cancelled expired partial)
 
   @doc "Replays a closed finite Witness under a fully regenerated current Program."
@@ -82,7 +91,7 @@ defmodule Wotex.Routines.Witness do
     with :ok <- Validation.fields(witness, @fields),
          :ok <- Validation.choice(witness["format"], ["wotex.routines.witness@1"], "/format"),
          :ok <- Validation.choice(witness["property"], @properties, "/property"),
-         :ok <- property_scope(witness["property"], program["ir"]["steps"]),
+         :ok <- property_scope(witness["property"], program),
          :ok <- selection(witness["max_steps"], 256, limits, "/max_steps"),
          :ok <- selection(witness["max_originals"], 1024, limits, "/max_originals"),
          :ok <- correspondence(witness, program) do
@@ -98,9 +107,19 @@ defmodule Wotex.Routines.Witness do
     end
   end
 
+  defp property_scope("fixed_absolute_proposal", program) do
+    if Model.proposal_program?(program),
+      do: :ok,
+      else: Error.refusal(:unsupported_model_scope, "/property")
+  end
+
   defp property_scope("delay_not_early", %{
-         "kind" => "sequence",
-         "steps" => [%{"kind" => "delay"}, %{"kind" => "effect"}]
+         "ir" => %{
+           "steps" => %{
+             "kind" => "sequence",
+             "steps" => [%{"kind" => "delay"}, %{"kind" => "effect"}]
+           }
+         }
        }),
        do: :ok
 

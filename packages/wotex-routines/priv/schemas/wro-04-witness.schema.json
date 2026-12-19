@@ -1263,6 +1263,7 @@
         "property": {
           "enum": [
             "proposal_once",
+            "fixed_absolute_proposal",
             "delay_not_early",
             "deadline_closed",
             "held_spend_retained",
@@ -1367,6 +1368,7 @@
         "property": {
           "enum": [
             "proposal_once",
+            "fixed_absolute_proposal",
             "delay_not_early",
             "deadline_closed",
             "held_spend_retained",
