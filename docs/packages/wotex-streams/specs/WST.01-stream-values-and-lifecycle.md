@@ -1,6 +1,6 @@
 # WST.01 — Neutral stream values, ports and delivery lifecycle
 
-Version: 0.2.5. Updated: 2026-12-19. Status: accepted target.
+Version: 0.2.6. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial. The package catalogue lists the executable cases.
 
 ## Scope and ownership
@@ -263,6 +263,14 @@ Check that the roles are alive before starting ordinary work. Loss during
 work cancels the callback and retires the session. Once local release
 begins, further role losses cannot cancel it, repeat it or extend its
 deadline. A failed or late release still returns `cleanup_unconfirmed`.
+
+Accept a callback result only after the matching worker exits normally
+within its deadline. After cancellation, wait for the exact worker's exit
+before starting local release. Charge both the wait and release against a
+single cleanup deadline. An explicit close also respects the original
+request cutoff. If exit cannot be confirmed in time, skip release, report
+`cleanup_unconfirmed` and retain the exclusive grant. Worker exit proves
+neither remote cancellation nor reversal of a prior handoff.
 
 Port context contains the exact original where applicable, the proposed
 status, local deadline, session owner pid and the current operation. Prepare

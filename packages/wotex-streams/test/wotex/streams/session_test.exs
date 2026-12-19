@@ -361,11 +361,81 @@ defmodule Wotex.Streams.SessionTest do
 
     pid = session(%{opts | receiver: receiver})
     assert {:ok, _} = Session.control(pid, request(1, "open"))
-    assert {:error, %{"code" => "source_lost"}} = Session.control(pid, request(2, "start"))
-    assert_received {:port, "start", worker, false}
-    assert_receive {:port, :close, _, true}
-    refute Process.alive?(worker)
-    refute_received {:port, "start", _, _}
+    assert_retirement(pid, "source_lost", :killed)
+  end
+
+  test "a timed out worker retires before local release starts" do
+    opts =
+      options(fn
+        "start", _ -> Process.sleep(:infinity)
+        _, normal -> normal
+      end)
+
+    pid = session(opts)
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    assert_retirement(pid, "unknown_handoff", :killed)
+  end
+
+  test "a rejected handoff and its local release both await normal worker exit" do
+    opts =
+      options(fn
+        "start", _ -> :invalid
+        _, normal -> normal
+      end)
+
+    pid = session(opts)
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    assert_retirement(pid, "protocol_error", :normal)
+  end
+
+  test "a worker that exits without returning cannot report a successful handoff" do
+    opts =
+      options(fn
+        "start", _ -> Process.exit(self(), :kill)
+        _, normal -> normal
+      end)
+
+    pid = session(opts)
+    assert {:ok, _} = Session.control(pid, request(1, "open"))
+    assert_retirement(pid, "protocol_error", :killed)
+  end
+
+  defp assert_retirement(pid, code, reason) do
+    trace = :trace.session_create(__MODULE__, self(), [])
+
+    try do
+      1 = :trace.process(trace, pid, true, [:receive, :procs])
+      assert {:error, %{"code" => ^code}} = Session.control(pid, request(2, "start"))
+      assert_received {:port, "start", worker, false}
+      assert_received {:port, :close, release, true}
+      refute_received {:port, "start", _, _}
+      refute_received {:port, :close, _, _}
+      ack = :trace.delivered(trace, pid)
+      assert_receive {:trace_delivered, ^pid, ^ack}, 1_000
+
+      # Observe the session's own monitor, in order. Checking liveness after
+      # control returns cannot tell whether the two callbacks overlapped.
+      assert [
+               {:trace, ^pid, :receive, {:DOWN, _, :process, ^worker, ^reason}},
+               {:trace, ^pid, :spawn, ^release, _},
+               {:trace, ^pid, :receive, {:DOWN, _, :process, ^release, :normal}}
+             ] =
+               self()
+               |> Process.info(:messages)
+               |> elem(1)
+               |> Enum.filter(fn
+                 {:trace, ^pid, :receive, {:DOWN, _, :process, child, _}} ->
+                   child in [worker, release]
+
+                 {:trace, ^pid, :spawn, ^release, _} ->
+                   true
+
+                 _ ->
+                   false
+               end)
+    after
+      :trace.session_destroy(trace)
+    end
   end
 
   test "exceptions, unknown output, short send, status substitution and timeout retire the local handle" do

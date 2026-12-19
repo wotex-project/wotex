@@ -114,13 +114,15 @@ defmodule Wotex.Streams.Port do
     timeout = state.options.limits["cleanup_ms"] * 1000
     target = Map.put(state.status, "state", "closed")
 
-    duration =
+    now = Worker.now()
+
+    cutoff =
       if original && original["operation"] == "close",
-        do: min(timeout, state.cutoff - Worker.now()),
-        else: timeout
+        do: min(now + timeout, state.cutoff),
+        else: now + timeout
 
     # Local release must still run after one or more monitored roles disappear.
-    state = %{state | monitors: %{}, cutoff: Worker.now() + duration, due: state.time + duration}
+    state = %{state | monitors: %{}, cutoff: cutoff, due: state.time + (cutoff - now)}
 
     original =
       original ||

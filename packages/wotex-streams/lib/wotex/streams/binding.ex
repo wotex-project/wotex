@@ -5,6 +5,10 @@ defmodule Wotex.Streams.Binding do
   Callbacks run in short-lived workers. The consumer owns durable resources
   and monitors the session pid in the context. A worker cannot own resources
   needed by later calls. Closing releases only the exact local handle.
+  The session waits for worker exit between calls. After cancellation the
+  wait and local release share the cleanup deadline. If exit cannot be
+  confirmed in time the session skips release and reports unconfirmed
+  cleanup. The consumer must retain the exclusive grant in that case.
   """
   @type context :: %{
           session: pid(),

@@ -9,6 +9,8 @@ records implementation status separately.
   Keep a durable record of originals across owner replacement.
 - Check current permission before starting or renewing. Retire on loss,
   clock replacement or expiry. Resolve an unknown handoff before any new work.
+- Keep resources outside callback workers. If worker exit or local release
+  is unconfirmed, retain the exclusive grant until cleanup is verified.
 - Reserve credit before delivery and release it after the consumer releases
   the buffer. A discontinuity requires a fresh baseline.
 - Treat protocol acceptance, packet time, clock correlation and consumer
