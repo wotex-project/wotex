@@ -150,6 +150,79 @@ defmodule Wotex.Streams.SessionTest do
     refute_received {:port, "stop", _, _}
   end
 
+  test "a slow sender holds one slot while another session still delivers frames" do
+    owner = self()
+
+    opts =
+      options(fn
+        :send, normal ->
+          receive do
+            :accept -> normal
+          end
+
+        _, normal ->
+          normal
+      end)
+
+    sender =
+      spawn(fn ->
+        receive do
+          {:begin, pid} ->
+            {:ok, _} = Session.control(pid, request(1, "open"))
+            {:ok, _} = Session.control(pid, request(2, "start"))
+            send(owner, {:sent, Session.send_frame(pid, @frame)})
+            send(owner, {:repeated, Session.send_frame(pid, @frame)})
+            send(owner, {:status, Session.control(pid, request(3, "status"))})
+            Session.control(pid, request(4, "close"))
+        end
+      end)
+
+    on_exit(fn -> Process.exit(sender, :kill) end)
+    opts = put_in(opts, [:limits, "guard_poll_ms"], 500)
+    slow = session(%{opts | owner: sender})
+    other = active()
+    send(sender, {:begin, slow})
+    assert_receive {:port, :send, worker, false}, 1_000
+
+    for _ <- 1..32 do
+      assert {:error, %{"code" => "capacity"}} = Session.ingest(slow, @frame)
+    end
+
+    assert :ok = Session.ingest(other, @frame)
+    assert_receive {:wotex_frame, ^other, token, @frame}
+    assert :ok = Session.release(other, token)
+    refute_received {:wotex_frame, ^slow, _, _}
+    send(worker, :accept)
+    assert_receive {:sent, :ok}, 1_000
+    assert_receive {:repeated, {:error, %{"code" => "original_retired"}}}
+    assert_receive {:status, {:ok, %{"status" => %{"streams" => [stream]}}}}
+    assert stream["queued_bytes"] == 0
+    assert stream["accepted_bytes"] == "4"
+    assert stream["duplicate_frames"] == "1"
+    assert stream["delivery"] == "local_acceptance"
+    assert_receive {:port, :close, _, true}
+    refute_received {:port, :send, _, _}
+  end
+
+  test "an expired send retires its session without retry or reported acceptance" do
+    opts =
+      options(fn
+        :send, _ -> Process.sleep(:infinity)
+        _, normal -> normal
+      end)
+
+    pid = active(opts)
+    ref = Process.monitor(pid)
+    assert {:error, %{"code" => "unknown_handoff"}} = Session.send_frame(pid, @frame)
+    assert_received {:port, :send, worker, false}
+    assert_receive {:port, :close, _, true}
+    assert_receive {:DOWN, ^ref, :process, ^pid, :normal}
+    refute Process.alive?(worker)
+    assert {:error, %{"code" => "stale_epoch"}} = Session.send_frame(pid, @frame)
+    refute_received {:port, :send, _, _}
+    refute_received {:wotex_frame, _, _, _}
+  end
+
   test "the producer cannot change directions, clock, flags or stream budget" do
     opts = options()
     d = Map.put(opts.descriptor, "direction", "receive")
