@@ -14,7 +14,9 @@ must have stopped before the first reference starts. Repeat the two
 generations and both delivery patterns using an installed Hex consumer.
 Bind its own original bytes, module identities, lock and archive digests
 to the new receipt. Verify the consumer has exited before starting
-playback. Preserve separate results for both sources.
+playback. Preserve separate results for both sources. The
+[installed replay record](../provenance/executable-evidence.md#installed-host-replay-on-2026-12-19)
+identifies the checked archives and the two sets of exchanges.
 
 Graduate this library independently. Acceptance requires typed values and
 conversion, exact-revision protocol rules, Form mapping with extension

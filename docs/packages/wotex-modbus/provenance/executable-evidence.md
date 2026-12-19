@@ -152,3 +152,50 @@ The package gate separately installed core, Runtime and Modbus through an
 isolated local Hex registry. The replay used the repository build. Neither
 check qualifies a production driver, immutable deployment, resource limits,
 descendant cleanup, physical equipment or consumer workload costs.
+
+## Installed Host replay on 2026-12-19
+
+At `a879c6e14230bc5d1c6f0f60a20576bd90d209f9`, the [installed Host check](../specs/WMB.10-process-codec-owner.md)
+for `packages/wotex-modbus` captured both generations in a fresh Hex
+consumer. The Host and the scripted driver stopped before the consumer
+exited. The checkout and installed captures ran separately. Both produced
+the exact stream lengths and digests in the table above, including the
+remaining budgets and LF framing. A future capture must use its own bytes.
+
+The macOS 27.2.1 runs used Elixir 1.18.4 with OTP 27.3.4.18 and Elixir
+1.20.2 with OTP 29.0.4. Each passed 208 ordinary cases with 21 tagged
+cases excluded, 45 focused cases in
+`test/wotex/modbus/{archive_inputs,register_codec,register_process_host}_test.exs`
+and one installed exchange in `bin/check_archive.exs --emit-exchange`.
+All three archive identities, the consumer lock, the module inventories
+and both request and response streams matched across toolchains.
+
+| Archive | Files | Modules | SHA-256 |
+| --- | ---: | ---: | --- |
+| `wotex` | 29 | 18 | `315801c6dd2b48527cca10f3d6e6a3d333cadf58db2a03ef2088b05490b5c58b` |
+| `wotex_runtime` | 51 | 49 | `38bdd8090487b7d4cf0fb6570f1f7d0ea0f43ff508c1998747aaa3b557f82947` |
+| `wotex_modbus` | 28 | 18 | `b6b76f20ae575759a800920d8a7b08ab08f4271b63f573942b3067776c3b9698` |
+
+The current toolchain also passed all eight native reference tests in
+`test/wotex/modbus/register_native_codec_test.exs` during
+`mix check --base HEAD^`. The target was `aarch64-apple-darwin`,
+with Apple clang version 21.0.0 (clang-2100.4.1.1) and rustc 1.97.1 (8bab26f4f 2026-07-14).
+The executable digests matched the earlier table. Each capture supplied
+eight playbacks across the two languages, two generations and two input
+patterns. All 16 processes returned exactly 80 replies to 96 input frames
+in total and exited successfully after stop.
+
+| Recorded item | SHA-256 |
+| --- | --- |
+| Installed consumer lock | `acdfe45922d2119ad83985703a2d31307522e55158a7a4923719b58fd5f6bc46` |
+| `reference-build.json` | `02b6c18d7e905edbcb2bc3a0cfbe3f3491a05625d7b3119a91cde6ec9ab64c8d` |
+| `reference-exchanges.json` | `36584f92109712bc0b63d7c804452b822b64ea611c6c84de9ce9d8eff04e263a` |
+| `reference-installed-exchanges.json` | `bf3057d117f0ed87bfa4f00fc74e2e37ebbbe736b6fea7fb3068ab8a564743e1` |
+
+Both exchange records identify the same build receipt. Separate checks
+matched all ten native source files and twenty Host and test files against
+the commit, then compared both executable files and six Runtime modules
+with their recorded hashes. The installed record additionally identifies
+85 compiled modules checked in the fresh consumer. No scripted admission
+authorized an executable. Production custody, resource enforcement, loader
+closure, device behavior and consumer costs remain unqualified.
