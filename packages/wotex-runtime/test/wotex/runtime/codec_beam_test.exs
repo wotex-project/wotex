@@ -22,6 +22,31 @@ defmodule Wotex.Runtime.CodecBeamTest do
     assert Task.Supervisor.children(c2.task_supervisor) == []
   end
 
+  test "direct calls refuse bytes and metadata before current inputs, clocks or tasks" do
+    plan = F.plan()
+    call = call(plan)
+    base = config(plan)
+    owner = self()
+    record = fn -> send(owner, :polled) end
+    changed = %{base | current_inputs: record, now: record}
+
+    for {bytes, metadata, code} <- [
+          {false, nil, :invalid_input},
+          {:binary.copy(<<0>>, 65_537), %{}, :invalid_input},
+          {<<>>, %{"sensitive" => "payload-canary", "nested" => []}, :invalid_metadata},
+          {<<>>, %{"sensitive" => String.duplicate("x", 257)}, :invalid_metadata}
+        ] do
+      assert {:error, %Error{code: ^code, phase: :admission} = error} =
+               Codec.validate_request(bytes, metadata, call)
+
+      assert {:error, ^error} = Beam.decode(bytes, metadata, call, changed)
+      assert {:error, ^error} = Codec.decode(plan, bytes, metadata, call.context, {Beam, changed})
+      refute inspect(error) =~ "payload-canary"
+      refute_received :polled
+      assert Task.Supervisor.children(base.task_supervisor) == []
+    end
+  end
+
   test "admission, contract and clock refusals leave the supervisor empty" do
     plan = F.plan()
     c = config(plan)

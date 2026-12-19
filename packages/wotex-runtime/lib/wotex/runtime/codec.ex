@@ -14,19 +14,33 @@ defmodule Wotex.Runtime.Codec do
   @spec decode(term(), term(), term(), term(), term()) :: {:ok, Result.t()} | {:error, Error.t()}
   def decode(plan, input, metadata, context, executor) do
     with {:ok, call} <- Call.new(plan, context),
-         :ok <- input(input),
-         true <- Grammar.flat?(metadata),
+         :ok <- payload(input, metadata),
          {:ok, result} <- execute(executor, input, metadata, call),
          :ok <- result(result, call) do
       {:ok, result}
-    else
-      {:error, %Error{}} = error -> error
-      _ -> failure(:invalid_metadata, :admission)
     end
   end
 
-  defp input(value) when is_binary(value) and byte_size(value) <= 65_536, do: :ok
-  defp input(_), do: failure(:invalid_input, :admission)
+  @doc """
+  Checks an executor's Call, input bytes and flat metadata before handing them off.
+
+  Use this at the caller boundary before sending a request to an owner or
+  starting work. This pure check never invokes the executor or a consumer
+  callback. The owner must separately match its Plan and revalidate current
+  admission, clocks and budgets before dispatch and reply acceptance.
+  """
+  @spec validate_request(term(), term(), term()) :: :ok | {:error, Error.t()}
+  def validate_request(input, metadata, call) do
+    with :ok <- Call.validate(call), do: payload(input, metadata)
+  end
+
+  defp payload(input, metadata) do
+    cond do
+      not is_binary(input) or byte_size(input) > 65_536 -> failure(:invalid_input, :admission)
+      not Grammar.flat?(metadata) -> failure(:invalid_metadata, :admission)
+      true -> :ok
+    end
+  end
 
   defp result(result, call) do
     case Result.validate(result, call) do

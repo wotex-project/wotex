@@ -24,6 +24,9 @@ separately.
   admission against fresh inputs before execution. Fence the old generation
   until its resource cleanup is confirmed. Keep an uncertain write or Action
   outcome separate from that cleanup and never replay it automatically.
+- In an executor, check `Codec.validate_request/3` before passing the bytes,
+  metadata or Call to another process. Check current admission and the
+  remaining budget again before dispatch and reply acceptance.
 - Run each trusted BEAM decoder under its own local Task.Supervisor with
   one child. Supply a nondecreasing clock of one kind throughout each
   call. Include only the current descriptor and instance identities in

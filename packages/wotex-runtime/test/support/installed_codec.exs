@@ -3,7 +3,8 @@ defmodule InstalledCodecTest do
 
   use ExUnit.Case, async: true
 
-  alias Wotex.Runtime.Codec.{JSON, Result, Value}
+  alias Wotex.Runtime.{Codec, Context}
+  alias Wotex.Runtime.Codec.{Call, JSON, Result, Value}
   alias Wotex.Runtime.Implementation.Error
 
   @vectors_sha256 "2ad13a796e4ac0c79f8e4fb82415722b288c22b3eec46810a221eace03933aec"
@@ -66,6 +67,10 @@ defmodule InstalledCodecTest do
 
     try do
       1 = :trace.process(trace, supervisor, true, [:procs])
+      {:ok, call} = Call.new(plan, Context.new!(request_id: "preflight"))
+      assert :ok = Codec.validate_request(exact, %{}, call)
+      assert {:error, %Error{code: :invalid_input}} = Codec.validate_request(over, %{}, call)
+      assert {:error, %Error{code: :invalid_metadata}} = Codec.validate_request(exact, nil, call)
       assert {:error, :output_limit} = JSON.decode(over)
 
       assert {:error, %Error{code: :invalid_input, phase: :admission}} =

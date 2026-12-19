@@ -227,6 +227,30 @@ defmodule Wotex.Runtime.CodecTest do
     end
   end
 
+  test "executor request validation rejects altered Calls before considering payloads" do
+    {:ok, call} = Call.new(F.plan(), context())
+    assert :ok = Codec.validate_request(<<>>, %{}, call)
+
+    for missing <- [:plan, :context] do
+      forged = Map.put(Map.delete(call, missing), :foreign, :canary)
+
+      assert {:error, %Error{code: :invalid_configuration, phase: :admission} = error} =
+               Codec.validate_request(:invalid, nil, forged)
+
+      refute inspect(error) =~ "canary"
+    end
+
+    for altered <- [
+          nil,
+          %{__struct__: Call},
+          Map.put(call, :extra, true),
+          %{call | context: %{call.context | request_id: ""}},
+          %{call | plan: %{call.plan | sha256: nil}}
+        ] do
+      assert {:error, %Error{}} = Codec.validate_request(<<>>, %{}, altered)
+    end
+  end
+
   test "flat metadata and configuration, context and profile refusals invoke no callback" do
     owner = self()
 
@@ -239,7 +263,11 @@ defmodule Wotex.Runtime.CodecTest do
 
     plan = F.plan()
 
+    {:ok, call} = Call.new(plan, context())
+
     for input <- [:bad, :binary.copy(<<0>>, 65_537)] do
+      assert {:error, %Error{code: :invalid_input}} = Codec.validate_request(input, %{}, call)
+
       assert {:error, %Error{code: :invalid_input}} =
                Codec.decode(plan, input, %{}, context(), executor)
     end
@@ -256,8 +284,10 @@ defmodule Wotex.Runtime.CodecTest do
           %{"k" => <<255>>},
           Map.new(1..17, &{Integer.to_string(&1), nil})
         ] do
-      assert {:error, %Error{code: :invalid_metadata}} =
-               Codec.decode(plan, <<>>, metadata, context(), executor)
+      assert {:error, %Error{code: :invalid_metadata} = error} =
+               Codec.validate_request(<<>>, metadata, call)
+
+      assert {:error, ^error} = Codec.decode(plan, <<>>, metadata, context(), executor)
     end
 
     for configuration <- [
@@ -381,6 +411,10 @@ defmodule Wotex.Runtime.CodecTest do
     exact = Map.put(base, "m16", String.duplicate("v", padding))
     over = Map.put(base, "m16", String.duplicate("v", padding + 1))
     assert byte_size(Jason.encode!(exact)) == 4096
+    {:ok, call} = Call.new(F.plan(exact), context())
+    input = :binary.copy(<<0>>, 65_536)
+    assert :ok = Codec.validate_request(input, exact, call)
+    assert {:error, %Error{code: :invalid_metadata}} = Codec.validate_request(input, over, call)
     executor = {Executor, fn _, _, call -> Result.new(null(), call) end}
     assert {:ok, _} = Codec.decode(F.plan(exact), <<>>, exact, context(), executor)
 

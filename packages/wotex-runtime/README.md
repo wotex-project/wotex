@@ -56,7 +56,11 @@ release. A stopped generation is terminal. Native execution remains under
 development.
 
 `Wotex.Runtime.Codec.decode/5` admits bounded bytes and flat metadata before
-calling an explicitly supplied executor. Results carry an inert typed tree
+calling an explicitly supplied executor. In an executor, call
+`Wotex.Runtime.Codec.validate_request(input, metadata, call)` before sending
+the payload to an owner or worker. A successful check covers request shape
+and size. Check the owning Plan, latest permission and deadline separately.
+Results carry an inert typed tree
 and exact implementation, configuration, generation and request identities.
 `Codec.Value` preserves full 64-bit integers and normalized decimals without
 floating conversion. Result inspection omits decoded values. Executor errors

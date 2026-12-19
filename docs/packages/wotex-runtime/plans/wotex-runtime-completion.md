@@ -1,6 +1,6 @@
 # Wotex Runtime completion contract
 
-Plan `WRT-C@1.6.5` governs package `wotex_runtime 0.1.0`. It defines durable
+Plan `WRT-C@1.6.6` governs package `wotex_runtime 0.1.0`. It defines durable
 requirements, not mutable approval or progress. Requirement changes need review
 and a plan revision; historical Git content remains immutable. The normative
 catalogue is `docs/packages/wotex-runtime/specs/catalogue.yaml`.
@@ -47,7 +47,7 @@ acquire an SDK dependency or native process manager.
 
 ## Optional implementation delivery
 
-WRT.04 at 1.1.3, WRT.05 at 1.1.2 and WRT.06 at 1.4.3 are optional contracts
+WRT.04 at 1.1.3, WRT.05 at 1.1.2 and WRT.06 at 1.4.4 are optional contracts
 with specified APIs and receipt formats. WRT.04 admission, WRT.05 lifecycle values and WRT.06's trusted BEAM
 codec seam are implemented; their native and independent-consumer qualification
 remain open in the package
@@ -91,6 +91,12 @@ Exercise a separate BEAM transport with a local store, including a denied
 open, format mismatch, exclusive acquisition, forced owner death during a
 write and a refused reopen. Verify that cleanup diagnostics never erase
 uncertainty about an earlier effect and that the file records one append.
+
+Check the public executor arguments before any process or port handoff.
+Use missing Call fields with a substituted key, a changed Plan and exact
+and one-over bounds for the input and metadata. Compare direct BEAM and
+facade refusals. Invalid data must invoke neither current-input nor clock
+callbacks. Exercise the public preflight in a fresh installed consumer.
 
 Exercise each optional error identity both alone and together. Admit absent
 or current fields and reject a foreign descriptor, scope, instance or

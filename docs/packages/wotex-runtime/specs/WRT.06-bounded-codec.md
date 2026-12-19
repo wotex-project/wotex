@@ -1,6 +1,6 @@
 # WRT.06: Bounded, inert codec profile
 
-Specification `WRT.06@1.4.3`. Package owner: `wotex_runtime`.
+Specification `WRT.06@1.4.4`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 This optional profile defines deterministic decoding of explicit bytes and
 metadata into inert typed values. It is not a transport, device enrollment,
@@ -74,6 +74,21 @@ Malformed returns become `protocol_fault`; raised/exited/thrown callbacks become
 `codec_unavailable` without foreign text. It never silently retries or starts
 a native instance. Executor configuration references an explicitly owned host
 or trusted decoder; it contains no reusable credentials.
+
+`Wotex.Runtime.Codec.validate_request/3` takes the executor's input bytes,
+metadata and Call, in that order. It returns `:ok` or
+`{:error, %Wotex.Runtime.Implementation.Error{}}`. The pure check revalidates
+the Call first, then the input binary and then flat metadata under C03.
+Input and metadata failures return `invalid_input` and `invalid_metadata`
+respectively at admission. A malformed Call with a missing field still fails
+when its map has the expected cardinality.
+
+Executors MUST validate those arguments on the submitting side before
+sending data to a worker or process owner. A direct BEAM callback now uses
+the same input and metadata errors as the facade, before checking consumer
+configuration. No validation success establishes capacity, current permission,
+readiness, generation ownership or timeliness. At dispatch and on reply the
+executor still checks its own Plan, admission and budget.
 
 The executor may omit either or both optional identity fields on an
 `Implementation.Error`. When present, `descriptor_sha256` and `instance_key`

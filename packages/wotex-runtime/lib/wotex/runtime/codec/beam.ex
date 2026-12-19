@@ -12,9 +12,9 @@ defmodule Wotex.Runtime.Codec.Beam do
   is claimed for trusted code.
   """
   @behaviour Wotex.Runtime.Codec.Executor
+  alias Wotex.Runtime.{Codec, Context}
   alias Wotex.Runtime.Codec.Beam.Execution
-  alias Wotex.Runtime.Codec.{Call, Grammar, Result}
-  alias Wotex.Runtime.Context
+  alias Wotex.Runtime.Codec.Result
   alias Wotex.Runtime.Implementation.{Admission, Error}
   alias Wotex.Runtime.Implementation.Grammar, as: ImplementationGrammar
 
@@ -35,10 +35,8 @@ defmodule Wotex.Runtime.Codec.Beam do
   end
 
   defp admitted_decode(input, metadata, call, config) do
-    with :ok <- Call.validate(call),
+    with :ok <- Codec.validate_request(input, metadata, call),
          :ok <- configuration(config, call),
-         true <- is_binary(input) and byte_size(input) <= 65_536,
-         true <- Grammar.flat?(metadata),
          :ok <- Admission.revalidate(call.plan.admission, config.current_inputs.()),
          {:ok, start, budget} <- budget(call, config.now.()) do
       work = fn check_entry ->
@@ -64,9 +62,6 @@ defmodule Wotex.Runtime.Codec.Beam do
         {:error, %Error{}} = error ->
           error
       end)
-    else
-      {:error, %Error{}} = error -> error
-      _ -> failure(:invalid_input)
     end
   end
 
