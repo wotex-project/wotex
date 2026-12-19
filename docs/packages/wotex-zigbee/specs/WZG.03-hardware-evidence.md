@@ -1,6 +1,6 @@
 # WZG.03 — Coordinator and device evidence
 
-Version: 0.2.1-target. The catalogue records executed and missing evidence.
+Version: 0.3.0-target. The catalogue records executed and missing evidence.
 
 ## Cohort identity
 
@@ -18,6 +18,22 @@ indications before the response, bounded overflow, version drift, missing or
 unrelated responses, disconnection, owner loss and fresh negotiation. Record
 host and adapter versions. Keep this result separate from real USB identity,
 firmware, radio, device or continuity evidence.
+
+For an installed claim, use a fresh archive or a supplied regular archive
+with an absolute path and an independently retained SHA-256. A changed
+pin ends the run. Check the Hex checksum, application and dependency
+metadata, regular file inventory, modes and source bytes before extraction.
+An extra file, duplicate, missing member or changed byte disqualifies the
+archive. Compare logical inventories across hosts because entry order can
+differ. Record each archive digest separately.
+
+Run the private pseudoterminal cases in an isolated Mix consumer using
+the extracted library and locked `circuits_uart` and `elixir_make` sources.
+Check loaded code origins, application passivity and driver bytes before
+and after the cases. Record installed module counts, driver identity and
+test totals. An incomplete run, skipped case, changed input or new driver
+requires fresh evidence. Starting the synthetic peer supplies no evidence
+of firmware compatibility or physical USB ownership.
 
 **WZG3-02.** Exercise node interview, standard attributes, manufacturer-specific opaque attributes, reporting, bind/configure errors and source identity. Test NCP reset separately from new-network formation. Power interruption, duplicate replies, slow consumers and stale operation handles must not trigger unwanted network administration.
 

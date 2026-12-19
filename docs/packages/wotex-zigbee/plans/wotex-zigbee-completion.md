@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.9.1. The catalogue is authoritative for implementation status.
+Version: 1.10.0. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -146,6 +146,27 @@ correlated Basic reads in the complete case, a selected read with a
 per-record error, an identity mismatch and a restricted endpoint.
 Only the complete interview can supply an adopted route. No host USB
 inventory, radio transmission, credential or physical device is involved.
+
+### Archive consumer
+
+Run the serial cases again with the two locked Hex tarballs cached and
+the dependency checkout receipts from a prepared package. Use a host
+with Python 3, pseudoterminals and a working C toolchain for Circuits.UART.
+The consumer reads the Hex cache in `HEX_CACHE_HOME`, then `HEX_HOME`,
+defaulting to `~/.hex`. It compiles its own driver with no registry fetch.
+
+```sh
+MIX_ENV=test mix pkg wotex-zigbee run --no-start bin/check_archive.exs --uart-consumer
+MIX_ENV=test mix pkg wotex-zigbee run --no-start bin/check_archive.exs --uart-consumer \
+  --archive "$ARCHIVE" --sha256 "$DIGEST"
+```
+
+Supply an absolute path in `ARCHIVE` and the retained digest in `DIGEST`.
+Require the complete ten-case suite with zero failures, skips or exclusions.
+Compare module sources, loaded code and driver bytes across each suite.
+Exercise both macOS and Linux packages on both hosts. Check the
+[installed evidence contract](../specs/WZG.03-hardware-evidence.md#required-lanes)
+before attributing any result to a coordinator.
 
 ## Required for WZG.01 completion
 

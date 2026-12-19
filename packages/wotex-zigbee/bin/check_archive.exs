@@ -1,79 +1,155 @@
-# Builds the Hex archive without sibling path dependencies and verifies
-# that it ships code, README.md, usage-rules.md, CHANGELOG.md, LICENSE and
-# NOTICE only.
-# Runs in the full gate: `mix run --no-start bin/check_archive.exs`.
+Code.require_file("archive_members.exs", __DIR__)
 
 defmodule Wotex.Zigbee.Check.Archive do
   @moduledoc """
-  Checks that the distributable Hex archive contains the public library and
-  consumer usage rules without repository-only tests, tools or credentials.
+  Compares an exact Hex archive with the Zigbee package checkout.
+
+  Pass `--uart-consumer` to compile the archive in a standalone project
+  with the two locked Hex dependencies and run the private PTY suite.
+  An optional `--archive ABSOLUTE_PATH --sha256 DIGEST` selects a supplied
+  archive. A rejected selection never falls back to a build.
   """
 
-  @required ~w(mix.exs README.md usage-rules.md CHANGELOG.md LICENSE NOTICE)
-  @forbidden ~w(docs test bin config .check.exs .credo.exs .doctor.exs coveralls.json .agents .claude .codex AGENTS.md CLAUDE.md)
+  alias Wotex.Zigbee.Check.ArchiveMembers, as: Members
+
+  @tests ~w(test/support/pty_uart.ex test/support/znp_pty.py test/wotex/zigbee/serial_pty_test.exs)
+  @scrub ~w(WOTEX_PATH_DEPS MIX_PATH ERL_LIBS MIX_BUILD_PATH MIX_BUILD_ROOT MIX_DEPS_PATH MIX_EXS MIX_TARGET)
 
   @spec main() :: :ok
   def main do
-    version = Mix.Project.config()[:version]
-    suffix = Integer.to_string(System.unique_integer([:positive]))
+    suffix = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
     temporary = Path.join(System.tmp_dir!(), "wotex_zigbee-archive-" <> suffix)
-    File.mkdir_p!(temporary)
-    archive = Path.join(temporary, "wotex_zigbee-#{version}.tar")
+    File.mkdir!(temporary)
 
-    result =
-      try do
-        build!(archive)
-        verify!(files(archive, temporary))
-        {:ok, sha256(archive)}
-      catch
-        :throw, {:archive, message} -> {:error, message}
-      after
-        File.rm_rf!(temporary)
+    try do
+      {run_tests?, args} = selection(System.argv())
+      bytes = archive!(args, temporary)
+      package = Path.join(temporary, "wotex_zigbee")
+      files = Members.verify!(bytes)
+      IO.puts("Zigbee verified #{map_size(files)} files")
+      IO.puts("archive sha256: #{Members.digest(bytes)}")
+
+      if run_tests? do
+        Members.write!(package, files)
+        consumer!(temporary)
+        unchanged!(package, files)
       end
 
-    case result do
-      {:ok, digest} ->
-        IO.puts("archive sha256: #{digest}")
-        IO.puts("archive check passed")
-        :ok
-
-      {:error, message} ->
-        IO.puts(:stderr, "archive check failed: " <> message)
-        System.halt(1)
+      IO.puts("archive check passed")
+    after
+      File.rm_rf!(temporary)
     end
   end
 
-  defp build!(archive) do
-    {output, status} =
-      System.cmd("mix", ["hex.build", "--output", archive],
-        env: [{"WOTEX_PATH_DEPS", nil}, {"MIX_ENV", "prod"}],
-        stderr_to_stdout: true
-      )
+  defp selection(["--uart-consumer" | args]), do: {true, args}
+  defp selection(args), do: {false, args}
 
-    IO.write(output)
-    if status != 0, do: throw({:archive, "mix hex.build exited with #{status}"})
+  defp archive!([], directory) do
+    path = Path.join(directory, "wotex_zigbee.tar")
+    mix!(["hex.build", "--output", path], File.cwd!(), "prod")
+    File.read!(path)
   end
 
-  defp files(archive, temporary) do
-    :ok = :erl_tar.extract(String.to_charlist(archive), cwd: String.to_charlist(temporary))
-    contents = String.to_charlist(Path.join(temporary, "contents.tar.gz"))
-    {:ok, entries} = :erl_tar.table(contents, [:compressed])
-    Enum.map(entries, &to_string/1)
+  defp archive!(["--archive", path, "--sha256", pin], _), do: Members.pinned!(path, pin)
+
+  defp archive!(_, _),
+    do: raise("expected [--uart-consumer] [--archive ABSOLUTE_PATH --sha256 DIGEST]")
+
+  defp consumer!(root) do
+    consumer = Path.join(root, "consumer")
+    File.mkdir_p!(Path.join(consumer, "deps"))
+
+    File.write!(Path.join(consumer, "mix.exs"), """
+    defmodule InstalledZigbee.MixProject do
+      use Mix.Project
+
+      def project do
+        [app: :installed_zigbee, version: "0.0.0", elixir: "~> 1.18",
+         deps: [{:wotex_zigbee, path: "../wotex_zigbee"}]]
+      end
+
+      def application, do: [extra_applications: [:crypto]]
+    end
+    """)
+
+    inputs =
+      for file <- ["mix.lock", "test/test_helper.exs" | @tests], into: %{} do
+        source =
+          if file == "test/test_helper.exs", do: "test/support/archive_helper.exs", else: file
+
+        target = Path.join(consumer, file)
+        bytes = File.read!(source)
+        File.mkdir_p!(Path.dirname(target))
+        File.write!(target, bytes, [:exclusive])
+        IO.puts("#{source} sha256=#{Members.digest(bytes)}")
+        {file, bytes}
+      end
+
+    dependencies = stage_dependencies!(consumer)
+    mix!(["compile", "--warnings-as-errors"], consumer, "test")
+
+    mix!(
+      [
+        "test",
+        "test/wotex/zigbee/serial_pty_test.exs",
+        "--no-start",
+        "--no-compile",
+        "--warnings-as-errors"
+      ],
+      consumer,
+      "test"
+    )
+
+    report = File.read!(Path.join(consumer, "suite.json"))
+    %{"tests" => 10} = :json.decode(report)
+    unchanged!(consumer, inputs)
+    for {target, files} <- dependencies, do: unchanged!(target, files)
+    IO.puts("verified UART consumer " <> report)
   end
 
-  defp verify!(files) do
-    missing = Enum.reject(@required, &(&1 in files))
-    shipped = Enum.filter(files, &forbidden?/1)
-    if missing != [], do: throw({:archive, "archive lacks " <> Enum.join(missing, ", ")})
-    if shipped != [], do: throw({:archive, "archive ships " <> Enum.join(shipped, ", ")})
-    :ok
+  # Extract only the two archives whose full hashes occur in the project
+  # lock. Retain Hex's checkout receipts for Mix dependency checks. No
+  # registry, prebuilt driver, sibling source or existing build is copied.
+  defp stage_dependencies!(consumer) do
+    lock = Mix.Dep.Lock.read()
+    paths = Mix.Project.deps_paths()
+    cache = System.get_env("HEX_CACHE_HOME") || System.get_env("HEX_HOME") || Path.expand("~/.hex")
+
+    for app <- [:elixir_make, :circuits_uart] do
+      {:hex, ^app, version, inner, _, _, "hexpm", pin} = Map.fetch!(lock, app)
+      path = Path.join([cache, "packages", "hexpm", "#{app}-#{version}.tar"])
+      bytes = Members.pinned!(path, pin)
+      {:ok, result} = :mix_hex_tarball.unpack(bytes, :memory)
+      ^inner = Base.encode16(result.inner_checksum, case: :lower)
+      ^version = result.metadata["version"]
+      name = Atom.to_string(app)
+      ^name = result.metadata["name"]
+      target = Path.join([consumer, "deps", Atom.to_string(app)])
+      files = Map.new(result.contents, fn {name, data} -> {List.to_string(name), data} end)
+      receipt = File.read!(Path.join(Map.fetch!(paths, app), ".hex"))
+      files = Map.put(files, ".hex", receipt)
+      Members.write!(target, files)
+      IO.puts("#{app} #{version} sha256=#{pin}")
+      {target, files}
+    end
   end
 
-  defp forbidden?(file) do
-    Enum.any?(@forbidden, &(file == &1 or String.starts_with?(file, &1 <> "/")))
+  defp unchanged!(root, files) do
+    for {name, data} <- files do
+      unless File.read(Path.join(root, name)) == {:ok, data} do
+        raise "changed archive consumer input #{name}"
+      end
+    end
   end
 
-  defp sha256(path), do: Base.encode16(:crypto.hash(:sha256, File.read!(path)), case: :lower)
+  defp mix!(args, directory, mode) do
+    env = [{"MIX_ENV", mode}, {"HEX_OFFLINE", "1"} | Enum.map(@scrub, &{&1, nil})]
+
+    {_, status} =
+      System.cmd("mix", args, cd: directory, env: env, stderr_to_stdout: true, into: IO.stream())
+
+    unless status == 0, do: raise("mix #{Enum.join(args, " ")} failed")
+  end
 end
 
 Wotex.Zigbee.Check.Archive.main()
