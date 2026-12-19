@@ -58,6 +58,10 @@ Each binding checks the allowed combinations of tracks, formats, clocks,
 parameters and source policy before open. Checking a registration grants
 neither network access nor permission to operate a Thing.
 
+The [installed consumer checks](../provenance/installed-registration-2026-12.md)
+show where the generic comparison ends. A track with a supported format
+can still fail the selected receiver's clock requirement.
+
 External device profiles map actual model capabilities onto this installed
 registration. They cannot invent a stream URI, remote source identity, format,
 microphone grant or network trust from a fingerprint. Return private custody

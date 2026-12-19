@@ -19,6 +19,9 @@ both suites on each host with the same archive digest. The
 records the minimum and current toolchains, exact inputs and release of
 the local waveform sink. The [cross-platform record](../provenance/cross-platform-streams-2026-12.md)
 adds both pinned archives on macOS and a Linux ARM64 guest.
+The [installed registration checks](../provenance/installed-registration-2026-12.md)
+exercise the new comparison and the binding-specific rate check in both
+archive builds on three toolchains.
 Live peers and physical processing require
 separate evidence.
 
