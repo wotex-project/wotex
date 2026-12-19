@@ -56,6 +56,84 @@ def released(fd):
     print("released")
 
 
+def zdo(master, command, payload):
+    # Deliver the callback before host admission. Neither substitutes for the other.
+    response = frame(bytes([0x45, 0x80 + command]), bytes.fromhex(payload))
+    admission = frame(bytes([0x65, command]), b"\x00")
+    emit(master, response + admission)
+
+
+def incoming(endpoint, secured, data):
+    # The AF transaction byte (0x78) is independent of the ZCL sequence.
+    header = bytes.fromhex("00 00 00 00 34 12") + bytes([endpoint, 2, 0, 200, secured])
+    header += bytes.fromhex("00 00 00 00 78")
+    return frame(b"\x44\x81", header + bytes([len(data)]) + data)
+
+
+def read_basic(master, scenario):
+    admission = frame(b"\x64\x01", b"\x00")
+    confirmed = frame(b"\x44\x80", b"\x00\x02\x00")
+    if scenario == "interview_subset":
+        # ModelIdentifier succeeds. ManufacturerName is unsupported.
+        expect(master, bytes.fromhex("fe 11 24 01 34 12 03 02 00 00 00 50 05 07 00 00 00 05 00 04 00 40"))
+        records = bytes.fromhex("08 00 01 05 00 00 42 03 6c 75 78 04 00 86")
+        emit(master, admission + confirmed + incoming(3, 0, records))
+        return
+
+    expect(master, bytes.fromhex(
+        "fe 15 24 01 34 12 03 02 00 00 00 50 05 0b "
+        "00 00 00 00 00 04 00 05 00 fd ff 4a"
+    ))
+    records = bytes.fromhex(
+        "fd ff 00 21 03 00 05 00 00 42 03 6c 75 78 "
+        "00 00 00 20 08 04 00 00 42 04 64 65 6d 6f"
+    )
+    reply = incoming(3, 0, b"\x08\x00\x01" + records)
+    emit(master, reply[:7])
+    emit(master, reply[7:] + confirmed + admission)
+
+    expect(master, bytes.fromhex(
+        "fe 15 24 01 34 12 0b 02 00 00 01 50 05 0b "
+        "00 01 00 00 00 04 00 05 00 fd ff 42"
+    ))
+    # A report and an old sequence stay observable independently of the read.
+    report = incoming(3, 0, bytes.fromhex("08 19 0a 00 00 20 08"))
+    stale = incoming(11, 0, b"\x08\x00\x01" + records)
+    current = incoming(11, 1, b"\x08\x01\x01" + records)
+    confirmed = frame(b"\x44\x80", b"\x00\x02\x01")
+    emit(master, admission + report + stale + current + confirmed)
+
+
+def interview(master, scenario):
+    expect(master, bytes.fromhex("fe 04 25 01 34 12 00 00 06"))
+    zdo(master, 1, "00 08 07 06 05 04 03 02 01 34 12 00 00")
+    if scenario == "interview_mismatch":
+        return
+
+    expect(master, bytes.fromhex("fe 04 25 02 34 12 34 12 23"))
+    zdo(master, 2, "34 12 00 34 12 02 40 80 34 12 50 80 00 00 00 80 00 00")
+    expect(master, ACTIVE_EP)
+    if scenario == "interview_restricted":
+        zdo(master, 5, "34 12 00 34 12 01 f2")
+        return
+
+    endpoints = "01 03" if scenario == "interview_subset" else "04 03 04 05 0b"
+    zdo(master, 5, "34 12 00 34 12 " + endpoints)
+    expect(master, bytes.fromhex("fe 05 25 04 34 12 34 12 03 27"))
+    zdo(master, 4, "34 12 00 34 12 0a 03 04 01 00 01 01 01 00 00 00")
+
+    if scenario == "interview":
+        # Basic on another profile, Basic client only, second Basic server.
+        expect(master, bytes.fromhex("fe 05 25 04 34 12 34 12 04 20"))
+        zdo(master, 4, "34 12 00 34 12 0a 04 ff ff 00 01 02 01 00 00 00")
+        expect(master, bytes.fromhex("fe 05 25 04 34 12 34 12 05 21"))
+        zdo(master, 4, "34 12 00 34 12 0a 05 04 01 00 01 03 00 01 00 00")
+        expect(master, bytes.fromhex("fe 05 25 04 34 12 34 12 0b 2f"))
+        zdo(master, 4, "34 12 00 34 12 0c 0b 04 01 00 01 04 02 06 00 00 00 00")
+
+    read_basic(master, scenario)
+
+
 def run(master, scenario):
     version = bytes.fromhex("02 00 03 02 00")
     if scenario == "drift":
@@ -65,6 +143,10 @@ def run(master, scenario):
     packet = frame(b"\x61\x02", version)
     emit(master, packet[:3])
     emit(master, packet[3:])
+    if scenario in ("interview", "interview_subset", "interview_restricted", "interview_mismatch"):
+        interview(master, scenario)
+        print("interviewed")
+        return released(master)
     if scenario == "owner_exit":
         return released(master)
 

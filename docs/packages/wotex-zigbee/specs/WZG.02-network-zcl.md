@@ -1,6 +1,6 @@
 # WZG.02 — Network continuity, interviews and ZCL
 
-Version: 0.16.0-target. The catalogue records implementation status separately.
+Version: 0.16.1-target. The catalogue records implementation status separately.
 
 ## Network identity and security
 
@@ -441,6 +441,16 @@ uncorrelated responses, local changes and physical enrollment/closure evidence.
 descending and duplicate claims, route refusal and literal callback payloads
 from `test/support/profiles/zdo-interview-r21.json`. The selection distinguishes
 a Basic server from a Basic output cluster or a different profile.
+
+`serial_pty_test.exs` runs the software interview through the real UART
+driver and an independent Python peer. For WZG2-T1, WZG2-T3 and WZG2-T6,
+check literal descriptor requests, selection of two Basic servers, default
+and selected attribute order, distinct admission and confirmation, an old
+sequence, a report and a per-record failure. An identity mismatch or an
+active list containing only 242 must leave no further request. Adopt only
+the complete result. Resolve the report without changing its security
+flag. Require slave release without extra writes in all four cases. This
+covers host behavior without exercising radio delivery or enrollment.
 
 `interview_owner_test.exs` executes the software inspection subset of WZG2-T1
 and selected Basic record negatives of WZG2-T6. `routes_test.exs` and

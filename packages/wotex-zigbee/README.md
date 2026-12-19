@@ -37,7 +37,8 @@ the package is loaded.
   Source-matched responses preserve per-record outcomes and raw evidence.
 - `Wotex.Zigbee.interview/3` matches expected IEEE identity, node and endpoint
   descriptors, then reads selected Basic attributes under one overall deadline.
-  The Basic read selection is pinned to ZCL document 07-5123 revision 8.
+  Discovery uses the ordinary endpoint subset of ZigBee document 05-3474-21
+  and Basic read selection follows ZCL document 07-5123 revision 8.
   Ordered results retain partial issues and distinct NCP/APS/ZCL observations.
 - `Wotex.Zigbee.DataRequest` keeps EUI-64 identity and caller correlation with
   a bounded AF request. Only the current route and ZNP-defined fields are
@@ -108,10 +109,13 @@ For a full bounded inspection, construct `Wotex.Zigbee.Interview` with
 `peer_ieee`, `route_address` and an already registered `source_endpoint`, then
 call `Wotex.Zigbee.interview/3`. The default admits at most 16 advertised
 endpoints and selects ZCLVersion, ManufacturerName, ModelIdentifier and
-ClusterRevision from eligible Basic servers. Duplicate lists and attribute
-records stay visible. Unrelated indications remain in the ordinary event
-queue. A partial result identifies failed or unavailable stages without
-retrying, joining or configuring the device.
+ClusterRevision from profile `0x0104` endpoints with Basic in the input
+cluster list. The owner requests each ordinary endpoint (1 through 240)
+once. It retains duplicates and flags a descending list, an invalid
+application endpoint (0 or 255) or a special assignment (241 through 254)
+as partial. The result retains per-record errors. Unrelated indications
+remain in the ordinary event queue. Inspection never retries, joins or
+configures the device.
 
 After reviewing a complete result, use `Wotex.Zigbee.Routes.new/2` with its
 `owner_epoch` and `Routes.adopt/4` with the result, monotonic milliseconds and

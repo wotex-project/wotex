@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.9.0. The catalogue is authoritative for implementation status.
+Version: 1.9.1. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -140,8 +140,12 @@ Python standard library peer allocates its own pair. The test substitutes
 the discovery table, then uses the real `Circuits.UART` driver. The peer
 checks exact MT request bytes, holds the reply across a refused second
 request and checks slave closure without extra writes. The owner and both
-serial processes must terminate. No host USB inventory, radio transmission,
-credential or physical device is involved.
+serial processes must terminate. Run the four discovery cases with
+literal requests through the same driver. Require two independently
+correlated Basic reads in the complete case, a selected read with a
+per-record error, an identity mismatch and a restricted endpoint.
+Only the complete interview can supply an adopted route. No host USB
+inventory, radio transmission, credential or physical device is involved.
 
 ## Required for WZG.01 completion
 
@@ -171,7 +175,7 @@ credential or physical device is involved.
 ## Required for WZG.02 completion
 
 1. Qualify the R21 discovery and ZCL revision 8 Basic read profiles against
-   independent peers. Qualify explicit local joining/closure and
+   real devices beyond the Python peer. Qualify local joining, closure and
    consumer sleepy-device power policy. Bounded descriptor/Basic
    interviews, adopted route custody, duplicate identity handling and finite
    record-by-record writes/reporting configuration, expected reporting/Check-in
