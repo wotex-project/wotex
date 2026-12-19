@@ -50,6 +50,14 @@ const fixture = () => {
     },
   }
   const element = {
+    ownerDocument: {
+      location: {
+        href: "https://workbench.test/experiments",
+        origin: "https://workbench.test",
+        assign: (href: string) => navigation.push(href),
+      },
+    },
+
     dataset: {
       wotexIslandSnapshot: Buffer.from(JSON.stringify(snapshot)).toString("base64url"),
       wotexIslandInstance: snapshot.instance_id,
@@ -63,9 +71,9 @@ const fixture = () => {
       execJS: (_element: Element, command: string) => navigation.push(command),
     },
 
-    pushEvent: (name: string, payload: unknown, reply?: (value: JsonValue) => void) => {
+    pushEvent: async (name: string, payload: unknown) => {
       events.push({ name, payload })
-      reply?.({ status: "accepted" })
+      return { status: "accepted" }
     },
 
     handleEvent: (name: string, callback: (value: unknown) => void) => {
@@ -298,6 +306,122 @@ test("loss during the first render leaves the fallback in control until resync",
   assert.equal(state.boundary.dataset.wotexIslandState, "mounted")
   assert.deepEqual(state.counts(), { mounts: 1, unmounts: 0 })
   await Reflect.apply(hook.destroyed, state.context, [])
+})
+
+test("a late acceptance cannot navigate after recovery", async () => {
+  const state = fixture()
+  const hook = createIslandHook(state.runtime)
+  const delayed = Promise.withResolvers<JsonValue>()
+  const sent: string[] = []
+  state.context.pushEvent = (name) => {
+    sent.push(name)
+    if (name.endsWith(":resync")) {
+      return Promise.resolve(null)
+    }
+    return delayed.promise
+  }
+  await Reflect.apply(hook.mounted, state.context, [])
+  const transport = state.transport()
+  const outcome = transport.push("select", { key: "one" }).then(
+    () => {
+      transport.navigate("document", "/docs/start/")
+      return "accepted"
+    },
+    () => "interrupted",
+  )
+  Reflect.apply(hook.disconnected, state.context, [])
+  Reflect.apply(hook.reconnected, state.context, [])
+  await state.handlers.get(snapshotEvent)?.(snapshot)
+  assert.equal(transport.connected(), true)
+  delayed.resolve({ status: "accepted" })
+  assert.equal(await outcome, "interrupted")
+  assert.deepEqual(state.navigation, [])
+  assert.deepEqual(sent, [
+    `wotex:island:${snapshot.instance_id}:event`,
+    `wotex:island:${snapshot.instance_id}:resync`,
+  ])
+  await Reflect.apply(hook.destroyed, state.context, [])
+})
+
+test("interrupted waits settle without a reply, including failures during resync", async () => {
+  const state = fixture()
+  const hook = createIslandHook(state.runtime)
+  const lost = Promise.withResolvers<JsonValue>()
+  const resync = Promise.withResolvers<JsonValue>()
+  const sent: string[] = []
+  state.context.pushEvent = (name) => {
+    sent.push(name)
+    return name.endsWith(":resync") ? resync.promise : lost.promise
+  }
+  await Reflect.apply(hook.mounted, state.context, [])
+  const { push } = state.transport()
+  const first = assert.rejects(push("select", { key: "one" }), /interrupted/)
+  const second = assert.rejects(push("select", { key: "two" }), /interrupted/)
+  await state.handlers.get(snapshotEvent)?.({})
+  await Promise.all([first, second])
+  assert.equal(state.transport().connected(), false)
+  resync.reject(new Error("lost"))
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  assert.equal(state.boundary.dataset.wotexIslandState, "failed")
+  await state.handlers.get(snapshotEvent)?.(snapshot)
+  assert.equal(state.transport().connected(), true)
+  const last = assert.rejects(push("select", { key: "one" }), /interrupted/)
+  await Reflect.apply(hook.destroyed, state.context, [])
+  await last
+  assert.equal(sent.filter((name) => name.endsWith(":event")).length, 3)
+  assert.equal(sent.filter((name) => name.endsWith(":resync")).length, 1)
+})
+
+test("transport failures and missing or ambiguous component replies cannot accept an event", async () => {
+  const state = fixture()
+  const hook = createIslandHook(state.runtime)
+  await Reflect.apply(hook.mounted, state.context, [])
+  const { push } = state.transport()
+  state.context.pushEvent = async () => {
+    throw new Error("no reply")
+  }
+  await assert.rejects(push("select", { key: "one" }), /no reply/)
+  await assert.rejects(push("unknown", {}), /unknown island event/)
+  state.context.el.dataset.wotexIslandTarget = "#example"
+  await assert.rejects(push("select", { key: "one" }), /did not acknowledge/)
+  const reply = { status: "accepted" }
+  const ok = { status: "fulfilled", value: { reply } } as const
+  const refused = { status: "rejected", reason: new Error("lost") } as const
+  for (const replies of [[], [ok, ok], [refused]]) {
+    state.context.pushEventTo = async () => replies
+    await assert.rejects(push("select", { key: "one" }), /did not acknowledge/)
+  }
+  state.context.pushEventTo = async (target) => {
+    assert.equal(target, "#example")
+    return [ok]
+  }
+  assert.deepEqual(await push("select", { key: "one" }), reply)
+  await Reflect.apply(hook.destroyed, state.context, [])
+})
+
+test("document navigation leaves the current LiveView session only when ready", async () => {
+  const state = fixture()
+  const hook = createIslandHook(state.runtime)
+  await Reflect.apply(hook.mounted, state.context, [])
+  const { navigate } = state.transport()
+
+  const open = () => navigate("document", "/docs/start/")
+
+  const refused = /must stay on the current origin/
+  assert.throws(() => navigate("document", "https://elsewhere.test/"), refused)
+  assert.throws(() => navigate("document", "//elsewhere.test/"), refused)
+  assert.throws(() => navigate("document", "/\\elsewhere.test/"), refused)
+  Reflect.apply(hook.disconnected, state.context, [])
+  open()
+  Reflect.apply(hook.reconnected, state.context, [])
+  open()
+  assert.deepEqual(state.navigation, [])
+  await state.handlers.get(snapshotEvent)?.(snapshot)
+  open()
+  assert.deepEqual(state.navigation, ["https://workbench.test/docs/start/"])
+  await Reflect.apply(hook.destroyed, state.context, [])
+  open()
+  assert.equal(state.navigation.length, 1)
 })
 
 test("retired handlers and in-flight validation cannot reopen a reconnected transport", async () => {

@@ -19,13 +19,12 @@ import { createLiveViewHook } from "$lib/live-view-hook.ts"
 
 export interface IslandHookContext {
   el: HTMLElement
-  pushEvent: (event: string, payload: unknown, reply?: (value: JsonValue) => void) => void
+  pushEvent: (event: string, payload: unknown) => Promise<JsonValue>
   pushEventTo?: (
     target: string,
     event: string,
     payload: unknown,
-    reply?: (value: JsonValue) => void,
-  ) => unknown
+  ) => Promise<PromiseSettledResult<{ reply: JsonValue }>[]>
   handleEvent: (event: string, callback: (payload: unknown) => void) => unknown
   removeHandleEvent?: (reference: unknown) => void
   liveSocket?: {
@@ -97,7 +96,8 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
   let connected = true
   let ready = false
   let destroyed = false
-  let resyncPending = false
+  let resyncPending: Promise<JsonValue> | undefined
+  const pending = new Set<(reason: Error) => void>()
   let epoch = 0
   let eventReferences: unknown[] = []
   let lastInline = ""
@@ -156,15 +156,24 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
     }
   }
 
+  // Retire only the browser's wait. A command may already have reached the server.
+  const interruptReplies = () => {
+    for (const reject of pending) {
+      reject(new Error("island reply interrupted"))
+    }
+    pending.clear()
+  }
+
   const connection = (nextConnected: boolean) => {
     if (destroyed || nextConnected === connected) {
       return
     }
     connected = nextConnected
     ready = false
-    resyncPending = false
+    resyncPending = undefined
     if (!connected) {
       epoch++
+      interruptReplies()
       unsubscribe()
       // A validation awaiting its digest may still finish. Retire its mutable
       // state along with its callbacks, retaining only the last accepted view.
@@ -188,6 +197,7 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
     destroyed = true
     connected = false
     ready = false
+    interruptReplies()
     unsubscribe()
     if (instance) {
       await runtime.unmount(instance)
@@ -221,13 +231,20 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
     if (!current(session) || !instanceId || resyncPending) {
       return
     }
-    resyncPending = true
     if (ready) {
+      interruptReplies()
       focus.park()
       ready = false
       instance?.setConnected?.(false)
     }
-    pushHookEvent(`wotex:island:${instanceId}:resync`, {})
+    const request = pushHookEvent(`wotex:island:${instanceId}:resync`, {})
+    resyncPending = request
+    void request.catch(() => {
+      if (current(session) && resyncPending === request) {
+        resyncPending = undefined
+        boundary.dataset.wotexIslandState = "failed"
+      }
+    })
   }
 
   const rejectUpdate = (session: number) => {
@@ -296,7 +313,7 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
       throw error
     }
     state = sessionState(snapshot, session)
-    resyncPending = false
+    resyncPending = undefined
     subscribe()
     await mounted(session)
   }
@@ -328,7 +345,7 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
     }
     const origin = focus.capture()
     instance?.update?.(next.payload)
-    resyncPending = false
+    resyncPending = undefined
     ready = true
     instance?.setConnected?.(true)
     await mounted(session, origin)
@@ -346,41 +363,51 @@ const createIslandController = (hook: IslandHookContext, runtime: IslandRuntime)
     }
   }
 
-  const push = (event: string, payload: Record<string, JsonValue>, commandId?: string) => {
+  const push = async (event: string, payload: Record<string, JsonValue>, commandId?: string) => {
     if (!canSend() || !state) {
-      return Promise.reject(new Error("island is disconnected"))
+      throw new Error("island is disconnected")
     }
     const envelope = buildEvent(state.snapshot(), event, payload, commandId)
-    return new Promise<JsonValue>((resolve) => {
-      pushHookEvent(`wotex:island:${envelope.instance_id}:event`, envelope, resolve)
+    return new Promise<JsonValue>((resolve, reject) => {
+      pending.add(reject)
+      void pushHookEvent(`wotex:island:${envelope.instance_id}:event`, envelope)
+        .then(resolve, reject)
+        .finally(() => pending.delete(reject))
     })
   }
 
-  const pushHookEvent = (event: string, payload: unknown, reply?: (value: JsonValue) => void) => {
+  const pushHookEvent = async (event: string, payload: unknown) => {
     const target = mountRoot.dataset.wotexIslandTarget
-    if (target && hook.pushEventTo) {
-      if (reply) {
-        hook.pushEventTo(target, event, payload, reply)
-      } else {
-        hook.pushEventTo(target, event, payload)
-      }
-    } else if (reply) {
-      hook.pushEvent(event, payload, reply)
-    } else {
-      hook.pushEvent(event, payload)
+    if (!target) {
+      return hook.pushEvent(event, payload)
     }
+    const replies = await hook.pushEventTo?.(target, event, payload)
+    if (replies?.length !== 1 || replies[0]?.status !== "fulfilled") {
+      throw new Error("island target did not acknowledge the event")
+    }
+    return replies[0].value.reply
   }
 
-  const navigate = (kind: "navigate" | "patch", href: string) => {
+  const navigate: IslandTransport["navigate"] = (kind, href) => {
     if (!canSend()) {
       return
     }
     if (!href.startsWith("/") || href.startsWith("//")) {
       throw new Error("island navigation must stay on the current origin")
     }
+    if (kind === "document") {
+      const current = mountRoot.ownerDocument.location
+      const destination = new URL(href, current.href)
+      if (destination.origin !== current.origin) {
+        throw new Error("island navigation must stay on the current origin")
+      }
+      current.assign(destination.href)
+      return
+    }
+
     const command = JSON.stringify([
       [
-        kind === "patch" ? "patch" : "navigate",
+        kind,
         {
           href,
         },

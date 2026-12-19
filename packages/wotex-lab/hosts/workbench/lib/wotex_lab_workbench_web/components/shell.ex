@@ -104,11 +104,23 @@ defmodule WotexLabWorkbenchWeb.Components.Shell do
                 href={path}
                 id="wl-documentation-link"
                 phx-hook="WotexDocumentationLink"
+                phx-disconnected={JS.set_attribute({"aria-disabled", "true"})}
+                phx-connected={JS.remove_attribute("aria-disabled")}
                 class="wl-nav-link"
               >
                 <img class="wl-menu-icon" src="/icons/book-open.svg" alt="" width="16" height="16" />
                 <span>{label}</span>
               </.link>
+              <p
+                :if={id == :docs}
+                id="wl-documentation-offline"
+                role="status"
+                hidden
+                phx-disconnected={JS.remove_attribute("hidden")}
+                phx-connected={JS.set_attribute({"hidden", ""})}
+              >
+                Reconnect to open documentation without losing this view.
+              </p>
             </li>
           </ul>
           <div :if={@actions != []} class="wl-board-actions">{render_slot(@actions)}</div>

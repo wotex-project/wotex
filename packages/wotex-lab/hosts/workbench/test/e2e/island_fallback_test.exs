@@ -97,6 +97,16 @@ defmodule WotexLabWorkbenchWeb.E2E.IslandFallbackTest do
     )
     |> refute_has(".svelte-flow__node")
 
+    conn
+    |> click_button("Board menu")
+    |> click_link("Docs")
+    |> assert_path("/docs/start/")
+    |> click_link("Return to workbench")
+    |> assert_path("/")
+    |> assert_has("[data-phx-main].phx-connected")
+    |> assert_has(@canvas <> "[data-wotex-island-state='failed']")
+    |> assert_has("[data-wotex-island-fallback]", text: "Thermostat")
+
     assert Room.runs(room) == []
     assert Enum.map(Room.things(room), &{&1.id, &1.stats.handler_calls}) == before
 

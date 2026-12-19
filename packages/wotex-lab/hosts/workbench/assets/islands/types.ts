@@ -47,7 +47,7 @@ export interface IslandEvent {
 
 export interface IslandTransport {
   connected: () => boolean
-  navigate: (kind: "navigate" | "patch", href: string) => void
+  navigate: (kind: "navigate" | "patch" | "document", href: string) => void
   push: (
     event: string,
     payload: Record<string, JsonValue>,

@@ -1,7 +1,22 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.34.5. Contract: accepted. Implementation status:
+Specification version: 0.34.6. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.34.6 makes the handoff from the board to the public reader a
+full document request. Those routes belong to separate LiveView sessions.
+After the server accepts the presentation, both the enhanced board and
+the semantic fallback open `/docs/start/` directly. A disconnected board
+marks Docs unavailable and explains how to recover in the menu. A click
+while offline cannot cause a visit on reconnect. Modified clicks retain
+ordinary browser behavior.
+
+Disconnect, resynchronization and teardown end outstanding waits for
+island replies. A late reply cannot navigate, change a receipt or satisfy
+a new wait. A targeted event must receive one successful component reply.
+An interrupted wait leaves the server outcome unknown. The client never
+reissues the event automatically. If a resynchronization request fails,
+the semantic fallback remains available until an accepted snapshot arrives.
 
 Version 0.34.5 uses the same three seeded tasks in the static Storybook
 and the live catalogue. Each task measures its own content width. During
@@ -1251,7 +1266,17 @@ and cancellation, focus visibility and accessible names. Run axe-core on
 each composition and on dark and high-contrast search, the Thing inspector,
 point, area and line analysis charts and the data table.
 The existing connection suite also covers viewport boundary pairs and 320-pixel
-focus recovery. The complete shared task/state/Storybook and assistive-technology
+focus recovery. In `hosts/workbench/test/e2e/documentation_test.exs`, check
+the board at viewport widths 320, 599, 600, 839, 840 and 1280 pixels.
+Capture a completed Run and an explicit room metric query. Save the layout,
+move the selected Run pin by keyboard, resize it by pointer and fit the board.
+Open Docs, find a member by keyboard and return from its page. Compare the
+selection, pin geometry, viewport, Run record, stored metric data and paused
+state. Reload must restore the saved layout. Trace the explicit history
+reads and reject any additional query or Run command during return and
+reload. Exercise the same entry with the canvas bundle blocked and with an
+invalid snapshot in `hosts/workbench/test/e2e/island_fallback_test.exs`.
+These viewport checks complement the separate task-container measurements. The complete shared task/state/Storybook and assistive-technology
 cohorts remain unrecorded, so implementation and evidence remain partial.
 
 WLB-S11-15, WLB-S11-16, WLB-V11-15 and WLB-V11-16 add design acceptance.

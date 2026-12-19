@@ -34,8 +34,9 @@ defmodule WotexLabWorkbenchWeb.PresentationRoundTripTest do
       "params" => @draft
     })
 
-    render_hook(view, "open_documentation", %{})
-    assert_redirect(view, "/docs/start/")
+    assert {:error, {:redirect, %{to: "/docs/start/"}}} =
+             render_hook(view, "open_documentation", %{})
+
     assert {:ok, %{room: nil}} = Sessions.verify(token)
 
     docs = get(recycle(conn), "/docs/start/") |> html_response(200)

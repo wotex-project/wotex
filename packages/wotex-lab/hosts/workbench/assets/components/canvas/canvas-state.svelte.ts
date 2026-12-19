@@ -475,7 +475,7 @@ export const createCanvasState = ({
             typeof reply === "object" &&
             reply.status === "accepted"
           ) {
-            readTransport().navigate("navigate", "/docs/start/")
+            readTransport().navigate("document", "/docs/start/")
           } else {
             error = "View changed. Open documentation again."
           }

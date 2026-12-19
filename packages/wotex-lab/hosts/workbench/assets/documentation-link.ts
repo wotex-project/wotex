@@ -2,6 +2,7 @@ import { createLiveViewHook } from "$lib/live-view-hook.ts"
 
 interface DocumentationLinkHook {
   el: HTMLAnchorElement
+  liveSocket: { isConnected: () => boolean }
   pushEvent: (event: string, payload: Record<string, never>) => void
   documentationClick?: (event: MouseEvent) => void
 }
@@ -13,6 +14,9 @@ export const WotexDocumentationLink = createLiveViewHook<DocumentationLinkHook>(
         return
       }
       event.preventDefault()
+      if (!hook.liveSocket.isConnected() || hook.el.getAttribute("aria-disabled") === "true") {
+        return
+      }
       const capture = new CustomEvent("wotex:open-documentation", {
         cancelable: true,
       })

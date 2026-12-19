@@ -7,9 +7,10 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
   alias PlaywrightEx.Frame
   alias WotexLabWorkbench.Documentation.BrowserFixture
-  alias WotexLabWorkbench.Sessions
+  alias WotexLabWorkbench.Observability.Panels
+  alias WotexLabWorkbench.{Room, Sessions}
   alias WotexLabWorkbench.Test.BrowserAccessibility
-  alias WotexLabWorkbenchWeb.Endpoint
+  alias WotexLabWorkbenchWeb.{Endpoint, Plugs.SessionToken}
 
   @moduletag :e2e
   @moduletag :documentation
@@ -631,6 +632,232 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
       assert_clean_browser()
     end
+  end
+
+  test "a disconnected canvas refuses Docs and reconnect does not repeat the click", %{conn: conn} do
+    {:ok, %{token: token}} = Sessions.open()
+    on_exit(fn -> Sessions.revoke(token) end)
+
+    canvas = "[data-wotex-island='canvas']"
+
+    conn =
+      conn
+      |> add_session_cookie([value: %{SessionToken.key() => token}], Endpoint.session_options())
+      |> visit("/")
+      |> assert_has(canvas <> "[data-wotex-island-state='mounted']")
+      |> click_button("Board menu")
+      |> assert_has("#wl-board-toggle[aria-expanded=true]")
+      |> assert_has("#wl-sidebar:not([hidden]) #wl-documentation-link")
+      |> assert_has(canvas <> "[data-wotex-island-state='mounted']")
+
+    conn
+    |> evaluate("window.liveSocket.disconnect()", fn _ -> :ok end)
+    |> assert_has("#wl-documentation-link[aria-disabled=true]")
+    |> assert_has("#wl-documentation-offline", text: "Reconnect to open documentation")
+    |> press("#wl-documentation-link", "Enter")
+    |> assert_path("/")
+
+    assert {:ok, nil} = Sessions.presentation(token, :read)
+
+    conn
+    |> evaluate("window.liveSocket.connect()", fn _ -> :ok end)
+    |> assert_has(canvas <> "[data-wotex-island-state='mounted']")
+    |> assert_path("/")
+
+    assert {:ok, nil} = Sessions.presentation(token, :read)
+    assert {:ok, %{room: nil}} = Sessions.verify(token)
+
+    conn
+    |> click_button("Board menu")
+    |> assert_has("#wl-documentation-link:not([aria-disabled])")
+    |> refute_has("#wl-documentation-offline:not([hidden])")
+    |> press("#wl-documentation-link", "Enter")
+    |> assert_path("/docs/start/")
+    |> assert_has(".lab-docs[data-doc-view]")
+
+    assert {:ok, %{path: "/"}} = Sessions.presentation(token, :read)
+    assert {:ok, %{room: nil}} = Sessions.verify(token)
+    assert_clean_browser()
+  end
+
+  @run_pin ".svelte-flow__node[data-id^='pin-run-']"
+  @metric_pin ".svelte-flow__node-metric"
+
+  for width <- [320, 599, 600, 839, 840, 1280] do
+    @tag width: width
+    test "return from search preserves both captures without replay at #{width}px", ctx do
+      command(ctx.conn.page_id, :set_viewport_size, %{
+        viewport_size: %{width: ctx.width, height: 760}
+      })
+
+      {:ok, %{token: token}} = Sessions.open()
+      on_exit(fn -> Sessions.revoke(token) end)
+
+      conn =
+        ctx.conn
+        |> add_session_cookie([value: %{SessionToken.key() => token}], Endpoint.session_options())
+        |> visit("/experiments")
+        |> assert_has("[data-phx-main].phx-connected")
+        |> click_button("#run-thermal", "Run")
+        |> assert_has("#wl-run-panel-run-1")
+        |> click_button("Pin result")
+        |> assert_path("/")
+        |> assert_has(@run_pin)
+
+      {:ok, %{room: room}} = Sessions.verify(token)
+      {:ok, %{history: history}} = Room.history(room)
+      trace = :trace.session_create(__MODULE__, self(), [])
+
+      try do
+        1 = :trace.process(trace, history, true, [:receive])
+        1 = :trace.process(trace, room, true, [:receive])
+        check_capture_return(conn, token, room, history)
+        assert_no_replay(trace, room, history)
+      after
+        :trace.session_destroy(trace)
+      end
+    end
+  end
+
+  defp check_capture_return(conn, token, room, history) do
+    [run] = runs = Room.runs(room)
+    conn = pin_duration(conn)
+
+    conn
+    |> assert_has(@metric_pin, text: "Auto")
+    |> click_button("Fit connected Things")
+    |> click_button("Save layout")
+    |> assert_has("button[aria-label='Save layout'][title='Layout saved']")
+
+    assert {:ok, %{pins: pins} = board} = Sessions.board(token)
+    assert length(pins) == 2
+    pin = Enum.find(pins, &(Map.get(&1, :run_id) == run.id))
+    assert pin.record_digest == run.record_digest
+    metric = Enum.find(pins, &(Map.get(&1, :metric) == "nx_duration_seconds"))
+    assert metric.result.chart.series != []
+
+    # The explicit query takes one history slot per label set.
+    for _ <- metric.result.chart.series do
+      assert_receive {:trace, ^history, :receive, {:"$gen_call", _, {:acquire, _, _}}}, 1_000
+    end
+
+    original = geometry(conn)
+    moved = edit_pin(conn, original)
+    search_from_board(conn, token, board, pin.id)
+    assert geometry(conn) == moved
+    assert {:ok, nil} = Sessions.presentation(token, :read)
+    assert {:ok, ^board} = Sessions.board(token)
+
+    conn
+    |> visit("/")
+    |> assert_has("[data-phx-main].phx-connected")
+    |> assert_has(@run_pin, text: "Captured · completed")
+    |> assert_has(@metric_pin, text: "Paused")
+
+    assert geometry(conn) == original
+    assert {:ok, ^board} = Sessions.board(token)
+    assert {:ok, %{room: ^room}} = Sessions.verify(token)
+    assert Room.runs(room) == runs
+    assert_clean_browser()
+  end
+
+  defp edit_pin(conn, [position, width, height, viewport]) do
+    conn
+    |> press(@run_pin, "Enter")
+    |> press(@run_pin, "ArrowRight")
+    |> assert_has(@run_pin <> ".selected")
+
+    [shifted, ^width, ^height, ^viewport] = geometry(conn)
+    assert shifted != position
+    resize_pin(conn)
+    click_button(conn, "Fit connected Things")
+    [_, w, h, after_fit] = moved = geometry(conn)
+    assert w > width and h > height
+    assert after_fit != viewport
+    moved
+  end
+
+  defp search_from_board(conn, token, board, id) do
+    conn
+    |> click_button("Board menu")
+    |> click_link("Docs")
+    |> assert_path("/docs/start/")
+    |> assert_has(".lab-docs[data-doc-view]")
+    |> key("Control+k")
+    |> assert_focus(@input)
+
+    assert {:ok, retained} = Sessions.presentation(token, :read)
+    assert retained.canvas_selection == id
+    refute retained.layout == board.layout
+    assert {:ok, ^board} = Sessions.board(token)
+
+    search(conn, "Decode one admitted Thing Description", "decode/1")
+
+    conn
+    |> key("Enter")
+    |> assert_has("h1", text: "decode/1")
+    |> click_link("Return to workbench")
+    |> assert_path("/")
+    |> assert_has("[data-phx-main].phx-connected")
+    |> assert_has(@run_pin <> ".selected", text: "Captured · completed")
+    |> assert_has(@metric_pin, text: "Paused")
+  end
+
+  defp assert_no_replay(trace, room, history) do
+    for pid <- [room, history] do
+      ref = :trace.delivered(trace, pid)
+      assert_receive {:trace_delivered, ^pid, ^ref}, 1_000
+    end
+
+    refute_received {:trace, ^history, :receive, {:"$gen_call", _, {:acquire, _, _}}}
+    refute_received {:trace, ^room, :receive, {:"$gen_call", _, {:run, _, _}}}
+    refute_received {:trace, ^room, :receive, {:"$gen_call", _, {:control, _, _}}}
+  end
+
+  defp pin_duration(conn) do
+    panel = Enum.find(Panels.all(), &(&1.id == "nx_duration_seconds"))
+
+    conn
+    |> visit("/metrics")
+    |> select("Metric", option: panel.title)
+    |> select("Range", option: "5m")
+    |> click_button("#metric-compose-query > button", "Query", exact: true)
+    |> assert_has("#composed-metric-chart svg")
+    |> click_button("Pin to workbench")
+    |> assert_path("/")
+    |> assert_has(@metric_pin)
+    |> assert_has(@run_pin)
+  end
+
+  defp geometry(conn) do
+    value(conn, """
+    (() => {
+      const pin = document.querySelector("#{@run_pin}")
+      const viewport = document.querySelector(".svelte-flow__viewport")
+      return [pin.style.transform, pin.offsetWidth, pin.offsetHeight, viewport.style.transform]
+    })()
+    """)
+  end
+
+  defp resize_pin(conn) do
+    handle = @run_pin <> " .svelte-flow__resize-control.handle.top.left"
+    assert_has(conn, handle)
+
+    [x, y] =
+      value(conn, """
+      (() => {
+        const rect = document.querySelector("#{handle}").getBoundingClientRect()
+        return [rect.x + rect.width / 2, rect.y + rect.height / 2]
+      })()
+      """)
+
+    assert {:ok, _} = PlaywrightEx.Page.mouse_move(conn.page_id, x: x, y: y, timeout: 5_000)
+    assert {:ok, _} = PlaywrightEx.Page.mouse_down(conn.page_id, timeout: 5_000)
+
+    assert {:ok, _} =
+             PlaywrightEx.Page.mouse_move(conn.page_id, x: x - 24, y: y - 20, timeout: 5_000)
+
+    assert {:ok, _} = PlaywrightEx.Page.mouse_up(conn.page_id, timeout: 5_000)
   end
 
   defp reader_at(conn, origin) do

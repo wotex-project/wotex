@@ -1,6 +1,6 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.23.0. Status: iterative design review. Implementation: persistent
+Plan version: 0.23.1. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
 
@@ -320,11 +320,17 @@ column with hairline separators, concise snippets and a pale selected row.
 Use flat surfaces without drop shadows, an outer modal card or nested result
 cards. Product footers do not name DocShell, Pagefind or draft status.
 
-Reading uses no workbench palette or room allocation. Return to workbench keeps
-the owned board and selected subject; the implementation must define the safe
-restoration mechanism rather than relying only on browser memory. Documentation
-is also independently deep-linkable. Opening a contextual help article leaves
-unsent configuration drafts intact.
+Reading allocates no room. A signed session holds one presentation while
+the reader is open. The board saves that presentation before entering the
+reader's separate LiveView session. An offline menu explains why Docs is
+unavailable. On reconnect the user can try again. A late reply to an earlier
+request cannot open the reader.
+
+Return to workbench restores the selected subject, unsaved geometry and
+drafts once. Saved geometry stays available for reload. A completed Run pin
+keeps its record digest and a metric pin shows its last result paused.
+Following a search result to a member page and back must make no further
+Run or history request. A direct documentation link works independently.
 
 Use the familiar Docusaurus information layout as a reference. Retain the
 existing DocShell build and shared Pagefind index unless a demonstrated

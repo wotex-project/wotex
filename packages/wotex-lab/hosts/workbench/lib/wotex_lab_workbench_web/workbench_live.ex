@@ -168,7 +168,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
 
   def handle_event("open_documentation", _, socket) do
     case retain_presentation(socket, socket.assigns.board.layout, socket.assigns.canvas_selection) do
-      {:ok, socket} -> {:noreply, push_navigate(socket, to: "/docs/start/")}
+      {:ok, socket} -> {:noreply, redirect(socket, to: "/docs/start/")}
       {:error, error} -> reject_event(socket, error)
     end
   end
