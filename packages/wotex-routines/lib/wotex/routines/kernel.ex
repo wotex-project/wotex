@@ -108,9 +108,9 @@ defmodule Wotex.Routines.Kernel do
          {:ok, limits} <- Limits.new(limits),
          {:ok, program} <- Compiler.to_map(program, profile, limits),
          {:ok, event} <- Event.to_map(event, limits),
-         {:ok, snapshot} <- Snapshot.to_map(snapshot, program, profile, limits),
+         {:ok, snapshot} <- Snapshot.for_program(snapshot, program, profile, limits),
          {:ok, time} <- Time.to_map(time, limits),
-         {:ok, prior} <- ExecutionPrior.new(prior, program, profile, limits),
+         {:ok, prior} <- ExecutionPrior.for_program(prior, program, limits),
          :ok <- correspondence(program, event, snapshot, prior, time),
          {:ok, edge} <- edge(program, event, snapshot, time, prior, profile, limits),
          {:ok, run, proposals, outcome} <-
@@ -131,17 +131,17 @@ defmodule Wotex.Routines.Kernel do
         }
       }
 
-      with :ok <- checked_run(run, program, profile, limits),
+      with :ok <- checked_run(run, program, limits),
            :ok <- Validation.bounded(result, limits) do
         {:ok, result}
       end
     end
   end
 
-  defp checked_run(nil, _, _, _), do: :ok
+  defp checked_run(nil, _, _), do: :ok
 
-  defp checked_run(run, program, profile, limits) do
-    case Run.new(run, program, profile, limits) do
+  defp checked_run(run, program, limits) do
+    case Run.for_program(run, program, limits) do
       {:ok, _} -> :ok
       error -> error
     end

@@ -119,7 +119,7 @@ defmodule Wotex.Routines.Collection do
     with {:ok, data, _} <- Validation.admit(collection, limits, __MODULE__),
          :ok <- output_fields(data),
          {:ok, rebuilt} <- evaluate(data["input"], profile, limits) do
-      if data == rebuilt.data, do: {:ok, data}, else: Error.refusal(:stale_or_forged_collection)
+      if data === rebuilt.data, do: {:ok, data}, else: Error.refusal(:stale_or_forged_collection)
     end
   end
 
@@ -149,7 +149,7 @@ defmodule Wotex.Routines.Collection do
 
       incomplete =
         (live?(original) and (event == nil or event["original"] != original["original"])) or
-          (live?(busy) and (busy != original or event == nil))
+          (live?(busy) and (busy !== original or event == nil))
 
       if incomplete, do: Error.refusal(:incomplete_run_continuation), else: :ok
     end
@@ -189,8 +189,8 @@ defmodule Wotex.Routines.Collection do
   defp entry(data, profile, limits) do
     with :ok <- Validation.fields(data, ~w(program event snapshot prior)),
          {:ok, program} <- Compiler.to_map(data["program"], profile, limits),
-         {:ok, snapshot} <- Snapshot.to_map(data["snapshot"], program, profile, limits),
-         {:ok, prior} <- ExecutionPrior.new(data["prior"], program, profile, limits) do
+         {:ok, snapshot} <- Snapshot.for_program(data["snapshot"], program, profile, limits),
+         {:ok, prior} <- ExecutionPrior.for_program(data["prior"], program, limits) do
       {:ok, %{data | "program" => program, "snapshot" => snapshot, "prior" => prior}}
     end
   end

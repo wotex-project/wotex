@@ -79,28 +79,34 @@ defmodule Wotex.Routines.Compiler do
   @doc "Regenerates complete retained inputs; caller-recomputed hashes cannot validate altered IR."
   @spec current(term(), term(), Profile.t(), Limits.t()) :: :ok | {:error, Error.t()}
   def current(program, context, profile, limits) do
-    with {:ok, data, _} <- Validation.admit(program, limits, Program),
-         :ok <-
-           Validation.fields(
-             data,
-             ~w(format source context profile json_limits compiler_profile source_digest ir ir_digest)
-           ),
-         {:ok, rebuilt} <- compile(data["source"], context, profile, limits) do
-      if rebuilt.data === data, do: :ok, else: Error.refusal(:stale_or_forged_program)
+    with {:ok, data} <- admit(program, limits) do
+      compare(data, context, profile, limits)
     end
   end
 
   @doc "Revalidates a program before returning its complete data representation."
   @spec to_map(term(), Profile.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(program, profile, limits) do
+    with {:ok, data} <- admit(program, limits),
+         :ok <- compare(data, data["context"], profile, limits) do
+      {:ok, data}
+    end
+  end
+
+  defp admit(program, limits) do
     with {:ok, data, _} <- Validation.admit(program, limits, Program),
          :ok <-
            Validation.fields(
              data,
              ~w(format source context profile json_limits compiler_profile source_digest ir ir_digest)
-           ),
-         :ok <- current(program, data["context"], profile, limits) do
+           ) do
       {:ok, data}
+    end
+  end
+
+  defp compare(data, context, profile, limits) do
+    with {:ok, rebuilt} <- compile(data["source"], context, profile, limits) do
+      if rebuilt.data === data, do: :ok, else: Error.refusal(:stale_or_forged_program)
     end
   end
 end

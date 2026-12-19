@@ -85,8 +85,8 @@ defmodule Wotex.Routines.DecisionCollection do
   defp entry(raw, profile, limits) do
     with :ok <- Validation.fields(raw, ~w(program event snapshot prior)),
          {:ok, program} <- Compiler.to_map(raw["program"], profile, limits),
-         {:ok, snapshot} <- Snapshot.to_map(raw["snapshot"], program, profile, limits),
-         {:ok, prior} <- ExecutionPrior.new(raw["prior"], program, profile, limits),
+         {:ok, snapshot} <- Snapshot.for_program(raw["snapshot"], program, profile, limits),
+         {:ok, prior} <- ExecutionPrior.for_program(raw["prior"], program, limits),
          {:ok, event} <- event(raw["event"], limits),
          :ok <- continuation(prior, event) do
       {:ok, %{"program" => program, "snapshot" => snapshot, "prior" => prior, "event" => event}}
@@ -100,7 +100,7 @@ defmodule Wotex.Routines.DecisionCollection do
     original = prior["original"]
     busy = prior["busy"]
     missing = live?(original) and (event == nil or event["original"] != original["original"])
-    displaced = live?(busy) and (busy != original or event == nil)
+    displaced = live?(busy) and (busy !== original or event == nil)
 
     if missing or displaced,
       do: Error.refusal(:incomplete_run_continuation),

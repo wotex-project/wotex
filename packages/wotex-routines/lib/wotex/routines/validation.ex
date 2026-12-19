@@ -71,7 +71,7 @@ defmodule Wotex.Routines.Validation do
       Enum.any?(required, &(not Map.has_key?(data, &1))) ->
         Error.refusal(:missing_field, path)
 
-      Enum.any?(Map.keys(data), &(&1 not in (required ++ optional))) ->
+      map_size(Map.drop(data, required ++ optional)) > 0 ->
         Error.refusal(:unknown_field, path)
 
       true ->

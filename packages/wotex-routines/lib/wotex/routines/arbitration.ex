@@ -58,8 +58,8 @@ defmodule Wotex.Routines.Arbitration do
       {eligible, outcomes} = constraints(proposals, dispositions)
       {eligible, outcomes} = overrides(eligible, dispositions, outcomes)
       groups = groups(eligible)
-      conflicts = conflicts(groups)
-      {selected, outcomes} = select(groups, conflicts, batch_limit, outcomes)
+      domains = index_domains(Enum.map(groups, &elem(&1, 0)))
+      {selected, outcomes} = select(groups, domains, batch_limit, outcomes)
 
       decisions =
         Enum.map(
@@ -108,7 +108,7 @@ defmodule Wotex.Routines.Arbitration do
       id = proposal["step_original"]
 
       case dispositions[id]["constraint"] do
-        "allowed" -> {[proposal | eligible], outcomes}
+        "allowed" -> {[{Map.take(proposal, @equivalence), proposal} | eligible], outcomes}
         "refused" -> {eligible, Map.put(outcomes, id, "constraint-refused")}
         "unknown" -> {eligible, Map.put(outcomes, id, "constraint-unknown")}
       end
@@ -118,32 +118,30 @@ defmodule Wotex.Routines.Arbitration do
 
   defp overrides(proposals, dispositions, outcomes) do
     selected =
-      Enum.filter(proposals, fn proposal ->
-        disposition = dispositions[proposal["step_original"]]
-        disposition["override"] == "selected"
-      end)
+      for {key, proposal} <- proposals,
+          dispositions[proposal["step_original"]]["override"] == "selected",
+          do: key
 
-    Enum.reduce(proposals, {[], outcomes}, fn proposal, {eligible, outcomes} ->
+    domains = index_domains(selected)
+
+    Enum.reduce(proposals, {[], outcomes}, fn {key, proposal} = pair, {eligible, outcomes} ->
       id = proposal["step_original"]
-      suppressed = suppressed?(proposal, dispositions[id], selected)
 
-      if suppressed,
+      if suppressed?(dispositions[id]["override"], key, domains),
         do: {eligible, Map.put(outcomes, id, "override-suppressed")},
-        else: {[proposal | eligible], outcomes}
+        else: {[pair | eligible], outcomes}
     end)
     |> ordered()
   end
 
-  defp suppressed?(_, %{"override" => "suppressed"}, _), do: true
-  defp suppressed?(_, %{"override" => "selected"}, _), do: false
-  defp suppressed?(proposal, _, selected), do: Enum.any?(selected, &incompatible?(proposal, &1))
+  defp suppressed?("suppressed", _, _), do: true
+  defp suppressed?("selected", _, _), do: false
+  defp suppressed?("none", key, domains), do: incompatible?(key, domains)
   defp ordered({proposals, outcomes}), do: {Enum.reverse(proposals), outcomes}
 
   defp groups(proposals) do
     {order, grouped} =
-      Enum.reduce(proposals, {[], %{}}, fn proposal, {order, grouped} ->
-        key = Map.take(proposal, @equivalence)
-
+      Enum.reduce(proposals, {[], %{}}, fn {key, proposal}, {order, grouped} ->
         if Map.has_key?(grouped, key),
           do: {order, Map.update!(grouped, key, &[proposal | &1])},
           else: {[key | order], Map.put(grouped, key, [proposal])}
@@ -151,42 +149,34 @@ defmodule Wotex.Routines.Arbitration do
 
     order
     |> Enum.reverse()
-    |> Enum.map(&Enum.reverse(grouped[&1]))
+    |> Enum.map(&{&1, Enum.reverse(grouped[&1])})
   end
 
-  defp incompatible?(left, right) do
-    Map.take(left, @equivalence) != Map.take(right, @equivalence) and
-      Enum.any?(left["resource_domains"], &(&1 in right["resource_domains"]))
-  end
-
-  defp conflicts(groups) do
-    groups
-    |> Enum.with_index()
-    |> Enum.reduce(MapSet.new(), fn {group, index}, conflicts ->
-      groups
-      |> Enum.drop(index + 1)
-      |> Enum.with_index(index + 1)
-      |> Enum.reduce(conflicts, fn {other, other_index}, conflicts ->
-        if incompatible?(hd(group), hd(other)),
-          do: put_conflict(conflicts, index, other_index),
-          else: conflicts
-      end)
+  # A domain has either one exact equivalence key or incompatible claims.
+  # Once two distinct keys occur no further claim can resolve that conflict.
+  defp index_domains(keys) do
+    Enum.reduce(keys, %{}, fn key, domains ->
+      Enum.reduce(key["resource_domains"], domains, &claim(&2, &1, key))
     end)
   end
 
-  defp put_conflict(conflicts, index, other_index) do
-    conflicts
-    |> MapSet.put(index)
-    |> MapSet.put(other_index)
+  defp claim(domains, id, key) do
+    case domains do
+      %{^id => ^key} -> domains
+      %{^id => _} -> Map.put(domains, id, :conflict)
+      _ -> Map.put(domains, id, key)
+    end
   end
 
-  defp select(groups, conflicts, batch_limit, outcomes) do
+  defp incompatible?(key, domains) do
+    Enum.any?(key["resource_domains"], &(Map.get(domains, &1, key) !== key))
+  end
+
+  defp select(groups, domains, batch_limit, outcomes) do
     {selected, outcomes, _} =
-      groups
-      |> Enum.with_index()
-      |> Enum.reduce({[], outcomes, 0}, fn {group, index}, {selected, outcomes, count} ->
+      Enum.reduce(groups, {[], outcomes, 0}, fn {key, group}, {selected, outcomes, count} ->
         cond do
-          MapSet.member?(conflicts, index) ->
+          incompatible?(key, domains) ->
             {selected, mark(group, outcomes, "conflict"), count}
 
           count >= batch_limit ->

@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.41. Updated: 2026-12-18. Accepted programme; the basis is partially implemented.
+Version: 0.2.42. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -314,3 +314,13 @@ The guarded decision corpus includes [the traversal check](../specs/verified-dec
 Verify fresh and retained points at all three collection sizes. Count the
 program walk separately from the retained Run steps. Leave combined
 verifier work and consumer adoption open until their own checks run.
+
+## Whole-resource arbitration
+
+Compare the public arbitration result with the independent all-pairs
+reference for mixed constraints, selected overrides and suppressed work.
+With sixteen retained effects per member and alternate overrides selected,
+count domain claims and compatibility checks at one, sixteen and sixty-four
+members. Preserve the final member's conflict before cutting the first
+sixteen groups. Run `mix bench --package wotex-routines` to measure the
+complete public operations separately from the traversal counts.

@@ -7,6 +7,7 @@ defmodule Wotex.Routines.DecisionTest do
   use ExUnit.Case, async: true
 
   alias Wotex.Routines.{
+    Arbitration,
     Collection,
     Decision,
     DecisionArbitration,
@@ -370,6 +371,9 @@ defmodule Wotex.Routines.DecisionTest do
         end)
 
       expected = DecisionReference.decide(collection.data, dispositions, batch)
+
+      assert {:ok, ^expected} =
+               Arbitration.decide(collection, dispositions, batch, c.profile, c.limits)
 
       context = %{
         "input" => collection.data["input"],

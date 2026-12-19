@@ -71,12 +71,21 @@ defmodule Wotex.Routines.Edge do
   @spec new(term(), term(), Profile.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, program, profile, limits) do
     with {:ok, program} <- Compiler.to_map(program, profile, limits),
-         {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
+         {:ok, data} <- for_program(input, program, limits) do
+      {:ok, %__MODULE__{data: data}}
+    end
+  end
+
+  # Call only with the immutable program regenerated for this operation.
+  @doc false
+  @spec for_program(term(), map(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
+  def for_program(input, program, limits) do
+    with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
          :ok <- fields(data),
          :ok <- identity(data, program, limits),
          :ok <- coordinates(data, limits),
          :ok <- sample(data, limits) do
-      {:ok, %__MODULE__{data: data}}
+      {:ok, data}
     end
   end
 
@@ -92,19 +101,20 @@ defmodule Wotex.Routines.Edge do
   def advance(program, event, snapshot, time, prior, profile, limits) do
     with {:ok, program} <- Compiler.to_map(program, profile, limits),
          {:ok, event} <- Event.to_map(event, limits),
-         {:ok, snapshot} <- Snapshot.to_map(snapshot, program, profile, limits),
+         {:ok, profile} <- Profile.new(profile),
+         {:ok, snapshot} <- Snapshot.for_program(snapshot, program, profile, limits),
          {:ok, time} <- Time.to_map(time, limits),
-         {:ok, prior} <- retained(prior, program, profile, limits),
+         {:ok, prior} <- retained(prior, program, limits),
          {:ok, fact} <- input(program, event, snapshot),
          {:ok, digest} <- Validation.hash(fact, limits),
          {:ok, result} <- evaluate(program, event, snapshot, time, prior, fact, digest, limits),
-         {:ok, _} <- new(result["edge"], program, profile, limits) do
+         {:ok, _} <- for_program(result["edge"], program, limits) do
       {:ok, result}
     end
   end
 
-  defp retained(nil, _, _, _), do: {:ok, nil}
-  defp retained(prior, program, profile, limits), do: to_map(prior, program, profile, limits)
+  defp retained(nil, _, _), do: {:ok, nil}
+  defp retained(prior, program, limits), do: for_program(prior, program, limits)
 
   defp fields(%{"format" => "wotex.routines.edge@2"} = data) do
     with :ok <- Validation.fields(data, ["time_format" | @fields]) do

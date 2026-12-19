@@ -1,6 +1,6 @@
 # WRO.02 — Bounded routine source and pure kernel
 
-Version: 0.2.32. Updated: 2026-12-18. Status: accepted target; implementation partial.
+Version: 0.2.33. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Inputs, outputs and authority
 
@@ -464,8 +464,13 @@ profile, json_limits, transitions, proposals and collection_digest. Transitions
 are ordered program_digest/result records; idle result is null. Proposals are
 ordered by program digest and integer path, after evaluating the entire set.
 The total proposal count must fit pending_work before any batch limit. The distinct current nonterminal runs across retained and advanced records must fit active_runs; an advanced record replaces its retained identity for that count. Conflicting copies of one retained original refuse.
-Collection.to_map/3 regenerates the entire result from retained inputs, rather
-than trusting a digest or supplied proposal. Whole-set bytes/nodes/collections
+Collection.to_map/3 regenerates the entire result from retained inputs and
+requires exact equality, including numeric types in both collection formats.
+A changed coordinate in a proposal or nested transition with the old digest
+returns stale_or_forged_collection before arbitration. A public operation
+may use the same regenerated Program to check its Snapshot, Run and Edge
+values. Each subsequent public call must validate its own inputs again.
+Whole-set bytes/nodes/collections
 obey JSON Limits in addition to Profile. Any malformed member or mismatched
 basis refuses the whole collection without a partial admission result.
 
@@ -486,9 +491,13 @@ retaining every contributor. No numerical authority rank is accepted.
 Compatibility requires equality of installed_basis, operation, input, thing_id,
 resource_roles, resource_domains, completion and evidence_contract. Any two
 remaining incompatible effects sharing a domain mark their equivalence groups
-conflicted; stable sorting never chooses a winner. After all pair comparisons,
-nonconflicting equivalent groups are ordered by their earliest canonical
-contributor and the batch limit applies. Each group retains full proposals as
+conflicted. A domain index may retain the first full equivalence key and
+mark that domain conflicted on any different key. Use separate indexes for
+allowed selected overrides and the groups left after suppression. A selected
+override with a refused or unknown constraint contributes to neither index.
+The result must match comparison of every pair. Resolve all conflicts and
+order the eligible groups by their earliest canonical contributor before
+applying the batch limit. Each group retains full proposals as
 contributors. Every step receives exactly one decision: constraint-refused,
 constraint-unknown, override-suppressed, conflict, selected, coalesced or
 batch-deferred. Result has collection_digest, dispositions, batch_limit,

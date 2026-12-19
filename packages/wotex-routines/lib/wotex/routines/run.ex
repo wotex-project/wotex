@@ -65,7 +65,16 @@ defmodule Wotex.Routines.Run do
   @spec new(term(), term(), Profile.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, program, profile, limits) do
     with {:ok, program} <- Compiler.to_map(program, profile, limits),
-         {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
+         {:ok, data} <- for_program(input, program, limits) do
+      {:ok, %__MODULE__{data: data}}
+    end
+  end
+
+  # Call only with the immutable program regenerated for this operation.
+  @doc false
+  @spec for_program(term(), map(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
+  def for_program(input, program, limits) do
+    with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
          :ok <- fields(data),
          :ok <- header(data, program, limits),
          {:ok, expected} <- ExecutionTree.records(program, data["original"], limits, data["format"]),
@@ -73,7 +82,7 @@ defmodule Wotex.Routines.Run do
          :ok <- spent(data),
          :ok <- tree_coherence(data, program),
          :ok <- window(data, program, limits) do
-      {:ok, %__MODULE__{data: data}}
+      {:ok, data}
     end
   end
 

@@ -65,14 +65,14 @@ defmodule Wotex.Routines.Transition do
          {:ok, limits} <- Limits.new(limits),
          {:ok, program} <- Compiler.to_map(program, profile, limits),
          {:ok, event} <- Event.to_map(event, limits),
-         {:ok, snapshot} <- Snapshot.to_map(snapshot, program, profile, limits),
+         {:ok, snapshot} <- Snapshot.for_program(snapshot, program, profile, limits),
          {:ok, time} <- Time.to_map(time, limits),
-         {:ok, prior} <- ExecutionPrior.new(prior, program, profile, limits),
+         {:ok, prior} <- ExecutionPrior.for_program(prior, program, limits),
          {:ok, result, _} <- Validation.admit(claimed, limits, nil),
          :ok <- Validation.fields(result, ~w(run proposals outcome edge basis)),
          :ok <- envelope(program, event, snapshot, time, prior, result, profile, limits),
          :ok <- correspondence(program, event, snapshot, time, prior),
-         :ok <- result_shape(result, program, profile, limits),
+         :ok <- result_shape(result, program, limits),
          :ok <- basis(result, program, event, snapshot, time, prior) do
       c = %{
         program: program,
@@ -143,23 +143,23 @@ defmodule Wotex.Routines.Transition do
     end
   end
 
-  defp result_shape(result, program, profile, limits) do
+  defp result_shape(result, program, limits) do
     with :ok <- TransitionChecks.condition(is_list(result["proposals"]), "/proposals"),
-         :ok <- retained_run(result["run"], program, profile, limits) do
-      retained_edge(result["edge"], program, profile, limits)
+         :ok <- retained_run(result["run"], program, limits) do
+      retained_edge(result["edge"], program, limits)
     end
   end
 
-  defp retained_run(nil, _, _, _), do: :ok
+  defp retained_run(nil, _, _), do: :ok
 
-  defp retained_run(run, program, profile, limits) do
-    with {:ok, _} <- Run.to_map(run, program, profile, limits), do: :ok
+  defp retained_run(run, program, limits) do
+    with {:ok, _} <- Run.for_program(run, program, limits), do: :ok
   end
 
-  defp retained_edge(nil, _, _, _), do: :ok
+  defp retained_edge(nil, _, _), do: :ok
 
-  defp retained_edge(edge, program, profile, limits) do
-    with {:ok, _} <- Edge.to_map(edge, program, profile, limits), do: :ok
+  defp retained_edge(edge, program, limits) do
+    with {:ok, _} <- Edge.for_program(edge, program, limits), do: :ok
   end
 
   defp basis(result, program, event, snapshot, time, prior) do

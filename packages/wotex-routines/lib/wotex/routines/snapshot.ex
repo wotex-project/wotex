@@ -51,7 +51,16 @@ defmodule Wotex.Routines.Snapshot do
   def new(input, program, profile, limits) do
     with {:ok, profile} <- Profile.new(profile),
          {:ok, program} <- Compiler.to_map(program, profile, limits),
-         {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
+         {:ok, data} <- for_program(input, program, profile, limits) do
+      {:ok, %__MODULE__{data: data}}
+    end
+  end
+
+  # Call only with the immutable program regenerated for this operation.
+  @doc false
+  @spec for_program(term(), map(), Profile.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
+  def for_program(input, program, profile, limits) do
+    with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
          :ok <- Validation.fields(data, @fields),
          :ok <- Validation.text(data["id"], "/id"),
          :ok <- Validation.text(data["membership_generation"], "/membership_generation"),
@@ -61,7 +70,7 @@ defmodule Wotex.Routines.Snapshot do
          :ok <- resources(data["resource_revisions"], program, limits),
          :ok <- binding_bases(data["binding_bases"], program, limits),
          :ok <- facts(data["facts"], Map.keys(program["context"]["bindings"]), limits) do
-      {:ok, %__MODULE__{data: data}}
+      {:ok, data}
     end
   end
 
