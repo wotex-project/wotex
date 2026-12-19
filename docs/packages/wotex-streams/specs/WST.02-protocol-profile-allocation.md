@@ -1,7 +1,8 @@
 # WST.02 — Protocol-specific stream profiles and conformance
 
 Version: 0.2.5. Updated: 2026-12-19. Status: accepted target.
-Implementation: partial. Packet vectors cover the selected offline receiver.
+Implementation: partial. The offline RTP receiver and RTSP control review
+have separate registrations and fixtures.
 
 ## Boundary and explicit entry
 
@@ -153,6 +154,13 @@ cell for a private Media2 observation and three or four complete
 RTSP 1.0 control exchanges. It specifies the installed pin, independent
 destination approval, message limits and refusal cases. It adds no
 network client, service discovery or media authorization.
+
+`Wotex.Streams.RTSP.review/5` implements this check. The package tests
+use a complete four-command exchange. A separate consumer loads the
+request bytes emitted by an FFmpeg 9.1 client, recorded on loopback with
+a test responder. That consumer compares the pin, reads the three
+control pairs and exercises refusals. The supplied Media2 observation
+is synthetic. No ONVIF device or discovery service took part.
 
 ## Selected receiver contract, version 1.0.1
 

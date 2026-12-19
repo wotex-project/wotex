@@ -71,6 +71,26 @@ receipts. If cleanup is unconfirmed, hold the exclusive grant until the
 consumer verifies release. For each direction and stream epoch, only a
 repeat of the latest accepted sequence increments the duplicate count.
 
+## Reviewing recorded RTSP control messages
+
+`Wotex.Streams.RTSP` checks a single offline RTSP 1.0 exchange.
+Keep an independently approved destination and Media2 profile token.
+Supply the observed service record and the complete request and response
+bytes for SETUP, PLAY, optional PAUSE and TEARDOWN. The selected transport
+uses interleaved RTP and RTCP on channels 0 and 1.
+
+```elixir
+{:ok, report} =
+  Wotex.Streams.RTSP.review(pin, descriptor, limits, approval, capture)
+```
+
+Compare the installed registration with an independent pin before
+accessing the capture. Use a single clockless control track of 2,048
+bytes. See `priv/vectors/rtsp.json` for the private input shapes. Keep
+the URI, session identifier and messages out of logs. The report covers
+the supplied control records only. It cannot confirm packet delivery,
+authenticate the peer or authorize another PLAY.
+
 ## Reading offline RTP packets
 
 `Wotex.Streams.RTP` accepts a single authorized, plain, offline media source.

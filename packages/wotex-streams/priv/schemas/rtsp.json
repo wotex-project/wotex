@@ -1,0 +1,23 @@
+{
+  "id": "urn:wotex:streams:rtsp:review",
+  "version": "1.0.0",
+  "sources": ["RFC 2326 sections 10 and 12", "ONVIF Media2 25.12 section 5.4.1"],
+  "roles": ["urn:wotex:streams:rtsp-control"],
+  "directions": ["receive"],
+  "operations": ["status"],
+  "parameter_schema": {
+    "approval": {"id":"id","revision":"uint","custody_ref":"opaque","clock_epoch":"id","profile_token":"segment","uri":"presentation","track":"segment"},
+    "capture": {"media":"media?","exchanges":"exchange[]"},
+    "media": {"service":"onvif.media2@25.12","protocol":"RTSP","profile_token":"segment","uri":"presentation"},
+    "exchange": {"sent_at":"receipt","received_at":"receipt","request":"message","response":"message"},
+    "segment": "[A-Za-z0-9][A-Za-z0-9._~=-]{0,63}",
+    "presentation": "rtsp://ipv4:port/segment[/segment]*/",
+    "receipt": "wotex.stream@1",
+    "message": "RTSP/1.0 CRLF, closed headers, no body"
+  },
+  "format_contracts": [{"encoding":"ascii","transport":"RTP/AVP/TCP;unicast;interleaved=0-1","range":"npt=0.000-","clock":null}],
+  "security_contract": {"transport":"offline","protection":"plain","authentication":"refuse","credentials":"refuse","discovery":"consumer","authorization":"none"},
+  "timing_contract": {"epoch":"approval","unit":"microsecond","pair_ms":["startup_ms","control_ms","cleanup_ms"],"total_ms":"max_lease_ms","timeout_seconds":[1,3600],"end":"exclusive"},
+  "resource_contract": {"tracks":1,"max_message_bytes":2048,"max_uri_bytes":128,"max_user_agent_bytes":128,"max_session_id_bytes":64,"max_cseq":2147483647,"max_exchanges":4},
+  "lifecycle_contract": {"paths":[["SETUP","PLAY","TEARDOWN"],["SETUP","PLAY","PAUSE","TEARDOWN"]],"retries":0,"delivery":"not_established","remote_tail":"unknown","clock_trust":"unknown","result":"wotex.stream.rtsp.review@1"}
+}

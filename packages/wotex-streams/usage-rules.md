@@ -18,6 +18,10 @@ records implementation status separately.
 - Treat protocol acceptance, packet time, clock correlation and consumer
   rendering as separate observations. Keep recording, playback, processing,
   persistence and physical qualification in the consumer.
+- For offline RTSP review, keep Media2 service evidence and control messages
+  private. Approve the token and destination independently. Supply complete
+  message pairs and receipts on one clock. Never use a review to start,
+  retry or infer the end of remote playback.
 - For the offline RTP profile, require the pinned receiver registration and
   an admitted plaintext source. Do not feed live, encrypted or multiplexed
   traffic to that reader. Supply the actual receipt time for each datagram.

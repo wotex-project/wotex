@@ -1,0 +1,41 @@
+{
+  "source": "FFmpeg 9.1 (Lavf63.16.100) requests to a disposable IPv4 loopback responder. Synthetic replies. Relative microseconds at the responder, zero at the first recorded request. Control fields only. No external service.",
+  "exchanges": [
+    {
+      "received_at": {
+        "clock_epoch": "ffffffffffffffffffffffffffffffff",
+        "monotonic_us": "14"
+      },
+      "request": "SETUP rtsp://127.0.0.1:54128/offline/trackID=1 RTSP/1.0\r\nTransport: RTP/AVP/TCP;unicast;interleaved=0-1\r\nCSeq: 3\r\nUser-Agent: Lavf63.16.100\r\n\r\n",
+      "response": "RTSP/1.0 200 OK\r\nCSeq: 3\r\nSession: DemoSession10;timeout=30\r\nTransport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n\r\n",
+      "sent_at": {
+        "clock_epoch": "ffffffffffffffffffffffffffffffff",
+        "monotonic_us": "0"
+      }
+    },
+    {
+      "received_at": {
+        "clock_epoch": "ffffffffffffffffffffffffffffffff",
+        "monotonic_us": "361"
+      },
+      "request": "PLAY rtsp://127.0.0.1:54128/offline/ RTSP/1.0\r\nRange: npt=0.000-\r\nCSeq: 4\r\nUser-Agent: Lavf63.16.100\r\nSession: DemoSession10\r\n\r\n",
+      "response": "RTSP/1.0 200 OK\r\nCSeq: 4\r\nSession: DemoSession10\r\nRange: npt=0.000-\r\nRTP-Info: url=rtsp://127.0.0.1:54128/offline/trackID=1;seq=7;rtptime=0\r\n\r\n",
+      "sent_at": {
+        "clock_epoch": "ffffffffffffffffffffffffffffffff",
+        "monotonic_us": "351"
+      }
+    },
+    {
+      "received_at": {
+        "clock_epoch": "ffffffffffffffffffffffffffffffff",
+        "monotonic_us": "2244"
+      },
+      "request": "TEARDOWN rtsp://127.0.0.1:54128/offline/ RTSP/1.0\r\nCSeq: 5\r\nUser-Agent: Lavf63.16.100\r\nSession: DemoSession10\r\n\r\n",
+      "response": "RTSP/1.0 200 OK\r\nCSeq: 5\r\nSession: DemoSession10\r\n\r\n",
+      "sent_at": {
+        "clock_epoch": "ffffffffffffffffffffffffffffffff",
+        "monotonic_us": "2233"
+      }
+    }
+  ]
+}

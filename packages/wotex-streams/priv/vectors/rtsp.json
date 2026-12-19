@@ -1,0 +1,42 @@
+{
+  "source": "Original synthetic four-command control exchange. No received media, device identity, service connection or credential.",
+  "approval": {
+    "id": "11111111111111111111111111111111",
+    "revision": "9",
+    "custody_ref": "local-port-4",
+    "clock_epoch": "55555555555555555555555555555555",
+    "profile_token": "fixture",
+    "uri": "rtsp://192.0.2.1:8554/sample/",
+    "track": "audio"
+  },
+  "capture": {
+    "media": {"service":"onvif.media2@25.12","protocol":"RTSP","profile_token":"fixture","uri":"rtsp://192.0.2.1:8554/sample/"},
+    "exchanges": [
+      {
+        "sent_at": {"clock_epoch":"55555555555555555555555555555555","monotonic_us":"-1000"},
+        "received_at": {"clock_epoch":"55555555555555555555555555555555","monotonic_us":"0"},
+        "request": "SETUP rtsp://192.0.2.1:8554/sample/audio RTSP/1.0\r\nCSeq: 91\r\nTransport: RTP/AVP/TCP;unicast;interleaved=0-1\r\n\r\n",
+        "response": "RTSP/1.0 200 OK\r\nSession: a1b2c3;timeout=15\r\nTransport: RTP/AVP/TCP;unicast;interleaved=0-1\r\nCSeq: 91\r\n\r\n"
+      },
+      {
+        "sent_at": {"clock_epoch":"55555555555555555555555555555555","monotonic_us":"1500"},
+        "received_at": {"clock_epoch":"55555555555555555555555555555555","monotonic_us":"1700"},
+        "request": "PLAY rtsp://192.0.2.1:8554/sample/ RTSP/1.0\r\nCSeq: 92\r\nRange: npt=0.000-\r\nSession: a1b2c3\r\n\r\n",
+        "response": "RTSP/1.0 200 OK\r\ncseq: 92\r\nSession: a1b2c3\r\nRange: npt=0.000-\r\nRTP-Info: url=rtsp://192.0.2.1:8554/sample/audio;seq=65535;rtptime=4294967295\r\n\r\n"
+      },
+      {
+        "sent_at": {"clock_epoch":"55555555555555555555555555555555","monotonic_us":"2000"},
+        "received_at": {"clock_epoch":"55555555555555555555555555555555","monotonic_us":"2100"},
+        "request": "PAUSE rtsp://192.0.2.1:8554/sample/ RTSP/1.0\r\nCSeq: 93\r\nSession: a1b2c3\r\n\r\n",
+        "response": "RTSP/1.0 200 OK\r\nSession: a1b2c3\r\nCSeq: 93\r\n\r\n"
+      },
+      {
+        "sent_at": {"clock_epoch":"55555555555555555555555555555555","monotonic_us":"3000"},
+        "received_at": {"clock_epoch":"55555555555555555555555555555555","monotonic_us":"3001"},
+        "request": "TEARDOWN rtsp://192.0.2.1:8554/sample/ RTSP/1.0\r\nCSeq: 94\r\nSession: a1b2c3\r\n\r\n",
+        "response": "RTSP/1.0 200 OK\r\nCSeq: 94\r\nContent-Length: 0\r\nSession: a1b2c3\r\n\r\n"
+      }
+    ]
+  },
+  "report": {"format":"wotex.stream.rtsp.review@1","commands":["SETUP","PLAY","PAUSE","TEARDOWN"],"timeout_seconds":15,"delivery":"not_established","remote_tail":"unknown","clock_trust":"unknown"}
+}

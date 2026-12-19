@@ -1,7 +1,7 @@
 defmodule Wotex.Streams.Check.Archive do
   @moduledoc """
   Builds a package archive or reads an explicitly pinned archive and exercises it
-  through two isolated Mix consumers with no live source path dependency.
+  through three isolated Mix consumers with no live source path dependency.
   """
 
   @prefix "wotex-streams-archive."
@@ -27,7 +27,7 @@ defmodule Wotex.Streams.Check.Archive do
         File.write!(target, content, [:exclusive])
       end
 
-      for {name, count} <- [{"rtp", 8}, {"waveform", 6}] do
+      for {name, count} <- [{"rtp", 8}, {"waveform", 6}, {"rtsp", 6}] do
         consumer = Path.join(workspace, name)
         write_consumer!(consumer, extracted, name)
         run!("mix", ["deps.get"], consumer, release_env())
@@ -138,6 +138,20 @@ defmodule Wotex.Streams.Check.Archive do
     }
   end
 
+  defp identities("rtsp", extracted) do
+    implementation =
+      for path <- ~w(rtsp.ex rtsp/message.ex rtsp/transcript.ex) do
+        File.read!(Path.join([extracted, "lib/wotex/streams", path]))
+      end
+
+    %{
+      "implementation" => :sha256 |> :crypto.hash(implementation) |> Base.encode16(case: :lower),
+      "client" => digest("test/support/rtsp_client.json"),
+      "schema" => digest(Path.join(extracted, "priv/schemas/rtsp.json")),
+      "vectors" => digest(Path.join(extracted, "priv/vectors/rtsp.json"))
+    }
+  end
+
   defp identities("waveform", extracted) do
     %{
       "implementation" => digest("test/support/waveform_consumer.exs"),
@@ -148,7 +162,7 @@ defmodule Wotex.Streams.Check.Archive do
   defp write_consumer!(consumer, extracted, name) do
     File.mkdir_p!(Path.join(consumer, "test"))
 
-    # Pin inspected inputs before compiling either consumer.
+    # Pin inspected inputs before compiling the consumer.
     pins = identities(name, extracted)
     File.write!(Path.join(consumer, "test/inputs.json"), JSON.encode!(pins))
 
@@ -175,6 +189,11 @@ defmodule Wotex.Streams.Check.Archive do
     if name == "rtp" do
       File.cp!("test/support/rtp_sender.json", Path.join(consumer, "test/rtp_sender.json"))
       IO.puts("offline sender sha256=#{pins["sender"]}")
+    end
+
+    if name == "rtsp" do
+      File.cp!("test/support/rtsp_client.json", Path.join(consumer, "test/rtsp_client.json"))
+      IO.puts("offline client sha256=#{pins["client"]}")
     end
 
     File.cp!("test/support/#{name}_consumer.exs", Path.join(consumer, "test/#{name}_test.exs"))
