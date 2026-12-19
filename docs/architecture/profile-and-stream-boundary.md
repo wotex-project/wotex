@@ -1,8 +1,11 @@
 # Generic protocols, external profiles and stream ownership
 
-Decision GP-ADR@1.2.0. Updated: 2026-12-18. Status: accepted target.
-Implementation: the bounded WPF reader/compiler/authoring package is registered
-and implemented. Streams has a registered value layer. Wider protocol and consumer qualification remains open.
+Decision GP-ADR@1.3.0. Updated: 2026-12-19. Status: accepted.
+
+The Profiles package implements the reader, compiler and authoring tools.
+The Streams package supports local delivery and four input profiles. The
+[delivery tests](generic-protocol-profile-delivery.md#stream-acceptance-across-gp6-to-gp9)
+identify the precise scope and evidence for each.
 
 ## Intent and controlling boundary
 
@@ -87,10 +90,13 @@ the consumer/qualified controller.
 
 Streaming denotes a negotiated session and bounded delivery lifecycle; it is
 not synonymous with audio, video or sensor telemetry.
-[WST.01–02](../packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md)
-own neutral stream values and allocation of protocol-specific profiles.
-RTP/RTCP, RTSP, WebRTC, Sendspin and other bindings remain separately negotiated
-and qualified; there is no automatic translation or universal wire framing.
+[WST.01](../packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md)
+owns neutral stream values and the credit and release rules.
+[WST.02](../packages/wotex-streams/specs/WST.02-protocol-profile-allocation.md)
+owns registration, offline RTP delivery, offline RTSP control review,
+WebRTC binary receipts and paired Sendspin player handoff. Each uses
+its own role, clock, authorization and evidence. A registration for one
+cannot authorize another or translate between them.
 
 WoTEx may own protocol-required packetization, reassembly, security, timing
 reports and finite buffering. Decode/encode, mixing, resampling, speaker-tail
@@ -103,8 +109,8 @@ physical render alignment remain different claims.
 The former prospective `wotex_audio` full-engine allocation is superseded.
 Its unimplemented engineering requirements move to the consuming project's
 component contract; no audio source package or family registration existed.
-A protocol-centric media integration can later use the streams seam without
-putting a complete playback/surveillance platform into WoTEx.
+The [processing comparison](../packages/wotex-streams/provenance/consumer-processing-2026-12.md)
+checks the same delivery with several consumer-selected processing outcomes.
 
 ## Scale and qualification
 

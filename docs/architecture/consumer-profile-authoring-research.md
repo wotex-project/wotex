@@ -1,7 +1,8 @@
 # Consumer-owned profile authoring: research and decision
 
-Version: 1.0.0. Updated/retrieved: 2026-10-13.
-Status: accepted architecture and delivery rationale; implementation planned.
+Version: 1.1.0. Sources retrieved: 2026-10-13. Updated: 2026-12-19.
+Status: accepted. The bounded authoring tools are implemented.
+Consumer approval and physical qualification remain separate.
 
 ## Decision and ownership
 
@@ -69,7 +70,10 @@ The [delivery plan](generic-protocol-profile-delivery.md) sequences reader
 values, interpretation, authoring tools, two consumer joins and stream delivery.
 [WPF.03](../packages/wotex-profiles/specs/WPF.03-profile-authoring-contract.md)
 owns the complete authoring input/output/failure contract. Its catalogue records
-implemented schemas, vectors and archive consumers. Remaining consumer admission,
-installed integration and physical qualification retain their separate owners.
+implemented schemas, vectors and archive consumers. The
+[installed comparison](../packages/wotex-routines/provenance/installed-measurement-2026-12.md)
+checks the same supplied definitions in two readers and refuses an
+unsupported operator before adapter loading. It does not evaluate
+a particular author's workflow, sensor calibration or deployment.
 Model selection and generation quality require a consumer-specific dataset;
 there is no universal accuracy claim or prescribed model/provider.

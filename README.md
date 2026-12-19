@@ -118,20 +118,21 @@ catalogue records the remaining interoperability evidence.
 
 ### [`wotex-routines`](packages/wotex-routines/README.md)
 
-Defines bounded installed behaviour and observation values for an optional
-pure routine kernel. The catalogue separates this foundation from the planned
-kernel, temporal host and analysis obligations.
+Compiles and evaluates bounded routines, calculates schedules and checks
+supported analysis models. The consumer owns persistence, authorization
+and effects.
 
 ### [`wotex-profiles`](packages/wotex-profiles/README.md)
 
-Reads bounded external profiles and consumer-supplied semantic descriptors.
-The catalogue separates reader evidence from planned interpretation/authoring;
-consumers own data, installed bindings, trust and physical qualification.
+Validates and compiles external profiles, interprets readings and checks
+authored definitions. Consumers supply the data, installed bindings and
+approval policy.
 
 ### [`wotex-streams`](packages/wotex-streams/README.md)
 
-Validates bounded stream descriptors, frames, control originals and delivery
-status. Consumers supply installed bindings, authority and processing.
+Manages bounded delivery and checks offline RTP, recorded RTSP control,
+WebRTC binary messages and paired Sendspin player input. Consumers
+select the source, permissions and processing.
 
 ### [`wotex-zigbee`](packages/wotex-zigbee/README.md)
 

@@ -1,27 +1,28 @@
 # Package graph and boundaries
 
-Version: 1.3.0. Updated: 2026-12-18. Registered implementation graph:
-`tooling/packages.yaml`; prospective targets are listed separately.
+Version: 1.4.0. Updated: 2026-12-19.
+[`tooling/packages.yaml`](../../tooling/packages.yaml) owns the dependency graph.
 
 ## Registered family and optional targets
 
-The current family has twenty-one independent Mix projects. Core supplies TD/TM
-values; Runtime uses core; bindings/protocol integrations use public Runtime/core
-ports. UDP and Zigbee have independently usable protocol foundations. Routines
-is a registered optional package using core/Continuum and direct selected
-recurrence calculations. Core, Runtime and protocol packages do not depend on it.
-Catalogues own actual partial/implemented/evidence scope.
+The family has 21 independent Mix projects. Core supplies Thing Description
+and Thing Model values to Runtime. Bindings and protocol integrations use
+public Runtime and core ports. UDP and Zigbee can also be used independently.
+The Routines package uses core and Continuum. Its optional integrations
+cover Profiles, calendar calculations and analysis. Core, Runtime and
+protocol packages have no dependency on Routines. The
+[catalogue](../catalogue.yaml) records implementation status.
 
 ```text
 Consumer selects:
   wotex -> TD/TM values
   wotex-runtime -> selected binding/protocol port -> owned backend/device
   wotex-directory / continuum / nx -> optional values and consumer ports
-  wotex-routines -> optional pure kernel/host callbacks
+  wotex-routines -> pure kernel, temporal host and bounded analysis
   wotex-profiles -> bounded external reader/compiler/authoring values
                     core + public Runtime typed-value algebra
   wotex-udp / zigbee -> independently usable protocol foundations
-  wotex-streams -> bounded delivery values and consumer ports
+  wotex-streams -> local session and registered protocol profiles
 
 Outside WoTEx:
   consumer-owned model/semantic profiles and private authoring/AI workflows
@@ -31,8 +32,9 @@ Outside WoTEx:
 
 [WPF.01–03](../packages/wotex-profiles/specs/WPF.01-external-profile-language.md)
 own the registered reader/compiler/authoring implementation and its exact bounds.
-[WST.01–02](../packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md)
-separate generic delivery from qualification of each protocol. The stream
+[WST.01](../packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md)
+and [WST.02](../packages/wotex-streams/specs/WST.02-protocol-profile-allocation.md)
+separate local delivery from the four selected protocol profiles. The stream
 values require no Runtime installation. A binding using Runtime remains subject
 to its public interaction and lifecycle contracts. The former full-engine `wotex_audio` allocation is
 superseded by the [profile/stream decision](profile-and-stream-boundary.md).
@@ -61,9 +63,9 @@ sensor/model catalogue. Independent consumers prove reusable seams before shared
 code/dependencies are extracted.
 
 WRO.01's current closed Unit/Basis/Fact profile remains one bounded representation.
-[WRO.05](../packages/wotex-routines/specs/WRO.05-external-profile-inputs.md) is a
-planned exact input join, not a broader implemented ontology. Readers/ordinary
-protocols work with routines absent. Protocol clock/delivery cannot become a
+[WRO.05](../packages/wotex-routines/specs/WRO.05-external-profile-inputs.md) maps
+supported scalar inputs explicitly and rejects unsupported dimensions.
+Readers and ordinary protocols work with Routines absent. Protocol clock/delivery cannot become a
 physical render/actuator-success claim.
 
 ## Change impact and delivery

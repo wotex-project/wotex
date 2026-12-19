@@ -1,11 +1,13 @@
 # Generic protocol, profile-reader and streaming delivery
 
-Version: 1.2.0. Updated: 2026-12-18. Status: accepted build order.
-Implementation: bounded WPF reader/compiler/authoring APIs are implemented;
-the [installed stream consumers](../packages/wotex-streams/provenance/installed-streams-2026-12.md)
-exercise local waveform delivery and an offline RTP receiver. Live protocol
-qualification remains open.
-The owning catalogues retain exact implementation and software-evidence scope.
+Version: 1.3.0. Updated: 2026-12-19. Status: accepted build order.
+
+The bounded reader, compiler, authoring tools and scalar routine inputs
+are implemented. The Streams package supports a local session and four
+protocol profiles. The [package graph](package-graph.md) identifies their
+dependencies. The evidence below distinguishes installed software,
+external peers and consumer processing. Device and deployment approval
+remain with the consumer.
 
 ## Outcome and prerequisites
 
@@ -13,7 +15,7 @@ Support independently supplied sensor/device definitions through installed
 protocol mechanics without growing a device-model catalogue inside WoTEx.
 Ordinary protocol clients remain usable without profile interpretation, routines
 or streaming. The [allocation decision](profile-and-stream-boundary.md) owns
-scope; WPF.01–03 and WST.01–02 own the new concrete producer targets.
+scope. WPF.01–03, WRO.05 and WST.01–02 own the bounded contracts.
 
 `wotex_profiles` and `wotex_streams` are optional independent projects in
 `tooling/packages.yaml` and the generated family catalogue. This plan adds no dependency, SDK or runtime registry;
@@ -29,7 +31,7 @@ its stages retain the distinction between existing WPF APIs and remaining joins.
 | GP4 second consumer | Another independent archive consumer and WRO.05 bridge | Same interpretation without shared private state; v1 routines reject unsupported dimensions/shapes rather than coerce |
 | GP5 consumer authoring/delivery | Consumer-local templates, private draft/source custody, manual review/import; optional bounded generation after manual path | Exact immutable closure/basis, independent fixture evidence, stale/repair/authority/mode failures; no shared repo or automatic activation |
 | GP6 stream values | WST.01 public stream descriptor/frame/status/port schemas and scripted peers | Bounded framing/credit/lifecycle, discontinuity and truthful timing; no media processing required |
-| GP7 first protocols | WST.02 allocation: qualify each selected Sendspin/RTSP/RTP or other profile under its own exact contract | Independent protocol peers and security/clock/loss tests; no conversion between unrelated protocols by name |
+| GP7 selected protocols | WST.02 registration and separate RTP, RTSP, WebRTC and Sendspin contracts | Independent protocol peers and security, clock and loss tests. Reject mismatched profiles. |
 | GP8 media component join | Independently selected playback/capture or surveillance component uses stream ports | Protocol evidence separate from decode/render/inference evidence; source consent and application state remain consumer-owned |
 | GP9 delivery milestone | Archive, passive load, public boundaries, docs/native checks of changed owners | Current claimed cells have exact artifacts/results; no unrelated all-package or Dialyzer sweep |
 
@@ -41,6 +43,10 @@ milestones. Benchmarks require an explicit workload/invocation, not guessed
 throughput from the number of supported profiles.
 
 ## Checking the same measurement across GP3 and GP4
+
+[WPF02-T6](../packages/wotex-profiles/specs/WPF.02-profile-interpretation.md)
+defines the transfer test. The [installed results](../packages/wotex-routines/provenance/installed-measurement-2026-12.md)
+record both consumers and the separate WRO.05 refusal.
 
 The [EdgeX 4.0 device profile](https://docs.edgexfoundry.org/4.0/microservices/core/metadata/details/DeviceProfile/)
 puts ordered transforms such as scale and offset in the SDK. A consumer that
@@ -80,6 +86,33 @@ then checks the routine dimension refusal. Both select two channels and
 one definition, repeat with a one-channel ceiling and reject the previous
 capture epoch. The register supplies no source timestamp. Each host supplies
 its own receipt time. The comparison covers this synthetic binding only.
+
+## Stream acceptance across GP6 to GP9
+
+Begin with [WST.01](../packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md).
+Check the [local session](../packages/wotex-streams/provenance/local-lifecycle-2026-12.md)
+for bounded credit, retirement and a new grant after owner loss.
+For each [WST.02 profile](../packages/wotex-streams/specs/WST.02-protocol-profile-allocation.md)
+compare the consumer's independently retained pin with the installed
+registration before resolving private source information. A changed pin,
+role, operation or format must fail before any handoff. A matching pin
+still needs a current grant.
+
+| Selected input | Check at the boundary | Limit of the result |
+| --- | --- | --- |
+| [Offline RTP](../packages/wotex-streams/provenance/offline-sender-2026-12.md) | Compare the sender report, sequence and opaque packet bytes against the independent capture. | No live socket, codec or speaker timing claim. |
+| [RTSP control](../packages/wotex-streams/provenance/rtsp-control-2026-12.md) | Review recorded client exchanges and reject changed targets, sessions, clocks and transports. | Offline review of the selected messages only. |
+| [WebRTC data channel](../packages/wotex-streams/provenance/browser-receipt-2026-12.md) | Match each binary response to its browser challenge and compare all 1,024 bytes across two connections. | One direct data channel. No relay or media negotiation claim. |
+| [Paired Sendspin player](../packages/wotex-streams/provenance/paired-player-2026-12.md) | Verify two 25 ms stereo chunks. Withdraw availability or change group and require one release without an implicit restart. | The paired software session cannot prove audible output. |
+
+For GP8, deliver the same capture without a decoder, with a refused or
+successful decoder, and with a refused or successful renderer. Compare
+delivery independently of the [five processing outcomes](../packages/wotex-streams/provenance/consumer-processing-2026-12.md).
+For GP9 run `mix pkg wotex-streams run --no-start bin/check_archive.exs`
+on both toolchains. Bind each result to the archive, lock and installed
+modules. Repeating archived vectors does not rerun an external peer.
+A new protocol, role or live connection needs its own profile, budgets,
+independent peer and failure cases before its scope can expand.
 
 ## Language and dependency allocation
 

@@ -19,8 +19,9 @@ The design contract keeps review, recovery and browser acceptance separate.
 The [optional routines contracts](packages/wotex-routines/specs/WRO.01-capability-behaviour.md)
 define a generic behaviour basis, pure source/IR kernel, direct temporal
 calculation and scoped analysis. Their [completion contract](packages/wotex-routines/plans/wotex-routines-completion.md)
-records the implemented foundation and remaining kernel/host evidence. The
-nineteenth package is registered without a core or protocol dependency on it.
+covers all five implemented software contracts, including
+[bounded analysis](packages/wotex-routines/provenance/analysis-correspondence-2026-12.md).
+Consumers still own execution policy, persistence and physical effects.
 New specs use the
 [authoring template](templates/spec-base.md).
 
@@ -42,20 +43,20 @@ require their own evidence.
 The [profile/stream allocation](architecture/profile-and-stream-boundary.md)
 and [generic delivery plan](architecture/generic-protocol-profile-delivery.md)
 keep device/sensor/semantic definitions in consumer-owned collections.
-[WPF.01–02](packages/wotex-profiles/specs/WPF.01-external-profile-language.md)
-define only how explicitly supplied profiles are read/interpreted;
-[WST.01–02](packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md)
-define neutral streaming values and exact protocol allocation. The [Streams catalogue](packages/wotex-streams/specs/catalogue.yaml)
-separates the registered value contracts from protocol qualification. Playback/DSP/capture/
-recording/surveillance components are allocated separately; no full-engine audio
-package or worldwide sensor catalogue is introduced.
-[WRO.05](packages/wotex-routines/specs/WRO.05-external-profile-inputs.md) records
-the bounded scalar join into the current bounded routine representation.
+The [Profiles package](../packages/wotex-profiles/README.md) accepts
+explicitly supplied definitions. Its [catalogue](packages/wotex-profiles/specs/catalogue.yaml)
+covers validation, interpretation and authoring. The
+[two installed pressure readers](packages/wotex-routines/provenance/installed-measurement-2026-12.md)
+illustrate how [WRO.05](packages/wotex-routines/specs/WRO.05-external-profile-inputs.md)
+can reject an unsupported dimension while leaving the reading intact.
 
-The optional [external-profile reader](../packages/wotex-profiles/README.md)
-validates explicitly supplied consumer data under complete limits. Its
-[catalogue](packages/wotex-profiles/specs/catalogue.yaml) records the implemented reader, compiler, capture and authoring surfaces and
-their bounded software evidence.
+[WST.01](packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md)
+defines local stream values and lifecycle.
+[WST.02](packages/wotex-streams/specs/WST.02-protocol-profile-allocation.md)
+covers offline RTP, RTSP control review, a WebRTC binary channel and
+paired Sendspin handoff. The
+[profile evidence](architecture/generic-protocol-profile-delivery.md#stream-acceptance-across-gp6-to-gp9)
+separates packet and control delivery from media processing and physical output.
 
 ## The complete Thing interaction path
 
