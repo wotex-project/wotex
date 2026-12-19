@@ -2,7 +2,7 @@
 
 On 2026-12-19, the [loopback checks](../specs/WUD.01-datagram-transport.md#installed-loopback-consumer)
 ran against `packages/wotex-udp` at commit
-`516de93f305f1b67a6c524f102a815a032167d4e` on macOS 27.2.1, arm64.
+`1915f54c074a7f9c2342d3e2196c759b44924d52` on macOS 27.2.1, arm64.
 Each toolchain ran the package tests once and the installed consumer in three
 fresh directories. All runs had zero failures, skips and exclusions.
 
@@ -51,7 +51,7 @@ consumer used the extracted library with no other package dependencies.
 
 | Input | SHA-256 |
 | --- | --- |
-| `wotex_udp` archive | `3cfbaeb9d3c07244866b472e2a87a8bc828beadcf4e78288e85bb833175ef2ab` |
+| `wotex_udp` archive | `930a405fd80b0166cd6503d04b8efcd3ccd881d44b9c924e234430e95bbf6ba0` |
 | `mix.lock` | `8cd26184f0954cedabea9443f0fd3b993dce4b9c9beafb34f65f775d3b8881bb` |
 | `bin/check_archive.exs` | `bda8f730fc406aa8194777502ae5c839e103408ed93e08084a55e314e03a679a` |
 | `test/support/archive_consumer.exs` | `1c3a581784551609763869cd1277af70f723cf03fe417513b8a61c0065bcefea` |
