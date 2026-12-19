@@ -4,6 +4,7 @@
 # Runs in the full gate: `mix run --no-start bin/check_archive.exs`.
 
 Code.require_file("decision_consumers.exs", __DIR__)
+Code.require_file("occurrence_archive.exs", __DIR__)
 
 defmodule Wotex.Routines.Check.Archive do
   @moduledoc false
@@ -16,7 +17,8 @@ defmodule Wotex.Routines.Check.Archive do
     {opts, rest, invalid} =
       OptionParser.parse(System.argv(),
         strict: [
-          occurrence_archive: :string,
+          occurrence_archive: [:string, :keep],
+          occurrence_sha256: [:string, :keep],
           civil_consumer: :boolean,
           host_consumer: :boolean,
           composition_consumers: :boolean,
@@ -39,9 +41,15 @@ defmodule Wotex.Routines.Check.Archive do
 
     result =
       try do
+        producer =
+          case Wotex.Routines.Check.OccurrenceArchive.select(opts) do
+            {:ok, producer} -> producer
+            {:error, reason} -> throw({:archive, reason})
+          end
+
         build!(archive)
         verify!(files(archive, temporary))
-        consumers!(opts, archive, temporary)
+        consumers!(opts, producer, archive, temporary)
         {:ok, sha256(archive)}
       catch
         :throw, {:archive, message} -> {:error, message}
@@ -67,9 +75,7 @@ defmodule Wotex.Routines.Check.Archive do
     end
   end
 
-  defp consumers!(opts, archive, temporary) do
-    producer = opts[:occurrence_archive]
-
+  defp consumers!(opts, producer, archive, temporary) do
     if opts[:civil_consumer] == true and is_nil(producer),
       do: throw({:archive, "civil consumer requires an explicit producer archive"})
 
@@ -112,9 +118,6 @@ defmodule Wotex.Routines.Check.Archive do
   end
 
   defp artifacts!(producer, archive, temporary, profiles) do
-    if producer && not File.regular?(producer),
-      do: throw({:archive, "missing supplied producer archive"})
-
     artifacts = Path.join(temporary, "artifacts")
     File.mkdir_p!(artifacts)
 
@@ -123,8 +126,6 @@ defmodule Wotex.Routines.Check.Archive do
       {:wotex, build_sibling!("wotex", temporary)},
       {:wotex_continuum, build_sibling!("wotex-continuum", temporary)}
     ]
-
-    roots = if producer, do: roots ++ [{:ex_booking, Path.expand(producer)}], else: roots
 
     roots =
       if profiles,
@@ -136,12 +137,24 @@ defmodule Wotex.Routines.Check.Archive do
             ],
         else: roots
 
-    Enum.map(roots, fn {app, archive} ->
-      destination = Path.join(artifacts, Atom.to_string(app))
-      unpack!(archive, destination)
-      IO.puts("#{app} archive sha256: #{sha256(archive)}")
-      {app, destination}
-    end)
+    paths =
+      Enum.map(roots, fn {app, archive} ->
+        destination = Path.join(artifacts, Atom.to_string(app))
+        unpack!(archive, destination)
+        IO.puts("#{app} archive sha256: #{sha256(archive)}")
+        {app, destination}
+      end)
+
+    if producer do
+      destination = Path.join(artifacts, "ex_booking")
+      File.mkdir!(destination)
+      write_members!(producer.files, destination)
+      IO.puts("ex_booking archive sha256: #{producer.sha256}")
+      IO.puts("ex_booking members: #{length(producer.files)}, pinned: #{producer.pinned}")
+      paths ++ [{:ex_booking, destination}]
+    else
+      paths
+    end
   end
 
   defp measurement_consumers!(paths, temporary) do
@@ -520,15 +533,20 @@ defmodule Wotex.Routines.Check.Archive do
     test_root = Path.join(consumer, "test")
     File.mkdir_p!(test_root)
 
-    dependencies =
-      Enum.map(paths, fn {app, path} ->
-        {app, [path: path, env: :prod, override: true]}
-      end)
+    booking = {:ex_booking, [path: Keyword.fetch!(paths, :ex_booking), env: :prod, override: true]}
+    dependencies = [booking | verified_dependencies!(paths, "occurrence")]
 
     File.write!(Path.join(consumer, "mix.exs"), consumer_project(dependencies))
-    File.write!(Path.join(test_root, "test_helper.exs"), "ExUnit.start()\n")
-    source = Path.expand("../test/support/archive/calendar_consumer.exs", __DIR__)
-    File.cp!(source, Path.join(test_root, "calendar_consumer_test.exs"))
+
+    copy_fixture!(
+      "test/support/archive/occurrence_run.exs",
+      Path.join(consumer, "occurrence_run.exs")
+    )
+
+    copy_fixture!(
+      "test/support/archive/calendar_consumer.exs",
+      Path.join(test_root, "calendar_consumer_test.exs")
+    )
 
     if civil? do
       copy_fixture!(
@@ -560,7 +578,7 @@ defmodule Wotex.Routines.Check.Archive do
       {"MIX_BUILD_ROOT", nil},
       {"MIX_DEPS_PATH", nil},
       {"WOTEX_ROUTINES_CONSUMER_ROOT", consumer},
-      {"WOTEX_ROUTINES_PRODUCER_BASIS", "sha256:" <> sha256(producer)},
+      {"WOTEX_ROUTINES_PRODUCER_BASIS", "sha256:" <> producer.sha256},
       {"WOTEX_ROUTINES_COMPILER_BASIS", "sha256:" <> sha256(archive)}
     ]
 
@@ -575,7 +593,13 @@ defmodule Wotex.Routines.Check.Archive do
           environment
         )
 
-    run!(["test", "--warnings-as-errors"], consumer, environment)
+    family = if civil?, do: "civil", else: "calendar"
+    run!(["run", "--no-start", "--no-compile", "occurrence_run.exs", family], consumer, environment)
+    expected = if civil?, do: %{"calendar" => 10, "civil" => 11}, else: %{"calendar" => 10}
+
+    unless JSON.decode!(File.read!(Path.join(consumer, "occurrence-completed"))) == expected,
+      do: throw({:archive, "incomplete occurrence consumer"})
+
     IO.puts("consumer lock sha256: #{sha256(Path.join(consumer, "mix.lock"))}")
   end
 
@@ -798,6 +822,10 @@ defmodule Wotex.Routines.Check.Archive do
     {_, contents} = Enum.find(outer, fn {name, _} -> to_string(name) == "contents.tar.gz" end)
     {:ok, members} = :erl_tar.extract({:binary, contents}, [:compressed, :memory])
 
+    write_members!(members, destination)
+  end
+
+  defp write_members!(members, destination) do
     Enum.each(members, fn {name, bytes} ->
       name = to_string(name)
       parts = Path.split(name)
@@ -807,7 +835,7 @@ defmodule Wotex.Routines.Check.Archive do
 
       path = Path.join(destination, name)
       File.mkdir_p!(Path.dirname(path))
-      File.write!(path, bytes)
+      File.write!(path, bytes, [:exclusive])
     end)
   end
 

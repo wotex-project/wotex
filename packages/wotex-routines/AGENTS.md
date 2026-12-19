@@ -49,7 +49,12 @@ Before changing a public function, list its callers with
 `mix impact Wotex.Routines fun`. This package has no native build, software
 profile or container lane.
 
-The archive check accepts `--occurrence-archive /absolute/archive/ex_booking.tar` to build the exact WoTEx cohort and execute the isolated public calendar consumer. Supply an inspected producer archive with SP.08; the released 0.2.3 dependency deliberately exercises unavailability instead. This lane does not qualify a host clock, store transaction or device.
+Supply an inspected SP.08 archive to the public calendar consumer with
+`--occurrence-archive /absolute/archive/ex_booking.tar`. For published-producer
+evidence also supply `--occurrence-sha256` with the independently verified
+lowercase digest. A check without a pin is local development evidence.
+The package dependency stays at optional 0.2.3 to exercise unavailability.
+This lane does not qualify a host clock, store transaction or device.
 
 `bin/check_archive.exs --composition-consumers` runs two independent extracted-archive composition consumers: source-AST transition correspondence and a consumer-owned journal/arbitration harness. The paired profile and provenance in the owning documentation distinguish these software checks from production host/physical qualification.
 

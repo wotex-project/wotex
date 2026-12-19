@@ -1,6 +1,6 @@
 # WRO.03 — Temporal calculation and consumer host
 
-Version: 0.2.22. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.23. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Calculation seam
 
@@ -208,13 +208,26 @@ returns a complete checked Event. Whole output bounds apply before delivery.
 A native cursor is only reusable under its exact producer/database cohort;
 portable restore must recompute bounded pages and preserve host original ledgers.
 
-ExBooking is an optional exact `== 0.2.3` dependency, the latest published release
-reviewed on 2026-10-13. That archive lacks SP.08 and returns unavailable at this
-seam. Integration evidence must select the unreleased producer implementation
-through an explicitly built and inspected exact archive cohort. Publishing a
-successor and selecting its version are human release steps. This conditional
-adapter does not claim that the existing Hex release implements occurrence
-enumeration; ordinary scalar temporal calculation works without that capability.
+Routines retains its exact optional ExBooking `== 0.2.3` dependency. That
+archive lacks SP.08 and SP.09. Return the corresponding unavailable error
+without fallback. Scalar calculation works without either capability.
+Package release selection remains a maintainer decision.
+
+For evidence against a published producer, use an explicitly inspected
+Hex archive and its independently supplied SHA-256. Require one absolute
+path and one matching digest. Check the original bytes before extraction
+and use that same snapshot for the producer basis. Verify the Hex envelope,
+checksum and member names. An absent, repeated or wrong pinned input must
+fail before the consumer build. A local development archive supplied
+without a digest remains a separate, unpinned check.
+
+Compare all installed WoTEx members with source. Check every declared
+producer, WoTEx and time-zone module against the isolated build before
+and after execution. Keep those applications stopped. Require ten calendar
+cases and, when selected, eleven civil cases with no failures, exclusions
+or skips. Report the exact producer version, archive hashes and resolved
+consumer lock separately from the package pin. A digest identifies bytes
+and grants no execution authority.
 
 ## Explicit bounded wakeup driver
 

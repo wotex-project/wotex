@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.54. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.55. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -259,8 +259,16 @@ under both time grammars. The adapter tests cover invalid native envelopes,
 integer-to-float substitutions, improper or oversized lists, malformed UTC
 coordinates, precision loss and payload-free producer failures. The same
 tests preserve exact millisecond points with trailing zeros. These fixtures
-exercise the consumer boundary. A new producer cohort still needs its own
+exercise the consumer boundary. A new producer cohort needs its own
 extracted-archive checks.
+
+For published-producer evidence, give the isolated archive consumer an
+absolute archive path, its independently verified SHA-256 and
+`--civil-consumer`. Check the package inventory, pinned bytes, passive
+application state and all module paths. Reject a changed digest and an
+incomplete suite. Run both the ten calendar and eleven civil cases on the
+minimum and current toolchains. Keep the optional package pin unchanged
+and exercise the unavailable result with its original dependency.
 
 ## Wakeup admission and retirement
 
