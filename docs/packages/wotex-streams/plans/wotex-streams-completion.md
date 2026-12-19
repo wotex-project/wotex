@@ -1,8 +1,18 @@
 # Protocol-stream completion contract
 
-Version: 0.3.8. Updated: 2026-12-19. Status: accepted target.
+Version: 0.3.9. Updated: 2026-12-19. Status: accepted target.
 The [local session](../provenance/local-lifecycle-2026-12.md) is implemented.
 The [package catalogue](../specs/catalogue.yaml) records the separate protocol scopes.
+
+For the [WebRTC data channel](../specs/data-channel-v1.md), require
+two independent connections between the selected browser and native
+peer on an isolated path. Check fresh credential identities, direct
+UDP nomination, the peer certificate and complete binary messages.
+Use an extracted consumer to check the pinned registration, current
+authority at each handoff, rejection of changed negotiation, keying,
+destination, relay and stale epochs, finite queue credit and release
+after explicit close or loss. Keep peer observations separate from
+the package's local attachment and cleanup receipts.
 
 For [offline control review](../specs/rtsp-control-v1.md), check a
 Media2 service report against a private approval. Exercise RTSP 1.0
