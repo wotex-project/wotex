@@ -1,0 +1,231 @@
+defmodule WotexUDPArchiveConsumerTest do
+  @moduledoc false
+
+  use ExUnit.Case
+
+  alias Wotex.UDP
+  alias Wotex.UDP.{Config, Endpoint, Error, Handle}
+
+  @ipv4 {127, 0, 0, 1}
+  @ipv6 {0, 0, 0, 0, 0, 0, 0, 1}
+
+  test "only the passive, extracted library supplies UDP code" do
+    assert Application.load(:wotex_udp) in [:ok, {:error, {:already_loaded, :wotex_udp}}]
+    assert Application.spec(:wotex_udp, :mod) in [nil, [], :undefined]
+    refute List.keymember?(Application.started_applications(), :wotex_udp, 0)
+    refute Code.ensure_loaded?(ExCoveralls)
+    expected = Path.expand("_build/test/lib/wotex_udp/ebin")
+    extracted = Path.expand("../extracted/lib") <> "/"
+
+    modules = Application.spec(:wotex_udp, :modules)
+    assert UDP in modules
+
+    for module <- modules do
+      assert {:module, ^module} = Code.ensure_loaded(module)
+      assert Path.dirname(List.to_string(:code.which(module))) == expected
+
+      assert module.module_info(:compile)[:source]
+             |> List.to_string()
+             |> String.starts_with?(extracted)
+    end
+  end
+
+  test "a consumer can send to itself, wait for shutdown and bind a new epoch" do
+    {_, handle, destination} = subject(@ipv4, [])
+    assert :ok = UDP.send(handle, destination, <<0, 255>>, 500)
+    assert {:ok, %{data: <<0, 255>>, source: ^destination}} = UDP.recv(handle, 500)
+    assert :ok = UDP.close(handle)
+    assert :error = Handle.max_datagram_bytes(handle)
+    {:ok, local} = Endpoint.bind(@ipv4, destination.port)
+    {:ok, config} = Config.new(local: local)
+    {:ok, replacement} = UDP.open(config)
+
+    try do
+      assert {:ok, ^destination} = UDP.local(replacement)
+      assert {:error, %Error{kind: :owner_lost}} = UDP.recv(handle, 0)
+      assert {:error, %Error{kind: :timeout}} = UDP.recv(replacement, 0)
+    after
+      UDP.close(replacement)
+    end
+  end
+
+  for {family, address} <- [inet: @ipv4, inet6: @ipv6] do
+    @family family
+    @address address
+
+    test "an independent #{family} peer decodes and replies to literal binary requests" do
+      {_, handle, local} = subject(@address, [])
+      {peer, endpoint} = peer(@family, @address)
+      source_port = local.port
+      request = Base.decode16!("B1011234000300FF2A")
+      response = Base.decode16!("B10212340004FF002A7F")
+
+      assert :ok = UDP.send(handle, endpoint, request, 500)
+
+      assert {:ok, {@address, ^source_port, <<0xB1, 1, id::16, len::16, body::binary-size(len)>>}} =
+               :gen_udp.recv(peer, 0, 500)
+
+      assert id == 0x1234
+      assert body == <<0, 255, 42>>
+
+      assert :ok =
+               :gen_udp.send(
+                 peer,
+                 @address,
+                 source_port,
+                 <<0xB1, 2, id::16, 4::16, 255, 0, 42, 127>>
+               )
+
+      assert {:ok, %{source: ^endpoint, data: ^response}} = UDP.recv(handle, 500)
+      assert {:error, :timeout} = :gen_udp.recv(peer, 0, 0)
+      assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 0)
+    end
+  end
+
+  test "queued over-limit packets never deliver a valid prefix, even after a good batch entry" do
+    {_, handle, local} = subject(@ipv4, max_datagram_bytes: 64, max_batch_datagrams: 2)
+    {peer, endpoint} = peer(:inet, @ipv4)
+
+    for size <- [0, 1, 63, 64] do
+      bytes = :binary.copy(<<size>>, size)
+      assert :ok = :gen_udp.send(peer, @ipv4, local.port, bytes)
+      assert {:ok, %{source: ^endpoint, data: ^bytes}} = UDP.recv(handle, 500)
+    end
+
+    for size <- [65, 512, 8_192] do
+      bytes = :binary.copy(<<255>>, size)
+      assert :ok = :gen_udp.send(peer, @ipv4, local.port, bytes)
+      assert {:error, %Error{kind: :datagram_too_large, reason: nil}} = UDP.recv(handle, 500)
+      assert :ok = :gen_udp.send(peer, @ipv4, local.port, <<1>>)
+      assert :ok = :gen_udp.send(peer, @ipv4, local.port, bytes)
+      assert :ok = :gen_udp.send(peer, @ipv4, local.port, <<2>>)
+
+      assert {:error, %Error{kind: :datagram_too_large, reason: nil}} =
+               UDP.recv_batch(handle, 2, 500)
+
+      assert {:ok, %{source: ^endpoint, data: <<2>>}} = UDP.recv(handle, 500)
+    end
+  end
+
+  test "batch credit preserves identical data from different source ports" do
+    {_, handle, local} = subject(@ipv4, max_batch_datagrams: 2)
+    {left, first} = peer(:inet, @ipv4)
+    {right, second} = peer(:inet, @ipv4)
+    refute first.port == second.port
+    request = <<0xB1, 1, 42::16, 0::16>>
+    assert :ok = :gen_udp.send(left, @ipv4, local.port, request)
+    assert :ok = :gen_udp.send(right, @ipv4, local.port, request)
+    assert :ok = :gen_udp.send(left, @ipv4, local.port, <<>>)
+
+    assert {:ok, [%{data: ^request, source: ^first}, %{data: ^request, source: ^second}]} =
+             UDP.recv_batch(handle, 2, 500)
+
+    assert {:ok, %{data: <<>>, source: ^first}} = UDP.recv(handle, 500)
+    assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 0)
+  end
+
+  test "a replacement socket requires its own multicast permission and membership" do
+    options = [multicast: true, multicast_interface: @ipv4]
+    {_, handle, endpoint} = subject(@ipv4, options)
+    {:ok, group} = Endpoint.multicast({239, 1, 2, 3}, endpoint.port)
+    assert :ok = UDP.join(handle, group, @ipv4)
+    assert :ok = UDP.close(handle)
+    {:ok, local} = Endpoint.bind(@ipv4, endpoint.port)
+    {:ok, config} = Config.new(local: local)
+    {:ok, disabled} = UDP.open(config)
+
+    try do
+      assert {:error, %Error{kind: :multicast_disabled}} = UDP.join(disabled, group, @ipv4)
+      assert {:error, %Error{kind: :multicast_disabled}} = UDP.send(disabled, group, <<1>>, 0)
+    after
+      UDP.close(disabled)
+    end
+
+    {:ok, enabled} = Config.new([{:local, local} | options])
+    {:ok, replacement} = UDP.open(enabled)
+
+    try do
+      assert {:error, %Error{kind: :owner_lost}} = UDP.leave(handle, group, @ipv4)
+      assert :ok = UDP.join(replacement, group, @ipv4)
+      assert :ok = UDP.leave(replacement, group, @ipv4)
+    after
+      UDP.close(replacement)
+    end
+  end
+
+  test "a slow passive consumer accounts for complete frames under a finite burst" do
+    {owner, handle, local} =
+      subject(@ipv4, receive_buffer_bytes: 2_048, max_datagram_bytes: 512, max_batch_datagrams: 4)
+
+    {peer, source} = peer(:inet, @ipv4)
+    padding = :binary.copy(<<0, 255>>, 255)
+
+    accepted =
+      for id <- 1..512, reduce: MapSet.new() do
+        sent ->
+          case :gen_udp.send(peer, @ipv4, local.port, <<id::16, padding::binary>>) do
+            :ok -> MapSet.put(sent, id)
+            {:error, :enobufs} -> sent
+          end
+      end
+
+    assert {:message_queue_len, messages} = Process.info(owner, :message_queue_len)
+    assert messages <= 1
+    assert {:error, %Error{kind: :invalid_batch_size}} = UDP.recv_batch(handle, 5, 0)
+    seen = drain(handle, source, padding, accepted, MapSet.new())
+    count = MapSet.size(accepted)
+    observed = MapSet.size(seen)
+    assert observed > 0
+    assert MapSet.subset?(seen, accepted)
+
+    File.write!(
+      "burst.json",
+      JSON.encode!(%{
+        attempted: 512,
+        accepted: count,
+        received: observed,
+        unobserved: count - observed,
+        mailbox: messages
+      })
+    )
+  end
+
+  defp drain(handle, source, padding, accepted, seen) do
+    case UDP.recv_batch(handle, 4, 50) do
+      {:ok, datagrams} ->
+        assert length(datagrams) in 1..4
+
+        next =
+          Enum.reduce(datagrams, seen, fn datagram, acc ->
+            assert %{source: ^source, data: <<id::16, ^padding::binary>>} = datagram
+            assert MapSet.member?(accepted, id)
+            refute MapSet.member?(acc, id)
+            MapSet.put(acc, id)
+          end)
+
+        drain(handle, source, padding, accepted, next)
+
+      {:error, %Error{kind: :timeout}} ->
+        seen
+    end
+  end
+
+  defp subject(address, options) do
+    {:ok, local} = Endpoint.bind(address, 0)
+    {:ok, config} = Config.new([{:local, local} | options])
+    owner = start_supervised!(UDP.child_spec(config, restart: :temporary))
+    {:ok, handle} = UDP.handle(owner)
+    {:ok, endpoint} = UDP.local(handle)
+    {owner, handle, endpoint}
+  end
+
+  defp peer(family, address) do
+    {:ok, socket} =
+      :gen_udp.open(0, [{:inet_backend, :inet}, family, :binary, active: false, ip: address])
+
+    on_exit(fn -> :gen_udp.close(socket) end)
+    {:ok, {^address, port}} = :inet.sockname(socket)
+    {:ok, endpoint} = Endpoint.unicast(address, port)
+    {socket, endpoint}
+  end
+end

@@ -138,14 +138,35 @@ admission and retired reply aliases in a live caller. Exact kernel drop accounti
 and physical multi-platform qualification remain open; the catalogue retains
 `partial` status.
 
+### Installed loopback consumer
+
+The checker compares the names and bytes of all archive members to the package
+sources. It builds the consumer offline with its own dependency and build
+directories. The consumer verifies the extracted source and compiled paths,
+passive load and absence of coverage tools before using the public API.
+
+The independent peer uses the OTP inet driver on both loopback families.
+Only the test peer interprets its binary frames. The consumer checks complete
+source addresses, distinct senders, batch credit and empty payloads. At a
+64-byte ceiling it checks 63 and 64 bytes, then 65, 512 and 8,192 bytes.
+A rejected packet must leave the following datagram intact. Closing and
+rebinding must give the new owner its own permissions and memberships.
+
+The slow receiver requests a 2,048-byte socket buffer and four frames per
+batch. It waits until the peer has attempted 512 numbered 512-byte packets.
+The report counts local acceptance, complete observations, the difference
+between those counts and the owner mailbox length before draining. An
+unobserved identifier cannot locate a loss or establish a kernel drop count.
+No particular number of delivered packets beyond one is required.
+
 ## Evidence
 
 WUD-T1: pure constructors have no I/O. WUD-T2: real IPv4/IPv6 loopback preserves message boundaries, including empty datagrams. WUD-T3: oversized/truncated packets never reach an application as valid. WUD-T4: active-credit exhaustion, slow receiver and flood remain bounded. WUD-T5: owner crash, stale handle, cancellation and port reuse. WUD-T6: broadcast/multicast permission, membership cleanup, scope and interface churn. WUD-T7: independent binary-protocol consumer on macOS and Linux/ARM, with source identity and byte traces. Loopback evidence is not proof of physical WLAN behavior.
 
 | Case | Local executable evidence | Remaining evidence |
 | --- | --- | --- |
-| WUD-T1 to WUD-T3 | `packages/wotex-udp/test/wotex/udp/transport_test.exs`, `boundary_test.exs` | Host and malformed/truncation matrix |
-| WUD-T4 | Finite passive receive, batch and 100-caller atomic publication/byte overload flood in `transport_test.exs` | Kernel drop census |
+| WUD-T1 to WUD-T3 | `packages/wotex-udp/test/wotex/udp/transport_test.exs`, `boundary_test.exs` and extracted binary and oversize checks | Further host and truncation cells |
+| WUD-T4 | Finite passive receive, batch and 100-caller atomic publication/byte overload flood in `transport_test.exs` plus an independent passive receive burst | Kernel drop census |
 | WUD-T5 | Supervised owner, owner crash, stale epoch, caller-loss and close cancellation, expired queued work, publication-before-wake caller/owner loss and port reuse in `transport_test.exs` | Physical/platform cohort |
-| WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership tests and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs` | Physical interface churn and permission cohort |
-| WUD-T7 | Independent Erlang UDP peer with complete byte packets in `transport_test.exs`; exact archive consumer in `packages/wotex-udp/bin/check_archive.exs` | Physical macOS/Linux ARM binary-protocol consumer |
+| WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs` | Physical interface churn and permission cohort |
+| WUD-T7 | Independent Erlang UDP peer with complete byte packets in `transport_test.exs`; installed IPv4 and IPv6 peer in `packages/wotex-udp/test/support/archive_consumer.exs` via `bin/check_archive.exs` | Physical macOS/Linux ARM binary-protocol consumer |

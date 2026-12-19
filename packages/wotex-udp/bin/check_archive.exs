@@ -11,9 +11,9 @@ defmodule Wotex.UDP.Check.Archive do
   @spec main() :: :ok
   def main do
     workspace =
-      Path.join(System.tmp_dir!(), @prefix <> Integer.to_string(System.unique_integer([:positive])))
+      Path.join(System.tmp_dir!(), @prefix <> Base.url_encode64(:crypto.strong_rand_bytes(16)))
 
-    File.mkdir_p!(workspace)
+    File.mkdir!(workspace)
 
     try do
       archive = Path.join(workspace, "wotex_udp-0.1.0.tar")
@@ -28,7 +28,13 @@ defmodule Wotex.UDP.Check.Archive do
       consumer = Path.join(workspace, "consumer")
       write_consumer!(consumer, extracted)
       run!("mix", ["deps.get"], consumer, release_env())
-      run!("mix", ["test", "--warnings-as-errors"], consumer, release_env())
+      run!("mix", ["test", "--no-start", "--warnings-as-errors"], consumer, release_env())
+
+      unless File.read!(Path.join(consumer, "suite-count")) == "8",
+        do: raise("incomplete UDP suite")
+
+      IO.puts("UDP burst " <> File.read!(Path.join(consumer, "burst.json")))
+      IO.puts("UDP consumer sha256=#{digest("test/support/archive_consumer.exs")}")
       IO.puts("wotex_udp archive sha256=#{digest(archive)}")
       :ok
     after
@@ -53,6 +59,14 @@ defmodule Wotex.UDP.Check.Archive do
       raise "archive contains an unsafe or development-only member"
     end
 
+    expected = @required ++ Path.wildcard("lib/**/*.ex")
+    unless Enum.sort(expected) == Enum.sort(names), do: raise("unexpected archive inventory")
+
+    for {name, bytes} <- members do
+      unless File.read!(name) == bytes, do: raise("changed archive member")
+    end
+
+    IO.puts("UDP archive members verified=#{length(members)}")
     contents
   end
 
@@ -70,25 +84,16 @@ defmodule Wotex.UDP.Check.Archive do
     end
     """)
 
-    File.write!(Path.join(consumer, "test/test_helper.exs"), "ExUnit.start()\n")
-
-    File.write!(Path.join(consumer, "test/consumer_test.exs"), """
-    defmodule WotexUDPArchiveConsumerTest do
-      use ExUnit.Case
-
-      test "the archive supplies a working owner and loopback transport" do
-        assert Application.load(:wotex_udp) in [:ok, {:error, {:already_loaded, :wotex_udp}}]
-        assert Application.spec(:wotex_udp, :mod) in [nil, [], :undefined]
-        {:ok, local} = Wotex.UDP.Endpoint.bind({127, 0, 0, 1}, 0)
-        {:ok, config} = Wotex.UDP.Config.new(local: local)
-        {:ok, handle} = Wotex.UDP.open(config)
-        {:ok, destination} = Wotex.UDP.local(handle)
-        assert :ok = Wotex.UDP.send(handle, destination, <<0, 255>>, 100)
-        assert {:ok, %{data: <<0, 255>>}} = Wotex.UDP.recv(handle, 100)
-        assert :ok = Wotex.UDP.close(handle)
-      end
-    end
+    File.write!(Path.join(consumer, "test/test_helper.exs"), """
+    ExUnit.start(seed: 0, max_cases: 1)
+    ExUnit.after_suite(fn
+      %{total: total, failures: 0, skipped: 0, excluded: 0} ->
+        File.write!("suite-count", Integer.to_string(total))
+      _ -> :ok
+    end)
     """)
+
+    File.cp!("test/support/archive_consumer.exs", Path.join(consumer, "test/consumer_test.exs"))
   end
 
   defp run!(command, arguments, directory, environment) do
@@ -103,8 +108,12 @@ defmodule Wotex.UDP.Check.Archive do
     unless status == 0, do: raise("#{command} #{Enum.join(arguments, " ")} failed")
   end
 
-  defp release_env,
-    do: [{"WOTEX_PATH_DEPS", nil}, {"MIX_ENV", "test"}, {"MIX_PATH", nil}, {"ERL_LIBS", nil}]
+  defp release_env do
+    scrub =
+      ~w(WOTEX_PATH_DEPS MIX_PATH ERL_LIBS MIX_BUILD_PATH MIX_BUILD_ROOT MIX_DEPS_PATH MIX_EXS MIX_TARGET)
+
+    [{"MIX_ENV", "test"}, {"HEX_OFFLINE", "1"} | Enum.map(scrub, &{&1, nil})]
+  end
 
   defp digest(path) do
     :sha256 |> :crypto.hash(File.read!(path)) |> Base.encode16(case: :lower)
