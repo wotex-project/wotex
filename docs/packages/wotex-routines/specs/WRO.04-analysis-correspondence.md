@@ -580,6 +580,10 @@ acknowledgement, spend, terminal state, handoff, binding, time or digest.
 Require a passing baseline and at least one assertion failure for each
 replacement, with the same test count and no errors or skipped cases.
 
+The [installed receipt checks](../provenance/receipt-trace-2026-12.md)
+record both toolchains, the 296 comparisons per toolchain, all eight
+isolated replacements and the exact installed inputs.
+
 ## Continuation correspondence successor
 
 The [bounded run continuation contract](bounded-run-continuation-v1.md) adds
