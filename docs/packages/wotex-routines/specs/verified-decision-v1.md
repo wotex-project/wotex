@@ -1,6 +1,6 @@
 # Verified transitions and time-stable decisions v1
 
-Version: 0.1.13. Updated: 2026-12-18. Status: accepted target; implementation partial.
+Version: 0.1.14. Updated: 2026-12-19. Status: accepted target; implementation partial.
 Owner: WRO.02 retained transitions/complete collection; WRO.03 time correspondence;
 WRO.04 independent validation scope.
 Implementation: public direct-transition and complete-decision APIs, canonical
@@ -612,3 +612,37 @@ of elapsed domain width. In the retained case that gives 1,344 program nodes,
 2,688 step records and 2,944 cut submissions. Both cells span elapsed 20
 through 1,019 inclusive. This checks repeated traversal for this family.
 It gives no wall-clock bound and does not qualify every verifier stage.
+
+## Public decision traversal
+
+VD-T10 also measures complete `Decision.check/4` calls on the three collection
+sizes above. Prepare the certificate first. Derive the expected arbitration
+from the independent all-pairs reference, selecting alternate overrides.
+With the nine forward functions guarded, measure only the public verification
+call. Require the exact reference outcome and every original proposal state.
+A successful constructor alone cannot satisfy this check.
+
+For *n* members, the collection verifier and the transition verifier each
+regenerate every program once. Transition and pending traversal each visit
+21 × *n* nodes. The pending check validates 16 × *n* contributors even when the
+resumed transition emits no additional proposal. Each contributor receives a
+disposition. Each program contributes eight ordinary override comparisons
+and one group comparison. Only the final selection count stops at sixteen.
+At 64 members the final resource conflict still participates.
+
+| Operation at 64 members | First point | Retained point |
+| --- | ---: | ---: |
+| Compiler calls | 128 | 128 |
+| Transition node visits | 1,344 | 1,344 |
+| Pending node visits | 1,344 | 1,344 |
+| New and retained proposal comparisons | 2,048 | 1,024 |
+| Contributor dispositions | 1,024 | 1,024 |
+| Override and group comparisons | 576 | 576 |
+| Cell step visits | 1,344 | 2,688 |
+| Cell cut submissions | 1,472 | 2,944 |
+| Selected groups | 16 | 16 |
+
+These counts describe the specified parallel program, histories and policy.
+They exclude preparation, the reference calculation, JSON traversal and the
+consumer's store. They do not measure peak memory, scheduling delay or every
+legal composition shape.

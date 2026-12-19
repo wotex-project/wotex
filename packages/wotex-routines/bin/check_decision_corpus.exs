@@ -126,7 +126,7 @@ defmodule Wotex.Routines.DecisionCorpus do
     Code.require_file("test/wotex/routines/run_path_test.exs")
     paths = suite("exact compiled and retained paths", 4)
     Code.require_file("test/wotex/routines/decision_work_test.exs")
-    work = suite("decision cell traversal counts", 1)
+    work = suite("decision cell and public verification traversal counts", 2)
     schemas!()
     time_matrix = time_matrix(nil)
     bounds_matrix = bounds_matrix(nil)

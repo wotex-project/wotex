@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.45. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.46. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -312,8 +312,12 @@ against the library containing the path fix.
 
 The guarded decision corpus includes [the traversal check](../specs/verified-decision-v1.md#time-cell-traversal).
 Verify fresh and retained points at all three collection sizes. Count the
-program walk separately from the retained Run steps. Leave combined
-verifier work and consumer adoption open until their own checks run.
+program walk separately from the retained Run steps. Measure the same
+inputs through [public verification](../specs/verified-decision-v1.md#public-decision-traversal).
+Compare all proposal states and the complete arbitration against the
+independent reference before accepting the measured call counts. The
+[installed host](../provenance/host-transactions-2026-12.md) has separate
+evidence for consumer transactions.
 
 ## Whole-resource arbitration
 
