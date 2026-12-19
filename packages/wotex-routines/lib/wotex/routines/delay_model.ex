@@ -54,6 +54,10 @@ defmodule Wotex.Routines.DelayModel do
     }
   end
 
+  @doc false
+  @spec relation(pos_integer(), pos_integer()) :: MapSet.t()
+  def relation(delay, budget), do: MapSet.new(transitions(delay, budget))
+
   defp transitions(delay, budget) do
     times = [
       {"start", 0},

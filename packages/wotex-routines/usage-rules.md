@@ -35,6 +35,8 @@ catalogue records implementation status separately.
   whole result. Missing producer capability never falls back to availability.
 - Select `delay-prefix@1` only for a manual delay followed by one Boolean
   write. Keep the requested Time and elapsed-clock identity with the result.
+  Pass each labelled boundary and its exact frame to `DelayTrace.replay/6`.
+  Preserve the final input Time after clock replacement or regression.
   The named samples cannot establish when a scheduler will run.
 - For receipt-model paths, supply every concrete event, snapshot and frozen
   time to `ReceiptTrace.replay/6`. Keep the request and its exact path binding

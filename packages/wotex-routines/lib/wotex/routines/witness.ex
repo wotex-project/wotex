@@ -11,7 +11,11 @@ defmodule Wotex.Routines.Witness do
 
   Replay retains an original ledger, calls `Wotex.Routines.Kernel.advance/7`
   for each frame and checks `"proposal_once"`, `"held_spend_retained"`,
-  `"stopped_continuation"` or `"completion_evidence"`. Success returns
+  `"stopped_continuation"`, `"completion_evidence"`, `"delay_not_early"` or
+  `"deadline_closed"`. The delay check accepts only a two-step root sequence
+  of a delay followed by an effect. It checks the elapsed time since the
+  delay began. The deadline check compares the accepted elapsed time of
+  each new proposal with the exclusive root deadline. Success returns
   `{:ok, result}` with the trace/program identities, complete transitions,
   `"reproduced"` and the first zero-based `"violation_step"` or `nil`.
   Invalid inputs or failed transition correspondence return `{:error, error}`
@@ -45,7 +49,7 @@ defmodule Wotex.Routines.Witness do
   }
 
   @fields ~w(format property program_digest source_digest compiler_basis max_steps max_originals initial frames)
-  @properties ~w(proposal_once held_spend_retained stopped_continuation completion_evidence)
+  @properties ~w(proposal_once held_spend_retained stopped_continuation completion_evidence delay_not_early deadline_closed)
   @terminal ~w(completed refused failed unknown cancelled expired partial)
 
   @doc "Replays a closed finite Witness under a fully regenerated current Program."
@@ -78,6 +82,7 @@ defmodule Wotex.Routines.Witness do
     with :ok <- Validation.fields(witness, @fields),
          :ok <- Validation.choice(witness["format"], ["wotex.routines.witness@1"], "/format"),
          :ok <- Validation.choice(witness["property"], @properties, "/property"),
+         :ok <- property_scope(witness["property"], program["ir"]["steps"]),
          :ok <- selection(witness["max_steps"], 256, limits, "/max_steps"),
          :ok <- selection(witness["max_originals"], 1024, limits, "/max_originals"),
          :ok <- correspondence(witness, program) do
@@ -92,6 +97,17 @@ defmodule Wotex.Routines.Witness do
       end
     end
   end
+
+  defp property_scope("delay_not_early", %{
+         "kind" => "sequence",
+         "steps" => [%{"kind" => "delay"}, %{"kind" => "effect"}]
+       }),
+       do: :ok
+
+  defp property_scope("delay_not_early", _),
+    do: Error.refusal(:unsupported_model_scope, "/property")
+
+  defp property_scope(_, _), do: :ok
 
   defp selection(value, maximum, limits, path) do
     with :ok <- Validation.integer(value, limits, path, 1) do

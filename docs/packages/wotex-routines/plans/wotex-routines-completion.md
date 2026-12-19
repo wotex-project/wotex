@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.58. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
+Version: 0.2.59. Updated: 2026-12-19. Accepted programme. The closed v1 basis and bounded source and execution profile are implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
@@ -187,6 +187,19 @@ plausible. Run `bin/check_correspondence.exs --delay` in the test
 environment. Require a passing baseline and ten isolated assertion failures
 covering the model, admission and kernel. Run the fixed state and literal
 searches from an extracted package.
+
+## Delay paths
+
+Check the [concrete clock correspondence](../specs/WRO.04-analysis-correspondence.md#delay-trace-correspondence)
+of all 68 labelled edges under both Boolean inputs, both Time grammars
+and four properties. Independently rehash substituted event, snapshot and
+clock frames. Require refusal even when the changed Witness is otherwise
+valid. Exercise exact and one-under state, transition, depth, model and
+output budgets. Run `bin/check_correspondence.exs --delay-trace` in the
+test environment. All ten replacements must fail through assertions.
+Repeat the receipt, delay and kernel comparisons. From the extracted
+consumer, compare the five-frame boundary path with the public Witness
+using the current installed interpreter binding.
 
 ## Installed analysis consumer
 

@@ -23,87 +23,23 @@ defmodule Wotex.Routines.ReceiptTrace do
   execution, authorize a proposal or establish a physical incident.
   """
 
-  alias Wotex.Routines.{
-    AnalysisRequest,
-    Error,
-    Limits,
-    Profile,
-    ReceiptModel,
-    Validation,
-    Witness
-  }
+  alias Wotex.Routines.{Error, Limits, Profile, ReceiptModel, TraceReplay, Validation}
 
-  @fields ~w(format binding property witness_digest edges)
   @terminal ~w(completed refused failed unknown cancelled expired partial)
 
   @doc "Replays a current labelled path and returns its checked concrete Witness result."
   @spec replay(term(), term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, map()} | {:error, Error.t()}
   def replay(model, request, trace, frames, profile, limits) do
-    with {:ok, prepared} <- AnalysisRequest.prepare(model, request, profile, limits),
-         {:ok, trace, limits} <- Validation.admit(trace, limits, nil),
-         :ok <- identity(prepared, trace),
-         {:ok, frames, _} <- Validation.admit(frames, limits, nil),
-         :ok <- check_path(prepared, trace["edges"], frames),
-         program = prepared.model["program"],
-         {:ok, witness} <- witness(program, trace, frames, limits),
-         {:ok, replay} <- Witness.replay(program, witness, profile, limits),
-         :ok <- compare(program, trace["edges"], replay["transitions"]),
-         :ok <- output(replay, request["effective_limits"], limits) do
+    with {:ok, input} <-
+           TraceReplay.prepare(:receipt, model, request, trace, frames, profile, limits),
+         {:ok, states} <-
+           walk(Enum.zip(input.edges, input.frames), input.env, ReceiptModel.initial()),
+         {:ok, replay} <- TraceReplay.run(input, states),
+         :ok <- compare(input.program, input.edges, replay["transitions"]) do
       {:ok, replay}
     end
   end
-
-  defp identity(
-         %{model: %{"scope" => %{"profile" => "receipt-prefix@1"} = scope}} = prepared,
-         trace
-       ) do
-    with :ok <- Validation.fields(trace, @fields),
-         :ok <- Validation.choice(trace["format"], ["wotex.routines.receipt.trace@1"], "/format"),
-         :ok <- Validation.choice(trace["property"], scope["claims"], "/property"),
-         :ok <- Validation.digest(trace["witness_digest"], "/witness_digest") do
-      if trace["binding"] === prepared.binding,
-        do: :ok,
-        else: Error.refusal(:stale_analysis_binding)
-    end
-  end
-
-  defp identity(_, _), do: Error.refusal(:unsupported_model_scope)
-
-  defp check_path(prepared, [_ | _] = edges, frames)
-       when is_list(edges) and is_list(frames) and length(edges) == length(frames) do
-    budget = prepared.request["effective_limits"]
-    count = length(edges)
-    initial = ReceiptModel.initial()
-
-    if count <= min(256, min(budget["max_depth"], budget["max_transitions"])) and
-         byte_size(prepared.model["model_bytes"]) <= budget["max_model_bytes"] do
-      with {:ok, environment} <- environment(hd(frames), prepared),
-           {:ok, states} <- walk(Enum.zip(edges, frames), environment, initial) do
-        if MapSet.size(states) <= budget["max_states"],
-          do: :ok,
-          else: Error.refusal(:analysis_bound)
-      end
-    else
-      Error.refusal(:analysis_bound)
-    end
-  end
-
-  defp check_path(_, _, _), do: Error.refusal(:invalid_receipt_trace)
-
-  defp environment(%{"event" => %{"original" => original}, "snapshot" => snapshot}, prepared) do
-    digest = prepared.binding["ir_digest"]
-
-    case snapshot do
-      %{"active_programs" => [^digest]} ->
-        {:ok, %{original: original, snapshot: snapshot, time: prepared.request["time_basis"]}}
-
-      _ ->
-        Error.refusal(:unsupported_model_scope, "/snapshot")
-    end
-  end
-
-  defp environment(_, _), do: Error.refusal(:invalid_receipt_trace)
 
   defp walk(pairs, environment, initial) do
     state = %{last: initial, states: MapSet.new([initial]), events: %{}}
@@ -157,26 +93,6 @@ defmodule Wotex.Routines.ReceiptTrace do
 
   defp label(_), do: nil
 
-  defp witness(program, trace, frames, limits) do
-    witness = %{
-      "format" => "wotex.routines.witness@1",
-      "property" => trace["property"],
-      "program_digest" => program["ir_digest"],
-      "source_digest" => program["source_digest"],
-      "compiler_basis" => program["context"]["compiler_basis"],
-      "initial" => %{"runs" => [], "edge" => nil},
-      "max_originals" => 1,
-      "max_steps" => length(frames),
-      "frames" => frames
-    }
-
-    with {:ok, digest} <- Validation.hash(witness, limits) do
-      if digest == trace["witness_digest"],
-        do: {:ok, witness},
-        else: Error.refusal(:stale_witness, "/witness_digest")
-    end
-  end
-
   defp compare(program, edges, transitions) do
     literal = program["ir"]["steps"]["input"]
 
@@ -214,13 +130,4 @@ defmodule Wotex.Routines.ReceiptTrace do
   end
 
   defp view(_, _), do: nil
-
-  defp output(replay, budget, limits) do
-    with {:ok, bytes} <- Wotex.JSON.encode(replay, Validation.json_options(limits.data)),
-         true <- byte_size(bytes) <= budget["max_output_bytes"] do
-      :ok
-    else
-      _ -> Error.refusal(:analysis_bound)
-    end
-  end
 end

@@ -73,6 +73,12 @@ explicit interpreter and a monotonic deadline that includes queue time.
 A bounded search cannot authorize a write. ExMaude is optional and pinned
 to Hex 0.5.0. See the [analysis contract](../../docs/packages/wotex-routines/specs/WRO.04-analysis-correspondence.md).
 
+Use `Wotex.Routines.DelayTrace.replay/6` for one ordered path through the
+delay model. Supply every event, snapshot and Time sample, including
+the final clock value after cancellation or expiry. The check compares
+each elapsed offset and retains the first proposal's start and deadline.
+Keep the full Witness and request with the returned replay.
+
 Use `Wotex.Routines.ReceiptTrace.replay/6` to check a labelled receipt path
 against its complete analysis request and explicit runtime frames. Keep the
 request and path with the returned Witness replay. The model accepts a

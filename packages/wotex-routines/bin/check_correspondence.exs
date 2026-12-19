@@ -52,10 +52,10 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      "run[\"status\"] in @terminal and false"},
     {"trace_handoff", "receipt_trace.ex", "receipts[\"handoff\"] != nil",
      "receipts[\"handoff\"] == nil"},
-    {"trace_binding", "receipt_trace.ex", "trace[\"binding\"] === prepared.binding",
+    {"trace_binding", "trace_replay.ex", "trace[\"binding\"] === prepared.binding",
      "Map.take(trace[\"binding\"], [\"model_digest\"]) == Map.take(prepared.binding, [\"model_digest\"])"},
     {"trace_time", "receipt_trace.ex", " and frame[\"time\"] === environment.time", ""},
-    {"trace_digest", "receipt_trace.ex", "if digest == trace[\"witness_digest\"]",
+    {"trace_digest", "trace_replay.ex", "if digest == trace[\"witness_digest\"]",
      "if is_binary(digest)"}
   ]
 
@@ -80,7 +80,28 @@ defmodule Wotex.Routines.CorrespondenceCheck do
      " ->"}
   ]
 
-  def run(["--child", suite, replacement]) when suite in ~w(kernel receipt delay) do
+  @delay_trace_mutations [
+    {"path_time", "delay_trace.ex", "origin[\"elapsed_ms\"] + offset",
+     "origin[\"elapsed_ms\"] + offset + 1"},
+    {"path_back", "delay_trace.ex", "prior[\"elapsed_ms\"] - 1", "prior[\"elapsed_ms\"] - 2"},
+    {"path_generation", "delay_trace.ex", "time[key] != prior[key]", "time[key] == prior[key]"},
+    {"path_prior", "delay_trace.ex", "true <- edge[\"from\"] === acc.last,",
+     "true <- is_list(edge[\"from\"]),"},
+    {"path_budget", "trace_replay.ex", "MapSet.size(states) <= input.budget[\"max_states\"]",
+     "MapSet.size(states) < input.budget[\"max_states\"]"},
+    {"path_literal", "delay_trace.ex", "{[1], expected.input}", "{[1], not expected.input}"},
+    {"path_first", "delay_trace.ex", "expected.start + offset, else: first",
+     "expected.start + offset, else: first || expected.start"},
+    {"path_root", "delay_trace.ex", "expected.start + offset and",
+     "expected.start + offset + 1 and"},
+    {"path_early", "witness_properties.ex",
+     "run[\"last_ms\"] < record[\"started_ms\"] + delay[\"duration_ms\"]",
+     "run[\"last_ms\"] <= record[\"started_ms\"] + delay[\"duration_ms\"]"},
+    {"path_deadline", "witness_properties.ex", "run[\"last_ms\"] >= run[\"deadline_ms\"]",
+     "run[\"last_ms\"] > run[\"deadline_ms\"]"}
+  ]
+
+  def run(["--child", suite, replacement]) when suite in ~w(kernel receipt delay delay_trace) do
     Application.load(:wotex_routines)
 
     if replacement != "baseline" do
@@ -98,6 +119,9 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     )
 
     case suite do
+      "delay_trace" ->
+        Code.require_file("test/wotex/routines/delay_trace_test.exs", root)
+
       "delay" ->
         Code.require_file("test/wotex/routines/delay_model_test.exs", root)
 
@@ -117,13 +141,17 @@ defmodule Wotex.Routines.CorrespondenceCheck do
   def run([]), do: check("kernel", @mutations)
   def run(["--receipt"]), do: check("receipt", @receipt_mutations)
   def run(["--delay"]), do: check("delay", @delay_mutations)
+  def run(["--delay-trace"]), do: check("delay_trace", @delay_trace_mutations)
 
   def run(_),
-    do: raise("usage: mix run --no-start bin/check_correspondence.exs [--receipt|--delay]")
+    do:
+      raise(
+        "usage: mix run --no-start bin/check_correspondence.exs [--receipt|--delay|--delay-trace]"
+      )
 
   defp check(suite, mutations) do
     baseline = execute(suite, "baseline")
-    minimum = Map.fetch!(%{"receipt" => 8, "kernel" => 17, "delay" => 2}, suite)
+    minimum = Map.fetch!(%{"receipt" => 8, "kernel" => 17, "delay" => 2, "delay_trace" => 7}, suite)
 
     ensure!(
       complete?(baseline.result) and baseline.result["total"] >= minimum,
@@ -182,7 +210,7 @@ defmodule Wotex.Routines.CorrespondenceCheck do
     arguments = paths ++ [Path.expand(__ENV__.file), "--child", suite, replacement]
     task = Task.async(fn -> System.cmd(executable, arguments, stderr_to_stdout: true) end)
 
-    timeout = if suite in ~w(receipt delay), do: 150_000, else: 30_000
+    timeout = if suite in ~w(receipt delay delay_trace), do: 150_000, else: 30_000
 
     case Task.yield(task, timeout) || Task.shutdown(task, :brutal_kill) do
       {:ok, {output, status}} -> parse(output, status)

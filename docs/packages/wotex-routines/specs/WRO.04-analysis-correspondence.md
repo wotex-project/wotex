@@ -1,6 +1,11 @@
 # WRO.04 — Analysis scope and semantic correspondence
 
-Version: 0.2.28. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.29. Updated: 2026-12-19. Status: accepted target; implementation partial.
+
+Version 0.2.29 binds a [delay path](#delay-trace-correspondence) to one
+complete concrete Witness. It adds checks for proposals before a delay
+finishes and at or after a root deadline. Earlier properties, request
+identities, model bytes and receipt paths retain their existing meaning.
 
 Version 0.2.28 adds the [delay and deadline projection](#delay-and-deadline-projection)
 to WRO04-T1 through WRO04-T3. The earlier projections keep their exact
@@ -208,7 +213,7 @@ Only returned transitions are evidence; callers cannot supply claimed outputs.
 Terminal originals stay in this replay ledger. It performs no compaction,
 Store operation, admission callback or physical repetition.
 
-The initial property vocabulary is finite, rather than executable caller text:
+Select a named property from the following table. Callers cannot supply code.
 
 | Property | Concrete violation |
 | --- | --- |
@@ -216,6 +221,8 @@ The initial property vocabulary is finite, rather than executable caller text:
 | held_spend_retained | A previously held exact original/ref pair disappears or changes on that original's next transition |
 | stopped_continuation | A previously completed/refused/failed/unknown/cancelled/expired/partial root produces a new proposal |
 | completion_evidence | A completed effect lacks its handoff or accepted receipt at/above its installed completion threshold |
+| delay_not_early | A proposal precedes the end of the first delay in a two-child delay/effect root sequence |
+| deadline_closed | A Run issues a proposal at or after its exclusive root deadline |
 
 Property checks inspect returned public records independently of production
 receipt/execution helpers. The effect paths/thresholds come from the complete
@@ -691,3 +698,43 @@ pairs. Require the baseline suite to pass before testing the ten changes in
 when a behavioral assertion fails. Compilation errors, crashes and timeouts
 cannot count. The existing eleven binding checks and result axes apply. A
 completed search remains inconclusive and cannot authorize a proposal.
+
+## Delay trace correspondence
+
+`DelayTrace.replay(model, request, trace, frames, profile, limits)` checks
+a supplied path through `delay-prefix@1` against concrete Kernel results.
+The closed `wotex.routines.delay.trace@1` contains exactly `format`,
+`binding`, `property`, `witness_digest` and `edges`. An edge has exactly
+`from`, `event` and `to`. The two states are the ordered triples above and
+the event is one label. Select any one of the scope's four claims. Check
+all eleven binding identities against the regenerated model and current
+request before replay. The consumer must pin the digest of the complete
+Witness. A supplied result or model-search transcript cannot replace it.
+
+Require an unbroken path from the fresh state, one complete frame for each
+edge and one active Program in the same immutable snapshot throughout.
+The original and Program digest are fixed. Use the exact manual event on
+`manual`, cancel on `cancel` and resume on every other label. A named clock
+sample is relative to the request's initial elapsed coordinate. Require
+the complete Time representation including both UTC bounds and, when
+present, the UTC generation. For `epoch` or `generation` only the named
+identity changes. For `back` only the elapsed coordinate decreases by one.
+After stopping, repeat the complete last input Time, including a changed
+clock identity or a regressed sample.
+
+Start the Witness with no runs and null edge. Set `max_originals` to one
+and `max_steps` to the exact nonzero frame count. Use the same path,
+distinct-state, model-byte and replay-output bounds as the receipt trace.
+Compare phase, accepted offset, cumulative proposal count, original,
+root and effect deadlines, effect start, input and path at every step.
+No spend, handoff, receipt or extra proposal belongs to this projection.
+Retain the first effect start even when a later sample is still eligible.
+
+The concrete Witness vocabulary gains two properties. `delay_not_early`
+applies only to a two-child root sequence with a delay followed by an
+effect. A proposal before the delay started and completed its declared
+duration violates it. `deadline_closed` detects a proposal at or after its
+Run's root deadline. Both use the last elapsed coordinate accepted by
+the Run. A trace that disagrees with the model returns a refusal instead
+of a replay result. A matching path returns the complete Witness replay.
+It proves neither backend execution nor the absence of other paths.

@@ -27,6 +27,20 @@ defmodule Wotex.Routines.WitnessProperties do
       length(originals) != length(Enum.uniq(originals))
   end
 
+  def violated?(property, _, %{"proposals" => []}, _, _)
+      when property in ~w(delay_not_early deadline_closed), do: false
+
+  def violated?("deadline_closed", _, %{"run" => run}, _, _),
+    do: run["last_ms"] >= run["deadline_ms"]
+
+  def violated?("delay_not_early", _, %{"run" => run}, program, _) do
+    [delay, _] = program["ir"]["steps"]["steps"]
+    [_, record, _] = run["steps"]
+
+    record["status"] != "completed" or not is_integer(record["started_ms"]) or
+      run["last_ms"] < record["started_ms"] + delay["duration_ms"]
+  end
+
   def violated?("held_spend_retained", nil, _, _, _), do: false
 
   def violated?("held_spend_retained", previous, transition, _, _) do

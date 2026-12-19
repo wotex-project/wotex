@@ -1,0 +1,157 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://wotex.io/contracts/routines/delay-trace/v1",
+  "title": "A labelled delay path bound to one concrete Witness",
+  "definitions": {
+    "state": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": [
+        {
+          "enum": [
+            "fresh",
+            "waiting",
+            "proposed",
+            "expired",
+            "cancelled",
+            "regressed",
+            "changed"
+          ]
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      ],
+      "additionalItems": false
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "delay_edge": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/state"
+        },
+        "event": {
+          "enum": [
+            "manual",
+            "start",
+            "early",
+            "due",
+            "last",
+            "deadline",
+            "late",
+            "epoch",
+            "generation",
+            "back",
+            "cancel",
+            "resume"
+          ]
+        },
+        "to": {
+          "$ref": "#/definitions/state"
+        }
+      },
+      "required": [
+        "from",
+        "event",
+        "to"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "wotex.routines.delay.trace@1"
+    },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "scope_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "model_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "source_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "ir_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "compiler_basis": {
+          "$ref": "#/definitions/digest"
+        },
+        "behaviour_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "mapping_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "runtime_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "policy_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "time_basis_digest": {
+          "$ref": "#/definitions/digest"
+        },
+        "budget_digest": {
+          "$ref": "#/definitions/digest"
+        }
+      },
+      "required": [
+        "scope_digest",
+        "model_digest",
+        "source_digest",
+        "ir_digest",
+        "compiler_basis",
+        "behaviour_digest",
+        "mapping_digest",
+        "runtime_digest",
+        "policy_digest",
+        "time_basis_digest",
+        "budget_digest"
+      ],
+      "additionalProperties": false
+    },
+    "property": {
+      "enum": [
+        "proposal_once",
+        "delay_not_early",
+        "deadline_closed",
+        "stopped_continuation"
+      ]
+    },
+    "witness_digest": {
+      "$ref": "#/definitions/digest"
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/delay_edge"
+      },
+      "minItems": 1,
+      "maxItems": 256
+    }
+  },
+  "required": [
+    "format",
+    "binding",
+    "property",
+    "witness_digest",
+    "edges"
+  ],
+  "additionalProperties": false
+}

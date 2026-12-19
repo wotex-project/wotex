@@ -5,7 +5,17 @@ defmodule ProposalModelArchiveConsumerTest do
 
   alias ArchiveModel.Workers
 
-  alias Wotex.Routines.{Analysis, Compiler, Error, Limits, Model, Profile, ReceiptTrace, Witness}
+  alias Wotex.Routines.{
+    Analysis,
+    Compiler,
+    DelayTrace,
+    Error,
+    Limits,
+    Model,
+    Profile,
+    ReceiptTrace,
+    Witness
+  }
 
   setup_all do
     root =
@@ -359,6 +369,7 @@ defmodule ProposalModelArchiveConsumerTest do
       assert result.data["counts"] == %{"states" => 20, "transitions" => 68}
       assert result.data["admission"] == "inconclusive"
       assert result.data["findings"] == []
+      check_delayed_path(c, model, program, request, pause, budget)
     end
   end
 
@@ -452,6 +463,72 @@ defmodule ProposalModelArchiveConsumerTest do
       assert result.data["counts"] == %{"states" => nil, "transitions" => nil}
       Workers.clear(tag)
     end)
+  end
+
+  defp check_delayed_path(c, model, program, request, pause, budget) do
+    initial = frame(c, program)
+
+    frames = [
+      initial
+      | Enum.map([pause - 1, pause, budget - 1, budget], fn offset ->
+          %{
+            initial
+            | "event" => %{initial["event"] | "kind" => "resume"},
+              "time" => %{initial["time"] | "elapsed_ms" => offset}
+          }
+        end)
+    ]
+
+    states = [
+      ["fresh", 0, 0],
+      ["waiting", 0, 0],
+      ["waiting", pause - 1, 0],
+      ["proposed", pause, 1],
+      ["proposed", budget - 1, 1],
+      ["expired", budget, 1]
+    ]
+
+    edges =
+      Enum.zip([states, tl(states), ~w(manual early due last deadline)])
+      |> Enum.map(fn {from, to, label} -> %{"from" => from, "event" => label, "to" => to} end)
+
+    for claim <- ~w(proposal_once delay_not_early deadline_closed stopped_continuation) do
+      witness = %{
+        "format" => "wotex.routines.witness@1",
+        "property" => claim,
+        "program_digest" => program.data["ir_digest"],
+        "source_digest" => program.data["source_digest"],
+        "compiler_basis" => program.data["context"]["compiler_basis"],
+        "initial" => %{"runs" => [], "edge" => nil},
+        "max_originals" => 1,
+        "max_steps" => 5,
+        "frames" => frames
+      }
+
+      trace = %{
+        "format" => "wotex.routines.delay.trace@1",
+        "binding" => request["binding"],
+        "property" => claim,
+        "witness_digest" => hash(witness),
+        "edges" => edges
+      }
+
+      assert {:ok, replay} = DelayTrace.replay(model, request, trace, frames, c.profile, c.limits)
+      assert {:ok, ^replay} = Witness.replay(program, witness, c.profile, c.limits)
+      assert replay["reproduced"] == false
+      assert Enum.map(replay["transitions"], &length(&1["proposals"])) == [0, 0, 1, 0, 0]
+      run = List.last(replay["transitions"])["run"]
+      assert run["status"] == "expired"
+      assert run["reason"] == "deadline_elapsed"
+      assert List.last(run["steps"])["started_ms"] == pause
+      assert run["spent"] == []
+
+      changed = put_in(frames, [Access.at(2), "time", "elapsed_ms"], pause - 1)
+      bound = %{trace | "witness_digest" => hash(%{witness | "frames" => changed})}
+
+      assert {:error, %Error{code: :delay_trace_mismatch}} =
+               DelayTrace.replay(model, request, bound, changed, c.profile, c.limits)
+    end
   end
 
   defp check_acknowledgement(c, program, model, receipt, mutant) do
