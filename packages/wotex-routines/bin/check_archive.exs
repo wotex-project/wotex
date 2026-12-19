@@ -18,6 +18,7 @@ defmodule Wotex.Routines.Check.Archive do
         strict: [
           occurrence_archive: :string,
           civil_consumer: :boolean,
+          host_consumer: :boolean,
           composition_consumers: :boolean,
           continuation_consumers: :boolean,
           decision_consumers: :boolean,
@@ -31,9 +32,9 @@ defmodule Wotex.Routines.Check.Archive do
 
     if rest != [] or invalid != [], do: throw({:archive, "unsupported archive arguments"})
     version = Mix.Project.config()[:version]
-    suffix = Integer.to_string(System.unique_integer([:positive]))
+    suffix = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
     temporary = Path.join(System.tmp_dir!(), "wotex_routines-archive-" <> suffix)
-    File.mkdir_p!(temporary)
+    File.mkdir!(temporary)
     archive = Path.join(temporary, "wotex_routines-#{version}.tar")
 
     result =
@@ -46,6 +47,8 @@ defmodule Wotex.Routines.Check.Archive do
         :throw, {:archive, message} -> {:error, message}
       after
         File.rm_rf!(temporary)
+
+        if opts[:host_consumer], do: IO.puts("host workspace cleanup: removed")
 
         if opts[:decision_consumers] || opts[:decision_time_consumers],
           do: IO.puts("decision workspace cleanup: removed")
@@ -72,7 +75,8 @@ defmodule Wotex.Routines.Check.Archive do
     if opts[:model_consumer] == true and not is_binary(opts[:maude_path]),
       do: throw({:archive, "model consumer requires an explicit interpreter path"})
 
-    if producer || opts[:composition_consumers] || opts[:continuation_consumers] ||
+    if producer || opts[:host_consumer] || opts[:composition_consumers] ||
+         opts[:continuation_consumers] ||
          opts[:decision_consumers] || opts[:decision_time_consumers] ||
          opts[:model_consumer] || opts[:profile_consumers] || opts[:measurement_consumers] do
       paths =
@@ -86,6 +90,7 @@ defmodule Wotex.Routines.Check.Archive do
       if producer,
         do: calendar_consumer!(producer, archive, paths, temporary, opts[:civil_consumer])
 
+      if opts[:host_consumer], do: host_consumer!(archive, paths, temporary)
       if opts[:composition_consumers], do: composition_consumers!(archive, paths, temporary)
       if opts[:continuation_consumers], do: continuation_consumers!(archive, paths, temporary)
 
@@ -145,7 +150,7 @@ defmodule Wotex.Routines.Check.Archive do
     IO.puts("wotex_modbus archive sha256: #{sha256(archive)}")
 
     cohort = [{:wotex_modbus, modbus} | paths]
-    Enum.each(cohort, &verify_measurement_source!/1)
+    Enum.each(cohort, &verify_extracted_source!/1)
 
     for family <- ~w(registers pressure) do
       consumer = Path.join(temporary, family)
@@ -190,7 +195,7 @@ defmodule Wotex.Routines.Check.Archive do
     end
   end
 
-  defp verify_measurement_source!({app, extracted}) do
+  defp verify_extracted_source!({app, extracted}) do
     name = app |> Atom.to_string() |> String.replace("_", "-")
     source = Path.expand("../../" <> name, __DIR__)
 
@@ -205,6 +210,8 @@ defmodule Wotex.Routines.Check.Archive do
       if File.read!(Path.join(source, file)) != File.read!(Path.join(extracted, file)),
         do: throw({:archive, "archive differs from source for #{name}/#{file}"})
     end
+
+    files
   end
 
   defp profile_consumers!(paths, temporary) do
@@ -571,6 +578,59 @@ defmodule Wotex.Routines.Check.Archive do
     IO.puts("consumer lock sha256: #{sha256(Path.join(consumer, "mix.lock"))}")
   end
 
+  defp host_consumer!(archive, paths, temporary) do
+    consumer = Path.join(temporary, "consumer-host")
+    File.mkdir!(consumer)
+
+    dependencies =
+      for app <- [:wotex, :wotex_continuum, :wotex_routines] do
+        path = Keyword.fetch!(paths, app)
+        verify_host_members!(app, path)
+        {app, [path: path, env: :prod, override: true]}
+      end
+
+    File.write!(Path.join(consumer, "mix.exs"), consumer_project(dependencies, [:mnesia]))
+
+    for name <-
+          ~w(decision_inputs decision_identity_consumer host_store host_inputs host_transaction host_consumer host_run) do
+      file = name <> ".exs"
+      copy_fixture!("test/support/archive/" <> file, Path.join(consumer, file))
+    end
+
+    environment = [
+      {"WOTEX_PATH_DEPS", nil},
+      {"MIX_ENV", "test"},
+      {"MIX_BUILD_PATH", nil},
+      {"MIX_BUILD_ROOT", nil},
+      {"MIX_DEPS_PATH", nil},
+      {"WOTEX_ROUTINES_CONSUMER_ROOT", consumer},
+      {"WOTEX_ROUTINES_COMPILER_BASIS", "sha256:" <> sha256(archive)}
+    ]
+
+    run!(["deps.get"], consumer, environment)
+    run!(["compile", "--warnings-as-errors"], consumer, environment)
+    run!(["run", "--no-start", "--no-compile", "host_run.exs"], consumer, environment)
+    IO.puts("host consumer lock sha256: #{sha256(Path.join(consumer, "mix.lock"))}")
+  end
+
+  defp verify_host_members!(app, path) do
+    files = verify_extracted_source!({app, path})
+    name = app |> Atom.to_string() |> String.replace("_", "-")
+    source = Path.expand("../../" <> name, __DIR__)
+    assets = if app == :wotex, do: ~w(priv/w3c), else: ~w(priv/schemas priv/vectors)
+
+    expected =
+      for dir <- ["lib" | assets],
+          file <- Path.wildcard(Path.join([source, dir, "**/*"]), match_dot: true),
+          File.regular?(file),
+          do: Path.relative_to(file, source)
+
+    unless Enum.sort(files) == Enum.sort([".formatter.exs" | @required] ++ expected),
+      do: throw({:archive, "host consumer member mismatch for #{name}"})
+
+    IO.puts("#{app} host consumer members verified: #{length(files)}")
+  end
+
   defp composition_consumers!(archive, paths, temporary) do
     groups = [
       {"source-trace", ["test/wotex/routines/correspondence_test.exs"],
@@ -677,13 +737,13 @@ defmodule Wotex.Routines.Check.Archive do
     archive
   end
 
-  defp consumer_project(dependencies) do
+  defp consumer_project(dependencies, applications \\ []) do
     """
     defmodule OccurrenceArchiveConsumer.MixProject do
       use Mix.Project
       def project, do: [app: :occurrence_archive_consumer, version: "0.0.0",
         elixir: "~> 1.18", deps: #{inspect(dependencies, limit: :infinity)}]
-      def application, do: [extra_applications: []]
+      def application, do: [extra_applications: #{inspect(applications)}]
     end
     """
   end

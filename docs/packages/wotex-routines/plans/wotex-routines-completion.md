@@ -1,10 +1,10 @@
 # Optional routines completion contract
 
-Version: 0.2.44. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
+Version: 0.2.45. Updated: 2026-12-19. Accepted programme; the basis is partially implemented.
 
 The WRO.01–05 catalogue is registered with the optional nineteenth package.
 Closed basis, registry, unit and fact values, the Continuum observation adapter,
-offline schemas and independent values are implemented. Closed source/IR regeneration, qualified snapshot evaluation and retained composition transitions are implemented with focused software evidence. Reported-edge qualification and complete provided-set collection/arbitration are implemented with focused traces. Independent source predicate and finite manual-transition references plus six behavioral mutations now pass. Scalar temporal pages, the direct optional calendar adapter and explicitly supervised driver lifecycle are implemented; an exact development archive/calendar join passes, including explicit immutable timezone providers. Bounded concrete witness replay checks four declared runtime properties against retained transition records. Two independent composition archive harnesses pass against one exact extracted cohort. Frozen-time proposal and staged software-receipt Model projections are implemented with independent source/public kernel and native prefix correspondence; an explicit deadline-bound proposal and staged receipt-prefix runner is implemented with focused failure/binding checks. Wider projections, containment and real consumer-host transactions/adoption remain open. No core
+offline schemas and independent values are implemented. Closed source/IR regeneration, qualified snapshot evaluation and retained composition transitions are implemented with focused software evidence. Reported-edge qualification and complete provided-set collection/arbitration are implemented with focused traces. Independent source predicate and finite manual-transition references plus six behavioral mutations now pass. Scalar temporal pages, the direct optional calendar adapter and explicitly supervised driver lifecycle are implemented; an exact development archive/calendar join passes, including explicit immutable timezone providers. Bounded concrete witness replay checks four declared runtime properties against retained transition records. Two independent composition archive harnesses pass against one exact extracted cohort. Frozen-time proposal and staged software-receipt Model projections are implemented with independent source/public kernel and native prefix correspondence; an explicit deadline-bound proposal and staged receipt-prefix runner is implemented with focused failure/binding checks. A disposable consumer owns a single-node transaction and recovery profile. Wider projections, containment and production host adoption remain open. No core
 or protocol package depends on routines.
 
 | Stage | Required artifact | Completion |
@@ -343,3 +343,17 @@ driver recovers a missing signal from its own bounded queue. After a
 failure it must discard pending causes before accepting fresh work, and
 after closure neither timeout nor worker exit may reopen admission. A new
 driver requires a new handle. The consumer retains the durable ledger.
+
+## Single-owner archive host
+
+For R3, run `mix pkg wotex-routines run --no-start bin/check_archive.exs
+--host-consumer`. Compare each extracted member with its source and require
+passive library startup. A separate consumer VM creates its own disk-backed
+store. Exercise all 26 changes before reserve, claim and handoff, the three
+rollback positions at each of four stages, competing claimants and callback
+loss before and after the simulated send. Require one charge, no replay,
+retention of the original delay start and monotonic compaction of missed
+intervals. Fail on any omitted case or compilation diagnostic. Record the
+tested source, archive cohort, consumer fixture digests, lock, counts and
+cleanup. Installed host clocks, multiple owners and physical response remain
+outside this profile.

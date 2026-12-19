@@ -1,6 +1,6 @@
 # WRO.03 — Temporal calculation and consumer host
 
-Version: 0.2.19. Updated: 2026-12-19. Status: accepted target; implementation partial.
+Version: 0.2.20. Updated: 2026-12-19. Status: accepted target; implementation partial.
 
 ## Calculation seam
 
@@ -277,6 +277,39 @@ stale signals, substituted handles, retirement races, coalesced polling, owner
 loss and status redaction. These in-VM checks assume cooperating local code.
 Direct access to internal ETS rows lies outside the API. A host needs separate
 transaction and recovery evidence.
+
+## Installed single-owner transaction profile
+
+The R3 consumer runs in a separate VM against the extracted core, Continuum
+and Routines archives. It owns a fresh local Mnesia schema and synchronous
+disk-backed transactions. The library has no storage dependency. The profile
+uses one active interval definition, one root with one ordinary slot, separate
+higher-risk capacity and an explicit Time@2. A simulated send is a local
+message. A matching report is a separate synthetic receipt.
+
+The consumer captures the owner, work, charges and receipt rows, computes a
+complete decision outside the transaction and compares all four rows under a
+write lock at reserve, claim and handoff. A change to any row rejects the
+calculation. An admission receipt, original, retained Run and root charge
+commit together. Each subsequent calculation uses the retained reserved
+proposal. Only the winning claimant may mark handoff. The send follows that
+commit. Loss on either side of the send retains the charge and leads to
+unknown history without replay. A rejected or cancelled original cannot be
+readmitted by retry. Reopening the store and an explicit fresh check can
+continue an unchanged, unmarked reservation.
+
+Only an issued, verified, uncharged delay may retain its original start after
+the time cell expires. The installation and non-time inputs must still match.
+A later effect needs a fresh complete decision. For this fixed-period schedule,
+a bounded inclusive missed range records every definitely expired window.
+A clock correction cannot lower the considered-through ordinal.
+
+`bin/check_archive.exs --host-consumer` exercises WRO03-T2–T4 and VD-T11.
+The tests change store revisions between calculation and commit, race two
+claimants for the same original and force a rollback after each of three
+writes at four stages. The harness covers one software host and an
+explicit simulated clock. Multi-owner transfers, production deployment,
+oscillator quality and device outcomes need separate evidence.
 
 ## Immutable provider join
 

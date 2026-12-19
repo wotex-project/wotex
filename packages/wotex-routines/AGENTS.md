@@ -53,6 +53,14 @@ The archive check accepts `--occurrence-archive /absolute/archive/ex_booking.tar
 
 `bin/check_archive.exs --composition-consumers` runs two independent extracted-archive composition consumers: source-AST transition correspondence and a consumer-owned journal/arbitration harness. The paired profile and provenance in the owning documentation distinguish these software checks from production host/physical qualification.
 
+`mix pkg wotex-routines run --no-start bin/check_archive.exs --host-consumer`
+runs a separate single-node archive consumer with an isolated disk-backed
+OTP store. It compares all extracted files with source, checks passive loading,
+then exercises the public driver and decision APIs under store races, rollback,
+worker loss, clock correction and restart. The consumer owns the schema, VM
+and synthetic transport. Mnesia is absent from the library dependencies.
+The check removes the private workspace on exit.
+
 `bin/check_archive.exs --continuation-consumers` runs independent source and
 journal consumers against one extracted core/Continuum/Routines cohort. Each
 has four behavioural cases and the cohort identity check. Five isolated
