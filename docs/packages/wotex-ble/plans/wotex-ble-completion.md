@@ -1,6 +1,6 @@
 # Wotex BLE completion contract
 
-Plan version: 1.11.1. Package baseline: 0.1.0.
+Plan version: 1.11.2. Package baseline: 0.1.0.
 
 The [WBL.08 successor](../specs/WBL.08-write-modes-and-native-hosts.md) is partial.
 Its explicit BlueZ modes, command flag/current-MTU admission and native queue
@@ -16,6 +16,13 @@ Mac lifecycle/readiness corpus. WBL08-T1–T5 remain the complete obligations.
 The [CoreBluetooth operation contract](../specs/WBL.08-corebluetooth-host-v1.md)
 and portable native component now supply mode/length/readiness admission,
 ticket-bound callbacks, an original deadline and confirmed-retirement gating.
+Check expiry before the first call and hold the initial request,
+verification, ready, open and discovery receipts in the
+CoreBluetooth connection with the independent native process peer.
+Interrupt the owner and initiating caller separately at each step.
+Check that no later startup request or session follows and that each
+launched peer retires. A held verification must start no native process.
+
 Fourteen independent scripted-port cases pass in ordinary and sanitizer builds.
 The framework-linked SDK owner now implements explicit permission/pairing entry,
 bounded complete discovery, per-mode SDK submission and actual callback/object

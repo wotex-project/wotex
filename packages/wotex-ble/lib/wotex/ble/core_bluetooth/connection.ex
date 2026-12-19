@@ -7,6 +7,8 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
   deadlines and caller loss remove unsent work; active loss retires the entire
   generation. Close joins native retirement and guardian exit within 1,500 ms.
   The consumer must keep admitted artifact paths immutable through execution.
+  Both the caller and the explicit owner must be alive at each step from
+  verification to discovery under the original startup deadline.
 
   Explicit streams share 64 native report credits across sixteen live owners.
   A public claim fences early reports; exact receiver admission returns credit.
@@ -16,7 +18,7 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
   """
   use GenServer
 
-  alias Wotex.BLE.{Address, Error}
+  alias Wotex.BLE.{Address, Error, NativeStartup}
   alias Wotex.BLE.BlueZ.{Artifacts, Frame, SubscriptionOwner}
   alias Wotex.BLE.CoreBluetooth.{Options, ReportFlow, Response, Stream}
 
@@ -176,7 +178,7 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
        owner: Process.monitor(options.owner),
        starter: nil,
        waiter: nil,
-       startup_timer: nil,
+       startup_timer: Process.send_after(self(), :startup_timeout, max(deadline - now(), 0)),
        verifier: nil,
        port: nil,
        active: nil,
@@ -195,30 +197,12 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
 
   @impl GenServer
   def handle_call(:open, from, %{phase: :new} = state) do
-    parent = self()
+    state = %{state | waiter: from}
 
-    {pid, ref} =
-      :erlang.spawn_opt(
-        fn ->
-          send(
-            parent,
-            {:verified, self(), Artifacts.verify(state.options.artifacts, state.deadline)}
-          )
-        end,
-        [:link, :monitor]
-      )
-
-    timer = Process.send_after(self(), :startup_timeout, max(state.deadline - now(), 0))
-
-    {:noreply,
-     %{
-       state
-       | phase: :verifying,
-         waiter: from,
-         starter: Process.monitor(elem(from, 0)),
-         verifier: {pid, ref},
-         startup_timer: timer
-     }}
+    case startup_budget(state) do
+      {:ok, _} -> verify_native(state)
+      {:error, error} -> continue(close(state, error))
+    end
   end
 
   def handle_call(:session, _, %{phase: :ready} = state), do: {:reply, {:ok, state.handle}, state}
@@ -421,13 +405,12 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
 
     case result do
       {:ok, artifacts} ->
-        if now() < state.deadline do
-          case open_port(artifacts) do
-            {:ok, port} -> {:noreply, %{state | port: port, phase: :ready_receipt}}
-            _ -> continue(close(state, Error.new(:transport_unavailable)))
-          end
+        with {:ok, _} <- startup_budget(state),
+             {:ok, port} <- open_port(artifacts) do
+          {:noreply, %{state | port: port, phase: :ready_receipt}}
         else
-          continue(close(state, Error.new(:timeout)))
+          {:error, error} -> continue(close(state, error))
+          :error -> continue(close(state, Error.new(:transport_unavailable)))
         end
 
       {:error, %Error{} = error} ->
@@ -452,6 +435,8 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
     state = if state.phase == :closing, do: state, else: close(state, Error.new(:disconnected))
     finish(%{state | port: nil}, status == 0 and state.close_ack == true)
   end
+
+  def handle_info(:startup_timeout, %{phase: :new} = state), do: {:stop, :normal, state}
 
   def handle_info(:startup_timeout, %{waiter: waiter} = state) when waiter != nil,
     do: continue(close(state, Error.new(:timeout)))
@@ -821,13 +806,15 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
        do: close(state, Error.new(:stale_discovery))
 
   defp success(%{waiter: waiter} = state, %{characteristics: routes}) when waiter != nil do
-    if now() >= state.deadline do
-      close(state, Error.new(:timeout))
-    else
-      Process.cancel_timer(state.startup_timer)
-      Process.demonitor(state.starter, [:flush])
-      GenServer.reply(waiter, {:ok, state.handle})
-      %{state | waiter: nil, starter: nil, phase: :ready, active: nil, routes: routes}
+    case startup_budget(state) do
+      {:ok, _} ->
+        Process.cancel_timer(state.startup_timer)
+        Process.demonitor(state.starter, [:flush])
+        GenServer.reply(waiter, {:ok, state.handle})
+        %{state | waiter: nil, starter: nil, phase: :ready, active: nil, routes: routes}
+
+      {:error, error} ->
+        close(state, error)
     end
   end
 
@@ -838,6 +825,33 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
       reply(state.active, {:ok, value})
       dispatch(%{state | active: nil})
     end
+  end
+
+  defp verify_native(state) do
+    parent = self()
+
+    {pid, ref} =
+      :erlang.spawn_opt(
+        fn ->
+          send(
+            parent,
+            {:verified, self(), Artifacts.verify(state.options.artifacts, state.deadline)}
+          )
+        end,
+        [:link, :monitor]
+      )
+
+    {:noreply,
+     %{
+       state
+       | phase: :verifying,
+         starter: Process.monitor(elem(state.waiter, 0)),
+         verifier: {pid, ref}
+     }}
+  end
+
+  defp startup_budget(state) do
+    NativeStartup.remaining(state.options.owner, state.waiter, state.deadline)
   end
 
   defp startup_send(state, id, kind, parameters) do
@@ -853,11 +867,13 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
       timer: nil
     }
 
-    state = %{state | active: active}
-
-    if send_frame(state.port, id, kind, parameters, state.deadline),
-      do: state,
-      else: close(state, Error.new(:timeout))
+    with {:ok, _} <- startup_budget(state),
+         true <- send_frame(state.port, id, kind, parameters, state.deadline) do
+      %{state | active: active}
+    else
+      {:error, error} -> close(state, error)
+      false -> close(state, Error.new(:timeout))
+    end
   end
 
   defp dispatch(%{active: nil, queue: [entry | rest], phase: :ready} = state) do

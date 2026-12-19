@@ -5,7 +5,7 @@ defmodule Wotex.BLE.CoreBluetoothClientTest do
 
   use ExUnit.Case, async: false
   alias Wotex.{BLE, ThingDescription}
-  alias Wotex.BLE.{Address, CoreBluetooth, Error, NativeCommand, Procedure}
+  alias Wotex.BLE.{Address, CoreBluetooth, Error, NativeCommand, Procedure, StartupBarrier}
   alias Wotex.BLE.CoreBluetooth.{Characteristic, Options, Peer}
   alias Wotex.Runtime.{ConsumedThing, Context}
 
@@ -107,6 +107,34 @@ defmodule Wotex.BLE.CoreBluetoothClientTest do
     assert {:ok, :written} = BLE.write(session, address, <<0, 255>>)
     assert {:ok, @accepted} = BLE.write(session, address, <<0, 255>>, write_mode: :without_response)
     assert :ok = BLE.disconnect(session)
+  end
+
+  test "an abandoned connection expires even without an open call", context do
+    {opts, path} = options(context)
+    assert {:ok, values} = Options.new(opts, self())
+    assert {:ok, connection} = GenServer.start(CoreBluetooth.Connection, {values, deadline(100)})
+    monitor = Process.monitor(connection)
+    assert_receive {:DOWN, ^monitor, :process, ^connection, :normal}, 1_000
+    refute File.exists?(path <> ".pid")
+  end
+
+  for phase <- [:requested, :verified, :ready, :open, :discovered], cause <- [:owner, :starter] do
+    test "CoreBluetooth stops after #{phase} if the #{cause} is gone", context do
+      interrupt_startup(context, unquote(phase), unquote(cause))
+    end
+  end
+
+  defp interrupt_startup(context, phase, cause) do
+    owner = StartupBarrier.owner()
+    {opts, path} = options(context)
+    assert {:ok, values} = Options.new(Keyword.put(opts, :owner, owner), self())
+    assert {:ok, connection} = GenServer.start(CoreBluetooth.Connection, {values, deadline(5_000)})
+    :ok = StartupBarrier.interrupt(connection, phase, owner, cause)
+    assert File.exists?(path <> ".pid") == phase in [:ready, :open, :discovered]
+    assert_retired(path)
+    commands = Enum.map(calls(path), & &1["operation"])
+    if phase in [:requested, :verified, :ready], do: refute("open" in commands)
+    if phase != :discovered, do: refute("discover" in commands)
   end
 
   test "pure values and closed startup options reject malformed or forged selectors", context do

@@ -9,8 +9,9 @@ separately.
   lifecycle explicitly. Keep the local owner and initiating caller alive
   through startup. Loading the package starts none of them.
 - Select CoreBluetooth explicitly on macOS with its own Peer, fresh generation,
-  system pairing policy and verified native artifacts. Choose permission-request
-  policy explicitly; keep private peripheral identifiers out of portable profiles.
+  system pairing policy and verified native artifacts. Keep the owner and
+  caller alive through discovery. Choose permission-request policy explicitly
+  and keep private peripheral identifiers out of portable profiles.
   Retain discovered route tokens when UUIDs repeat. Supervise explicit notification
   receivers, preserve `corebluetooth_value_update` metadata and cancel with the
   same session. Cancellation may close the generation while a point operation

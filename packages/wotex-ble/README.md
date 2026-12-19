@@ -122,8 +122,9 @@ For macOS operations, select `client: Wotex.BLE.CoreBluetooth`, an explicit
 `pairing: :system` and the native executable/guardian paths and digests from the
 CoreBluetooth build. `permission: :require_authorized` is the default;
 `:request` explicitly permits the SDK permission path. The local `owner` defaults
-to the caller. Startup verifies artifacts and discovers routes under one
-deadline. `discover/2` returns the complete bounded snapshot;
+to the caller. Keep both alive until the session is returned. Startup checks
+both processes and one deadline through artifact verification, native open
+and discovery. `discover/2` returns the complete bounded snapshot.
 `Wotex.BLE.CoreBluetooth.Characteristic.address/1` retains an exact route when
 UUIDs repeat. Typed reads, both write modes and health checks use the same facade.
 The connection admits 64 calls including one active procedure; queued expiry

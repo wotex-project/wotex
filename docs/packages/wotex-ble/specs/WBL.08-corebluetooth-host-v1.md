@@ -1,6 +1,6 @@
 # CoreBluetooth host v1
 
-Version: 0.9.0. Updated: 2026-10-20. Status: accepted delivery contract.
+Version: 0.9.1. Updated: 2026-12-19. Status: accepted delivery contract.
 Owner: [WBL.08](WBL.08-write-modes-and-native-hosts.md), requirements 01–04.
 Implementation and executed evidence are recorded in the package catalogue.
 
@@ -276,6 +276,17 @@ malformed/mismatched output and native loss retire the generation without replay
 Wire IDs are assigned only at dispatch. Public calls remain bounded even for a
 forged or unresponsive PID. Inspection/status and errors omit private routing
 identity, artifact paths, native text and request values.
+
+Start the timer at initialization so that an absent first call cannot
+leave an idle connection. Check both participants before verification.
+A verified artifact pair, native ready event, open response or complete
+discovery can arrive ahead of a participant monitor. Recheck the local
+owner and initiating caller after that receipt and before advancing to
+guardian launch, open, discovery or handle delivery respectively. Retain
+the first startup deadline throughout. Expiry returns `timeout`. Loss
+of a participant returns `disconnected` to a surviving caller. Close an
+already started host through its existing retirement path. A lost
+starter must not leave a ready session behind with a different owner.
 
 Discovery returns at most 256 immutable CoreBluetooth Characteristic values.
 Each carries exact service/characteristic UUIDs, generation, route token and

@@ -1,6 +1,6 @@
 # WBL.08 — Explicit write modes and native host parity
 
-Version: 0.11.0. Updated: 2026-10-20. Status: accepted target.
+Version: 0.11.1. Updated: 2026-12-19. Status: accepted target.
 Implementation: partial; explicit BlueZ modes and native queue evidence are
 implemented. The CoreBluetooth SDK owner, native process, explicit macOS build
 and public point Client/Runtime integration are implemented with scoped software
@@ -40,6 +40,16 @@ consumer-supplied configuration. Loading the package starts no host, permission
 prompt or discovery. The consumer supervises permission, pairing/security,
 discovery, writes, subscriptions, cancellation and retirement. A macOS backend
 does not require Linux dependencies merely to load it.
+
+For both persistent backends, keep the initiating caller and local session
+owner alive through startup. Bound the wait for the first call from
+initialization. Check both processes before verification. Recheck both
+and the original deadline at guardian launch, before submitting each
+native startup operation and before returning the session. A pending
+success cannot override participant loss or deadline expiry. Before
+launch, leave the guardian and SDK host unstarted. After launch, retire
+the generation and submit no further startup work. An explicitly assigned
+owner can outlive the caller after successful handoff.
 
 Native peripheral identifiers are private host-route identities, not portable
 device IDs or authentication. Validate service/characteristic association for
