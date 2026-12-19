@@ -190,16 +190,8 @@ defmodule Wotex.Runtime.Implementation.JSON do
 
   defp emit(value, depth, nodes, bytes, limits) when is_map(value) and not is_struct(value) do
     with :ok <- container(depth, map_size(value), limits),
-         true <- Enum.all?(Map.keys(value), &(is_binary(&1) and String.valid?(&1))) do
-      pairs =
-        Enum.sort_by(value, fn {key, _} ->
-          :unicode.characters_to_binary(key, :utf8, {:utf16, :big})
-        end)
-
+         {:ok, pairs} <- ordered_pairs(Map.to_list(value), limits.string) do
       emit_object(pairs, [], depth + 1, nodes + 1, bytes + 2, limits)
-    else
-      {:error, _} = error -> error
-      _ -> {:error, :invalid_descriptor}
     end
   end
 
@@ -211,19 +203,59 @@ defmodule Wotex.Runtime.Implementation.JSON do
 
   defp emit(value, _, nodes, bytes, limits) do
     with {:ok, part} <- scalar(value, limits),
-         :ok <- size(bytes + IO.iodata_length(part), limits.bytes) do
-      {:ok, part, nodes + 1, bytes + IO.iodata_length(part)}
+         total = bytes + IO.iodata_length(part),
+         :ok <- size(total, limits.bytes) do
+      {:ok, part, nodes + 1, total}
     end
   end
+
+  # UTF-8 byte order equals UTF-16 code-unit order for all-ASCII keys.
+  # Use one ordering for the whole object, including mixed or astral keys.
+  defp ordered_pairs(pairs, limit) do
+    case key_order(pairs, limit, :ascii) do
+      :ascii ->
+        {:ok, :lists.keysort(1, pairs)}
+
+      :utf16 ->
+        sorted =
+          Enum.sort_by(pairs, fn {key, _} ->
+            :unicode.characters_to_binary(key, :utf8, {:utf16, :big})
+          end)
+
+        {:ok, sorted}
+
+      {:error, _} = error ->
+        error
+    end
+  end
+
+  defp key_order([], _, order), do: order
+
+  defp key_order([{key, _} | rest], limit, order) when is_binary(key) do
+    cond do
+      byte_size(key) > limit -> {:error, :limit_exceeded}
+      ascii?(key) -> key_order(rest, limit, order)
+      String.valid?(key) -> key_order(rest, limit, :utf16)
+      true -> {:error, :invalid_descriptor}
+    end
+  end
+
+  defp key_order(_, _, _), do: {:error, :invalid_descriptor}
+
+  defp ascii?(<<>>), do: true
+  defp ascii?(<<byte, rest::binary>>) when byte < 128, do: ascii?(rest)
+  defp ascii?(_), do: false
 
   defp emit_object([], acc, _, nodes, bytes, limits), do: finish(?{, ?}, acc, nodes, bytes, limits)
 
   defp emit_object([{key, value} | rest], acc, depth, nodes, bytes, limits) do
-    with {:ok, key} <- scalar(key, limits),
-         bytes = bytes + IO.iodata_length(key) + 1 + if(acc == [], do: 0, else: 1),
-         :ok <- size(bytes, limits.bytes),
+    key = [?", escape(key), ?"]
+
+    bytes = bytes + IO.iodata_length(key) + 1 + if(acc == [], do: 0, else: 1)
+
+    with :ok <- size(bytes, limits.bytes),
          {:ok, value, nodes, bytes} <- emit(value, depth, nodes, bytes, limits) do
-      emit_object(rest, [[key, ?:, value] | acc], depth, nodes, bytes, limits)
+      emit_object(rest, prepend([key, ?:, value], acc), depth, nodes, bytes, limits)
     end
   end
 
@@ -234,7 +266,7 @@ defmodule Wotex.Runtime.Implementation.JSON do
        when count < limits.entries do
     with {:ok, part, nodes, bytes} <-
            emit(value, depth, nodes, bytes + if(count == 0, do: 0, else: 1), limits) do
-      emit_array(rest, [part | acc], count + 1, depth, nodes, bytes, limits)
+      emit_array(rest, prepend(part, acc), count + 1, depth, nodes, bytes, limits)
     end
   end
 
@@ -243,9 +275,12 @@ defmodule Wotex.Runtime.Implementation.JSON do
 
   defp emit_array(_, _, _, _, _, _, _), do: {:error, :invalid_descriptor}
 
+  defp prepend(part, []), do: [part]
+  defp prepend(part, acc), do: [part, ?, | acc]
+
   defp finish(open, close, acc, nodes, bytes, limits) do
     with :ok <- size(bytes, limits.bytes) do
-      {:ok, [open, Enum.intersperse(Enum.reverse(acc), ?,), close], nodes, bytes}
+      {:ok, [open | :lists.reverse(acc, [close])], nodes, bytes}
     end
   end
 
@@ -274,36 +309,28 @@ defmodule Wotex.Runtime.Implementation.JSON do
 
   defp scalar(_, _), do: {:error, :invalid_descriptor}
 
-  defp escape(value) do
-    for <<point::utf8 <- value>> do
-      case point do
-        ?" ->
-          "\\\""
+  # Work on byte runs after UTF-8 validation. Neither a multibyte character
+  # nor an ordinary descriptor key needs to be copied into individual binaries.
+  defp escape(value), do: escape(value, value, 0, [])
 
-        ?\\ ->
-          "\\\\"
+  defp escape(<<>>, original, _, []), do: original
+  defp escape(<<>>, original, _, acc), do: Enum.reverse([original | acc])
 
-        8 ->
-          "\\b"
+  defp escape(<<byte, rest::binary>>, original, length, acc)
+       when byte >= 32 and byte not in [?", ?\\],
+       do: escape(rest, original, length + 1, acc)
 
-        9 ->
-          "\\t"
-
-        10 ->
-          "\\n"
-
-        12 ->
-          "\\f"
-
-        13 ->
-          "\\r"
-
-        point when point < 32 ->
-          ["\\u", String.pad_leading(String.downcase(Integer.to_string(point, 16)), 4, "0")]
-
-        point ->
-          <<point::utf8>>
-      end
-    end
+  defp escape(<<byte, rest::binary>>, original, length, acc) do
+    acc = if length == 0, do: acc, else: [binary_part(original, 0, length) | acc]
+    escape(rest, rest, 0, [escaped(byte) | acc])
   end
+
+  defp escaped(?"), do: "\\\""
+  defp escaped(?\\), do: "\\\\"
+  defp escaped(8), do: "\\b"
+  defp escaped(9), do: "\\t"
+  defp escaped(10), do: "\\n"
+  defp escaped(12), do: "\\f"
+  defp escaped(13), do: "\\r"
+  defp escaped(control), do: ["\\u00", Base.encode16(<<control>>, case: :lower)]
 end

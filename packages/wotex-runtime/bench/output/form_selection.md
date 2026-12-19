@@ -72,29 +72,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">select Action Form (invokeaction)</td>
-    <td style="white-space: nowrap; text-align: right">23.51 K</td>
-    <td style="white-space: nowrap; text-align: right">42.54 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.87%</td>
-    <td style="white-space: nowrap; text-align: right">42.71 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">54.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">24.68 K</td>
+    <td style="white-space: nowrap; text-align: right">40.53 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.99%</td>
+    <td style="white-space: nowrap; text-align: right">39.88 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">50.96 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select Property Form (readproperty)</td>
-    <td style="white-space: nowrap; text-align: right">22.26 K</td>
-    <td style="white-space: nowrap; text-align: right">44.91 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.44%</td>
-    <td style="white-space: nowrap; text-align: right">44.96 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">57.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">23.53 K</td>
+    <td style="white-space: nowrap; text-align: right">42.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;11.97%</td>
+    <td style="white-space: nowrap; text-align: right">41.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">54.79 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select top-level Form (readallproperties)</td>
-    <td style="white-space: nowrap; text-align: right">17.82 K</td>
-    <td style="white-space: nowrap; text-align: right">56.11 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.18%</td>
-    <td style="white-space: nowrap; text-align: right">56 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">71.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">18.36 K</td>
+    <td style="white-space: nowrap; text-align: right">54.48 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.05%</td>
+    <td style="white-space: nowrap; text-align: right">54.13 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">68.96 &micro;s</td>
   </tr>
 
 </table>
@@ -109,20 +109,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">select Action Form (invokeaction)</td>
-    <td style="white-space: nowrap;text-align: right">23.51 K</td>
+    <td style="white-space: nowrap;text-align: right">24.68 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select Property Form (readproperty)</td>
-    <td style="white-space: nowrap; text-align: right">22.26 K</td>
-    <td style="white-space: nowrap; text-align: right">1.06x</td>
+    <td style="white-space: nowrap; text-align: right">23.53 K</td>
+    <td style="white-space: nowrap; text-align: right">1.05x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select top-level Form (readallproperties)</td>
-    <td style="white-space: nowrap; text-align: right">17.82 K</td>
-    <td style="white-space: nowrap; text-align: right">1.32x</td>
+    <td style="white-space: nowrap; text-align: right">18.36 K</td>
+    <td style="white-space: nowrap; text-align: right">1.34x</td>
   </tr>
 
 </table>
@@ -172,29 +172,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">select Action Form (invokeaction)</td>
-    <td style="white-space: nowrap; text-align: right">231.57</td>
-    <td style="white-space: nowrap; text-align: right">4.32 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1.62%</td>
-    <td style="white-space: nowrap; text-align: right">4.32 ms</td>
-    <td style="white-space: nowrap; text-align: right">4.52 ms</td>
+    <td style="white-space: nowrap; text-align: right">249.28</td>
+    <td style="white-space: nowrap; text-align: right">4.01 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2.24%</td>
+    <td style="white-space: nowrap; text-align: right">4.02 ms</td>
+    <td style="white-space: nowrap; text-align: right">4.23 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select Property Form (readproperty)</td>
-    <td style="white-space: nowrap; text-align: right">223.97</td>
+    <td style="white-space: nowrap; text-align: right">224.34</td>
     <td style="white-space: nowrap; text-align: right">4.46 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.23%</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.31%</td>
     <td style="white-space: nowrap; text-align: right">4.46 ms</td>
-    <td style="white-space: nowrap; text-align: right">4.73 ms</td>
+    <td style="white-space: nowrap; text-align: right">4.88 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select top-level Form (readallproperties)</td>
-    <td style="white-space: nowrap; text-align: right">164.34</td>
-    <td style="white-space: nowrap; text-align: right">6.08 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1.72%</td>
-    <td style="white-space: nowrap; text-align: right">6.08 ms</td>
-    <td style="white-space: nowrap; text-align: right">6.33 ms</td>
+    <td style="white-space: nowrap; text-align: right">175.15</td>
+    <td style="white-space: nowrap; text-align: right">5.71 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1.81%</td>
+    <td style="white-space: nowrap; text-align: right">5.70 ms</td>
+    <td style="white-space: nowrap; text-align: right">5.98 ms</td>
   </tr>
 
 </table>
@@ -209,20 +209,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">select Action Form (invokeaction)</td>
-    <td style="white-space: nowrap;text-align: right">231.57</td>
+    <td style="white-space: nowrap;text-align: right">249.28</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select Property Form (readproperty)</td>
-    <td style="white-space: nowrap; text-align: right">223.97</td>
-    <td style="white-space: nowrap; text-align: right">1.03x</td>
+    <td style="white-space: nowrap; text-align: right">224.34</td>
+    <td style="white-space: nowrap; text-align: right">1.11x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select top-level Form (readallproperties)</td>
-    <td style="white-space: nowrap; text-align: right">164.34</td>
-    <td style="white-space: nowrap; text-align: right">1.41x</td>
+    <td style="white-space: nowrap; text-align: right">175.15</td>
+    <td style="white-space: nowrap; text-align: right">1.42x</td>
   </tr>
 
 </table>
@@ -272,29 +272,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">select Action Form (invokeaction)</td>
-    <td style="white-space: nowrap; text-align: right">1.79 K</td>
-    <td style="white-space: nowrap; text-align: right">558.52 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.28%</td>
-    <td style="white-space: nowrap; text-align: right">557.17 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">611.34 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.92 K</td>
+    <td style="white-space: nowrap; text-align: right">519.72 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.93%</td>
+    <td style="white-space: nowrap; text-align: right">519.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">571.51 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select Property Form (readproperty)</td>
-    <td style="white-space: nowrap; text-align: right">1.74 K</td>
-    <td style="white-space: nowrap; text-align: right">574.36 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.62%</td>
-    <td style="white-space: nowrap; text-align: right">574.71 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">625.47 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.80 K</td>
+    <td style="white-space: nowrap; text-align: right">555.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.59%</td>
+    <td style="white-space: nowrap; text-align: right">556.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">610.66 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select top-level Form (readallproperties)</td>
-    <td style="white-space: nowrap; text-align: right">1.28 K</td>
-    <td style="white-space: nowrap; text-align: right">783.14 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.22%</td>
-    <td style="white-space: nowrap; text-align: right">785 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">843.30 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.31 K</td>
+    <td style="white-space: nowrap; text-align: right">763.18 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.52%</td>
+    <td style="white-space: nowrap; text-align: right">764.94 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">833.49 &micro;s</td>
   </tr>
 
 </table>
@@ -309,20 +309,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">select Action Form (invokeaction)</td>
-    <td style="white-space: nowrap;text-align: right">1.79 K</td>
+    <td style="white-space: nowrap;text-align: right">1.92 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select Property Form (readproperty)</td>
-    <td style="white-space: nowrap; text-align: right">1.74 K</td>
-    <td style="white-space: nowrap; text-align: right">1.03x</td>
+    <td style="white-space: nowrap; text-align: right">1.80 K</td>
+    <td style="white-space: nowrap; text-align: right">1.07x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">select top-level Form (readallproperties)</td>
-    <td style="white-space: nowrap; text-align: right">1.28 K</td>
-    <td style="white-space: nowrap; text-align: right">1.4x</td>
+    <td style="white-space: nowrap; text-align: right">1.31 K</td>
+    <td style="white-space: nowrap; text-align: right">1.47x</td>
   </tr>
 
 </table>

@@ -13,21 +13,15 @@ defmodule Wotex.Runtime.Codec.Value do
   @doc "Revalidates the closed algebra, depth, node count and encoded output size."
   @spec validate(term()) :: {:ok, t()} | {:error, Error.t()}
   def validate(value) do
-    with {:ok, _} <- visit(value, 1, 0),
-         {:ok, _} <- canonical(value) do
-      {:ok, value}
-    else
-      {:error, %Error{}} = error -> error
-      {:error, code} when code in [:output_limit, :unsupported_value] -> failure(code)
-      _ -> failure(:unsupported_value)
-    end
+    with {:ok, _} <- encode(value), do: {:ok, value}
   end
 
   @doc "Returns bounded RFC 8785 canonical bytes after validating the typed tree."
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(value) do
-    with {:ok, value} <- validate(value) do
-      canonical(value)
+    case visit(value, 1, 0) do
+      {:ok, _} -> canonical(value)
+      {:error, code} -> failure(code)
     end
   end
 
