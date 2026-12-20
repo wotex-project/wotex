@@ -143,12 +143,9 @@ defmodule Wotex.CoAP.ExchangeLifecycleTest do
     resources = resources(session)
     start = System.monotonic_time(:millisecond)
     send(owner, :finish)
-    monitor = resources.monitor
-    pid = session.pid
-    assert_receive {:DOWN, ^monitor, :process, ^pid, :normal}, 100
+    assert_clean(resources, :normal, 100)
     assert System.monotonic_time(:millisecond) - start < 1000
     assert {:error, %Error{code: :connection_closed, effect: :unknown}} = Task.await(call)
-    assert_clean(resources)
     assert :ok = CoAP.disconnect(session)
     close_peer(peer)
   end
@@ -250,7 +247,7 @@ defmodule Wotex.CoAP.ExchangeLifecycleTest do
     resources = resources(session)
     true = :erlang.suspend_process(session.pid)
     assert {:error, %Error{code: :cleanup_timeout}} = CoAP.disconnect(session)
-    assert_clean(resources)
+    assert_clean(resources, :killed)
     assert :ok = CoAP.disconnect(session)
     close_peer(peer)
   end
@@ -602,7 +599,10 @@ defmodule Wotex.CoAP.ExchangeLifecycleTest do
     }
   end
 
-  defp assert_clean(resources) do
+  defp assert_clean(resources, expected \\ :normal, timeout \\ 1000) do
+    # terminate/2 closes the adapter and replies to callers before the owner exits.
+    %{pid: pid, monitor: monitor} = resources
+    assert_receive {:DOWN, ^monitor, :process, ^pid, ^expected}, timeout
     adapter_monitor = resources.adapter_monitor
     adapter = resources.adapter
     assert_receive {:DOWN, ^adapter_monitor, :process, ^adapter, reason}, 1000
