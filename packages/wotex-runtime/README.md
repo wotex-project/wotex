@@ -100,9 +100,15 @@ Trusted BEAM tasks provide no VM or descendant isolation. Protocol
 bindings own process executors and native qualification.
 
 `Wotex.Runtime.Codec.Wire` validates and canonically encodes the process-codec
-v1 frames. Its immutable stream supports fragmented and coalesced input under
-explicit frame and queue limits. A valid frame establishes syntax only; the
-binding still owns handshake state, correlation, deadlines and process custody.
+v1 frames. Pass raw bytes, flat metadata, the Call, sequence and remaining
+milliseconds to `Wire.encode_request/5`. It checks that the line fits before
+expanding bytes to Base64. Use `Wire.encode/2` for other frames with a smaller
+byte limit. The LF counts toward that limit.
+
+Use `Wire.feed/2` for a batch or `Wire.feed_one/2` when expecting exactly one
+reply. Both support fragmented input. The latter rejects even a partial next
+frame. The binding owns handshake state, correlation, deadlines and process
+custody.
 
 `Wotex.Runtime.Codec.JSON.decode/1` maps bounded JSON bytes into the same inert
 algebra without native floats. Integral tokens retain exact signed/unsigned

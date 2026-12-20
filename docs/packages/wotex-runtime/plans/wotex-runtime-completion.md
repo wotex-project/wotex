@@ -1,6 +1,6 @@
 # Wotex Runtime completion contract
 
-Plan `WRT-C@1.8.0` governs package `wotex_runtime 0.1.0`. It defines durable
+Plan `WRT-C@1.9.0` governs package `wotex_runtime 0.1.0`. It defines durable
 requirements, not mutable approval or progress. Requirement changes need review
 and a plan revision; historical Git content remains immutable. The normative
 catalogue is `docs/packages/wotex-runtime/specs/catalogue.yaml`.
@@ -47,7 +47,7 @@ acquire an SDK dependency or native process manager.
 
 ## Optional implementation delivery
 
-WRT.04 at 1.2.0, WRT.05 at 1.2.0 and WRT.06 at 1.4.5 are optional contracts
+WRT.04 at 1.2.0, WRT.05 at 1.2.0 and WRT.06 at 1.5.0 are optional contracts
 with specified APIs and receipt formats. WRT.04 admission, WRT.05 lifecycle values and WRT.06's trusted BEAM
 codec seam are implemented; their native and independent-consumer qualification
 remain open in the package
@@ -145,6 +145,14 @@ remote supervisors are refused. This is local trusted-task custody, without
 native process enforcement or VM isolation. The
 [task custody record](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-runtime/provenance/codec-task-custody-2026-10.md) binds executed
 regressions, selected caller/archive checks and exact source/artifact identities.
+
+For the process-codec binding, compare encoded requests with literal v1
+frames at the admitted limit including LF. Use an independent call trace to
+check that a one-byte shortfall prevents Base64 expansion. Exercise both
+a tighter policy and a tighter descriptor, then split a single reply at
+every boundary. Reject even an incomplete second frame. Check retained
+binary storage after consuming a large batch and verify the installed API
+in an isolated consumer without granting a native process any privileges.
 
 The [generic exact JSON decoder](../specs/WRT.06-json-values-v1.md) is an owned
 WRT-C09 addition. It is a pure fixed-format implementation of the existing codec

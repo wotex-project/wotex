@@ -1,6 +1,6 @@
 # WRT.06: Bounded, inert codec profile
 
-Specification `WRT.06@1.4.5`. Package owner: `wotex_runtime`.
+Specification `WRT.06@1.5.0`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 This optional profile defines deterministic decoding of explicit bytes and
 metadata into inert typed values. It is not a transport, device enrollment,
@@ -287,6 +287,28 @@ configuration must match its declared JCS SHA-256; this is consistency checking,
 not integrity or schema qualification. No module or process is resolved from
 a wire field. Failures use fixed `protocol_fault`, phase `decode`, empty details.
 
+`Wire.encode/2` accepts a validated frame shape and a byte ceiling in
+`1..131072`. It validates the frame again and applies the ceiling to the
+entire encoded line. Invalid ceilings and oversized frames fail with the
+same protocol error as `encode/1`.
+
+`Wire.encode_request(input, metadata, call, sequence, budget_ms)` returns
+`{:ok, bytes}` for the canonical v1 decode line or a structured error. It
+runs `Codec.validate_request/3`, requires the process-codec binding and
+uses the Call's request id. The binding supplies the next positive safe
+sequence and remaining positive time in whole milliseconds, no greater
+than either 1,000 or the admitted request limit. The encoder reserves
+`4 * ceil(input_length / 3)` bytes and the LF before encoding the empty
+Base64 envelope. If the canonical envelope with escaped fields does not
+fit the remaining frame budget, it MUST refuse before expanding the input.
+This also holds for a consumer policy tighter than the descriptor.
+
+Preserve errors from request validation. A BEAM Call returns
+`incompatible_binding`, and an invalid sequence, budget or oversized
+request returns `invalid_input` at admission. Errors contain no input,
+metadata or request id. The host checks expiry and sequence exhaustion
+separately. Local encoding neither consumes a sequence nor writes bytes.
+
 `Wire.new/1` takes a closed atom-keyed map with exactly `frame_bytes` in
 `1..131072` and `queue_bytes` in `1..262144`. It returns
 `{:ok, %Wire{buffer: <<>>, frame_bytes: limit, queue_bytes: limit}}` or
@@ -295,12 +317,20 @@ binary chunk, returning `{:ok, [frame_map], new_wire}` or a fixed protocol error
 It supports fragmented UTF-8 and multiple complete frames in one chunk. It
 checks buffer-plus-chunk against queue_bytes before concatenation, checks each
 frame including LF against frame_bytes before parsing, and retains only the
-last partial frame. A partial frame must leave room for its required LF.
+last partial frame. Its retained binary must not pin the consumed prefix
+or a larger backing allocation. A partial frame must leave room for its
+required LF within both the frame and queue limits.
 Every call revalidates forged state, including no complete frame in the buffer.
 Inspection omits the buffered bytes. After an error the binding terminates the
 instance rather than resuming the parser or resynchronizing foreign output.
 
-These pure functions establish syntax only. Their success cannot establish
+`Wire.feed_one/2` takes the same arguments and returns the same shapes as
+`feed/2` with at most one frame. Use it when awaiting exactly one ready
+frame or reply. It checks the combined size against both ceilings before
+concatenation and rejects any byte after the first LF, including a partial
+second message, before decoding a second frame.
+
+These pure functions establish syntax and static limits. Their success cannot establish
 ready state, a timely reply, a valid generation or process resource enforcement.
 
 ### Wire grammar
@@ -382,7 +412,8 @@ owner death, timeout cleanup, overload and current-policy/late-reply refusal.
 `Wire` implements the pure C04 grammar and incremental framing.
 `test/wotex/runtime/codec_wire_test.exs` checks the repository-authored corpus
 in `test/support/codec_wire_vectors.json`, malformed frames, UTF-8 fragmentation,
-coalescing and exact size/depth/node limits. The isolated package consumer also
+coalescing, backing binary storage, pre-expansion refusal, single responses
+and exact size/depth/node limits. The isolated package consumer also
 exercises this public seam. These tests do not establish independent
 process-codec interoperability or consumer usefulness. Live handshake/exchange,
 native custody/enforcement and independent implementations remain open. The

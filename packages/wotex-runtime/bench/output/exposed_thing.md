@@ -71,38 +71,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">dispatch invokeaction</td>
-    <td style="white-space: nowrap; text-align: right">15.97 M</td>
-    <td style="white-space: nowrap; text-align: right">62.60 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1782.10%</td>
-    <td style="white-space: nowrap; text-align: right">58.30 ns</td>
-    <td style="white-space: nowrap; text-align: right">75 ns</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">dispatch readproperty</td>
-    <td style="white-space: nowrap; text-align: right">12.91 M</td>
-    <td style="white-space: nowrap; text-align: right">77.44 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;976.91%</td>
-    <td style="white-space: nowrap; text-align: right">75 ns</td>
-    <td style="white-space: nowrap; text-align: right">91.70 ns</td>
+    <td style="white-space: nowrap; text-align: right">9.49 M</td>
+    <td style="white-space: nowrap; text-align: right">105.39 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2597.70%</td>
+    <td style="white-space: nowrap; text-align: right">83 ns</td>
+    <td style="white-space: nowrap; text-align: right">250 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">dispatch_thing readallproperties</td>
-    <td style="white-space: nowrap; text-align: right">10.95 M</td>
-    <td style="white-space: nowrap; text-align: right">91.30 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5073.64%</td>
+    <td style="white-space: nowrap; text-align: right">9.18 M</td>
+    <td style="white-space: nowrap; text-align: right">108.89 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5322.45%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
-    <td style="white-space: nowrap; text-align: right">125 ns</td>
+    <td style="white-space: nowrap; text-align: right">208 ns</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">dispatch readproperty</td>
+    <td style="white-space: nowrap; text-align: right">7.77 M</td>
+    <td style="white-space: nowrap; text-align: right">128.62 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2597.31%</td>
+    <td style="white-space: nowrap; text-align: right">84 ns</td>
+    <td style="white-space: nowrap; text-align: right">250 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description and handlers)</td>
-    <td style="white-space: nowrap; text-align: right">0.0205 M</td>
-    <td style="white-space: nowrap; text-align: right">48783.06 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.17%</td>
-    <td style="white-space: nowrap; text-align: right">48000 ns</td>
-    <td style="white-space: nowrap; text-align: right">61916 ns</td>
+    <td style="white-space: nowrap; text-align: right">0.0190 M</td>
+    <td style="white-space: nowrap; text-align: right">52705.74 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7.83%</td>
+    <td style="white-space: nowrap; text-align: right">51583 ns</td>
+    <td style="white-space: nowrap; text-align: right">65000 ns</td>
   </tr>
 
 </table>
@@ -117,26 +117,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">dispatch invokeaction</td>
-    <td style="white-space: nowrap;text-align: right">15.97 M</td>
+    <td style="white-space: nowrap;text-align: right">9.49 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">dispatch readproperty</td>
-    <td style="white-space: nowrap; text-align: right">12.91 M</td>
-    <td style="white-space: nowrap; text-align: right">1.24x</td>
+    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
+    <td style="white-space: nowrap; text-align: right">9.18 M</td>
+    <td style="white-space: nowrap; text-align: right">1.03x</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
-    <td style="white-space: nowrap; text-align: right">10.95 M</td>
-    <td style="white-space: nowrap; text-align: right">1.46x</td>
+    <td style="white-space: nowrap">dispatch readproperty</td>
+    <td style="white-space: nowrap; text-align: right">7.77 M</td>
+    <td style="white-space: nowrap; text-align: right">1.22x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description and handlers)</td>
-    <td style="white-space: nowrap; text-align: right">0.0205 M</td>
-    <td style="white-space: nowrap; text-align: right">779.26x</td>
+    <td style="white-space: nowrap; text-align: right">0.0190 M</td>
+    <td style="white-space: nowrap; text-align: right">500.12x</td>
   </tr>
 
 </table>
@@ -157,14 +157,14 @@ Memory Usage
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">dispatch readproperty</td>
-    <td style="white-space: nowrap">104 B</td>
-    <td>0.81x</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">dispatch_thing readallproperties</td>
     <td style="white-space: nowrap">72 B</td>
     <td>0.56x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">dispatch readproperty</td>
+    <td style="white-space: nowrap">104 B</td>
+    <td>0.81x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">new (validates the Thing Description and handlers)</td>
@@ -190,39 +190,39 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">dispatch invokeaction</td>
-    <td style="white-space: nowrap; text-align: right">12.12 M</td>
-    <td style="white-space: nowrap; text-align: right">82.51 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5457.81%</td>
+    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
+    <td style="white-space: nowrap; text-align: right">10.78 M</td>
+    <td style="white-space: nowrap; text-align: right">92.80 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6971.18%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
     <td style="white-space: nowrap; text-align: right">125 ns</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
-    <td style="white-space: nowrap; text-align: right">11.16 M</td>
-    <td style="white-space: nowrap; text-align: right">89.64 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6086.96%</td>
+    <td style="white-space: nowrap">dispatch invokeaction</td>
+    <td style="white-space: nowrap; text-align: right">10.25 M</td>
+    <td style="white-space: nowrap; text-align: right">97.58 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5608.88%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
-    <td style="white-space: nowrap; text-align: right">125 ns</td>
+    <td style="white-space: nowrap; text-align: right">208 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">dispatch readproperty</td>
-    <td style="white-space: nowrap; text-align: right">3.41 M</td>
-    <td style="white-space: nowrap; text-align: right">293.25 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1800.24%</td>
-    <td style="white-space: nowrap; text-align: right">291 ns</td>
-    <td style="white-space: nowrap; text-align: right">375 ns</td>
+    <td style="white-space: nowrap; text-align: right">2.56 M</td>
+    <td style="white-space: nowrap; text-align: right">391.10 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2061.55%</td>
+    <td style="white-space: nowrap; text-align: right">333 ns</td>
+    <td style="white-space: nowrap; text-align: right">1083 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description and handlers)</td>
-    <td style="white-space: nowrap; text-align: right">0.00458 M</td>
-    <td style="white-space: nowrap; text-align: right">218270.62 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.16%</td>
-    <td style="white-space: nowrap; text-align: right">216041 ns</td>
-    <td style="white-space: nowrap; text-align: right">270819.06 ns</td>
+    <td style="white-space: nowrap; text-align: right">0.00442 M</td>
+    <td style="white-space: nowrap; text-align: right">226462.99 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5.65%</td>
+    <td style="white-space: nowrap; text-align: right">226625 ns</td>
+    <td style="white-space: nowrap; text-align: right">260819.25 ns</td>
   </tr>
 
 </table>
@@ -236,27 +236,27 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">dispatch invokeaction</td>
-    <td style="white-space: nowrap;text-align: right">12.12 M</td>
+    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
+    <td style="white-space: nowrap;text-align: right">10.78 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
-    <td style="white-space: nowrap; text-align: right">11.16 M</td>
-    <td style="white-space: nowrap; text-align: right">1.09x</td>
+    <td style="white-space: nowrap">dispatch invokeaction</td>
+    <td style="white-space: nowrap; text-align: right">10.25 M</td>
+    <td style="white-space: nowrap; text-align: right">1.05x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">dispatch readproperty</td>
-    <td style="white-space: nowrap; text-align: right">3.41 M</td>
-    <td style="white-space: nowrap; text-align: right">3.55x</td>
+    <td style="white-space: nowrap; text-align: right">2.56 M</td>
+    <td style="white-space: nowrap; text-align: right">4.21x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description and handlers)</td>
-    <td style="white-space: nowrap; text-align: right">0.00458 M</td>
-    <td style="white-space: nowrap; text-align: right">2645.4x</td>
+    <td style="white-space: nowrap; text-align: right">0.00442 M</td>
+    <td style="white-space: nowrap; text-align: right">2440.22x</td>
   </tr>
 
 </table>
@@ -272,24 +272,24 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">dispatch invokeaction</td>
-    <td style="white-space: nowrap">128 B</td>
+    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
+    <td style="white-space: nowrap">72 B</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
-    <td style="white-space: nowrap">72 B</td>
-    <td>0.56x</td>
+    <td style="white-space: nowrap">dispatch invokeaction</td>
+    <td style="white-space: nowrap">128 B</td>
+    <td>1.78x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">dispatch readproperty</td>
     <td style="white-space: nowrap">104 B</td>
-    <td>0.81x</td>
+    <td>1.44x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">new (validates the Thing Description and handlers)</td>
     <td style="white-space: nowrap">596024 B</td>
-    <td>4656.44x</td>
+    <td>8278.11x</td>
   </tr>
 </table>
 
@@ -310,39 +310,39 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">dispatch invokeaction</td>
-    <td style="white-space: nowrap; text-align: right">10.57 M</td>
-    <td style="white-space: nowrap; text-align: right">94.61 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2131.47%</td>
-    <td style="white-space: nowrap; text-align: right">83 ns</td>
-    <td style="white-space: nowrap; text-align: right">125 ns</td>
-  </tr>
-
-  <tr>
     <td style="white-space: nowrap">dispatch_thing readallproperties</td>
-    <td style="white-space: nowrap; text-align: right">10.09 M</td>
-    <td style="white-space: nowrap; text-align: right">99.07 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4919.36%</td>
-    <td style="white-space: nowrap; text-align: right">83 ns</td>
-    <td style="white-space: nowrap; text-align: right">125 ns</td>
+    <td style="white-space: nowrap; text-align: right">15.14 M</td>
+    <td style="white-space: nowrap; text-align: right">66.07 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1795.75%</td>
+    <td style="white-space: nowrap; text-align: right">58.40 ns</td>
+    <td style="white-space: nowrap; text-align: right">75 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">dispatch readproperty</td>
-    <td style="white-space: nowrap; text-align: right">8.68 M</td>
-    <td style="white-space: nowrap; text-align: right">115.25 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2508.75%</td>
+    <td style="white-space: nowrap; text-align: right">7.42 M</td>
+    <td style="white-space: nowrap; text-align: right">134.70 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3218.61%</td>
     <td style="white-space: nowrap; text-align: right">125 ns</td>
-    <td style="white-space: nowrap; text-align: right">167 ns</td>
+    <td style="white-space: nowrap; text-align: right">209 ns</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">dispatch invokeaction</td>
+    <td style="white-space: nowrap; text-align: right">6.02 M</td>
+    <td style="white-space: nowrap; text-align: right">166.19 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1730.57%</td>
+    <td style="white-space: nowrap; text-align: right">84 ns</td>
+    <td style="white-space: nowrap; text-align: right">375 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description and handlers)</td>
-    <td style="white-space: nowrap; text-align: right">0.00061 M</td>
-    <td style="white-space: nowrap; text-align: right">1644058.65 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.79%</td>
-    <td style="white-space: nowrap; text-align: right">1644084 ns</td>
-    <td style="white-space: nowrap; text-align: right">1773306.58 ns</td>
+    <td style="white-space: nowrap; text-align: right">0.00057 M</td>
+    <td style="white-space: nowrap; text-align: right">1750745.07 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2.35%</td>
+    <td style="white-space: nowrap; text-align: right">1744000 ns</td>
+    <td style="white-space: nowrap; text-align: right">1889883.00 ns</td>
   </tr>
 
 </table>
@@ -356,27 +356,27 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">dispatch invokeaction</td>
-    <td style="white-space: nowrap;text-align: right">10.57 M</td>
+    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
+    <td style="white-space: nowrap;text-align: right">15.14 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">dispatch_thing readallproperties</td>
-    <td style="white-space: nowrap; text-align: right">10.09 M</td>
-    <td style="white-space: nowrap; text-align: right">1.05x</td>
+    <td style="white-space: nowrap">dispatch readproperty</td>
+    <td style="white-space: nowrap; text-align: right">7.42 M</td>
+    <td style="white-space: nowrap; text-align: right">2.04x</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">dispatch readproperty</td>
-    <td style="white-space: nowrap; text-align: right">8.68 M</td>
-    <td style="white-space: nowrap; text-align: right">1.22x</td>
+    <td style="white-space: nowrap">dispatch invokeaction</td>
+    <td style="white-space: nowrap; text-align: right">6.02 M</td>
+    <td style="white-space: nowrap; text-align: right">2.52x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description and handlers)</td>
-    <td style="white-space: nowrap; text-align: right">0.00061 M</td>
-    <td style="white-space: nowrap; text-align: right">17377.59x</td>
+    <td style="white-space: nowrap; text-align: right">0.00057 M</td>
+    <td style="white-space: nowrap; text-align: right">26499.73x</td>
   </tr>
 
 </table>
@@ -392,23 +392,23 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">dispatch invokeaction</td>
-    <td style="white-space: nowrap">128 B</td>
-    <td>&nbsp;</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">dispatch_thing readallproperties</td>
     <td style="white-space: nowrap">72 B</td>
-    <td>0.56x</td>
+    <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">dispatch readproperty</td>
     <td style="white-space: nowrap">104 B</td>
-    <td>0.81x</td>
+    <td>1.44x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">dispatch invokeaction</td>
+    <td style="white-space: nowrap">128 B</td>
+    <td>1.78x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">new (validates the Thing Description and handlers)</td>
-    <td style="white-space: nowrap">4966981.51 B</td>
-    <td>38804.54x</td>
+    <td style="white-space: nowrap">4966981.07 B</td>
+    <td>68985.85x</td>
   </tr>
 </table>

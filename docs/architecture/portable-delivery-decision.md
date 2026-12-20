@@ -1,6 +1,6 @@
 # Optional implementation delivery
 
-Decision `PD-ADR@1.5.5`, 2026-12-20. Accepted design direction. Implementation
+Decision `PD-ADR@1.5.6`, 2026-12-20. Accepted design direction. Implementation
 status is recorded by the package catalogue. Source review baseline:
 `c8c727a7c8c18fec82d80cc5ba88d246af3c67fc`. This decision reconciles
 [extension research](../research/runtime-extension-architecture.md) at
@@ -41,7 +41,7 @@ compatibility obligation; change them when the target design requires it,
 revising owning specifications/catalogues and affected callers together. Keep
 package ownership and consumer authority because they serve the design, not
 because of a presumed installed user base. WRT.04 at 1.2.0, WRT.05 at
-1.2.0 and WRT.06 at 1.4.5 define the APIs and receipt formats. The
+1.2.0 and WRT.06 at 1.5.0 define the APIs and receipt formats. The
 [acceptance tests](portable-delivery-plan.md#from-research-questions-to-acceptance-tests)
 map the research proposals to these contracts and their remaining gates.
 Implementation must revise a protocol's own contract before adding a profile

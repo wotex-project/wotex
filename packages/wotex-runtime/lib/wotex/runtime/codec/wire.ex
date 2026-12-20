@@ -7,6 +7,7 @@ defmodule Wotex.Runtime.Codec.Wire do
   consistency only. Inspection omits buffered foreign bytes.
   """
 
+  alias Wotex.Runtime.Codec
   alias Wotex.Runtime.Codec.{Grammar, Value}
   alias Wotex.Runtime.Implementation.{Error, JSON}
   alias Wotex.Runtime.Implementation.Grammar, as: ImplementationGrammar
@@ -36,17 +37,31 @@ defmodule Wotex.Runtime.Codec.Wire do
 
   @doc "Admits a chunk before concatenating and returns complete validated frames in order."
   @spec feed(term(), term()) :: {:ok, [map()], t()} | {:error, Error.t()}
-  def feed(%__MODULE__{} = wire, chunk) do
+  def feed(wire, chunk), do: receive_chunk(wire, chunk, :batch)
+
+  @doc """
+  Accepts fragments of a single expected frame.
+
+  Returns the same shape as `feed/2`, with zero or one frame. Any bytes
+  after the first LF fail before parsing a second frame. The binding
+  still checks direction, correlation and the current exchange state.
+  """
+  @spec feed_one(term(), term()) :: {:ok, [map()], t()} | {:error, Error.t()}
+  def feed_one(wire, chunk), do: receive_chunk(wire, chunk, :single)
+
+  defp receive_chunk(%__MODULE__{} = wire, chunk, mode) when is_binary(chunk) do
     with true <- valid?(wire),
-         true <- is_binary(chunk) and byte_size(wire.buffer) + byte_size(chunk) <= wire.queue_bytes,
-         {:ok, frames, buffer} <- split(wire.buffer <> chunk, wire.frame_bytes, []) do
+         limit = min(wire.frame_bytes, wire.queue_bytes),
+         size = byte_size(wire.buffer) + byte_size(chunk),
+         true <- size <= wire.queue_bytes and (mode == :batch or size <= limit),
+         {:ok, frames, buffer} <- split(wire.buffer <> chunk, limit, mode, []) do
       {:ok, frames, %{wire | buffer: buffer}}
     else
       _ -> failure()
     end
   end
 
-  def feed(_, _), do: failure()
+  defp receive_chunk(_, _, _), do: failure()
 
   @doc "Validates one complete LF-terminated frame, including duplicate-key rejection."
   @spec decode(term()) :: {:ok, map()} | {:error, Error.t()}
@@ -67,21 +82,84 @@ defmodule Wotex.Runtime.Codec.Wire do
 
   @doc "Validates a frame map and emits its JCS bytes followed by LF."
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
-  def encode(frame) do
-    with {:ok, body} <- encoded(frame) do
+  def encode(frame), do: encode(frame, @frame)
+
+  @doc "Encodes a frame under the supplied byte ceiling including its final LF."
+  @spec encode(term(), term()) :: {:ok, binary()} | {:error, Error.t()}
+  def encode(frame, frame_bytes) when is_integer(frame_bytes) and frame_bytes in 1..@frame do
+    with {:ok, body} <- encoded(frame, frame_bytes) do
       {:ok, body <> "\n"}
     end
   end
 
+  def encode(_, _), do: failure()
+
+  @doc """
+  Encodes a process-codec request under the Call's effective limits.
+
+  Checks the canonical envelope and expansion size before Base64 encoding
+  raw input. The consumer supplies the next sequence and remaining positive
+  budget in milliseconds. This pure function neither advances the sequence
+  nor checks a clock or the current admission.
+  """
+  @spec encode_request(term(), term(), term(), term(), term()) ::
+          {:ok, binary()} | {:error, Error.t()}
+  def encode_request(input, metadata, call, sequence, budget_ms) do
+    with :ok <- Codec.validate_request(input, metadata, call),
+         admission = call.plan.admission,
+         :ok <- process_binding(admission),
+         limits = admission.value["limits"],
+         true <- positive?(sequence, @safe),
+         true <- positive?(budget_ms, min(1000, limits["request_ms"])) do
+      envelope = %{
+        "v" => 1,
+        "type" => "decode",
+        "seq" => sequence,
+        "request_id" => call.context.request_id,
+        "budget_ms" => budget_ms,
+        "bytes" => %{"type" => "bytes", "base64" => ""},
+        "metadata" => metadata
+      }
+
+      expand(envelope, input, min(@frame, limits["frame_bytes"]))
+    else
+      {:error, %Error{}} = error -> error
+      _ -> invalid_request()
+    end
+  end
+
+  defp process_binding(admission) do
+    if admission.descriptor.value["binding"]["id"] == "process-codec",
+      do: :ok,
+      else: {:error, Error.new(:incompatible_binding, :admission, %{})}
+  end
+
+  # Base64 contains no JSON escape characters. Reserve exactly its padded
+  # length and the final LF before encoding the remaining fields.
+  defp expand(envelope, input, limit) do
+    room = limit - 1 - 4 * div(byte_size(input) + 2, 3)
+
+    with true <- room > 0,
+         {:ok, _} <- JSON.encode(envelope, %{@json | bytes: room}),
+         frame = put_in(envelope, ["bytes", "base64"], Base.encode64(input)),
+         {:ok, body} <- JSON.encode(frame, %{@json | bytes: limit - 1}) do
+      {:ok, body <> "\n"}
+    else
+      _ -> invalid_request()
+    end
+  end
+
+  defp invalid_request, do: {:error, Error.new(:invalid_input, :admission, %{})}
+
   @doc "Validates the closed v1 frame grammar without implying exchange state."
   @spec validate(term()) :: {:ok, map()} | {:error, Error.t()}
   def validate(frame) do
-    with {:ok, _} <- encoded(frame), do: {:ok, frame}
+    with {:ok, _} <- encoded(frame, @frame), do: {:ok, frame}
   end
 
-  defp encoded(frame) do
+  defp encoded(frame, limit) do
     with true <- frame?(frame),
-         {:ok, body} <- JSON.encode(frame, @json) do
+         {:ok, body} <- JSON.encode(frame, %{@json | bytes: limit - 1}) do
       {:ok, body}
     else
       _ -> failure()
@@ -91,21 +169,27 @@ defmodule Wotex.Runtime.Codec.Wire do
   defp valid?(wire) do
     ImplementationGrammar.closed?(Map.from_struct(wire), [:buffer, :frame_bytes, :queue_bytes]) and
       is_binary(wire.buffer) and byte_size(wire.buffer) < wire.frame_bytes and
-      byte_size(wire.buffer) <= wire.queue_bytes and :binary.match(wire.buffer, "\n") == :nomatch and
+      byte_size(wire.buffer) < wire.queue_bytes and :binary.match(wire.buffer, "\n") == :nomatch and
       match?({:ok, _}, new(Map.take(wire, [:frame_bytes, :queue_bytes])))
   end
 
-  defp split(bytes, limit, frames) do
+  defp split(bytes, limit, mode, frames) do
     case :binary.match(bytes, "\n") do
-      {index, 1} when index + 1 <= limit ->
+      {index, 1} when index + 1 <= limit and (mode == :batch or index + 1 == byte_size(bytes)) ->
         <<line::binary-size(^index + 1), rest::binary>> = bytes
 
         with {:ok, frame} <- decode(line) do
-          split(rest, limit, [frame | frames])
+          split(rest, limit, mode, [frame | frames])
         end
 
       :nomatch when byte_size(bytes) < limit ->
-        {:ok, Enum.reverse(frames), bytes}
+        # A sub-binary can otherwise keep the entire consumed batch alive.
+        tail =
+          if :binary.referenced_byte_size(bytes) > byte_size(bytes),
+            do: :binary.copy(bytes),
+            else: bytes
+
+        {:ok, Enum.reverse(frames), tail}
 
       _ ->
         failure()

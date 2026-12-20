@@ -2,8 +2,10 @@ defmodule Wotex.Runtime.CodecWireTest do
   @moduledoc false
 
   use ExUnit.Case, async: true
-  alias Wotex.Runtime.Codec.{Value, Wire}
-  alias Wotex.Runtime.Implementation.Error
+  alias Wotex.Runtime.Codec.{Call, Value, Wire}
+  alias Wotex.Runtime.Context
+  alias Wotex.Runtime.Implementation.{Admission, Error, Plan, Policy}
+  alias Wotex.Runtime.TestSupport.ImplementationFactory, as: F
 
   @vectors __DIR__
            |> Path.join("../../support/codec_wire_vectors.json")
@@ -308,6 +310,180 @@ defmodule Wotex.Runtime.CodecWireTest do
           %{"type" => "text", "value" => String.duplicate("x", 4097)}
         ],
         do: assert_fault(Wire.validate(Map.put(vector("result"), "value", value)))
+  end
+
+  test "effective frame bytes include the LF for outgoing and incoming messages" do
+    for %{"frame" => frame, "canonical" => bytes} <- @vectors do
+      size = byte_size(bytes)
+      assert {:ok, ^bytes} = Wire.encode(frame, size)
+
+      for limit <- [size - 1, 0, nil, 1.0, 131_073] do
+        assert_fault(Wire.encode(frame, limit))
+      end
+
+      wire = stream(%{frame_bytes: 131_072, queue_bytes: size})
+      <<prefix::binary-size(^size - 1), 10>> = bytes
+      assert {:ok, [], partial} = Wire.feed(wire, prefix)
+      assert {:ok, [^frame], ^wire} = Wire.feed(partial, "\n")
+      assert_fault(Wire.feed(partial, " "))
+      assert_fault(Wire.feed(%{wire | buffer: prefix <> " "}, <<>>))
+    end
+  end
+
+  test "only the incomplete suffix survives a batch or a slice of a larger binary" do
+    {:ok, stop} = Wire.encode(@stop)
+    fragment = String.duplicate(" ", 257)
+    batch = String.duplicate(" ", 120_000) <> stop <> fragment
+    assert {:ok, [@stop], wire} = Wire.feed(stream(), batch)
+    assert wire.buffer == fragment
+    assert :binary.referenced_byte_size(wire.buffer) == byte_size(fragment)
+
+    slice = binary_part(batch, 0, byte_size(fragment))
+    assert {:ok, [], partial} = Wire.feed(stream(), slice)
+    assert :binary.referenced_byte_size(partial.buffer) == byte_size(fragment)
+  end
+
+  test "a single response must end at the first LF with no next or partial frame" do
+    wire = stream()
+
+    for %{"canonical" => bytes, "frame" => frame} <- @vectors do
+      for index <- 0..(byte_size(bytes) - 1) do
+        <<first::binary-size(^index), rest::binary>> = bytes
+        assert {:ok, [], partial} = Wire.feed_one(wire, first)
+        assert {:ok, [^frame], ^wire} = Wire.feed_one(partial, rest)
+        assert_fault(Wire.feed_one(partial, rest <> bytes))
+        assert_fault(Wire.feed_one(partial, rest <> "{"))
+      end
+
+      small = stream(%{frame_bytes: byte_size(bytes) - 1, queue_bytes: 262_144})
+      assert_fault(Wire.feed_one(small, bytes))
+      assert_fault(Wire.feed_one(small, String.duplicate(" ", small.frame_bytes)))
+    end
+
+    assert_fault(Wire.feed_one(wire, 1))
+    assert_fault(Wire.feed_one(nil, ""))
+    assert_fault(Wire.feed_one(%{wire | buffer: "\n"}, ""))
+    assert_fault(Wire.feed_one(wire, "bad\n"))
+  end
+
+  test "request encoding reproduces canonical bytes using only the admitted process Call" do
+    frame = vector("decode")
+    call = native_call(frame["request_id"], %{})
+    assert Wire.encode_request(<<1>>, frame["metadata"], call, 1, 1000) == Wire.encode(frame)
+
+    metadata = %{"\r" => "x\\y", "é" => "\u0000\n", "a" => -@safe}
+    id = "request\"\\\t\u{10000}"
+
+    for size <- [0, 1, 2, 3, 4, 65_535, 65_536] do
+      input = :binary.copy(<<255>>, size)
+
+      expected =
+        Map.merge(frame, %{
+          "request_id" => id,
+          "budget_ms" => 77,
+          "seq" => @safe,
+          "bytes" => %{"type" => "bytes", "base64" => Base.encode64(input)},
+          "metadata" => metadata
+        })
+
+      assert {:ok, bytes} = Wire.encode(expected)
+      exact = native_call(id, %{"frame_bytes" => byte_size(bytes), "request_ms" => 77})
+      assert {:ok, ^bytes} = Wire.encode_request(input, metadata, exact, @safe, 77)
+      assert {:ok, ^expected} = Wire.decode(bytes)
+
+      smaller = native_call(id, %{"frame_bytes" => byte_size(bytes) - 1})
+
+      assert {:error, %Error{code: :invalid_input, phase: :admission}} =
+               Wire.encode_request(input, metadata, smaller, @safe, 77)
+    end
+  end
+
+  test "binding, sequence, budget, Call and metadata are checked before encoding" do
+    call = native_call("request-canary", %{"request_ms" => 5})
+    {:ok, beam} = Call.new(F.plan(), call.context)
+
+    for {candidate, input, metadata, seq, ms, code} <- [
+          {beam, "", %{}, 1, 5, :incompatible_binding},
+          {%{call | context: nil}, "", %{}, 1, 5, :invalid_configuration},
+          {call, nil, %{}, 1, 5, :invalid_input},
+          {call, :binary.copy(<<0>>, 65_537), %{}, 1, 5, :invalid_input},
+          {call, "", %{"canary" => []}, 1, 5, :invalid_metadata},
+          {call, "", %{}, 0, 5, :invalid_input},
+          {call, "", %{}, @safe + 1, 5, :invalid_input},
+          {call, "", %{}, 1.0, 5, :invalid_input},
+          {call, "", %{}, 1, 0, :invalid_input},
+          {call, "", %{}, 1, 6, :invalid_input},
+          {call, "", %{}, 1, 5.0, :invalid_input}
+        ] do
+      assert Wire.encode_request(input, metadata, candidate, seq, ms) ==
+               {:error, Error.new(code, :admission, %{})}
+    end
+  end
+
+  test "consumer policy can further reduce descriptor byte and time limits" do
+    d = F.descriptor(F.native_map())
+    inputs = F.inputs(d)
+    limits = Map.merge(d.value["limits"], %{"frame_bytes" => 140, "request_ms" => 4})
+    {:ok, policy} = Policy.new(Map.put(inputs.policy.value, "limits", limits))
+    {:ok, admission} = Admission.new(d, %{inputs | policy: policy})
+    {:ok, plan} = Plan.new(admission, %{}, F.key(), fn _, _ -> :ok end)
+    {:ok, call} = Call.new(plan, Context.new!(request_id: "r"))
+    assert {:ok, bytes} = Wire.encode_request("", %{}, call, 1, 4)
+    assert byte_size(bytes) <= 140
+    assert {:error, %Error{code: :invalid_input}} = Wire.encode_request("", %{}, call, 1, 5)
+
+    assert {:error, %Error{code: :invalid_input}} =
+             Wire.encode_request(:binary.copy(<<0>>, 32), %{}, call, 1, 4)
+  end
+
+  test "an excessive envelope is refused before expanding its raw bytes" do
+    input = :binary.copy(<<255>>, 65_536)
+    short = native_call("canary", %{"frame_bytes" => 87_385})
+    exact = native_call("canary", %{})
+    owner = self()
+    trace = :trace.session_create(__MODULE__, owner, [])
+    worker = spawn_link(fn -> encode_on_request(owner, input) end)
+
+    try do
+      1 = :trace.process(trace, worker, true, [:call])
+      1 = :trace.function(trace, {Base, :encode64, 1}, true, [])
+      send(worker, short)
+      assert_receive {:encoded, {:error, %Error{code: :invalid_input}}}
+      barrier(trace, worker)
+      refute_received {:trace, ^worker, :call, {Base, :encode64, _}}
+
+      send(worker, exact)
+      assert_receive {:encoded, {:ok, _}}
+      barrier(trace, worker)
+      assert_received {:trace, ^worker, :call, {Base, :encode64, [^input]}}
+    after
+      send(worker, :stop)
+      :trace.session_destroy(trace)
+    end
+  end
+
+  defp encode_on_request(owner, input) do
+    receive do
+      :stop ->
+        :ok
+
+      call ->
+        send(owner, {:encoded, Wire.encode_request(input, %{}, call, 1, 1)})
+        encode_on_request(owner, input)
+    end
+  end
+
+  defp barrier(trace, worker) do
+    ref = :trace.delivered(trace, worker)
+    assert_receive {:trace_delivered, ^worker, ^ref}
+  end
+
+  defp native_call(id, limits) do
+    d = F.descriptor(Map.update!(F.native_map(), "limits", &Map.merge(&1, limits)))
+    {:ok, admission} = Admission.new(d, F.inputs(d))
+    {:ok, plan} = Plan.new(admission, %{}, F.key(), fn _, _ -> :ok end)
+    {:ok, call} = Call.new(plan, Context.new!(request_id: id))
+    call
   end
 
   defp stream(limits \\ %{frame_bytes: 131_072, queue_bytes: 262_144}) do

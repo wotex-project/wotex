@@ -36,6 +36,10 @@ separately.
 - In an executor, check `Codec.validate_request/3` before passing the bytes,
   metadata or Call to another process. Check current admission and the
   remaining budget again before dispatch and reply acceptance.
+- For a process codec, pass the remaining budget and raw bytes to
+  `Codec.Wire.encode_request/5` before advancing the sequence. Use
+  `Codec.Wire.feed_one/2` for one expected reply. Stop the generation on a
+  framing error and check correlation before accepting a complete reply.
 - Run each trusted BEAM decoder under its own local Task.Supervisor with
   one child. Supply a nondecreasing clock of one kind throughout each
   call. Return promptly from clock and admission callbacks. Both consume

@@ -218,7 +218,7 @@ defmodule Wotex.Runtime.Check.Package do
       environment
     )
 
-    unless File.read(Path.join(consumer, "suite-count")) == {:ok, "22"} do
+    unless File.read(Path.join(consumer, "suite-count")) == {:ok, "23"} do
       violation("incomplete or active archive consumer")
     end
 
@@ -270,6 +270,7 @@ defmodule Wotex.Runtime.Check.Package do
     File.mkdir!(Path.join(consumer, "support"))
 
     for {name, destination} <- [
+          {"implementation_factory.ex", "support/implementation_factory.ex"},
           {"installed_runtime.exs", "support/installed_runtime.exs"},
           {"installed_verifier.exs", "support/installed_verifier.exs"},
           {"installed_updates.exs", "test/installed_updates_test.exs"},
@@ -308,6 +309,7 @@ defmodule Wotex.Runtime.Check.Package do
       {:ok, _} = Application.ensure_all_started(:telemetry)
       {:ok, _} = Application.ensure_all_started(:crypto)
       passive.()
+      Code.require_file("../support/implementation_factory.ex", __DIR__)
       Code.require_file("../support/installed_runtime.exs", __DIR__)
       Code.require_file("../support/installed_verifier.exs", __DIR__)
       Code.require_file("../support/installed_notifications.exs", __DIR__)

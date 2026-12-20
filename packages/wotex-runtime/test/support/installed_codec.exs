@@ -4,8 +4,9 @@ defmodule InstalledCodecTest do
   use ExUnit.Case, async: true
 
   alias Wotex.Runtime.{Codec, Context}
-  alias Wotex.Runtime.Codec.{Call, JSON, Result, Value}
-  alias Wotex.Runtime.Implementation.Error
+  alias Wotex.Runtime.Codec.{Call, JSON, Result, Value, Wire}
+  alias Wotex.Runtime.Implementation.{Admission, Error, Plan}
+  alias Wotex.Runtime.TestSupport.ImplementationFactory, as: F
 
   @vectors_sha256 "2ad13a796e4ac0c79f8e4fb82415722b288c22b3eec46810a221eace03933aec"
 
@@ -86,6 +87,31 @@ defmodule InstalledCodecTest do
     after
       :trace.session_destroy(trace)
     end
+  end
+
+  test "an installed binding respects its process frame ceiling without starting a child" do
+    # Synthetic admission inputs exercise encoding only.
+    expected =
+      ~s({"budget_ms":5,"bytes":{"base64":"AQ==","type":"bytes"},"metadata":{},"request_id":"r","seq":1,"type":"decode","v":1}) <>
+        "\n"
+
+    limit = byte_size(expected)
+    d = F.descriptor(put_in(F.native_map(), ["limits", "frame_bytes"], limit))
+    inputs = F.inputs(d)
+    {:ok, admission} = Admission.new(d, inputs)
+    {:ok, plan} = Plan.new(admission, %{}, F.key(), fn _, _ -> :ok end)
+    {:ok, call} = Call.new(plan, Context.new!(request_id: "r"))
+    assert {:ok, ^expected} = Wire.encode_request(<<1>>, %{}, call, 1, 5)
+
+    assert {:error, %Error{code: :invalid_input}} =
+             Wire.encode_request(<<1, 2, 3, 4>>, %{}, call, 1, 5)
+
+    {:ok, frame} = Wire.decode(expected)
+    assert {:ok, ^expected} = Wire.encode(frame, limit)
+    {:ok, wire} = Wire.new(%{frame_bytes: limit, queue_bytes: 2 * limit})
+    assert {:ok, [], partial} = Wire.feed_one(wire, binary_part(expected, 0, limit - 1))
+    assert {:ok, [^frame], ^wire} = Wire.feed_one(partial, "\n")
+    assert {:error, %Error{code: :protocol_fault}} = Wire.feed_one(partial, "\n{")
   end
 
   defp route(host, id, generation) do
