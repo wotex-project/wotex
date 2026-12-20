@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.0.8
+  version: 1.1.0
   owner: wotex-modbus
   updated: 2026-12-20
 ---
@@ -28,6 +28,11 @@ Current_inputs is a zero-arity callback returning current WRT.04 Inputs; now
 returns an integer or valid DateTime matching the original deadline kind.
 Callbacks are consumer-owned and must return promptly. No descriptor field
 chooses code, an actor, an executable path or a clock.
+
+Before creating the Host, check that the canonical hello fits the frame
+limit and the matching ready fits both frame and stdout queue limits,
+including LF. An impossible handshake returns `enforcement_unavailable`
+at admission without calling open, write or close.
 
 Startup returns `{:ok, pid}` promptly after static validation and begins opening
 asynchronously. `Host.await_ready/1` returns `:ok` or Implementation.Error;
@@ -141,7 +146,10 @@ For each phase, enforce the supplied clock and a local monotonic elapsed
 cutoff. Check the last accepted sample as well as the start of the phase.
 Reject even a one-microsecond DateTime regression. In particular, ready
 cannot precede the clock sample used to send hello.
-A stationary supplied clock cannot extend a phase. Check the elapsed
+Keep the shorter cutoff from each supplied sample, including the sample
+before driver claim and the one before hello. Arm the timer against that
+cutoff even while the driver is silent. A stationary supplied clock
+cannot extend a phase. Check the elapsed
 cutoff at acceptance even if a reply reached the mailbox before the timer.
 An expired ready or decode returns `deadline_exceeded` after confirmed
 cleanup. A late cleanup confirmation returns `cleanup_unconfirmed`.
@@ -182,6 +190,27 @@ and shorten the cutoff to the tighter remaining budget. Do not subtract
 the same wait from both clocks. Encode only the remaining milliseconds
 rounded up, and check the elapsed cutoff again after framing.
 A request outside the resulting window must reach no driver.
+
+Use the WRT.06 request encoder with the original raw input. A line that
+cannot fit returns `invalid_input` at admission before Base64 expansion.
+Retain the latest accepted clock sample, release the data slot and leave
+the next sequence unchanged. Use single-response framing for ready and
+decode replies. A framing fault terminates the generation.
+
+A successful result MUST be a WMB.09 decimal for the exact request.
+Retain at most eight copied register bytes until the reply or retirement.
+An unsupported metadata object or incorrect width can yield a refusal
+only. Check the inverse projection of each canonical decimal against
+the original registers. For a nonzero coefficient, append its exponent
+minus the configured scale in zero digits. Reject a negative count or
+an excess over the remaining digit capacity before padding. For zero,
+use all zero digits independent of scale. Restore leading zeros to the
+declared width, reserving one sign nibble for a signed value (C for
+positive or zero, D for negative). Reject negative unsigned values.
+Compare under both configured orderings. A different type or mismatch
+is a `protocol_fault` and requires cleanup before the waiter returns.
+Never call the trusted decoder as a fallback or include register bytes
+in inspection, status, errors or telemetry.
 
 Sequences start at one, increase without reuse and retire
 before exhaustion can wrap. The pending caller is monitored; its death retires
@@ -294,6 +323,12 @@ for a fresh decision. Its previous approval cannot restart the Host.
    all 63 further calls of each kind to fail with `:overloaded` before
    resumption, then complete both reservations with one stop and one
    cleanup. Confirm no retained resources.
+
+4. With a fresh third generation and a 700-byte frame limit, refuse a
+   65,536-byte request locally. Verify that the next valid request still
+   uses sequence 1. A correlated reply with coefficient `"1235"` for
+   input `0x1234` at scale -2 must yield `protocol_fault`. Require Host
+   exit and driver release with no retry.
 
 These checks observe the consumer's synthetic policy, messages and
 driver state. P04 still requires target-specific evidence for real

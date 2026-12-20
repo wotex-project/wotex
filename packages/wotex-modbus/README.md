@@ -183,6 +183,16 @@ from both. A callback that runs past the startup limit prevents the
 Host from claiming the driver. A readiness call still in the mailbox
 when startup fails reports `codec_unavailable`.
 
+The Host checks that both handshake frames fit before opening. It
+keeps the tighter time limit at driver claim and hello, including while
+the driver is silent. A decode line that exceeds the admitted frame limit
+returns `invalid_input` before Base64 expansion and keeps the same sequence.
+
+For a successful reply, the Host checks that the decimal reconstructs
+the original register bytes under the configured width, scale, sign and
+ordering. A different value or type retires the generation with a
+`protocol_fault`. A deterministic decoder refusal leaves the Host ready.
+
 The supplied clock and the local elapsed limit must both allow the
 response when the Host accepts it. Stop dispatch consumes cleanup time.
 Keep the resource unavailable if release cannot be confirmed.

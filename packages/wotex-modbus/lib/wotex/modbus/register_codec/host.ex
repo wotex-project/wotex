@@ -17,13 +17,15 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   Opening and draining still return their own refusals.
   Each phase has one elapsed cutoff in addition to the supplied clock.
   Framing, callback time and output admission all consume that budget.
+  A successful decimal must reconstruct the exact requested registers.
+  The Host compares at most eight bytes and never invokes a fallback decoder.
   A cleanup error means custody was not confirmed. Scripted driver evidence
   establishes this owner contract, not native operating-system enforcement.
   """
   @behaviour Wotex.Runtime.Codec.Executor
   use GenServer
 
-  alias Wotex.Modbus.RegisterCodec.Host.{Configuration, Control, Slot}
+  alias Wotex.Modbus.RegisterCodec.Host.{Configuration, Control, Projection, Slot}
   alias Wotex.Runtime.Codec
   alias Wotex.Runtime.Codec.{Call, Result, Wire}
   alias Wotex.Runtime.Implementation.Error
@@ -46,7 +48,8 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   @doc "Validates explicit configuration and begins opening without waiting for ready."
   @spec start_link(term()) :: GenServer.on_start()
   def start_link(value) do
-    with {:ok, config} <- Configuration.new(value) do
+    with {:ok, config} <- Configuration.new(value),
+         :ok <- handshake_limits(config) do
       GenServer.start_link(__MODULE__, config)
     end
   end
@@ -136,9 +139,9 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
          timed = admission_window(state, start, budget, entered, "startup_ms"),
          :ok <- unexpired(timed),
          :ok <- Configuration.admit(config),
-         {:ok, now} <- timely(timed, context),
+         {:ok, timed} <- checked_window(timed, context),
          :ok <- active(timed) do
-      state = %{timed | claimed: true, last_clock: now}
+      state = %{timed | claimed: true}
 
       case Configuration.driver(config, :open, [
              self(),
@@ -190,28 +193,8 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
          timed = admission_window(state, start, budget, entered, "request_ms"),
          :ok <- unexpired(timed),
          :ok <- Configuration.admit(state.config),
-         {:ok, timed} <- checked_window(timed, call.context),
-         frame = %{
-           "v" => 1,
-           "type" => "decode",
-           "seq" => state.seq,
-           "request_id" => call.context.request_id,
-           "budget_ms" => max(1, remaining_ms(timed)),
-           "bytes" => %{"type" => "bytes", "base64" => Base.encode64(input)},
-           "metadata" => metadata
-         },
-         {:ok, bytes} <- Wire.encode(frame),
-         true <- byte_size(bytes) <= state.config.limits["frame_bytes"],
-         :ok <- unexpired(timed),
-         :ok <- active(timed, elem(from, 0)) do
-      pending = %{from: from, call: call, seq: state.seq, monitor: Process.monitor(elem(from, 0))}
-
-      state = %{timed | pending: pending, phase: :pending, seq: state.seq + 1}
-
-      case Configuration.driver(state.config, :write, [state.channel, bytes]) do
-        :ok -> {:noreply, arm(state)}
-        error -> close(state, error)
-      end
+         {:ok, timed} <- checked_window(timed, call.context) do
+      submit(input, metadata, call, from, timed)
     else
       {:error, %Error{code: code}} = error
       when code in [:invalid_configuration, :stale_generation, :correlation_failed] ->
@@ -225,6 +208,37 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
       _ ->
         {:reply, failure(:invalid_input), state}
+    end
+  end
+
+  defp submit(input, metadata, call, from, timed) do
+    with {:ok, bytes} <-
+           Wire.encode_request(input, metadata, call, timed.seq, max(1, remaining_ms(timed))),
+         projection = Projection.capture(input, metadata, call.plan.configuration),
+         :ok <- unexpired(timed),
+         :ok <- active(timed, elem(from, 0)) do
+      pending = %{
+        from: from,
+        call: call,
+        seq: timed.seq,
+        monitor: Process.monitor(elem(from, 0)),
+        projection: projection
+      }
+
+      state = %{timed | pending: pending, phase: :pending, seq: timed.seq + 1}
+
+      case Configuration.driver(state.config, :write, [state.channel, bytes]) do
+        :ok -> {:noreply, arm(state)}
+        error -> close(state, error)
+      end
+    else
+      {:error, %Error{code: code}} = error when code in [:invalid_input, :invalid_metadata] ->
+        # A local rejection consumes no sequence, but the latest clock
+        # reading must still fence subsequent requests.
+        {:reply, error, timed}
+
+      {:error, %Error{}} = error ->
+        close(%{timed | pending: pending_waiter(from)}, error)
     end
   end
 
@@ -339,21 +353,38 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
 
   defp opened(state) do
     with :ok <- Configuration.admit(state.config),
-         {:ok, now} <- timely(state, state.config.value.context),
-         {:ok, bytes} <- Wire.encode(hello(state)),
-         true <- byte_size(bytes) <= state.config.limits["frame_bytes"],
-         :ok <- unexpired(state),
-         :ok <- active(state),
-         :ok <- Configuration.driver(state.config, :write, [state.channel, bytes]) do
-      {:noreply, %{state | phase: :starting, opened: true, last_clock: now}}
+         {:ok, timed} <- checked_window(state, state.config.value.context),
+         {:ok, bytes} <- Wire.encode(hello(state.config), state.config.limits["frame_bytes"]),
+         :ok <- unexpired(timed),
+         :ok <- active(timed),
+         :ok <- Configuration.driver(timed.config, :write, [timed.channel, bytes]) do
+      {:noreply, arm(%{cancel(timed) | phase: :starting, opened: true})}
     else
       {:error, %Error{}} = error -> close(%{state | opened: true}, error)
-      _ -> close(%{state | opened: true}, failure(:protocol_fault))
     end
   end
 
-  defp hello(state) do
-    plan = state.config.value.plan
+  defp handshake_limits(config) do
+    frame = hello(config)
+    frame_size = config.limits["frame_bytes"]
+    reply_size = min(frame_size, config.limits["queue_bytes"])
+
+    with {:ok, _} <- Wire.encode(frame, frame_size),
+         {:ok, _} <- Wire.encode(ready(frame), reply_size) do
+      :ok
+    else
+      _ -> {:error, Error.new(:enforcement_unavailable, :admission, %{})}
+    end
+  end
+
+  defp ready(frame) do
+    frame
+    |> Map.delete("configuration")
+    |> Map.put("type", "ready")
+  end
+
+  defp hello(config) do
+    plan = config.value.plan
     contract = plan.admission.registration.value["codec_contract"]
 
     %{
@@ -366,14 +397,14 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
       "contract_sha256" => contract["sha256"],
       "configuration_sha256" => plan.configuration_sha256,
       "configuration" => plan.configuration,
-      "decode_ms" => state.config.limits["request_ms"]
+      "decode_ms" => config.limits["request_ms"]
     }
   end
 
   defp stdout(<<>>, state), do: {:noreply, state}
 
   defp stdout(bytes, %{phase: phase} = state) when phase in [:starting, :pending] do
-    case Wire.feed(state.wire, bytes) do
+    case Wire.feed_one(state.wire, bytes) do
       {:ok, [], wire} -> {:noreply, %{state | wire: wire}}
       {:ok, [frame], %{buffer: <<>>} = wire} -> reply_frame(frame, %{state | wire: wire})
       _ -> close(state, failure(:protocol_fault))
@@ -383,12 +414,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   defp stdout(_, state), do: close(state, failure(:protocol_fault))
 
   defp reply_frame(frame, %{phase: :starting} = state) do
-    expected =
-      hello(state)
-      |> Map.delete("configuration")
-      |> Map.put("type", "ready")
-
-    with true <- frame == expected,
+    with true <- frame == ready(hello(state.config)),
          :ok <- Configuration.admit(state.config),
          {:ok, now} <- timely(state, state.config.value.context),
          :ok <- active(state) do
@@ -407,6 +433,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
     with true <-
            frame["type"] in ["result", "refusal"] and frame["seq"] == pending.seq and
              frame["request_id"] == pending.call.context.request_id,
+         true <- consistent?(frame, pending),
          result = output(frame, pending.call),
          :ok <- Configuration.admit(state.config),
          {:ok, now} <- timely(state, pending.call.context),
@@ -420,6 +447,11 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
       _ -> close(state, failure(:protocol_fault))
     end
   end
+
+  defp consistent?(%{"type" => "refusal"}, _), do: true
+
+  defp consistent?(%{"type" => "result", "value" => value}, pending),
+    do: Projection.matches?(pending.projection, value, pending.call.plan.configuration)
 
   defp output(%{"type" => "result", "value" => value}, call), do: Result.new(value, call)
   defp output(%{"code" => "invalid_input"}, _), do: failure(:invalid_input)
@@ -463,7 +495,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   defp stop_frame(%{opened: false}), do: :ok
 
   defp stop_frame(state) do
-    {:ok, bytes} = Wire.encode(%{"v" => 1, "type" => "stop"})
+    {:ok, bytes} = Wire.encode(%{"v" => 1, "type" => "stop"}, state.config.limits["frame_bytes"])
     # A failed stop submission does not suppress custody cleanup.
     Configuration.driver(state.config, :write, [state.channel, bytes])
     :ok

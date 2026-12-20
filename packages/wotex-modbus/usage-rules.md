@@ -25,6 +25,10 @@ catalogue records implementation status separately.
   return `overloaded` without queuing. Readiness and stop each admit one
   outstanding call per Host. A submitted stop survives caller exit. Keep the grant
   fenced on unconfirmed cleanup.
+  Size both handshake frames and include LF in every frame budget.
+  A local frame refusal leaves the sequence available. A returned
+  decimal must reconstruct the exact requested registers. Treat a
+  mismatch as a terminal protocol fault.
   Reference codecs supply no operating-system enforcement.
 - Never automatically retry a write. A timeout may leave effect unknown, and a
   protocol acknowledgement does not prove physical state.

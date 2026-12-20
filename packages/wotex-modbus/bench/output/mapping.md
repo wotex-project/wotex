@@ -74,29 +74,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">convert mapped result</td>
-    <td style="white-space: nowrap; text-align: right">73069.41 K</td>
-    <td style="white-space: nowrap; text-align: right">0.0137 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5686.69%</td>
-    <td style="white-space: nowrap; text-align: right">0.0125 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">0.0209 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">32368.03 K</td>
+    <td style="white-space: nowrap; text-align: right">0.0309 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3023.71%</td>
+    <td style="white-space: nowrap; text-align: right">0.0410 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.125 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">map Form to command</td>
-    <td style="white-space: nowrap; text-align: right">41.72 K</td>
-    <td style="white-space: nowrap; text-align: right">23.97 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;19.29%</td>
-    <td style="white-space: nowrap; text-align: right">22.33 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">46.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">42.47 K</td>
+    <td style="white-space: nowrap; text-align: right">23.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;25.98%</td>
+    <td style="white-space: nowrap; text-align: right">21.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">45.75 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">map, encode, parse and convert</td>
-    <td style="white-space: nowrap; text-align: right">40.01 K</td>
-    <td style="white-space: nowrap; text-align: right">25.00 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;17.37%</td>
-    <td style="white-space: nowrap; text-align: right">23.25 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">39.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">40.10 K</td>
+    <td style="white-space: nowrap; text-align: right">24.94 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;16.06%</td>
+    <td style="white-space: nowrap; text-align: right">23.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">39.71 &micro;s</td>
   </tr>
 
 </table>
@@ -111,20 +111,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">convert mapped result</td>
-    <td style="white-space: nowrap;text-align: right">73069.41 K</td>
+    <td style="white-space: nowrap;text-align: right">32368.03 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">map Form to command</td>
-    <td style="white-space: nowrap; text-align: right">41.72 K</td>
-    <td style="white-space: nowrap; text-align: right">1751.36x</td>
+    <td style="white-space: nowrap; text-align: right">42.47 K</td>
+    <td style="white-space: nowrap; text-align: right">762.08x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">map, encode, parse and convert</td>
-    <td style="white-space: nowrap; text-align: right">40.01 K</td>
-    <td style="white-space: nowrap; text-align: right">1826.49x</td>
+    <td style="white-space: nowrap; text-align: right">40.10 K</td>
+    <td style="white-space: nowrap; text-align: right">807.24x</td>
   </tr>
 
 </table>
@@ -174,29 +174,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">convert mapped result</td>
-    <td style="white-space: nowrap; text-align: right">8047.32 K</td>
-    <td style="white-space: nowrap; text-align: right">0.124 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2418.29%</td>
-    <td style="white-space: nowrap; text-align: right">0.125 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">9098.50 K</td>
+    <td style="white-space: nowrap; text-align: right">0.110 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2969.42%</td>
+    <td style="white-space: nowrap; text-align: right">0.0830 &micro;s</td>
     <td style="white-space: nowrap; text-align: right">0.21 &micro;s</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">map Form to command</td>
-    <td style="white-space: nowrap; text-align: right">36.39 K</td>
-    <td style="white-space: nowrap; text-align: right">27.48 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;15.26%</td>
-    <td style="white-space: nowrap; text-align: right">25.83 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">41.13 &micro;s</td>
+    <td style="white-space: nowrap">map, encode, parse and convert</td>
+    <td style="white-space: nowrap; text-align: right">36.12 K</td>
+    <td style="white-space: nowrap; text-align: right">27.69 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.99%</td>
+    <td style="white-space: nowrap; text-align: right">26.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">40.75 &micro;s</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">map, encode, parse and convert</td>
-    <td style="white-space: nowrap; text-align: right">36.28 K</td>
-    <td style="white-space: nowrap; text-align: right">27.56 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;14.96%</td>
-    <td style="white-space: nowrap; text-align: right">26 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">44.08 &micro;s</td>
+    <td style="white-space: nowrap">map Form to command</td>
+    <td style="white-space: nowrap; text-align: right">36.06 K</td>
+    <td style="white-space: nowrap; text-align: right">27.73 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;18.90%</td>
+    <td style="white-space: nowrap; text-align: right">26.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">45.46 &micro;s</td>
   </tr>
 
 </table>
@@ -211,20 +211,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">convert mapped result</td>
-    <td style="white-space: nowrap;text-align: right">8047.32 K</td>
+    <td style="white-space: nowrap;text-align: right">9098.50 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">map Form to command</td>
-    <td style="white-space: nowrap; text-align: right">36.39 K</td>
-    <td style="white-space: nowrap; text-align: right">221.16x</td>
+    <td style="white-space: nowrap">map, encode, parse and convert</td>
+    <td style="white-space: nowrap; text-align: right">36.12 K</td>
+    <td style="white-space: nowrap; text-align: right">251.91x</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">map, encode, parse and convert</td>
-    <td style="white-space: nowrap; text-align: right">36.28 K</td>
-    <td style="white-space: nowrap; text-align: right">221.81x</td>
+    <td style="white-space: nowrap">map Form to command</td>
+    <td style="white-space: nowrap; text-align: right">36.06 K</td>
+    <td style="white-space: nowrap; text-align: right">252.3x</td>
   </tr>
 
 </table>
@@ -245,14 +245,14 @@ Memory Usage
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">map Form to command</td>
-    <td style="white-space: nowrap">44.77 KB</td>
-    <td>139.78x</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">map, encode, parse and convert</td>
     <td style="white-space: nowrap">47.14 KB</td>
     <td>147.17x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">map Form to command</td>
+    <td style="white-space: nowrap">44.77 KB</td>
+    <td>139.78x</td>
   </tr>
 </table>
 
@@ -274,29 +274,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">convert mapped result</td>
-    <td style="white-space: nowrap; text-align: right">127886.75 K</td>
-    <td style="white-space: nowrap; text-align: right">0.00782 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;61.10%</td>
-    <td style="white-space: nowrap; text-align: right">0.00750 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">0.0121 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">110344.08 K</td>
+    <td style="white-space: nowrap; text-align: right">0.00906 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3783.23%</td>
+    <td style="white-space: nowrap; text-align: right">0.00830 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.0208 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">map Form to command</td>
-    <td style="white-space: nowrap; text-align: right">37.49 K</td>
-    <td style="white-space: nowrap; text-align: right">26.67 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;15.11%</td>
-    <td style="white-space: nowrap; text-align: right">25.04 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">39.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">37.78 K</td>
+    <td style="white-space: nowrap; text-align: right">26.47 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;19.48%</td>
+    <td style="white-space: nowrap; text-align: right">24.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">40.08 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">map, encode, parse and convert</td>
-    <td style="white-space: nowrap; text-align: right">37.16 K</td>
-    <td style="white-space: nowrap; text-align: right">26.91 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;15.45%</td>
-    <td style="white-space: nowrap; text-align: right">25.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">39.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">37.07 K</td>
+    <td style="white-space: nowrap; text-align: right">26.97 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;15.48%</td>
+    <td style="white-space: nowrap; text-align: right">25.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">41.46 &micro;s</td>
   </tr>
 
 </table>
@@ -311,20 +311,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">convert mapped result</td>
-    <td style="white-space: nowrap;text-align: right">127886.75 K</td>
+    <td style="white-space: nowrap;text-align: right">110344.08 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">map Form to command</td>
-    <td style="white-space: nowrap; text-align: right">37.49 K</td>
-    <td style="white-space: nowrap; text-align: right">3411.22x</td>
+    <td style="white-space: nowrap; text-align: right">37.78 K</td>
+    <td style="white-space: nowrap; text-align: right">2920.45x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">map, encode, parse and convert</td>
-    <td style="white-space: nowrap; text-align: right">37.16 K</td>
-    <td style="white-space: nowrap; text-align: right">3441.46x</td>
+    <td style="white-space: nowrap; text-align: right">37.07 K</td>
+    <td style="white-space: nowrap; text-align: right">2976.42x</td>
   </tr>
 
 </table>

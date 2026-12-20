@@ -70,36 +70,36 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode big-endian</td>
-    <td style="white-space: nowrap; text-align: right">29.64 M</td>
-    <td style="white-space: nowrap; text-align: right">33.73 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2709.55%</td>
-    <td style="white-space: nowrap; text-align: right">29.20 ns</td>
-    <td style="white-space: nowrap; text-align: right">41.70 ns</td>
+    <td style="white-space: nowrap; text-align: right">18.22 M</td>
+    <td style="white-space: nowrap; text-align: right">54.89 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5700.97%</td>
+    <td style="white-space: nowrap; text-align: right">42 ns</td>
+    <td style="white-space: nowrap; text-align: right">166 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode big-endian</td>
-    <td style="white-space: nowrap; text-align: right">13.41 M</td>
-    <td style="white-space: nowrap; text-align: right">74.60 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1491.46%</td>
+    <td style="white-space: nowrap; text-align: right">12.19 M</td>
+    <td style="white-space: nowrap; text-align: right">82.01 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5016.55%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
     <td style="white-space: nowrap; text-align: right">166 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">11.48 M</td>
-    <td style="white-space: nowrap; text-align: right">87.14 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5106.84%</td>
+    <td style="white-space: nowrap; text-align: right">9.25 M</td>
+    <td style="white-space: nowrap; text-align: right">108.16 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5460.02%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
-    <td style="white-space: nowrap; text-align: right">166 ns</td>
+    <td style="white-space: nowrap; text-align: right">208 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">9.48 M</td>
-    <td style="white-space: nowrap; text-align: right">105.50 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3674.30%</td>
+    <td style="white-space: nowrap; text-align: right">9.22 M</td>
+    <td style="white-space: nowrap; text-align: right">108.43 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3897.13%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
     <td style="white-space: nowrap; text-align: right">167 ns</td>
   </tr>
@@ -116,26 +116,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode big-endian</td>
-    <td style="white-space: nowrap;text-align: right">29.64 M</td>
+    <td style="white-space: nowrap;text-align: right">18.22 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode big-endian</td>
-    <td style="white-space: nowrap; text-align: right">13.41 M</td>
-    <td style="white-space: nowrap; text-align: right">2.21x</td>
+    <td style="white-space: nowrap; text-align: right">12.19 M</td>
+    <td style="white-space: nowrap; text-align: right">1.49x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">11.48 M</td>
-    <td style="white-space: nowrap; text-align: right">2.58x</td>
+    <td style="white-space: nowrap; text-align: right">9.25 M</td>
+    <td style="white-space: nowrap; text-align: right">1.97x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">9.48 M</td>
-    <td style="white-space: nowrap; text-align: right">3.13x</td>
+    <td style="white-space: nowrap; text-align: right">9.22 M</td>
+    <td style="white-space: nowrap; text-align: right">1.98x</td>
   </tr>
 
 </table>
@@ -190,36 +190,36 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode big-endian</td>
-    <td style="white-space: nowrap; text-align: right">28.06 M</td>
-    <td style="white-space: nowrap; text-align: right">35.64 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2779.50%</td>
-    <td style="white-space: nowrap; text-align: right">29.20 ns</td>
-    <td style="white-space: nowrap; text-align: right">45.80 ns</td>
+    <td style="white-space: nowrap; text-align: right">15.13 M</td>
+    <td style="white-space: nowrap; text-align: right">66.09 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7829.08%</td>
+    <td style="white-space: nowrap; text-align: right">42 ns</td>
+    <td style="white-space: nowrap; text-align: right">166 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">14.73 M</td>
-    <td style="white-space: nowrap; text-align: right">67.87 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1175.37%</td>
-    <td style="white-space: nowrap; text-align: right">58.40 ns</td>
-    <td style="white-space: nowrap; text-align: right">95.80 ns</td>
+    <td style="white-space: nowrap; text-align: right">9.59 M</td>
+    <td style="white-space: nowrap; text-align: right">104.28 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3738.49%</td>
+    <td style="white-space: nowrap; text-align: right">83 ns</td>
+    <td style="white-space: nowrap; text-align: right">167 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode big-endian</td>
-    <td style="white-space: nowrap; text-align: right">9.07 M</td>
-    <td style="white-space: nowrap; text-align: right">110.22 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4341.70%</td>
+    <td style="white-space: nowrap; text-align: right">9.13 M</td>
+    <td style="white-space: nowrap; text-align: right">109.54 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4238.27%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
     <td style="white-space: nowrap; text-align: right">167 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">7.41 M</td>
-    <td style="white-space: nowrap; text-align: right">135.02 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1050.78%</td>
+    <td style="white-space: nowrap; text-align: right">6.91 M</td>
+    <td style="white-space: nowrap; text-align: right">144.67 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2906.47%</td>
     <td style="white-space: nowrap; text-align: right">125 ns</td>
     <td style="white-space: nowrap; text-align: right">209 ns</td>
   </tr>
@@ -236,26 +236,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode big-endian</td>
-    <td style="white-space: nowrap;text-align: right">28.06 M</td>
+    <td style="white-space: nowrap;text-align: right">15.13 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">14.73 M</td>
-    <td style="white-space: nowrap; text-align: right">1.9x</td>
+    <td style="white-space: nowrap; text-align: right">9.59 M</td>
+    <td style="white-space: nowrap; text-align: right">1.58x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode big-endian</td>
-    <td style="white-space: nowrap; text-align: right">9.07 M</td>
-    <td style="white-space: nowrap; text-align: right">3.09x</td>
+    <td style="white-space: nowrap; text-align: right">9.13 M</td>
+    <td style="white-space: nowrap; text-align: right">1.66x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">7.41 M</td>
-    <td style="white-space: nowrap; text-align: right">3.79x</td>
+    <td style="white-space: nowrap; text-align: right">6.91 M</td>
+    <td style="white-space: nowrap; text-align: right">2.19x</td>
   </tr>
 
 </table>
@@ -310,38 +310,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode big-endian</td>
-    <td style="white-space: nowrap; text-align: right">35.97 M</td>
-    <td style="white-space: nowrap; text-align: right">27.80 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3155.88%</td>
-    <td style="white-space: nowrap; text-align: right">25 ns</td>
-    <td style="white-space: nowrap; text-align: right">37.50 ns</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">encode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">22.77 M</td>
-    <td style="white-space: nowrap; text-align: right">43.91 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1757.12%</td>
-    <td style="white-space: nowrap; text-align: right">37.50 ns</td>
-    <td style="white-space: nowrap; text-align: right">58.30 ns</td>
+    <td style="white-space: nowrap; text-align: right">20.21 M</td>
+    <td style="white-space: nowrap; text-align: right">49.49 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4791.27%</td>
+    <td style="white-space: nowrap; text-align: right">42 ns</td>
+    <td style="white-space: nowrap; text-align: right">166 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode big-endian</td>
-    <td style="white-space: nowrap; text-align: right">15.70 M</td>
-    <td style="white-space: nowrap; text-align: right">63.71 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5268.33%</td>
+    <td style="white-space: nowrap; text-align: right">16.19 M</td>
+    <td style="white-space: nowrap; text-align: right">61.78 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2998.44%</td>
+    <td style="white-space: nowrap; text-align: right">42 ns</td>
+    <td style="white-space: nowrap; text-align: right">125 ns</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">encode little-endian bytes and words</td>
+    <td style="white-space: nowrap; text-align: right">12.51 M</td>
+    <td style="white-space: nowrap; text-align: right">79.97 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7498.65%</td>
     <td style="white-space: nowrap; text-align: right">42 ns</td>
     <td style="white-space: nowrap; text-align: right">125 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">11.83 M</td>
-    <td style="white-space: nowrap; text-align: right">84.50 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2720.98%</td>
+    <td style="white-space: nowrap; text-align: right">9.69 M</td>
+    <td style="white-space: nowrap; text-align: right">103.21 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2015.33%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
-    <td style="white-space: nowrap; text-align: right">166 ns</td>
+    <td style="white-space: nowrap; text-align: right">208 ns</td>
   </tr>
 
 </table>
@@ -356,26 +356,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode big-endian</td>
-    <td style="white-space: nowrap;text-align: right">35.97 M</td>
+    <td style="white-space: nowrap;text-align: right">20.21 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">encode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">22.77 M</td>
-    <td style="white-space: nowrap; text-align: right">1.58x</td>
+    <td style="white-space: nowrap">decode big-endian</td>
+    <td style="white-space: nowrap; text-align: right">16.19 M</td>
+    <td style="white-space: nowrap; text-align: right">1.25x</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">decode big-endian</td>
-    <td style="white-space: nowrap; text-align: right">15.70 M</td>
-    <td style="white-space: nowrap; text-align: right">2.29x</td>
+    <td style="white-space: nowrap">encode little-endian bytes and words</td>
+    <td style="white-space: nowrap; text-align: right">12.51 M</td>
+    <td style="white-space: nowrap; text-align: right">1.62x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode little-endian bytes and words</td>
-    <td style="white-space: nowrap; text-align: right">11.83 M</td>
-    <td style="white-space: nowrap; text-align: right">3.04x</td>
+    <td style="white-space: nowrap; text-align: right">9.69 M</td>
+    <td style="white-space: nowrap; text-align: right">2.09x</td>
   </tr>
 
 </table>
@@ -396,14 +396,14 @@ Memory Usage
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">encode little-endian bytes and words</td>
-    <td style="white-space: nowrap">352 B</td>
-    <td>2.32x</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">decode big-endian</td>
     <td style="white-space: nowrap">152 B</td>
     <td>1.0x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">encode little-endian bytes and words</td>
+    <td style="white-space: nowrap">352 B</td>
+    <td>2.32x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">decode little-endian bytes and words</td>

@@ -24,6 +24,153 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     "signed" => false
   }
   @metadata %{"format" => "packed-bcd-v1"}
+  @decimal %{"type" => "decimal", "coefficient" => "1234", "exponent" => -2}
+
+  test "inadequate hello and ready budgets fail before driver acquisition" do
+    for limits <- [%{"frame_bytes" => 1}, %{"queue_bytes" => 32}] do
+      f = fixture(start: false, plan_options: [limits: limits])
+
+      assert {:error, %Error{code: :enforcement_unavailable, phase: :admission}} =
+               Host.start_link(f.config)
+
+      refute_received {:claimed, _, _, _}
+      refute_received {:write, _, _, _}
+      refute_received {:close, _, _, _}
+      refute GenServer.call(f.driver, :snapshot).resources
+    end
+  end
+
+  test "the remaining supplied budget limits the wait for opened and ready" do
+    for phase <- [:claim, :hello] do
+      f = fixture(start: false, mode: :hold_open)
+
+      advance = fn ->
+        if phase == :claim, do: Agent.update(f.current, &%{&1 | now: 5020})
+        f.config.current_inputs.()
+      end
+
+      host = start_supervised!({Host, %{f.config | current_inputs: advance}}, id: make_ref())
+      waiter = Task.async(fn -> Host.await_ready(host) end)
+      sync(host)
+      f = %{f | host: host}
+
+      if phase == :claim do
+        delay_acceptance(f, :opened)
+        refute_received {:write, _, "hello", _}
+      else
+        Agent.update(f.current, &%{&1 | now: 5020})
+        :ok = GenServer.call(f.driver, {:mode, :manual_ready})
+        emit(f, :opened)
+        delay_acceptance(f, {:stdout, encoded(ready(f))})
+      end
+
+      assert {:error, %Error{code: :deadline_exceeded}} = Task.await(waiter)
+      assert_received {:close, _, _, _}
+      refute_received {:close, _, _, _}
+      refute GenServer.call(f.driver, :snapshot).resources
+    end
+  end
+
+  test "the narrowed timer expires even if the driver sends nothing" do
+    f = fixture(mode: :hold_open)
+    waiter = Task.async(fn -> Host.await_ready(f.host) end)
+    sync(f.host)
+    Agent.update(f.current, &%{&1 | now: 5020})
+    GenServer.call(f.driver, {:mode, :manual_ready})
+    emit(f, :opened)
+    assert_receive {:write, _, "hello", _}
+    assert {:ok, {:error, %Error{code: :deadline_exceeded}}} = Task.yield(waiter, 700)
+    assert_received {:close, _, _, _}
+    refute GenServer.call(f.driver, :snapshot).resources
+  end
+
+  test "a well-formed result must represent this exact register input" do
+    for {bytes, metadata, value} <- [
+          {<<0x12, 0x34>>, @metadata, %{"type" => "null"}},
+          {<<0x12, 0x34>>, @metadata, %{"type" => "uint", "value" => "1234"}},
+          {<<0x12, 0x34>>, @metadata, %{@decimal | "coefficient" => "-1234"}},
+          {<<0x12, 0x34>>, @metadata, %{@decimal | "coefficient" => "1235"}},
+          {<<0x12, 0x34>>, @metadata, %{@decimal | "exponent" => -3}},
+          {<<0x12, 0x34>>, @metadata, %{@decimal | "exponent" => 32_767}},
+          {<<0x12, 0x34>>, %{"format" => "other"}, @decimal},
+          {<<0x12, 0x34>>, Map.put(@metadata, "x", nil), @decimal},
+          {<<0x12>>, @metadata, @decimal},
+          {<<0x12, 0x3A>>, @metadata, @decimal}
+        ] do
+      f = fixture(mode: :manual_decode)
+      assert :ok == Host.await_ready(f.host)
+      waiter = Task.async(fn -> decode(f, bytes, metadata) end)
+      assert_receive {:write, _, "decode", 1}
+      emit(f, {:stdout, encoded(reply_frame("result", 1, %{"value" => value}))})
+      assert {:error, %Error{code: :protocol_fault}} = Task.await(waiter)
+      assert_received {:write, _, "stop", nil}
+      assert_received {:close, _, _, _}
+      refute GenServer.call(f.driver, :snapshot).resources
+    end
+  end
+
+  test "result checking admits leading zeros, normalization, exact sign and mixed orders" do
+    for {configuration, bytes, coefficient, exponent} <- [
+          {%{}, <<0, 0>>, "0", 0},
+          {%{"signed" => true}, <<0, 0x0C>>, "0", 0},
+          {%{}, <<0, 0x90>>, "9", -1},
+          {%{"signed" => true}, <<0x10, 0x0D>>, "-1", 0},
+          {%{"signed" => true}, <<0x10, 0x0C>>, "1", 0},
+          {%{"registers" => 2, "byte_order" => "little"}, <<0x12, 0, 0x50, 0x34>>, "12345", -1},
+          {%{"registers" => 2, "word_order" => "little"}, <<0x34, 0x50, 0, 0x12>>, "12345", -1},
+          {%{"registers" => 4, "word_order" => "little", "byte_order" => "little"},
+           <<0x56, 0x34, 0x12, 0x90, 0x78, 0x56, 0x34, 0x12>>, "1234567890123456", -2}
+        ] do
+      f = fixture(configuration: Map.merge(@configuration, configuration))
+      assert :ok == Host.await_ready(f.host)
+      assert {:ok, result} = decode(f, bytes)
+
+      assert result.value == %{
+               "type" => "decimal",
+               "coefficient" => coefficient,
+               "exponent" => exponent
+             }
+
+      assert :ok == Host.stop(f.host)
+    end
+  end
+
+  test "a local frame refusal still preserves the latest accepted clock sample" do
+    f = fixture(plan_options: [limits: %{"frame_bytes" => 700}])
+    assert :ok == Host.await_ready(f.host)
+    Agent.update(f.current, &%{&1 | now: 300})
+    assert {:error, %Error{code: :invalid_input}} = decode(f, :binary.copy(<<0>>, 1000))
+    Agent.update(f.current, &%{&1 | now: 200})
+    assert {:error, %Error{code: :enforcement_unavailable}} = decode(f, <<0x12, 0x34>>)
+    refute_received {:write, _, "decode", _}
+    assert_received {:close, _, _, _}
+  end
+
+  test "a tighter frame limit rejects before expansion and leaves sequence one available" do
+    f = fixture(plan_options: [limits: %{"frame_bytes" => 700}])
+    assert :ok == Host.await_ready(f.host)
+    trace = :trace.session_create(__MODULE__, self(), [])
+    host = f.host
+
+    try do
+      1 = :trace.process(trace, host, true, [:call])
+      1 = :trace.function(trace, {Base, :encode64, 1}, true, [])
+
+      assert {:error, %Error{code: :invalid_input, phase: :admission}} =
+               decode(f, :binary.copy(<<0>>, 65_536))
+
+      ref = :trace.delivered(trace, host)
+      assert_receive {:trace_delivered, ^host, ^ref}
+      refute_received {:trace, ^host, :call, {Base, :encode64, _}}
+      refute_received {:write, _, "decode", _}
+      assert {:ok, %{value: @decimal}} = decode(f, <<0x12, 0x34>>)
+      assert_receive {:trace, ^host, :call, {Base, :encode64, [<<0x12, 0x34>>]}}
+      assert_received {:write, _, "decode", 1}
+      assert :ok == Host.stop(host)
+    after
+      :trace.session_destroy(trace)
+    end
+  end
 
   test "explicit supervision, exact handshake, fragmented output and independent generations" do
     a = fixture(mode: :fragment)
@@ -490,7 +637,7 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     assert :ok == Host.await_ready(f.host)
     first = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
     assert_receive {:write, _, "decode", 1}
-    bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+    bytes = encoded(reply_frame("result", 1, %{"value" => @decimal}))
     :ok = :sys.suspend(f.host)
 
     {results, backlog} =
@@ -596,7 +743,7 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     task = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
     assert_receive {:write, _, "decode", 1}
     Agent.update(f.current, &%{&1 | now: 149})
-    emit(f, {:stdout, encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))})
+    emit(f, {:stdout, encoded(reply_frame("result", 1, %{"value" => @decimal}))})
     assert {:error, %Error{code: :deadline_exceeded}} = Task.await(task)
     assert_received {:close, _, _, _}
   end
@@ -736,7 +883,7 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     task = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
     assert_receive {:write, _, "decode", 1}
     assert {:error, %Error{code: :overloaded}} = decode(f, <<0x12, 0x34>>)
-    emit(f, {:stdout, encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))})
+    emit(f, {:stdout, encoded(reply_frame("result", 1, %{"value" => @decimal}))})
     assert {:ok, _} = Task.await(task)
 
     {:ok, newer} =
@@ -780,7 +927,7 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
         :admission -> Agent.update(f.current, &%{&1 | inputs: nil})
       end
 
-      emit(f, {:stdout, encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))})
+      emit(f, {:stdout, encoded(reply_frame("result", 1, %{"value" => @decimal}))})
       assert {:error, %Error{code: code}} = Task.await(task)
       assert code in [:deadline_exceeded, :invalid_admission_inputs]
     end
@@ -840,7 +987,7 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     assert :ok == Host.await_ready(f.host)
     waiter = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
     assert_receive {:write, _, "decode", 1}
-    bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+    bytes = encoded(reply_frame("result", 1, %{"value" => @decimal}))
     delay_acceptance(f, {:stdout, bytes})
     assert {:error, %Error{code: :deadline_exceeded}} = Task.await(waiter)
     assert_received {:close, _, _, _}
@@ -909,7 +1056,7 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     assert :ok == Host.await_ready(f.host)
     task = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
     assert_receive {:write, _, "decode", 1}
-    bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+    bytes = encoded(reply_frame("result", 1, %{"value" => @decimal}))
     :ok = :sys.suspend(f.host)
 
     try do
@@ -942,7 +1089,7 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
         end)
 
       assert_receive {:write, _, "decode", 1}
-      bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+      bytes = encoded(reply_frame("result", 1, %{"value" => @decimal}))
       :ok = :sys.suspend(f.host)
 
       try do
@@ -1005,9 +1152,9 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
       send(f.host, {:DOWN, ref, :process, f.host, :normal})
     end
 
-    bytes = encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))
+    bytes = encoded(reply_frame("result", 1, %{"value" => @decimal}))
     emit(f, {:stdout, bytes})
-    assert {:ok, %{value: %{"type" => "null"}}} = Task.await(task)
+    assert {:ok, %{value: @decimal}} = Task.await(task)
     assert :ok = Host.stop(f.host)
   end
 

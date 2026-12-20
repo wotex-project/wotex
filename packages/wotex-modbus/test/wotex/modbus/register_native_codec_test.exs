@@ -42,6 +42,7 @@ defmodule Wotex.Modbus.RegisterNativeCodecTest do
 
     sources = Path.wildcard("lib/wotex/modbus/register_codec/**/*.ex")
     assert "lib/wotex/modbus/register_codec/host/control.ex" in sources
+    assert "lib/wotex/modbus/register_codec/host/projection.ex" in sources
 
     for source <- ["lib/wotex/modbus/register_codec.ex" | sources] do
       assert context.builds.receipt["test_inputs"][source] == digest(File.read!(source))

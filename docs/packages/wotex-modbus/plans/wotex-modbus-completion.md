@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.11. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.5.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -95,11 +95,21 @@ Keep the captured bytes in the disposable workspace until the consumer
 has exited. The optional `--emit-exchange` argument emits the verified
 capture to a test caller. It grants no native execution authority.
 
+Refuse a handshake that cannot fit before acquiring a driver. Shorten
+the startup timer at both claim and hello. Exercise queued and missing
+replies after a clock advance, a locally oversized request followed by
+a clock regression and a trace showing no Base64 expansion on refusal.
+For every width, sign, scale and ordering in the register corpus, check
+that a successful decimal reconstructs the original bytes. Retire on
+a different value even with valid framing and correlation.
+
 Run P06 in the installed consumer. Capture the two refusals before
 driver acquisition and the one pending decode refused after revocation.
 Require the old Host to exit and release resources before explicitly
 admitting generation 2. Match the exact decimal value, sequence,
-generation and final cleanup count. A retained candidate still needs
+generation and final cleanup count. In a third generation refuse an
+oversized request before dispatch, then reject a substituted decimal
+at sequence one and verify cleanup. A retained candidate still needs
 current approval. Keep the scripted result separate from the native
 qualification record, even when both use the same archive.
 

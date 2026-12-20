@@ -72,48 +72,48 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">admit write command</td>
-    <td style="white-space: nowrap; text-align: right">17.64 M</td>
-    <td style="white-space: nowrap; text-align: right">56.70 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7465.90%</td>
-    <td style="white-space: nowrap; text-align: right">42 ns</td>
-    <td style="white-space: nowrap; text-align: right">84 ns</td>
-  </tr>
-
-  <tr>
     <td style="white-space: nowrap">decode response ADU</td>
-    <td style="white-space: nowrap; text-align: right">17.60 M</td>
-    <td style="white-space: nowrap; text-align: right">56.81 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8385.94%</td>
-    <td style="white-space: nowrap; text-align: right">42 ns</td>
-    <td style="white-space: nowrap; text-align: right">84 ns</td>
+    <td style="white-space: nowrap; text-align: right">33.57 M</td>
+    <td style="white-space: nowrap; text-align: right">29.79 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1672.23%</td>
+    <td style="white-space: nowrap; text-align: right">29.10 ns</td>
+    <td style="white-space: nowrap; text-align: right">45.80 ns</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">validate read response</td>
-    <td style="white-space: nowrap; text-align: right">14.10 M</td>
-    <td style="white-space: nowrap; text-align: right">70.94 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1101.37%</td>
-    <td style="white-space: nowrap; text-align: right">62.50 ns</td>
-    <td style="white-space: nowrap; text-align: right">100 ns</td>
+    <td style="white-space: nowrap">admit write command</td>
+    <td style="white-space: nowrap; text-align: right">17.49 M</td>
+    <td style="white-space: nowrap; text-align: right">57.17 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8368.56%</td>
+    <td style="white-space: nowrap; text-align: right">42 ns</td>
+    <td style="white-space: nowrap; text-align: right">84 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode read request</td>
-    <td style="white-space: nowrap; text-align: right">9.84 M</td>
-    <td style="white-space: nowrap; text-align: right">101.64 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3492.31%</td>
+    <td style="white-space: nowrap; text-align: right">8.69 M</td>
+    <td style="white-space: nowrap; text-align: right">115.02 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3695.80%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
-    <td style="white-space: nowrap; text-align: right">167 ns</td>
+    <td style="white-space: nowrap; text-align: right">208 ns</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">validate read response</td>
+    <td style="white-space: nowrap; text-align: right">7.77 M</td>
+    <td style="white-space: nowrap; text-align: right">128.78 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3334.08%</td>
+    <td style="white-space: nowrap; text-align: right">83 ns</td>
+    <td style="white-space: nowrap; text-align: right">208 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode write request</td>
-    <td style="white-space: nowrap; text-align: right">6.94 M</td>
-    <td style="white-space: nowrap; text-align: right">144.12 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2895.28%</td>
+    <td style="white-space: nowrap; text-align: right">6.68 M</td>
+    <td style="white-space: nowrap; text-align: right">149.80 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2985.98%</td>
     <td style="white-space: nowrap; text-align: right">125 ns</td>
-    <td style="white-space: nowrap; text-align: right">208 ns</td>
+    <td style="white-space: nowrap; text-align: right">209 ns</td>
   </tr>
 
 </table>
@@ -127,33 +127,33 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">admit write command</td>
-    <td style="white-space: nowrap;text-align: right">17.64 M</td>
+    <td style="white-space: nowrap">decode response ADU</td>
+    <td style="white-space: nowrap;text-align: right">33.57 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">decode response ADU</td>
-    <td style="white-space: nowrap; text-align: right">17.60 M</td>
-    <td style="white-space: nowrap; text-align: right">1.0x</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">validate read response</td>
-    <td style="white-space: nowrap; text-align: right">14.10 M</td>
-    <td style="white-space: nowrap; text-align: right">1.25x</td>
+    <td style="white-space: nowrap">admit write command</td>
+    <td style="white-space: nowrap; text-align: right">17.49 M</td>
+    <td style="white-space: nowrap; text-align: right">1.92x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode read request</td>
-    <td style="white-space: nowrap; text-align: right">9.84 M</td>
-    <td style="white-space: nowrap; text-align: right">1.79x</td>
+    <td style="white-space: nowrap; text-align: right">8.69 M</td>
+    <td style="white-space: nowrap; text-align: right">3.86x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">validate read response</td>
+    <td style="white-space: nowrap; text-align: right">7.77 M</td>
+    <td style="white-space: nowrap; text-align: right">4.32x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode write request</td>
-    <td style="white-space: nowrap; text-align: right">6.94 M</td>
-    <td style="white-space: nowrap; text-align: right">2.54x</td>
+    <td style="white-space: nowrap; text-align: right">6.68 M</td>
+    <td style="white-space: nowrap; text-align: right">5.03x</td>
   </tr>
 
 </table>
@@ -169,29 +169,29 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">admit write command</td>
-    <td style="white-space: nowrap">184 B</td>
+    <td style="white-space: nowrap">decode response ADU</td>
+    <td style="white-space: nowrap">144 B</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">decode response ADU</td>
-    <td style="white-space: nowrap">144 B</td>
-    <td>0.78x</td>
-  </tr>
-    <tr>
-    <td style="white-space: nowrap">validate read response</td>
-    <td style="white-space: nowrap">680 B</td>
-    <td>3.7x</td>
+    <td style="white-space: nowrap">admit write command</td>
+    <td style="white-space: nowrap">184 B</td>
+    <td>1.28x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">encode read request</td>
     <td style="white-space: nowrap">680 B</td>
-    <td>3.7x</td>
+    <td>4.72x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">validate read response</td>
+    <td style="white-space: nowrap">680 B</td>
+    <td>4.72x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">encode write request</td>
     <td style="white-space: nowrap">792 B</td>
-    <td>4.3x</td>
+    <td>5.5x</td>
   </tr>
 </table>
 
@@ -213,47 +213,47 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode response ADU</td>
-    <td style="white-space: nowrap; text-align: right">37.38 M</td>
-    <td style="white-space: nowrap; text-align: right">26.75 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;38.81%</td>
-    <td style="white-space: nowrap; text-align: right">25 ns</td>
-    <td style="white-space: nowrap; text-align: right">41.70 ns</td>
+    <td style="white-space: nowrap; text-align: right">40.10 M</td>
+    <td style="white-space: nowrap; text-align: right">24.94 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;39.84%</td>
+    <td style="white-space: nowrap; text-align: right">24.17 ns</td>
+    <td style="white-space: nowrap; text-align: right">35.84 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode read request</td>
-    <td style="white-space: nowrap; text-align: right">9.29 M</td>
-    <td style="white-space: nowrap; text-align: right">107.61 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4924.35%</td>
+    <td style="white-space: nowrap; text-align: right">8.87 M</td>
+    <td style="white-space: nowrap; text-align: right">112.70 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5046.05%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
-    <td style="white-space: nowrap; text-align: right">167 ns</td>
+    <td style="white-space: nowrap; text-align: right">208 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">admit write command</td>
-    <td style="white-space: nowrap; text-align: right">2.23 M</td>
-    <td style="white-space: nowrap; text-align: right">448.23 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1230.08%</td>
+    <td style="white-space: nowrap; text-align: right">2.17 M</td>
+    <td style="white-space: nowrap; text-align: right">459.96 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1277.75%</td>
     <td style="white-space: nowrap; text-align: right">417 ns</td>
     <td style="white-space: nowrap; text-align: right">542 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate read response</td>
-    <td style="white-space: nowrap; text-align: right">1.45 M</td>
-    <td style="white-space: nowrap; text-align: right">689.16 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;799.17%</td>
-    <td style="white-space: nowrap; text-align: right">666 ns</td>
-    <td style="white-space: nowrap; text-align: right">875 ns</td>
+    <td style="white-space: nowrap; text-align: right">1.33 M</td>
+    <td style="white-space: nowrap; text-align: right">754.25 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;772.61%</td>
+    <td style="white-space: nowrap; text-align: right">708 ns</td>
+    <td style="white-space: nowrap; text-align: right">917 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode write request</td>
-    <td style="white-space: nowrap; text-align: right">0.46 M</td>
-    <td style="white-space: nowrap; text-align: right">2153.47 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;295.05%</td>
-    <td style="white-space: nowrap; text-align: right">1916 ns</td>
-    <td style="white-space: nowrap; text-align: right">4250 ns</td>
+    <td style="white-space: nowrap; text-align: right">0.45 M</td>
+    <td style="white-space: nowrap; text-align: right">2230.55 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;323.96%</td>
+    <td style="white-space: nowrap; text-align: right">2000 ns</td>
+    <td style="white-space: nowrap; text-align: right">3750 ns</td>
   </tr>
 
 </table>
@@ -268,32 +268,32 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode response ADU</td>
-    <td style="white-space: nowrap;text-align: right">37.38 M</td>
+    <td style="white-space: nowrap;text-align: right">40.10 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode read request</td>
-    <td style="white-space: nowrap; text-align: right">9.29 M</td>
-    <td style="white-space: nowrap; text-align: right">4.02x</td>
+    <td style="white-space: nowrap; text-align: right">8.87 M</td>
+    <td style="white-space: nowrap; text-align: right">4.52x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">admit write command</td>
-    <td style="white-space: nowrap; text-align: right">2.23 M</td>
-    <td style="white-space: nowrap; text-align: right">16.75x</td>
+    <td style="white-space: nowrap; text-align: right">2.17 M</td>
+    <td style="white-space: nowrap; text-align: right">18.44x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate read response</td>
-    <td style="white-space: nowrap; text-align: right">1.45 M</td>
-    <td style="white-space: nowrap; text-align: right">25.76x</td>
+    <td style="white-space: nowrap; text-align: right">1.33 M</td>
+    <td style="white-space: nowrap; text-align: right">30.24x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode write request</td>
-    <td style="white-space: nowrap; text-align: right">0.46 M</td>
-    <td style="white-space: nowrap; text-align: right">80.5x</td>
+    <td style="white-space: nowrap; text-align: right">0.45 M</td>
+    <td style="white-space: nowrap; text-align: right">89.44x</td>
   </tr>
 
 </table>
@@ -353,47 +353,47 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode response ADU</td>
-    <td style="white-space: nowrap; text-align: right">21.23 M</td>
-    <td style="white-space: nowrap; text-align: right">47.11 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;734.17%</td>
-    <td style="white-space: nowrap; text-align: right">42 ns</td>
-    <td style="white-space: nowrap; text-align: right">84 ns</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">encode read request</td>
-    <td style="white-space: nowrap; text-align: right">13.84 M</td>
-    <td style="white-space: nowrap; text-align: right">72.27 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1048.29%</td>
-    <td style="white-space: nowrap; text-align: right">66.60 ns</td>
-    <td style="white-space: nowrap; text-align: right">95.90 ns</td>
+    <td style="white-space: nowrap; text-align: right">35.92 M</td>
+    <td style="white-space: nowrap; text-align: right">27.84 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.92%</td>
+    <td style="white-space: nowrap; text-align: right">27.09 ns</td>
+    <td style="white-space: nowrap; text-align: right">40.42 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">admit write command</td>
-    <td style="white-space: nowrap; text-align: right">10.58 M</td>
-    <td style="white-space: nowrap; text-align: right">94.56 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4365.46%</td>
+    <td style="white-space: nowrap; text-align: right">10.50 M</td>
+    <td style="white-space: nowrap; text-align: right">95.28 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4908.99%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
     <td style="white-space: nowrap; text-align: right">167 ns</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">validate read response</td>
-    <td style="white-space: nowrap; text-align: right">8.62 M</td>
-    <td style="white-space: nowrap; text-align: right">116.05 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3349.41%</td>
+    <td style="white-space: nowrap">encode read request</td>
+    <td style="white-space: nowrap; text-align: right">8.73 M</td>
+    <td style="white-space: nowrap; text-align: right">114.60 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4007.90%</td>
     <td style="white-space: nowrap; text-align: right">83 ns</td>
     <td style="white-space: nowrap; text-align: right">208 ns</td>
   </tr>
 
   <tr>
+    <td style="white-space: nowrap">validate read response</td>
+    <td style="white-space: nowrap; text-align: right">8.09 M</td>
+    <td style="white-space: nowrap; text-align: right">123.61 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3516.08%</td>
+    <td style="white-space: nowrap; text-align: right">84 ns</td>
+    <td style="white-space: nowrap; text-align: right">208 ns</td>
+  </tr>
+
+  <tr>
     <td style="white-space: nowrap">encode write request</td>
-    <td style="white-space: nowrap; text-align: right">3.25 M</td>
-    <td style="white-space: nowrap; text-align: right">307.41 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1112.84%</td>
-    <td style="white-space: nowrap; text-align: right">291 ns</td>
-    <td style="white-space: nowrap; text-align: right">417 ns</td>
+    <td style="white-space: nowrap; text-align: right">2.99 M</td>
+    <td style="white-space: nowrap; text-align: right">333.91 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1252.34%</td>
+    <td style="white-space: nowrap; text-align: right">292 ns</td>
+    <td style="white-space: nowrap; text-align: right">458 ns</td>
   </tr>
 
 </table>
@@ -408,32 +408,32 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode response ADU</td>
-    <td style="white-space: nowrap;text-align: right">21.23 M</td>
+    <td style="white-space: nowrap;text-align: right">35.92 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">encode read request</td>
-    <td style="white-space: nowrap; text-align: right">13.84 M</td>
-    <td style="white-space: nowrap; text-align: right">1.53x</td>
+    <td style="white-space: nowrap">admit write command</td>
+    <td style="white-space: nowrap; text-align: right">10.50 M</td>
+    <td style="white-space: nowrap; text-align: right">3.42x</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">admit write command</td>
-    <td style="white-space: nowrap; text-align: right">10.58 M</td>
-    <td style="white-space: nowrap; text-align: right">2.01x</td>
+    <td style="white-space: nowrap">encode read request</td>
+    <td style="white-space: nowrap; text-align: right">8.73 M</td>
+    <td style="white-space: nowrap; text-align: right">4.12x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate read response</td>
-    <td style="white-space: nowrap; text-align: right">8.62 M</td>
-    <td style="white-space: nowrap; text-align: right">2.46x</td>
+    <td style="white-space: nowrap; text-align: right">8.09 M</td>
+    <td style="white-space: nowrap; text-align: right">4.44x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode write request</td>
-    <td style="white-space: nowrap; text-align: right">3.25 M</td>
-    <td style="white-space: nowrap; text-align: right">6.53x</td>
+    <td style="white-space: nowrap; text-align: right">2.99 M</td>
+    <td style="white-space: nowrap; text-align: right">11.99x</td>
   </tr>
 
 </table>
@@ -454,14 +454,14 @@ Memory Usage
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">encode read request</td>
-    <td style="white-space: nowrap">680 B</td>
-    <td>3.86x</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">admit write command</td>
     <td style="white-space: nowrap">184 B</td>
     <td>1.05x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">encode read request</td>
+    <td style="white-space: nowrap">680 B</td>
+    <td>3.86x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">validate read response</td>

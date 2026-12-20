@@ -37,6 +37,7 @@ defmodule Wotex.Modbus.ArchiveOwner do
       refuse_open(supervisor, original, inputs, 5_100)
       refuse_pending(supervisor, original, inputs, revoked)
       recover(supervisor)
+      reject_substitution(supervisor)
     after
       Supervisor.stop(supervisor)
     end
@@ -120,6 +121,38 @@ defmodule Wotex.Modbus.ArchiveOwner do
     verify_controls(instance)
     %{resources: false} = GenServer.call(instance.driver, :snapshot)
     reject_extra_decode(instance.driver)
+  end
+
+  defp reject_substitution(supervisor) do
+    plan =
+      RegisterProcessFixture.plan(@configuration, generation: 3, limits: %{"frame_bytes" => 700})
+
+    current = RegisterProcessFixture.inputs(plan.admission.descriptor)
+    i = start(supervisor, plan, fn -> current end, :manual_decode)
+    :ok = Host.await_ready(i.host)
+    ref = Process.monitor(i.host)
+
+    {:error, %Error{code: :invalid_input, phase: :admission}} =
+      Codec.decode(plan, :binary.copy(<<0>>, 65_536), %{}, i.context, {Host, i.host})
+
+    reject_extra_decode(i.driver)
+    task = Task.async(fn -> decode(i) end)
+    expect({:write, i.driver, "decode", 1})
+
+    {:ok, wrong} =
+      Wire.encode(%{
+        "v" => 1,
+        "type" => "result",
+        "seq" => 1,
+        "request_id" => "installed",
+        "value" => %{@expected | "coefficient" => "1235"}
+      })
+
+    :ok = GenServer.call(i.driver, {:emit, {:stdout, wrong}})
+    {:error, %Error{code: :protocol_fault}} = Task.await(task)
+    expect({:DOWN, ref, :process, i.host, :normal})
+    %{resources: false} = GenServer.call(i.driver, :snapshot)
+    reject_extra_decode(i.driver)
   end
 
   defp verify_controls(%{host: host, driver: driver}) do
