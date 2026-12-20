@@ -3,9 +3,9 @@ spec:
   id: WMA.05
   title: "Complete SDK-backed Matter controller software profile"
   status: accepted
-  version: 1.1.2
+  version: 1.2.0
   owner: wotex-matter
-  updated: 2026-09-17
+  updated: 2026-12-20
 ---
 
 # WMA.05 Complete SDK-backed Matter controller software profile
@@ -88,6 +88,15 @@ create mode is `authority: :generate_root`; the complete existing mode is
 `authority: :stored`. No default fabric, temporary store or factory callback.
 `create_new` refuses existing storage; `open_existing` refuses missing/corrupt
 state, unknown schema, key/certificate mismatch or a different fabric/controller.
+
+The consumer may supply one `listen_port` for the controller. Reject duplicates,
+explicit nulls, non-integers and values outside 1 through 65535 with
+`:invalid_options` before verifying or starting the executable. Apply it to
+each enabled IP family through the SDK factory. The consumer must allocate
+a distinct available port per simultaneous controller. A successful bind
+cannot establish exclusivity when the platform permits UDP port reuse.
+Omission keeps the SDK default. An explicit choice admits no fallback to
+another port. This setting changes neither peer addressing nor mDNS.
 
 Implement `chip::PersistentStorageDelegate` with `SyncGetKeyValue`,
 `SyncSetKeyValue`, `SyncDeleteKeyValue`, preserving the SDK key names and opaque

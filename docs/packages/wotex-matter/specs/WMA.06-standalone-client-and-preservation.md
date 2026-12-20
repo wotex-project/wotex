@@ -3,9 +3,9 @@ spec:
   id: WMA.06
   title: "Standalone controller and cluster workflows"
   status: accepted
-  version: 1.2.0
+  version: 1.3.0
   owner: wotex-matter
-  updated: 2026-09-18
+  updated: 2026-12-20
 ---
 
 # WMA.06 Standalone controller and cluster workflows
@@ -32,7 +32,7 @@ These public functions belong to `Wotex.Matter`. Existing concrete
 
 | API | Exact contract |
 | --- | --- |
-| `connect(client: Native, lifecycle: :persistent, ...)` | `{:ok, %Session{}}` after S02 storage lock, exact fabric identity and SDK startup; every S02 storage/trust/credential option explicit |
+| `connect(client: Native, lifecycle: :persistent, ...)` | `{:ok, %Session{}}` after S02 storage lock, exact fabric identity and SDK startup; every S02 storage/trust/credential option explicit, optional local UDP `listen_port` per S02 |
 | `read_attribute(session, address, options)` | `{:ok, %AttributeReport{path: address, value: typed_value, data_version: uint32_or_nil}}`; denied/unsupported path returns Error; `options` permits `timeout` only |
 | `write_attribute(session, address, typed_value, options)` | `{:ok, %{path: address, status: 0}}` after SDK ACK; options `timeout`, `expected_data_version`, `timed_request_timeout_ms`; no automatic readback |
 | `invoke_command(session, address, typed_value, options)` | `{:ok, %{path: response_path_or_nil, value: typed_value_or_nil, status: 0}}`; distinguish status-only reply from empty structure by `path`; timed/deadline options as S03 |

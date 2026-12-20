@@ -1,3 +1,4 @@
+Code.require_file("../support/software/controller_port.exs", __DIR__)
 Code.require_file("../support/software/resources.exs", __DIR__)
 
 defmodule Wotex.Matter.NativeOneshotStressTest do
@@ -5,7 +6,7 @@ defmodule Wotex.Matter.NativeOneshotStressTest do
 
   use ExUnit.Case, async: false
   alias Wotex.Matter
-  alias Wotex.Matter.{AttributeReport, Error, Native, SoftwareResources}
+  alias Wotex.Matter.{AttributeReport, Error, Native, SoftwareControllerPort, SoftwareResources}
   @moduletag :interop
   @moduletag :software
   @moduletag timeout: :timer.minutes(25)
@@ -33,6 +34,7 @@ defmodule Wotex.Matter.NativeOneshotStressTest do
     config =
       [
         client: Native,
+        listen_port: 5701,
         lifecycle: :oneshot,
         storage_mode: :open_existing,
         authority: :stored,
@@ -59,6 +61,7 @@ defmodule Wotex.Matter.NativeOneshotStressTest do
       member: 0
     }
 
+    SoftwareControllerPort.available!(config[:listen_port])
     {:ok, session} = Matter.connect(config)
     ports = owned_ports(config[:executable])
     assert ports == []
@@ -114,6 +117,7 @@ defmodule Wotex.Matter.NativeOneshotStressTest do
     assert native_outcomes == counts
     assert MapSet.size(generations) == 1133
     assert :ok = Matter.disconnect(session)
+    SoftwareControllerPort.available!(config[:listen_port])
 
     File.write!(
       Map.fetch!(fixture, "result_path"),

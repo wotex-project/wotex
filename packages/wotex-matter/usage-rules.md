@@ -6,6 +6,8 @@ catalogue records implementation status separately.
 - Start the first-party native controller only with explicit executable,
   fabric, node, trust, credential and controller-storage configuration. The
   package ships no controller binary and starts none on dependency load.
+  When setting the local UDP `listen_port`, reserve a distinct port in
+  1 through 65535 for each live controller. Omission keeps SDK allocation.
 - Use typed endpoint, cluster, attribute, Event and command paths. Do not infer
   topology from display labels; obtain bounded topology from descriptor reads.
 - Use the specified attribute read/write, command invoke, batch path read,

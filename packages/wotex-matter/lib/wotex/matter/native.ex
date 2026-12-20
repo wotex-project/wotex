@@ -18,6 +18,11 @@ defmodule Wotex.Matter.Native do
   an existing store and stored authority: its passive handle starts and closes
   one native controller for each concrete read, write or invoke. It cannot
   commission, discover, subscribe or retain a live controller between calls.
+  Both lifecycles accept an optional `listen_port` in `1..65_535` for the
+  local controller UDP transport. Omit it for SDK allocation. The consumer
+  must reserve a distinct port for each concurrently live controller. A
+  successful open does not prove exclusive use of a reusable socket.
+
   The returned handle is released with `disconnect/1`; the connection also
   closes when its creating process exits. Native execution requires the POSIX
   `/bin/kill` utility: cooperative close waits for zero native exit status, and
@@ -59,7 +64,8 @@ defmodule Wotex.Matter.Native do
     :storage_path,
     :vendor_id
   ]
-  @allowed_options [:timeout | @required_options]
+  @optional_options [:timeout, :listen_port]
+  @allowed_options @optional_options ++ @required_options
 
   @doc "Starts a persistent native owner or validates passive one-shot options."
   @impl Wotex.Matter.Client
@@ -325,7 +331,7 @@ defmodule Wotex.Matter.Native do
     keys = if Keyword.keyword?(options), do: Keyword.keys(options), else: []
 
     if keys != [] and length(keys) == length(Enum.uniq(keys)) and
-         Enum.sort(keys -- [:timeout]) == Enum.sort(@required_options) and
+         Enum.sort(keys -- @optional_options) == Enum.sort(@required_options) and
          keys -- @allowed_options == [] do
       validate_values(Map.new(options), deadline)
     else
@@ -334,6 +340,9 @@ defmodule Wotex.Matter.Native do
   end
 
   defp validate_options(_, _), do: {:error, Error.new(:invalid_options)}
+
+  defp valid_listen_port?(%{listen_port: port}), do: integer?(port, 1, 65_535)
+  defp valid_listen_port?(_), do: true
 
   defp validate_values(options, outer_deadline) do
     timeout = Map.get(options, :timeout, 5_000)
@@ -345,6 +354,7 @@ defmodule Wotex.Matter.Native do
          true <- integer?(options.vendor_id, 1, 65_534),
          true <- integer?(options.fabric_id, 1, 0xFFFFFFFFFFFFFFFF),
          true <- integer?(options.controller_node_id, 1, 0xFFFFFFEFFFFFFFFF),
+         true <- valid_listen_port?(options),
          true <- integer?(timeout, 1, 60_000),
          deadline <- executable_deadline(timeout, outer_deadline),
          :ok <- absolute_path(options.storage_path),

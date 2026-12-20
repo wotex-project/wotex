@@ -547,6 +547,7 @@ class SdkControllerBackend::Impl final
     WOTEX_STARTUP_STAGE("groups")
 
     chip::Controller::FactoryInitParams factory_params;
+    factory_params.listenPort = options.listen_port;
     factory_params.fabricIndependentStorage = storage_.get();
     factory_params.groupDataProvider = &group_provider_;
     factory_params.sessionKeystore = &session_keystore_;

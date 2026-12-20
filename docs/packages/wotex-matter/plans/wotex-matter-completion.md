@@ -1,6 +1,6 @@
 # Wotex Matter completion contract
 
-Plan version: 1.1.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.2.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 Graduate this library independently. Acceptance requires typed values and
@@ -14,6 +14,11 @@ A compatibility adapter exposes `capabilities/0`, `connect/1`, `send/2`,
 `receive/2`, `disconnect/1`, `health_check/1`, `subscribe/2`, `unsubscribe/2`.
 Wire acknowledgements never establish application truth. Unsupported operations
 return an explicit error or the documented optional `:not_supported` sentinel.
+
+The optional controller port requires malformed-input and exact open-response
+tests, plus both WMA.08 stress workloads in isolated Linux namespaces. Keep the
+existing operation counts, deadlines, failure outcomes and cleanup evidence.
+The controller must still open without the option.
 
 Consumer policy, deployment and publication are outside this package.
 The source, specifications and evidence contain no consumer-specific metadata.

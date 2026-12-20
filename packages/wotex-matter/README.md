@@ -155,6 +155,13 @@ native lane and pass its absolute path explicitly:
 :ok = Wotex.Matter.disconnect(session)
 ```
 
+To control the local UDP port, add `listen_port: 5701` to the connection
+options, replacing 5701 with an available port reserved by your deployment.
+Use a distinct port for each simultaneous controller and keep it outside the
+system's ephemeral range to avoid conflicts with reusable UDP sockets.
+Both lifecycles accept integers from 1 through 65535. Omit the option for
+SDK allocation. It does not change peer addressing or controller storage.
+
 Set `lifecycle: :oneshot` with `storage_mode: :open_existing` and `authority: :stored`
 to obtain a passive native handle. Each concrete read, write or invoke opens
 and closes its own controller within the operation budget. The named API retains

@@ -206,6 +206,28 @@ void TestFrameDepthBoundary() {
   assert(!wotex::matter::HostProtocol::ParseRequestAccepted(nested_request(23)));
 }
 
+void TestControllerListenPort() {
+  for (const std::string value :
+       {"1", "65535", "0", "65536", "18446744073709551615", "-1", "1.0", "null", "true",
+        R"("5701")", "[]", "{}", R"(1,"listen_port":2)", R"(1,"extra":2)"}) {
+    RecordingBackend backend;
+    wotex::matter::HostProtocol protocol(backend);
+    auto flow = protocol.ProcessLine(
+        R"({"version":1,"event":"flow_open","session_generation":"0123456789abcdef0123456789abcdef"})");
+    assert(flow.keep_running && !flow.frame);
+    auto frame = OpenFrame();
+    frame.insert(frame.find(R"("paa_trust_store")"), R"("listen_port":)" + value + ",");
+    const auto response = protocol.ProcessLine(frame);
+    if (value == "1" || value == "65535") {
+      assert(response.keep_running && FrameHas(response, R"("listen_port":)" + value));
+      assert(backend.opens == 1 && backend.identity.listen_port == std::stoul(value));
+    } else {
+      assert(!response.keep_running && backend.opens == 0);
+      assert(FrameHas(response, "invalid_request") || !response.frame);
+    }
+  }
+}
+
 void TestLifecycleAndFabricAdmission() {
   RecordingBackend backend;
   wotex::matter::HostProtocol protocol(backend);
@@ -217,6 +239,7 @@ void TestLifecycleAndFabricAdmission() {
   auto opened = protocol.ProcessLine(OpenFrame());
   assert(opened.keep_running && FrameHas(opened, "\"ok\":true"));
   assert(backend.opens == 1 && backend.identity.fabric_id == 1);
+  assert(backend.identity.listen_port == 0 && !FrameHas(opened, "listen_port"));
 
   auto wrong_fabric = protocol.ProcessLine(
       "{\"version\":1,\"id\":\"2\",\"operation\":\"read\","
@@ -461,6 +484,7 @@ int main(int argc, char **argv) {
   TestControlsDuringPendingInteraction();
   TestParser();
   TestFrameDepthBoundary();
+  TestControllerListenPort();
   TestLifecycleAndFabricAdmission();
   TestStartupFailureAndEofCleanup();
   TestRequestCounterAndReservedClose();

@@ -3,9 +3,9 @@ spec:
   id: WMA.04
   title: "Explicit native SDK client"
   status: accepted
-  version: 2.0.2
+  version: 2.1.0
   owner: wotex-matter
-  updated: 2026-09-21
+  updated: 2026-12-20
 ---
 
 # WMA.04 Explicit native SDK client
@@ -32,6 +32,11 @@ queued nor retried. Both modes
 enforce exact fabric identity, finite deadlines, bounded framed IPC and
 structured errors. Neither mode retries a write or invoke after an unknown
 effect, and neither falls back to another backend.
+
+Both modes accept an optional `listen_port` integer from 1 through 65535 for
+the local controller UDP transport. Each one-shot operation uses the same
+configured port under the exclusive store lock. Omission retains SDK allocation.
+The port belongs to the connection configuration and changes no stored identity.
 
 The consumer owns the absolute executable path and its full lowercase SHA-256,
 controller configuration, credential custody and explicit connection lifetime.

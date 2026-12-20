@@ -1069,7 +1069,7 @@ defmodule Wotex.Matter.Native.Connection do
       "vendor_id" => options.vendor_id
     }
 
-    if identity == expected,
+    if identity === with_listen_port(expected, options),
       do: :ok,
       else: {:error, Error.new(:invalid_controller_identity)}
   end
@@ -1517,21 +1517,28 @@ defmodule Wotex.Matter.Native.Connection do
   defp flow_frame(generation),
     do: %{"version" => 1, "event" => "flow_open", "session_generation" => generation}
 
+  defp with_listen_port(fields, %{listen_port: port}), do: Map.put(fields, "listen_port", port)
+  defp with_listen_port(fields, _), do: fields
+
   defp open_frame(options) do
     %{
       "version" => 1,
       "id" => "1",
       "operation" => "open",
-      "parameters" => %{
-        "lifecycle" => options.lifecycle,
-        "storage_path" => options.storage_path,
-        "storage_mode" => options.storage_mode,
-        "authority" => options.authority,
-        "vendor_id" => options.vendor_id,
-        "fabric_id" => options.fabric_id,
-        "controller_node_id" => options.controller_node_id,
-        "paa_trust_store" => options.paa_trust_store
-      },
+      "parameters" =>
+        with_listen_port(
+          %{
+            "lifecycle" => options.lifecycle,
+            "storage_path" => options.storage_path,
+            "storage_mode" => options.storage_mode,
+            "authority" => options.authority,
+            "vendor_id" => options.vendor_id,
+            "fabric_id" => options.fabric_id,
+            "controller_node_id" => options.controller_node_id,
+            "paa_trust_store" => options.paa_trust_store
+          },
+          options
+        ),
       "timeout_ms" => options.timeout
     }
   end

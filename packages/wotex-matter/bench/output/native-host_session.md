@@ -4,9 +4,9 @@ Request round trips through a complete session of the Matter controller host: `R
 
 ## System
 
-- Operating system: macOS 26.6.2 (Darwin 25.6.0 arm64)
+- Operating system: macOS 27.2.1 (Darwin 27.2.0 arm64)
 - CPU: Apple M5 Pro, 18 logical processors
-- Compiler: Homebrew clang version 23.1.1
+- Compiler: Homebrew clang version 23.1.7
 - Build: `-O2 -DNDEBUG`, nanobench 4.6.0
 - Source: `bench/native/host_session.cpp`
 
@@ -14,8 +14,8 @@ Request round trips through a complete session of the Matter controller host: `R
 
 |          ns/request |           request/s |    err% |     total | host session |
 |--------------------:|--------------------:|--------:|----------:|:------------- |
-|            9,157.52 |          109,199.84 |    0.7% |      0.57 | `256 health round trips` |
-|           16,008.27 |           62,467.73 |    0.3% |      0.60 | `256 OnOff read round trips` |
-|           16,217.33 |           61,662.45 |    0.2% |      0.60 | `256 setpoint write round trips` |
+|           10,424.34 |           95,929.32 |    0.7% |      0.59 | `256 health round trips` |
+|           14,378.34 |           69,549.05 |    1.1% |      0.60 | `256 OnOff read round trips` |
+|           15,140.46 |           66,048.18 |    8.8% |      0.67 | :wavy_dash: `256 setpoint write round trips` (Unstable with ~14.2 iters. Increase `minEpochIterations` to e.g. 142) |
 
 nanobench's columns: the time and the rate per unit, `err%` the median absolute percentage error across epochs, and `total` the seconds the benchmark ran. `:wavy_dash:` marks a result nanobench considers unstable.

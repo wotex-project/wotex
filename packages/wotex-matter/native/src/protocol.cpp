@@ -181,19 +181,29 @@ bool AbsolutePath(const Json &value, std::string &path) {
 }
 
 bool OpenOptions(const Json &parameters, NativeOpenOptions &options) {
-  if (!ExactKeys(parameters,
-                 {"lifecycle", "storage_path", "storage_mode", "authority",
-                  "vendor_id", "fabric_id", "controller_node_id",
-                  "paa_trust_store"}) ||
-      !parameters["lifecycle"].is_string() ||
-      !parameters["storage_mode"].is_string() ||
-      !parameters["authority"].is_string() ||
-      !parameters["vendor_id"].is_number_unsigned() ||
+  const bool explicit_port = parameters.contains("listen_port");
+  const bool exact = explicit_port
+      ? ExactKeys(parameters,
+                  {"lifecycle", "storage_path", "storage_mode", "authority", "vendor_id",
+                   "fabric_id", "controller_node_id", "paa_trust_store", "listen_port"})
+      : ExactKeys(parameters,
+                  {"lifecycle", "storage_path", "storage_mode", "authority", "vendor_id",
+                   "fabric_id", "controller_node_id", "paa_trust_store"});
+  if (!exact || !parameters["lifecycle"].is_string() || !parameters["storage_mode"].is_string() ||
+      !parameters["authority"].is_string() || !parameters["vendor_id"].is_number_unsigned() ||
       !parameters["fabric_id"].is_number_unsigned() ||
       !parameters["controller_node_id"].is_number_unsigned()) {
     return false;
   }
 
+  if (explicit_port) {
+    const Json &port = parameters["listen_port"];
+    if (!port.is_number_unsigned() || port.get<std::uint64_t>() == 0 ||
+        port.get<std::uint64_t>() > std::numeric_limits<std::uint16_t>::max()) {
+      return false;
+    }
+    options.listen_port = port.get<std::uint16_t>();
+  }
   options.lifecycle = parameters["lifecycle"].get<std::string>();
   options.storage_mode = parameters["storage_mode"].get<std::string>();
   options.authority = parameters["authority"].get<std::string>();
@@ -1079,12 +1089,14 @@ ProcessResult HostProtocol::ProcessLineImpl(const std::string &line) {
     }
     fabric_id_ = options.fabric_id;
     state_ = State::Open;
-    return {true,
-            Success(request,
-                    {{"lifecycle", "persistent"},
-                     {"fabric_id", options.fabric_id},
-                     {"controller_node_id", options.controller_node_id},
-                     {"vendor_id", options.vendor_id}})};
+    Json opened = {{"lifecycle", "persistent"},
+                   {"fabric_id", options.fabric_id},
+                   {"controller_node_id", options.controller_node_id},
+                   {"vendor_id", options.vendor_id}};
+    if (options.listen_port != 0) {
+      opened["listen_port"] = options.listen_port;
+    }
+    return {true, Success(request, opened)};
   }
 
   if (state_ != State::Open) {

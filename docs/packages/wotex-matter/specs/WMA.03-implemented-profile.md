@@ -3,9 +3,9 @@ spec:
   id: WMA.03
   title: "Implemented Matter profile"
   status: accepted
-  version: 1.1.1
+  version: 1.2.0
   owner: wotex-matter
-  updated: 2026-09-17
+  updated: 2026-12-20
 ---
 
 # WMA.03 Implemented Matter profile
@@ -117,7 +117,8 @@ module. Selecting a module and passing the harness do not independently prove
 that the module is SDK-backed or that the fixture is a physical device; that
 provenance must be reviewed and recorded separately.
 The first-party native controller supports persistent and explicit one-shot
-ownership of concrete read/write/invoke calls. One-shot mode does not implement
+ownership of concrete read/write/invoke calls. A consumer may select the local
+UDP listen port in either mode under WMA.05 S02. One-shot mode does not implement
 the batch request shape. No Python runtime or SDK binary is bundled. The packaged
 first-party controller source is built explicitly outside the Hex archive. P07's production
 path compiles against the pinned SDK, and P08's Runtime mapping/ownership tests

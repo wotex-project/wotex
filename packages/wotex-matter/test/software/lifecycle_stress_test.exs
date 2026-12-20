@@ -1,3 +1,4 @@
+Code.require_file("../support/software/controller_port.exs", __DIR__)
 Code.require_file("../support/software/resources.exs", __DIR__)
 
 defmodule Wotex.Matter.NativeLifecycleStressTest do
@@ -5,7 +6,7 @@ defmodule Wotex.Matter.NativeLifecycleStressTest do
 
   use ExUnit.Case, async: false
   alias Wotex.Matter
-  alias Wotex.Matter.{AttributeReport, Native, SoftwareResources}
+  alias Wotex.Matter.{AttributeReport, Native, SoftwareControllerPort, SoftwareResources}
 
   @moduletag :software
   @moduletag :interop
@@ -22,6 +23,7 @@ defmodule Wotex.Matter.NativeLifecycleStressTest do
     options =
       [
         client: Native,
+        listen_port: 5702,
         lifecycle: :persistent,
         storage_mode: :open_existing,
         authority: :stored,
@@ -157,6 +159,7 @@ defmodule Wotex.Matter.NativeLifecycleStressTest do
     open_close_options =
       [
         client: Native,
+        listen_port: 5702,
         lifecycle: :persistent,
         storage_mode: :open_existing,
         authority: :stored,
@@ -212,6 +215,8 @@ defmodule Wotex.Matter.NativeLifecycleStressTest do
 
   defp connected(fixture, options, function) do
     SoftwareResources.with_probe(fixture["resource_directory"], fn probe ->
+      listen_port = Keyword.fetch!(options, :listen_port)
+      SoftwareControllerPort.available!(listen_port)
       assert {:ok, session} = Matter.connect(options)
       owner = session.handle.pid
       monitor = Process.monitor(owner)
@@ -220,10 +225,12 @@ defmodule Wotex.Matter.NativeLifecycleStressTest do
       {:os_pid, child} = Port.info(port, :os_pid)
 
       try do
+        SoftwareControllerPort.bound!(listen_port, child)
         result = function.(session, child, probe)
         assert :ok = Matter.disconnect(session)
         assert_receive {:DOWN, ^monitor, :process, ^owner, :normal}, 1000
         assert child_stopped?(child, 100)
+        SoftwareControllerPort.available!(listen_port)
         assert :ets.info(session.handle.admission) == :undefined
         SoftwareResources.final!(probe)
         result

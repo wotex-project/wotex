@@ -4,9 +4,9 @@
 
 ## System
 
-- Operating system: macOS 26.6.2 (Darwin 25.6.0 arm64)
+- Operating system: macOS 27.2.1 (Darwin 27.2.0 arm64)
 - CPU: Apple M5 Pro, 18 logical processors
-- Compiler: Homebrew clang version 23.1.1
+- Compiler: Homebrew clang version 23.1.7
 - Build: `-O2 -DNDEBUG`, nanobench 4.6.0
 - Source: `bench/native/host_requests.cpp`
 
@@ -14,11 +14,11 @@
 
 |          ns/request |           request/s |    err% |     total | host request |
 |--------------------:|--------------------:|--------:|----------:|:------------- |
-|            2,520.42 |          396,758.93 |    4.6% |      0.20 | `health` |
-|            5,402.40 |          185,102.76 |    2.2% |      0.24 | `read OnOff` |
-|          106,207.70 |            9,415.51 |    1.9% |      0.24 | `read_paths Descriptor 4 endpoints x 4 attributes` |
-|            5,256.70 |          190,233.48 |    2.7% |      0.24 | `write Thermostat setpoint` |
-|           48,448.24 |           20,640.58 |    1.6% |      0.24 | `write ACL 4 entries x 4 subjects` |
-|            4,605.22 |          217,145.08 |    2.4% |      0.24 | `invoke OnOff Toggle` |
+|            2,170.13 |          460,801.00 |    1.1% |      0.24 | `health` |
+|            5,182.33 |          192,963.26 |    1.8% |      0.24 | `read OnOff` |
+|           97,336.32 |           10,273.66 |    0.7% |      0.24 | `read_paths Descriptor 4 endpoints x 4 attributes` |
+|            5,041.69 |          198,346.35 |    1.1% |      0.24 | `write Thermostat setpoint` |
+|           46,712.10 |           21,407.73 |    0.4% |      0.24 | `write ACL 4 entries x 4 subjects` |
+|            4,357.33 |          229,498.36 |    0.5% |      0.24 | `invoke OnOff Toggle` |
 
 nanobench's columns: the time and the rate per unit, `err%` the median absolute percentage error across epochs, and `total` the seconds the benchmark ran. `:wavy_dash:` marks a result nanobench considers unstable.

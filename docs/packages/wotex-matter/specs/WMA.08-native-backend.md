@@ -3,9 +3,9 @@ spec:
   id: WMA.08
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.0.11
+  version: 1.1.0
   owner: wotex-matter
-  updated: 2026-10-21
+  updated: 2026-12-20
 ---
 
 # WMA.08 Native backend, build and IPC contract
@@ -140,6 +140,15 @@ numeric status/error-name fields cross the boundary; native exception text,
 credentials and values do not. Unknown mutation effect remains non-retryable
 and maps to permanent Runtime classification. A late native result cannot turn
 an expired request into success.
+
+For a controller with an explicit S02 port, `open.parameters.listen_port`
+and `open`'s successful `result.listen_port` are the same unsigned JSON integer
+in 1 through 65535. Both fields are absent when the consumer omits the option.
+Reject malformed input before backend admission. The host sets
+`FactoryInitParams.listenPort` before factory initialization. The owner checks
+the entire response identity with exact integer types and fails closed on
+a missing, additional or changed port. An older host can still serve the
+unchanged default frame. Never resubmit a rejected explicit request.
 
 The native event loop keeps stdin and framed output nonblocking. Its report
 output backlog is at most 1048576 bytes, with the separate control reservation
@@ -291,6 +300,14 @@ zero-case runs fail. Evidence for a different backend does not accept this one.
 
 Parser header: [nlohmann/json 3.11.3](https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp),
 SHA-256 `9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6`.
+The isolated Linux stress lane uses local UDP port 5701 for one-shot
+controllers and 5702 for persistent controllers, outside peer assignments.
+Require both to be outside the namespace's ephemeral range and unused before
+and after their respective workloads. For each persistent generation, match
+both bound IP families to descriptors of the exact native process and require
+both sockets to disappear on shutdown. The one-shot lane retains all 1,133
+generations, its existing deadline and storage contention checks.
+
 ### Matter request identity and one-shot ownership
 
 Native request IDs are canonical decimal positive uint64 strings in actual

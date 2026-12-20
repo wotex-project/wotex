@@ -35,6 +35,7 @@ struct NativeOpenOptions {
   std::uint64_t controller_node_id{0};
   std::uint16_t vendor_id{0};
   std::uint32_t timeout_ms{0};
+  std::uint16_t listen_port{0};
 };
 
 struct BackendResult {
