@@ -402,6 +402,10 @@ virtual link and its selected kernel.
 
 ## Evidence
 
+The [isolated link results](../provenance/isolated-links-2026-12.md)
+compare queued multicast before and after the membership check. They record
+denied binds, exchanges with a Python peer and all three pinned builds.
+
 The [destination results](../provenance/destination-selection-2026-12.md)
 compare both constructors before and after the change and check owner
 refusals against fresh and pinned builds.
