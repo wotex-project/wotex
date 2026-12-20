@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.12.0. The catalogue is authoritative for implementation status.
+Version: 1.13.0. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -167,6 +167,39 @@ a reset on a connected UART and require a new interview before resolving
 reports, even on the same route. No host USB
 inventory, radio transmission, credential or physical device is involved.
 
+### Reporting sample
+
+Load `test/support/reporting.exs` in the test consumer and call
+`Wotex.Zigbee.Reporting.observe(handle, profile, request, plan)`. Supply
+the live handle, matching continuity profile, interview request and a map
+with the fields below. The caller opens and closes the UART, verifies its
+private inventory and owns the whole event drain. Use an isolated test
+network. There is no automatic bind, configuration change or retry.
+
+- Set `role` to `:mains` or `:sleepy` and `inventory_sha256` to the 32-byte
+  digest of the independently retained inventory. Keep private identifiers
+  and the full inventory out of public evidence.
+- Set `remote_endpoint`, `profile_id`, `cluster`, `manufacturer` (or
+  `nil`), `attribute_id` and `type` for one ordinary server report. The
+  interview supplies the IEEE address, route and local endpoint.
+- Set `duration_ms` from 100 to 86,200,000 and `max_gap_ms` from one to
+  the duration. Set `minimum_reports` from one to 1,000,000. The collector
+  refuses more than 1,000,000 drained events. It uses a one-day route
+  lifetime and includes the initial and trailing gaps.
+- Set `poll_ms` from one to 1,000 within the duration, `batch` from one
+  to the owner's queue capacity and `timeout_ms` from one to the owner's
+  timeout. A run must finish draining within one timeout after the window.
+
+Retain the returned counts, `longest_gap_ms`, `within_limits` and
+`cohort_sha256` with the original plan. A second run with a changed
+cohort digest needs separate evidence. The digest covers the host runtime,
+module and UART driver identities, runner, expected firmware and network,
+endpoint fingerprint and plan. It does not attest the private inventory.
+Reject errors and failed limits. The private PTY cases exercise both role
+labels with a synthetic verifier and a short controlled sample. Physical
+qualification requires an independently observed device and a separately
+selected soak duration.
+
 ### Archive consumer
 
 Run the serial cases again with the two locked Hex tarballs cached and
@@ -182,7 +215,7 @@ MIX_ENV=test mix pkg wotex-zigbee run --no-start bin/check_archive.exs --uart-co
 ```
 
 Supply an absolute path in `ARCHIVE` and the retained digest in `DIGEST`.
-Require the complete twelve-case suite with zero failures, skips or exclusions.
+Require the complete sixteen-case suite with zero failures, skips or exclusions.
 Compare module sources, loaded code and driver bytes across each suite.
 Exercise both macOS and Linux packages on both hosts. Check the
 [installed evidence contract](../specs/WZG.03-hardware-evidence.md#required-lanes)

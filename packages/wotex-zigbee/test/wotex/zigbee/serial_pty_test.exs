@@ -1,10 +1,26 @@
+Code.require_file("../../support/reporting.exs", __DIR__)
+
 defmodule Wotex.Zigbee.SerialPtyTest do
   @moduledoc false
 
   use ExUnit.Case, async: false
 
   alias Wotex.Zigbee
-  alias Wotex.Zigbee.{Config, Error, Event, Firmware, Handle, Interview, Reply, Routes, TestPtyUART}
+
+  alias Wotex.Zigbee.{
+    Config,
+    Error,
+    Event,
+    Firmware,
+    Handle,
+    Interview,
+    Reply,
+    Reporting,
+    Routes,
+    TestPtyUART
+  }
+
+  alias Wotex.Zigbee.Continuity.Profile
   alias Wotex.Zigbee.Interview.Result
   alias Wotex.Zigbee.Serial.CircuitsUART
 
@@ -185,6 +201,87 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     end
   end
 
+  test "a new epoch reproduces only the same declared reporting cohort" do
+    plan = reporting_plan()
+    assert {:ok, sample} = observe("report_good", plan)
+
+    assert %{
+             reports: 4,
+             repeated: 1,
+             unrelated: 1,
+             outside: 2,
+             events: 8,
+             within_limits: true,
+             role: :mains,
+             cohort_sha256: <<_::256>>
+           } = sample
+
+    assert sample.longest_gap_ms in 1..plan.duration_ms
+
+    assert Enum.all?(Map.delete(sample, :cohort_sha256), fn {_, value} ->
+             is_integer(value) or is_atom(value)
+           end)
+
+    assert {:ok, again} = observe("report_good", plan)
+    assert again.cohort_sha256 == sample.cohort_sha256
+    assert {:ok, other} = observe("report_good", %{plan | inventory_sha256: <<3::256>>})
+    refute other.cohort_sha256 == sample.cohort_sha256
+  end
+
+  test "sleepy samples retain gaps and do not infer fresh values from silence or duplicates" do
+    plan = %{reporting_plan() | role: :sleepy, minimum_reports: 5}
+
+    assert {:ok, %{reports: 4, repeated: 1, within_limits: false, role: :sleepy}} =
+             observe("report_good", plan)
+
+    assert {:ok, %{reports: 0, within_limits: false, longest_gap_ms: gap}} =
+             observe("report_silent", plan)
+
+    assert gap == plan.duration_ms
+
+    assert {:ok, %{reports: 4, within_limits: false}} =
+             observe("report_good", %{plan | minimum_reports: 1, max_gap_ms: 1})
+  end
+
+  test "queue loss, malformed frames and inadmissible reports disqualify a busy stream" do
+    assert {:ok, %{dropped: dropped, within_limits: false}} =
+             observe("report_loss", reporting_plan())
+
+    assert dropped >= 6
+
+    # Resynchronization discards the entire 29-byte packet after the corrupt checksum.
+    assert {:ok, %{rejected: 5, framing_faults: 29, reports: 4, within_limits: false}} =
+             observe("report_invalid", reporting_plan())
+  end
+
+  test "bad plans, unpinned firmware, unexpected networks and client clusters fail closed" do
+    plan = reporting_plan()
+    peer = peer("owner_exit")
+    {handle, monitors} = open(peer)
+
+    for bad <- [
+          Map.put(plan, :extra, true),
+          %{plan | inventory_sha256: <<>>},
+          %{plan | poll_ms: 0},
+          %{plan | duration_ms: 10.0},
+          %{plan | type: 0xFE},
+          %{plan | batch: 1_025},
+          %{plan | role: :unknown}
+        ] do
+      assert {:error, :invalid_plan} = Reporting.observe(handle, profile(), request(), bad)
+    end
+
+    assert {:error, :unverified_network} = Reporting.observe(handle, profile(), request(), plan)
+    assert :ok = Zigbee.close(handle)
+    released(peer, monitors)
+
+    assert {:error, :unverified_network} =
+             observe("report_network_drift", plan, %{profile() | channel: 16})
+
+    assert {:error, :unverified_endpoint} =
+             observe("report_client", %{plan | remote_endpoint: 5})
+  end
+
   test "a missing or mismatched response closes the epoch and never resends" do
     for {scenario, kind} <- [{"silence", :timeout}, {"wrong_reply", :invalid_frame}] do
       peer = peer(scenario)
@@ -255,6 +352,86 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     assert {:ok, {:error, %Error{kind: :coordinator_lost}}} = Task.yield(work, 1_000)
     assert_receive {:DOWN, ^ref, :process, ^owner, :normal}, 1_000
     assert_lost(handle)
+  end
+
+  defp reporting_plan do
+    %{
+      role: :mains,
+      inventory_sha256: <<2::256>>,
+      duration_ms: 300,
+      max_gap_ms: 300,
+      minimum_reports: 4,
+      poll_ms: 5,
+      batch: 8,
+      timeout_ms: 3_000,
+      remote_endpoint: 3,
+      profile_id: 0x0104,
+      cluster: 0,
+      attribute_id: 0,
+      type: 0x20,
+      manufacturer: nil
+    }
+  end
+
+  defp request do
+    {:ok, request} = Interview.new(peer_ieee: @ieee, route_address: 0x1234, source_endpoint: 2)
+    request
+  end
+
+  defp profile do
+    {:ok, profile} =
+      Profile.new(
+        family: :ti_cc26x2,
+        chip_revision: "simulated",
+        device_id: "pty-coordinator",
+        version: {2, 0, 3, 2, 0},
+        firmware_sha256: <<1::256>>,
+        policy_sha256: <<2::256>>,
+        coordinator_ieee: <<1, 2, 3, 4, 5, 6, 7, 8>>,
+        extended_pan_id: <<0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7, 0xA8>>,
+        pan_id: 0x1234,
+        channel: 15,
+        network_key_sequence: 0
+      )
+
+    profile
+  end
+
+  defp observe(scenario, plan, profile \\ profile()) do
+    peer = peer(scenario)
+
+    verifier =
+      Task.async(fn ->
+        assert_receive {:zigbee_firmware, challenge}, 3_000
+        observation = %{device_id: "pty-coordinator", version: {2, 0, 3, 2, 0}, sha256: <<1::256>>}
+        Firmware.reply(challenge, {:ok, observation})
+      end)
+
+    assert {:ok, pin} = Firmware.new(verifier.pid, <<1::256>>)
+    capacity = if scenario == "report_loss", do: 8, else: 32
+    assert {:ok, handle} = Zigbee.open(%{config() | firmware: pin, max_events: capacity})
+    assert :ok = Task.await(verifier)
+    expect_line(peer, "version")
+    assert_receive {:opening, serial, uart}
+    monitors = monitors([handle.owner, serial, uart])
+
+    result =
+      if scenario in ["report_network_drift", "report_client"] do
+        Reporting.observe(handle, profile, request(), plan)
+      else
+        signal = {self(), make_ref()}
+        work = Task.async(fn -> Reporting.observe(handle, profile, request(), plan, signal) end)
+        {_, ref} = signal
+        assert_receive {:reporting_started, ^ref}, 3_000
+        # Start strictly after the interview's final monotonic tick.
+        Process.sleep(2)
+        true = Port.command(peer, "+")
+        Task.await(work)
+      end
+
+    assert :ok = Zigbee.close(handle)
+    released(peer, monitors)
+    result
   end
 
   defp interview(scenario, options) do

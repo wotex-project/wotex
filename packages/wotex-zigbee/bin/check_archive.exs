@@ -12,7 +12,8 @@ defmodule Wotex.Zigbee.Check.Archive do
 
   alias Wotex.Zigbee.Check.ArchiveMembers, as: Members
 
-  @tests ~w(test/support/pty_uart.ex test/support/znp_pty.py test/wotex/zigbee/serial_pty_test.exs)
+  @tests ~w(test/support/pty_uart.ex test/support/reporting.exs test/support/znp_pty.py
+            test/wotex/zigbee/serial_pty_test.exs)
   @scrub ~w(WOTEX_PATH_DEPS MIX_PATH ERL_LIBS MIX_BUILD_PATH MIX_BUILD_ROOT MIX_DEPS_PATH MIX_EXS MIX_TARGET)
 
   @spec main() :: :ok
@@ -101,7 +102,7 @@ defmodule Wotex.Zigbee.Check.Archive do
     )
 
     report = File.read!(Path.join(consumer, "suite.json"))
-    %{"tests" => 12} = :json.decode(report)
+    %{"tests" => 16} = :json.decode(report)
     unchanged!(consumer, inputs)
     for {target, files} <- dependencies, do: unchanged!(target, files)
     IO.puts("verified UART consumer " <> report)

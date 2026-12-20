@@ -63,9 +63,9 @@ def zdo(master, command, payload):
     emit(master, response + admission)
 
 
-def incoming(endpoint, secured, data):
+def incoming(endpoint, secured, data, route=b"\x34\x12"):
     # The AF transaction byte (0x78) is independent of the ZCL sequence.
-    header = bytes.fromhex("00 00 00 00 34 12") + bytes([endpoint, 2, 0, 200, secured])
+    header = bytes(4) + route + bytes([endpoint, 2, 0, 200, secured])
     header += bytes.fromhex("00 00 00 00 78")
     return frame(b"\x44\x81", header + bytes([len(data)]) + data)
 
@@ -134,6 +134,42 @@ def interview(master, scenario):
     read_basic(master, scenario)
 
 
+def reporting(master, scenario):
+    expect(master, bytes.fromhex("fe 00 27 00 27"))
+    if scenario == "report_loss":
+        # Back up the queue before the caller can start its first drain.
+        emit(master, incoming(3, 1, bytes.fromhex("08 10 0a 00 00 20 08")) * 12)
+    device = bytes.fromhex("00 01 02 03 04 05 06 07 08 00 00 07 09 00")
+    emit(master, frame(b"\x67\x00", device))
+
+    expect(master, bytes.fromhex("fe 00 25 50 75"))
+    network = bytes.fromhex("00 00 09 34 12 00 00 a1 a2 a3 a4 a5 a6 a7 a8 01 02 03 04 05 06 07 08 0f")
+    emit(master, frame(b"\x65\x50", network))
+    if scenario == "report_network_drift":
+        return released(master)
+
+    interview(master, "interview")
+    if scenario == "report_client":
+        return released(master)
+
+    # A private control channel separates the interview from the sample.
+    expect(sys.stdin.fileno(), b"+")
+    report = bytes.fromhex("08 0f 0a 00 00 20 08")
+    if scenario == "report_invalid":
+        invalid = incoming(3, 0, report) + incoming(3, 1, report, b"\x35\x12")
+        invalid += incoming(3, 1, report[:-1] + b"\xff")
+        invalid += incoming(3, 1, report + report[3:])
+        invalid += incoming(3, 1, report[:-2] + b"\x10\x01")
+        packet = incoming(3, 1, report)
+        emit(master, invalid + packet[:-1] + bytes([packet[-1] ^ 1]))
+    if scenario != "report_silent":
+        emit(master, incoming(11, 1, report))
+        for seq in (254, 255, 255, 0, 1):
+            time.sleep(0.01)
+            emit(master, incoming(3, 1, bytes([8, seq, 10, 0, 0, 32, 8])))
+    released(master)
+
+
 def run(master, scenario):
     version = bytes.fromhex("02 00 03 02 00")
     if scenario == "drift":
@@ -143,6 +179,8 @@ def run(master, scenario):
     packet = frame(b"\x61\x02", version)
     emit(master, packet[:3])
     emit(master, packet[3:])
+    if scenario.startswith("report_"):
+        return reporting(master, scenario)
     if scenario in ("interview", "interview_subset", "interview_restricted",
                     "interview_mismatch", "interview_reset"):
         interview(master, scenario)

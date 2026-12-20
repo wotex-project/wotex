@@ -1,6 +1,6 @@
 # WZG.03 — Coordinator and device evidence
 
-Version: 0.3.1-target. The catalogue records executed and missing evidence.
+Version: 0.4.0-target. The catalogue records executed and missing evidence.
 
 ## Cohort identity
 
@@ -45,6 +45,33 @@ of firmware compatibility or physical USB ownership.
 **WZG3-02.** Exercise node interview, standard attributes, manufacturer-specific opaque attributes, reporting, bind/configure errors and source identity. Test NCP reset separately from new-network formation. Power interruption, duplicate replies, slow consumers and stale operation handles must not trigger unwanted network administration.
 
 **WZG3-03.** A dedicated backup/restore cohort checks continuity of keys, counters and identity and excludes concurrent use of the original coordinator. No test rewinds a production network to manufacture success. Channel migration and cross-chip restore are separate optional cases, not inferred from same-chip reboot.
+
+## Reporting observations
+
+For WZG3-T3, preregister the power role, private inventory digest, peer,
+endpoint, application profile, server cluster, manufacturer, attribute, type,
+duration, maximum gap and minimum count. Record the poll interval, batch
+size and command timeout. The private inventory identifies the adapter,
+firmware and endpoint builds, deployment, test isolation and stimulus.
+A label such as sleepy describes the intended subject. It cannot establish
+the power behavior of that subject.
+
+Use one exclusively drained, firmware-pinned UART owner. Compare its
+network metadata and adopt only a complete interview for the selected
+peer. Require an input cluster on the selected profile. Measure a fixed
+interval after the interview using owner observation times. Count only
+matching server reports with the NCP security flag and one unambiguous,
+non-null value of the selected type. A consecutive repeated ZCL sequence
+does not advance the count or renew the gap. This check is local to the
+sample and provides no replay protection.
+
+Include both edges in the longest gap. Retain separate counts of repeats,
+unmatched traffic, events outside the interval, rejections, queue drops and
+framing faults. A rejection, loss, fault, insufficient count or excess gap
+fails the limits. Abort an interrupted or over-budget run. Bind the sample
+to the exact plan, installation and observed interview fingerprint. Repeat
+qualification after any change. Never derive physical status, origin
+authentication or certification from a sample or its digest.
 
 ## Safety and privacy
 
