@@ -10,6 +10,11 @@ defmodule WotexLabWorkbench.Sessions do
   granted decision and disposable Thing. Rooms are started only through
   `admit/2` for a command that needs one; opening or verifying a session
   starts nothing.
+
+  Requests on this host return a bounded session error if the registry is
+  unavailable. An admission still waiting for a room rechecks both deadlines
+  and its caller before renewing the session. A timeout does not confirm
+  cleanup. Revocation and room shutdown stay queued after a caller leaves.
   """
 
   use GenServer
@@ -53,68 +58,78 @@ defmodule WotexLabWorkbench.Sessions do
 
   @doc "Opens a session and returns it with its fresh token."
   @spec open(GenServer.server()) :: {:ok, session()} | {:error, Error.t()}
-  def open(server \\ __MODULE__), do: GenServer.call(server, :open)
+  def open(server \\ __MODULE__), do: request(server, :open)
 
   @doc "Verifies a token and returns the live session without extending it."
   @spec verify(GenServer.server(), term()) :: {:ok, session()} | {:error, Error.t()}
-  def verify(server \\ __MODULE__, token), do: GenServer.call(server, {:verify, token})
+  def verify(server \\ __MODULE__, token), do: request(server, {:verify, token})
 
   @doc "Admits a command for a token; a room is started for commands that need one."
   @spec admit(GenServer.server(), term(), atom() | {:start_room, String.t()}) ::
           {:ok, session()} | {:error, Error.t()}
   def admit(server \\ __MODULE__, token, command),
-    do: GenServer.call(server, {:admit, token, command})
+    do: request(server, {:admit, token, command})
 
   @doc "Lists configured room choices without allocating a room or probing a device."
   @spec room_profiles(GenServer.server(), term()) :: {:ok, [map()]} | {:error, Error.t()}
   def room_profiles(server \\ __MODULE__, token),
-    do: GenServer.call(server, {:room_profiles, token})
+    do: request(server, {:room_profiles, token})
 
   @doc "Ends the expected room and releases its endpoint after owned cleanup."
   @spec end_room(GenServer.server(), term(), pid() | nil) :: {:ok, session()} | {:error, Error.t()}
   def end_room(server \\ __MODULE__, token, room),
-    do: GenServer.call(server, {:end_room, token, room}, 10_000)
+    do: request(server, {:end_room, token, room}, 10_000)
 
   @doc "Stores the theme choice for a session."
   @spec put_theme(GenServer.server(), term(), term()) :: {:ok, session()} | {:error, Error.t()}
   def put_theme(server \\ __MODULE__, token, theme),
-    do: GenServer.call(server, {:theme, token, theme})
+    do: request(server, {:theme, token, theme})
 
   @doc "Stores a closed, bounded metric-panel arrangement for a session."
   @spec put_dashboard(GenServer.server(), term(), term()) ::
           {:ok, session()} | {:error, Error.t()}
   def put_dashboard(server \\ __MODULE__, token, panel_ids),
-    do: GenServer.call(server, {:dashboard, token, panel_ids})
+    do: request(server, {:dashboard, token, panel_ids})
 
   @doc "Reads the current session's presentation without starting a room or query."
   @spec board(GenServer.server(), term()) :: {:ok, map()} | {:error, Error.t()}
-  def board(server \\ __MODULE__, token), do: GenServer.call(server, {:board, token})
+  def board(server \\ __MODULE__, token), do: request(server, {:board, token})
 
   @doc "Applies a bounded board operation only while the selected room identity still matches."
   @spec change_board(GenServer.server(), term(), pid() | nil, term()) ::
           {:ok, map()} | {:error, Error.t()}
   def change_board(server \\ __MODULE__, token, room, operation),
-    do: GenServer.call(server, {:board, token, room, operation})
+    do: request(server, {:board, token, room, operation})
 
   @doc "Retains inert state for a documentation return without renewing the session."
   @spec put_presentation(GenServer.server(), term(), pid() | nil, map()) ::
           :ok | {:error, Error.t()}
   def put_presentation(server \\ __MODULE__, token, room, value),
-    do: GenServer.call(server, {:presentation, token, room, value})
+    do: request(server, {:presentation, token, room, value})
 
   @doc "Reads or consumes the retained presentation without allocating a room."
   @spec presentation(GenServer.server(), term(), :read | :take) ::
           {:ok, map() | nil} | {:error, Error.t()}
   def presentation(server \\ __MODULE__, token, mode),
-    do: GenServer.call(server, {:presentation, token, mode})
+    do: request(server, {:presentation, token, mode})
 
   @doc "Revokes a session and stops its room, discarding pending work."
   @spec revoke(GenServer.server(), term()) :: :ok | {:error, Error.t()}
-  def revoke(server \\ __MODULE__, token), do: GenServer.call(server, {:revoke, token})
+  def revoke(server \\ __MODULE__, token), do: request(server, {:revoke, token})
 
   @doc "The number of live sessions."
   @spec count(GenServer.server()) :: non_neg_integer()
   def count(server \\ __MODULE__), do: GenServer.call(server, :count)
+
+  defp request(server, operation, timeout \\ 5_000) do
+    GenServer.call(server, {:request, now_ms() + timeout, operation}, timeout)
+  catch
+    # The exit reason contains the request, including the browser's session token.
+    :exit, _ -> unavailable()
+  end
+
+  defp unavailable,
+    do: {:error, Error.new(:session_unavailable, :session, "session could not be verified")}
 
   @impl GenServer
   def init(opts) do
@@ -136,7 +151,36 @@ defmodule WotexLabWorkbench.Sessions do
   end
 
   @impl GenServer
-  def handle_call(:open, _, state) do
+  def format_status(status) do
+    Map.new(status, fn
+      {:state, state} -> {:state, %{session_count: map_size(state.sessions)}}
+      {:message, _} -> {:message, :redacted}
+      {:reason, _} -> {:reason, :redacted}
+      {:log, _} -> {:log, []}
+      entry -> entry
+    end)
+  end
+
+  @impl GenServer
+  def handle_call(:count, _, state), do: {:reply, map_size(state.sessions), state}
+
+  def handle_call({:request, deadline, operation}, {caller, _}, state) do
+    ticket = {caller, deadline}
+
+    if cleanup?(operation) or current?(ticket, now_ms()),
+      do: serve(operation, ticket, state),
+      else: {:reply, unavailable(), state}
+  end
+
+  defp cleanup?({:end_room, _, _}), do: true
+  defp cleanup?({:revoke, _}), do: true
+  defp cleanup?(_), do: false
+
+  defp current?({caller, deadline}, now) do
+    now < deadline and node(caller) == node() and Process.alive?(caller)
+  end
+
+  defp serve(:open, _, state) do
     if map_size(state.sessions) >= state.max_sessions do
       {:reply, {:error, Error.new(:session_limit, :session, "session capacity reached")}, state}
     else
@@ -161,21 +205,21 @@ defmodule WotexLabWorkbench.Sessions do
     end
   end
 
-  def handle_call({:verify, token}, _, state) do
+  defp serve({:verify, token}, _, state) do
     case live(state, token) do
       {:ok, session, state} -> {:reply, {:ok, session}, state}
       {:error, error, state} -> {:reply, {:error, error}, state}
     end
   end
 
-  def handle_call({:board, token}, _, state) do
+  defp serve({:board, token}, _, state) do
     case live(state, token) do
       {:ok, session, state} -> {:reply, {:ok, session.board}, state}
       {:error, error, state} -> {:reply, {:error, error}, state}
     end
   end
 
-  def handle_call({:board, token, room, operation}, _, state) do
+  defp serve({:board, token, room, operation}, _, state) do
     with {:ok, session, state} <- live(state, token),
          true <- session.room == room,
          :ok <- board_room(session, operation),
@@ -194,7 +238,7 @@ defmodule WotexLabWorkbench.Sessions do
     end
   end
 
-  def handle_call({:presentation, token, room, value}, _, state) do
+  defp serve({:presentation, token, room, value}, _, state) do
     with {:ok, session, state} <- live(state, token),
          true <- session.room == room,
          {:ok, value} <- Presentation.admit(value) do
@@ -211,7 +255,7 @@ defmodule WotexLabWorkbench.Sessions do
     end
   end
 
-  def handle_call({:presentation, token, mode}, _, state) when mode in [:read, :take] do
+  defp serve({:presentation, token, mode}, _, state) when mode in [:read, :take] do
     case live(state, token) do
       {:ok, session, state} ->
         next =
@@ -224,12 +268,12 @@ defmodule WotexLabWorkbench.Sessions do
     end
   end
 
-  def handle_call({:presentation, _, _}, _, state),
+  defp serve({:presentation, _, _}, _, state),
     do:
       {:reply, {:error, Error.new(:invalid_presentation, :workbench, "Unknown restore mode")},
        state}
 
-  def handle_call({:room_profiles, token}, _, state) do
+  defp serve({:room_profiles, token}, _, state) do
     case live(state, token) do
       {:ok, session, state} ->
         {:reply, {:ok, RoomProfiles.choices(state.profiles, state.profile_leases, session.room)},
@@ -240,7 +284,7 @@ defmodule WotexLabWorkbench.Sessions do
     end
   end
 
-  def handle_call({:end_room, token, room}, _, state) do
+  defp serve({:end_room, token, room}, _, state) do
     case live(state, token) do
       {:ok, %{room: ^room} = session, state} ->
         case stop_room(state, session) do
@@ -260,33 +304,31 @@ defmodule WotexLabWorkbench.Sessions do
     end
   end
 
-  def handle_call({:admit, token, {:start_room, id}}, _, state) do
+  defp serve({:admit, token, {:start_room, id}}, ticket, state) do
     with {:ok, session, state} <- live(state, token),
          {:ok, profile} <- RoomProfiles.fetch(state.profiles, id),
-         {:ok, session, state} <- start_profile_room(state, session, id, profile) do
-      session = %{session | expires_at: now_ms() + state.ttl_ms}
-      {:reply, {:ok, session}, put_in(state, [:sessions, token], session)}
+         {:ok, ready, state} <- start_profile_room(state, session, id, profile) do
+      finish_admission(state, session, ready, ticket)
     else
       {:error, %Error{} = error} -> {:reply, {:error, error}, state}
       {:error, error, state} -> {:reply, {:error, error}, state}
     end
   end
 
-  def handle_call({:admit, token, command}, _, state) when command in @commands do
+  defp serve({:admit, token, command}, ticket, state) when command in @commands do
     with {:ok, session, state} <- live(state, token),
-         {:ok, session, state} <- room_for(state, session, command) do
-      session = %{session | expires_at: now_ms() + state.ttl_ms}
-      {:reply, {:ok, session}, put_in(state, [:sessions, token], session)}
+         {:ok, ready, state} <- room_for(state, session, command) do
+      finish_admission(state, session, ready, ticket)
     else
       {:error, error, state} -> {:reply, {:error, error}, state}
     end
   end
 
-  def handle_call({:admit, _, _}, _, state) do
+  defp serve({:admit, _, _}, _, state) do
     {:reply, {:error, Error.new(:unknown_command, :session, "command is not admitted")}, state}
   end
 
-  def handle_call({:theme, token, theme}, _, state) do
+  defp serve({:theme, token, theme}, _, state) do
     with {:ok, session, state} <- live(state, token),
          true <- theme in @themes do
       session = %{session | theme: theme}
@@ -300,7 +342,7 @@ defmodule WotexLabWorkbench.Sessions do
     end
   end
 
-  def handle_call({:dashboard, token, panel_ids}, _, state) do
+  defp serve({:dashboard, token, panel_ids}, _, state) do
     with {:ok, session, state} <- live(state, token),
          {:ok, panels} <- Panels.select(panel_ids) do
       session = %{session | dashboard_panels: Enum.map(panels, & &1.id)}
@@ -311,14 +353,12 @@ defmodule WotexLabWorkbench.Sessions do
     end
   end
 
-  def handle_call({:revoke, token}, _, state) do
+  defp serve({:revoke, token}, _, state) do
     case Map.fetch(state.sessions, token) do
       {:ok, session} -> {:reply, :ok, drop(state, session)}
       :error -> {:reply, {:error, unknown()}, state}
     end
   end
-
-  def handle_call(:count, _, state), do: {:reply, map_size(state.sessions), state}
 
   @impl GenServer
   def handle_info(:sweep, state) do
@@ -361,6 +401,38 @@ defmodule WotexLabWorkbench.Sessions do
     end
   end
 
+  defp finish_admission(state, previous, ready, ticket) do
+    now = now_ms()
+
+    cond do
+      now >= previous.expires_at ->
+        {:reply, {:error, expired()}, drop(state, ready)}
+
+      not current?(ticket, now) ->
+        {:reply, unavailable(), discard_new_room(state, previous, ready)}
+
+      true ->
+        session = %{ready | expires_at: now + state.ttl_ms}
+        {:reply, {:ok, session}, put_in(state, [:sessions, session.token], session)}
+    end
+  end
+
+  defp discard_new_room(state, %{room: nil} = previous, %{room: room} = ready)
+       when is_pid(room) do
+    case stop_room(state, ready) do
+      :ok ->
+        state = release_profile(state, room)
+        put_in(state, [:sessions, previous.token], previous)
+
+      {:error, _} ->
+        drop(state, ready)
+    end
+  end
+
+  defp discard_new_room(state, _, _), do: state
+
+  defp expired, do: Error.new(:expired_session, :session, "session expired")
+
   defp live(state, token) when is_binary(token) and byte_size(token) <= 128 do
     case Map.fetch(state.sessions, token) do
       {:ok, session} ->
@@ -368,7 +440,7 @@ defmodule WotexLabWorkbench.Sessions do
           {session, state} = reconcile_room(state, session)
           {:ok, session, state}
         else
-          {:error, Error.new(:expired_session, :session, "session expired"), drop(state, session)}
+          {:error, expired(), drop(state, session)}
         end
 
       :error ->

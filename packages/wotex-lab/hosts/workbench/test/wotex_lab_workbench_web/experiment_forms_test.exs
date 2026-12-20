@@ -220,6 +220,35 @@ defmodule WotexLabWorkbenchWeb.ExperimentFormsTest do
     refute has_element?(view, "#run-window_anomaly")
   end
 
+  test "a blocked registry denies the view once without exposing or replaying the request", %{
+    conn: conn
+  } do
+    conn = get(conn, "/")
+    token = get_session(conn, SessionToken.key())
+    {:ok, view, _} = live(recycle(conn), "/experiments")
+    registry = Process.whereis(Sessions)
+    :ok = :sys.suspend(registry)
+
+    try do
+      html = render_click(view, "start_room")
+      assert html =~ "Session denied"
+      assert html =~ "session_unavailable"
+      refute html =~ token
+      send(view.pid, :refresh_pins)
+      assert render(view) =~ "session_unavailable"
+      refute has_element?(view, "#run-window_anomaly")
+
+      {:messages, messages} = Process.info(registry, :messages)
+      caller = view.pid
+      calls = Enum.count(messages, &match?({:"$gen_call", {^caller, _}, _}, &1))
+      assert calls == 1
+    after
+      :ok = :sys.resume(registry)
+    end
+
+    assert {:ok, %{room: nil}} = Sessions.verify(token)
+  end
+
   defp edit(view, params),
     do:
       render_change(element(view, "#run-window_anomaly"), %{

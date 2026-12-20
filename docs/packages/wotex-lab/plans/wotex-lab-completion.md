@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.42.4. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.42.5. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.42.5 checks WLB-C13 with a blocked session registry and
+room supervisor. Observe one admission per event, a stable denial,
+redacted diagnostics, caller loss and expiry during startup. Check
+that queued revocation still takes effect, a late room is stopped
+and a later explicit request can start a room.
 
 Version 1.42.4 requires explicit removal of the formal notebook's
 Maude pool under WLB-C09. Exercise the exact registered pool with a

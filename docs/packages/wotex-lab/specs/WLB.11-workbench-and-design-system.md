@@ -1,7 +1,20 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.2. Contract: accepted. Implementation status:
+Specification version: 0.37.3. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.3 bounds session admission even when a room starts
+slowly. An unavailable registry returns `session_unavailable` without
+including the caller's token or payload. Deny the event once and keep
+the explanation visible across scheduled refreshes. Do not retry the
+operation. Diagnostic status may disclose the session count.
+
+Check the caller and monotonic deadline before serving queued work.
+After a room starts, check both again and enforce the original session
+expiry before renewing it. Discard a newly allocated room on failure.
+A timeout cannot confirm cleanup. Keep explicit revocation and shutdown
+requests queued even if the caller leaves. Neither operation grants a
+new session or starts an experiment.
 
 Version 0.37.2 keeps selected Run records, measurement units and
 report controls visible as the task narrows. Wrap the displayed JSON and

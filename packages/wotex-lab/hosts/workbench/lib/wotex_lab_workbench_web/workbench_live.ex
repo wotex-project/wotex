@@ -833,6 +833,8 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
     end
   end
 
+  def handle_info(:refresh_pins, %{assigns: %{scope: nil}} = socket), do: {:noreply, socket}
+
   def handle_info(:refresh_pins, socket) do
     Process.send_after(self(), :refresh_pins, 5_000)
 
@@ -3554,6 +3556,9 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
 
   defp error_flash(socket, other),
     do: put_flash(socket, :error, "operation failed: #{inspect(other, limit: 4)}")
+
+  defp reject_event(socket, %Error{code: :session_unavailable} = error),
+    do: {:noreply, deny(socket, error)}
 
   defp reject_event(socket, error) do
     case Scope.verify(socket) do
