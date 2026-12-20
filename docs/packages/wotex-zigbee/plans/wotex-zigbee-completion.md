@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.13.0. The catalogue is authoritative for implementation status.
+Version: 1.14.0. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -224,6 +224,18 @@ before attributing any result to a coordinator. The
 three toolchains, exact inputs and observed results for the earlier ten cases.
 The [reporting evidence](../provenance/uart-reporting-2026-12.md) covers
 all sixteen cases across nine installations.
+
+For [offline recovery](../specs/WZG.02-network-zcl.md#installed-offline-store-exercise)
+run a separate installed consumer with the same archive and independent
+pin. Check every case and the loaded modules before and after each run.
+
+```sh
+MIX_ENV=test mix pkg wotex-zigbee run --no-start bin/check_archive.exs --continuity-consumer \
+  --archive "$ARCHIVE" --sha256 "$DIGEST"
+```
+
+The consumer uses synthetic identities and private store files. It
+provides no mechanism for copying coordinator credentials.
 
 ## Required for WZG.01 completion
 

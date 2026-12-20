@@ -6,14 +6,26 @@ defmodule Wotex.Zigbee.Check.Archive do
 
   Pass `--uart-consumer` to compile the archive in a standalone project
   with the two locked Hex dependencies and run the private PTY suite.
+  Pass `--continuity-consumer` instead to exercise a synthetic offline
+  store against the same package without opening a serial port.
   An optional `--archive ABSOLUTE_PATH --sha256 DIGEST` selects a supplied
   archive. A rejected selection never falls back to a build.
   """
 
   alias Wotex.Zigbee.Check.ArchiveMembers, as: Members
 
-  @tests ~w(test/support/pty_uart.ex test/support/reporting.exs test/support/znp_pty.py
-            test/wotex/zigbee/serial_pty_test.exs)
+  @uart %{
+    name: "UART",
+    count: 16,
+    test: "test/wotex/zigbee/serial_pty_test.exs",
+    support: ~w(test/support/reporting.exs test/support/znp_pty.py)
+  }
+  @continuity %{
+    name: "continuity",
+    count: 13,
+    test: "test/wotex/zigbee/disk_continuity_test.exs",
+    support: ~w(test/support/continuity_files.ex test/support/disk_continuity_store.ex)
+  }
   @scrub ~w(WOTEX_PATH_DEPS MIX_PATH ERL_LIBS MIX_BUILD_PATH MIX_BUILD_ROOT MIX_DEPS_PATH MIX_EXS MIX_TARGET)
 
   @spec main() :: :ok
@@ -23,16 +35,16 @@ defmodule Wotex.Zigbee.Check.Archive do
     File.mkdir!(temporary)
 
     try do
-      {run_tests?, args} = selection(System.argv())
+      {suite, args} = selection(System.argv())
       bytes = archive!(args, temporary)
       package = Path.join(temporary, "wotex_zigbee")
       files = Members.verify!(bytes)
       IO.puts("Zigbee verified #{map_size(files)} files")
       IO.puts("archive sha256: #{Members.digest(bytes)}")
 
-      if run_tests? do
+      if suite do
         Members.write!(package, files)
-        consumer!(temporary)
+        consumer!(temporary, suite)
         unchanged!(package, files)
       end
 
@@ -42,8 +54,9 @@ defmodule Wotex.Zigbee.Check.Archive do
     end
   end
 
-  defp selection(["--uart-consumer" | args]), do: {true, args}
-  defp selection(args), do: {false, args}
+  defp selection(["--uart-consumer" | args]), do: {@uart, args}
+  defp selection(["--continuity-consumer" | args]), do: {@continuity, args}
+  defp selection(args), do: {nil, args}
 
   defp archive!([], directory) do
     path = Path.join(directory, "wotex_zigbee.tar")
@@ -54,9 +67,12 @@ defmodule Wotex.Zigbee.Check.Archive do
   defp archive!(["--archive", path, "--sha256", pin], _), do: Members.pinned!(path, pin)
 
   defp archive!(_, _),
-    do: raise("expected [--uart-consumer] [--archive ABSOLUTE_PATH --sha256 DIGEST]")
+    do:
+      raise(
+        "expected [--uart-consumer | --continuity-consumer] [--archive ABSOLUTE_PATH --sha256 DIGEST]"
+      )
 
-  defp consumer!(root) do
+  defp consumer!(root, suite) do
     consumer = Path.join(root, "consumer")
     File.mkdir_p!(Path.join(consumer, "deps"))
 
@@ -74,7 +90,13 @@ defmodule Wotex.Zigbee.Check.Archive do
     """)
 
     inputs =
-      for file <- ["mix.lock", "test/test_helper.exs" | @tests], into: %{} do
+      for file <- [
+            "mix.lock",
+            "test/test_helper.exs",
+            "test/support/pty_uart.ex",
+            suite.test | suite.support
+          ],
+          into: %{} do
         source =
           if file == "test/test_helper.exs", do: "test/support/archive_helper.exs", else: file
 
@@ -92,7 +114,7 @@ defmodule Wotex.Zigbee.Check.Archive do
     mix!(
       [
         "test",
-        "test/wotex/zigbee/serial_pty_test.exs",
+        suite.test,
         "--no-start",
         "--no-compile",
         "--warnings-as-errors"
@@ -102,10 +124,11 @@ defmodule Wotex.Zigbee.Check.Archive do
     )
 
     report = File.read!(Path.join(consumer, "suite.json"))
-    %{"tests" => 16} = :json.decode(report)
+    expected = suite.count
+    %{"tests" => ^expected} = :json.decode(report)
     unchanged!(consumer, inputs)
     for {target, files} <- dependencies, do: unchanged!(target, files)
-    IO.puts("verified UART consumer " <> report)
+    IO.puts("verified #{suite.name} consumer " <> report)
   end
 
   # Extract only the two archives whose full hashes occur in the project

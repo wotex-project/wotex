@@ -1,6 +1,6 @@
 # WZG.02 — Network continuity, interviews and ZCL
 
-Version: 0.17.0-target. The catalogue records implementation status separately.
+Version: 0.18.0-target. The catalogue records implementation status separately.
 
 ## Network identity and security
 
@@ -97,6 +97,35 @@ Callbacks must honor deadlines and return promptly. Neither release nor
 successful readback permits physical activation or proves continuity on
 real devices. Keep both coordinators isolated until an independent consumer
 procedure authorizes a single activation.
+
+### Installed offline store exercise
+
+The test consumer in `test/support/disk_continuity_store.ex` and
+`test/support/continuity_files.ex` implements a synthetic, closed pair of
+coordinators. Only the test supervisor can authorize a named caller,
+operation and target. Use independent one-use grants. Competing attempts
+must leave the original reservation intact. Fence a dead or expired
+caller even if it never runs the release callback.
+
+Use a new private local directory and an ephemeral sealing key per test.
+Write separate authenticated resident data, images and generation records.
+Bind each role and generation when sealing. A published generation names
+its resident object, stores its own watermark and identifies at most one
+available image. Check the latest record and referenced objects again at
+commit. Reserve a new generation directory before atomically linking
+its complete record. An empty directory, including after process death or
+loss of the latest record, must block all subsequent operations.
+After confirmed store death, recover under the same test authority. Never
+infer a commit from staged objects or fall back from an invalid head.
+Use explicit transmit allocations for this fixture only.
+
+Run `bin/check_archive.exs --continuity-consumer` against the extracted
+package. Check loss of the store on both sides of publication, one-time
+restore, refusal of changed or stale images, competing owners, caller
+death, expiry and separate re-enrollment. No test may start a serial
+owner. This procedure exercises process loss on a private local
+filesystem. It cannot qualify power loss, rollback of the whole volume,
+firmware persistence, actual device isolation or radio counters.
 
 The local permit-join profile uses `Wotex.Zigbee.PermitJoin` and
 `Wotex.Zigbee.permit_join/4` under WZG1-04. The consumer explicitly selects
