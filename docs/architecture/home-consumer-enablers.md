@@ -1,15 +1,15 @@
 # Local protocol infrastructure and exposed endpoints
 
-Version: 1.0.0. Updated: 2026-12-19. Accepted integration plan.
+Version: 1.0.1. Updated: 2026-12-20. Accepted integration plan.
 
-The [family catalogue](../catalogue.yaml) records these three targets as
-partial. Each has a separate owner and a different qualification path.
+The [family catalogue](../catalogue.yaml) records source implementation
+for each target. Physical qualification follows a separate path per owner.
 An installed software test only establishes the behavior of its recorded
 inputs.
 
 | Owner and contract | Software checks to preserve | Next qualification required |
 | --- | --- | --- |
-| [UDP, WUD.01](../packages/wotex-udp/specs/WUD.01-datagram-transport.md#evidence) | WUD-T1–T7 cover bounded packets, delivery credit, owner epochs and route selection. Repeat the [destination](../packages/wotex-udp/provenance/destination-selection-2026-12.md) and [interface replacement](../packages/wotex-udp/provenance/interface-replacement-2026-12.md) cases. | Record the target kernel, physical links and permissions. Test churn, drops, membership removal and off-host delivery. An interface change cannot broaden the route. |
+| [UDP, WUD.01](../packages/wotex-udp/specs/WUD.01-datagram-transport.md#evidence) | WUD-T1–T7 cover bounded packets, delivery credit, owner epochs and route selection. The [installed rate checks](../packages/wotex-udp/provenance/group-rate-2026-12.md) include all three pinned archives. Repeat the [destination](../packages/wotex-udp/provenance/destination-selection-2026-12.md) and [interface replacement](../packages/wotex-udp/provenance/interface-replacement-2026-12.md) cases. | Record the target kernel, physical links and permissions. Test churn, drops, membership removal and off-host delivery. An interface change cannot broaden the route. |
 | [Zigbee host and network, WZG.01–02](../packages/wotex-zigbee/specs/WZG-index.md) | The [UART peer](../packages/wotex-zigbee/provenance/uart-interview-2026-12.md) exercises the installed driver, framing, version mismatch and interview over a pseudoterminal. | Under [WZG.03](../packages/wotex-zigbee/specs/WZG.03-hardware-evidence.md), pin the coordinator, adapter and firmware. Verify fresh negotiation, real reports, sleepy-device behavior and a separate exclusive restore exercise. |
 | [Exposed Matter bridge, WMA.09](../packages/wotex-matter/specs/WMA.09-exposed-bridge-server.md) | Preserve the [installed endpoint history, fabric and timeout tests](../packages/wotex-matter/provenance/installed-bridge-2026-12.md). A denied fabric must not reach a handler. | Follow the [server evidence order](../packages/wotex-matter/plans/exposed-bridge-delivery.md#5-evidence-order). Qualify the exact SDK executable and persistent store with independent controllers, restart, removal, re-addition and reports. Keep distribution and certification separate. |
 

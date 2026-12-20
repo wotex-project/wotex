@@ -441,6 +441,10 @@ virtual link and its selected kernel.
 
 ## Evidence
 
+The [group rate results](../provenance/group-rate-2026-12.md) cover
+the shared one-second limits, the independent link peer and the
+installed permission, interface, kernel drop and loopback checks.
+
 The [isolated link results](../provenance/isolated-links-2026-12.md)
 compare queued multicast before and after the membership check. They record
 denied binds, exchanges with a Python peer and all three pinned builds.
