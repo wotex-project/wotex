@@ -89,6 +89,11 @@ int main(int argc, char **argv) {
         return 65;
       auto &stream = found->second;
       stream.acknowledged = sequence;
+      if ((mode == "stream-disconnected" || mode == "stream-revoked") && sequence == 3)
+        emit({{"version", 1},
+              {"generation", generation},
+              {"event", "connection_lost"},
+              {"code", mode == "stream-revoked" ? "not_authorized" : "disconnected"}});
       if (mode == "stream-refill" && !stream.retired)
         while (stream.published < 128 && stream.published - stream.acknowledged < stream.credit)
           report(id, stream);
@@ -98,7 +103,8 @@ int main(int argc, char **argv) {
     const auto op = input.at("operation").get<std::string>();
     if (op == "open") {
       generation = input.at("parameters").at("generation").get<std::uint64_t>();
-      reply(id, {{"generation", generation}});
+      if (mode == "denied") error(id, "not_authorized", false, true);
+      else reply(id, {{"generation", generation}});
     } else if (op == "discover") {
       ++discoveries;
       Json records = Json::array();
@@ -172,6 +178,11 @@ int main(int argc, char **argv) {
       active = id;
       submitted = false;
       if (mode == "lost-before-marker") return 70;
+      if (mode == "command-blocked" && op == "write_command") {
+        error(id, "timeout", false, true);
+        active.clear();
+        continue;
+      }
       if (mode == "refuse") {
         error(id, "not_permitted", false, false);
         active.clear();
@@ -180,6 +191,7 @@ int main(int argc, char **argv) {
       if (op != "read" && mode != "missing-marker") {
         marker(mode == "foreign-marker" ? "999" : id);
         submitted = true;
+        if (mode == "command-lost" && op == "write_command") return 70;
         if (mode == "double-marker") marker(id);
       }
       if (mode == "hold" || mode == "hold-close" || mode == "stream-point-hold") continue;

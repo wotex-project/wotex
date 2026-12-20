@@ -1,6 +1,6 @@
 # WBL.08 — Explicit write modes and native host parity
 
-Version: 0.11.3. Updated: 2026-12-20. Status: accepted target.
+Version: 0.12.0. Updated: 2026-12-20. Status: accepted target.
 Implementation: partial; explicit BlueZ modes and native queue evidence are
 implemented. The CoreBluetooth SDK owner, native process, explicit macOS build
 and public point Client/Runtime integration are implemented with scoped software
@@ -8,7 +8,8 @@ evidence. The native notification path joins SDK ownership, finite report credit
 and Host IPC through public Client/Runtime receiving. An owned IOKit observer
 retires the generation on sleep/wake. Independent CoreBluetooth archive consumers
 exercise public Client and Runtime behavior, actual native builds and semantic
-mutations. Installed-host qualification remains open.
+mutations. The [installed case runner](WBL.08-corebluetooth-host-v1.md#installed-mac-cases)
+requires one private plan per case. Installed-host qualification remains open.
 
 ## Scope and operations
 

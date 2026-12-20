@@ -1,6 +1,6 @@
 # Wotex BLE completion contract
 
-Plan version: 1.11.6. Package baseline: 0.1.0.
+Plan version: 1.12.0. Package baseline: 0.1.0.
 
 The [WBL.08 successor](../specs/WBL.08-write-modes-and-native-hosts.md) is partial.
 Its explicit BlueZ modes, command flag/current-MTU admission and native queue
@@ -12,6 +12,14 @@ now pass passive loading, all ten behavioral cases and four assertion-only
 mutation runs against exact extracted packages. Continue with installed BlueZ
 qualification and the explicitly selected CoreBluetooth host and installed
 Mac lifecycle/readiness corpus. WBL08-T1–T5 remain the complete obligations.
+
+Use the [installed CoreBluetooth procedure](qualification.md#installed-corebluetooth)
+to exercise the [nine Mac cases](../specs/WBL.08-corebluetooth-host-v1.md#installed-mac-cases).
+Check the runner independently with the C++ process peer. Require no launch
+on an altered plan, no write after a mismatched baseline, a single attempted
+command on lost submission, and refusal of false denial, the wrong terminal
+cause and missing cleanup. Only a separate witnessed run on the intended
+controller can close the installed cases.
 
 For both persistent backends, hold the first call or a successful write
 reply ahead of a participant exit. Inspect the independent peer's input.

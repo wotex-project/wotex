@@ -8,7 +8,7 @@ specification catalogue.
 ## Boundary
 
 Implementation consists of the Elixir, C and C++ contracts, build and fixture
-tasks, bounded ownership behavior, and executable tests owned by WBL.01–WBL.07.
+tasks, bounded ownership behavior, and executable tests owned by WBL.01–WBL.08.
 Qualification establishes claims for a particular architecture, compiler,
 sanitizer, guest, package archive or physical controller.
 
@@ -64,3 +64,66 @@ characteristic path. Record controller, kernel, BlueZ, peer firmware, RF setup,
 pairing policy, reconnect behavior and cleanup. Virtual-controller results do
 not claim radio-frequency behavior, and absence of hardware does not block
 source implementation.
+
+## Installed CoreBluetooth
+
+Run one of the [nine Mac cases](../specs/WBL.08-corebluetooth-host-v1.md#installed-mac-cases)
+at a time on a dedicated peripheral under the consumer's control. Keep
+the fixture private. Both command cases attempt a real write, including
+the case that expects expiry. Use only a harmless payload on a dedicated
+test characteristic. Independently arrange the required readiness state.
+Never run a command case against a production endpoint.
+
+Prepare a regular UTF-8 JSON file of at most 8,192 bytes at an absolute
+path. Retain its lowercase SHA-256 separately. Reject duplicate keys,
+unknown fields and plans that no longer describe the installation. Use
+these common fields for all cases.
+
+| Field | Required input |
+| --- | --- |
+| `case` | One case name from the contract |
+| `inventory_sha256` | Lowercase SHA-256 of the private, independently checked Mac, controller, OS, SDK, permission, firmware and fixture record |
+| `identifier` | Private canonical peripheral UUID on this Mac |
+| `generation` | Fresh nonzero unsigned 64-bit integer |
+| `timeout_ms` | Integer from 1 to 60,000 per operation and observation window |
+| `pairing` | `system` |
+| `executable`, `guardian` | Absolute paths to the deployed immutable host and guardian |
+| `executable_sha256`, `guardian_sha256` | Independently retained lowercase SHA-256 values for those exact files |
+
+The permission policy is always `require_authorized`. Only `denied` uses
+the common fields alone. For every other case add `service` and
+`characteristic` UUID strings that select exactly one readable route,
+and `baseline_sha256` for the expected raw bytes. Include only the
+additional fields for the chosen case.
+
+- For the two command cases include `payload_base64` with 1 to 512 bytes
+  in canonical padded Base64. The selector must support writes without
+  response. The current native size limit still applies.
+- For `reopen` include a fresh, distinct `replacement_generation`. The
+  runner explicitly closes the first session before the second open.
+- For the five streaming cases include `update_sha256` for the expected
+  first raw notification. Select a route supporting notify. Trigger the
+  update after subscription. For `sleep`, `revoked` and `adapter_loss`,
+  wait for the runner's readiness line before applying the independent
+  stimulus. Record its cause and time separately. The runner never changes
+  host settings or initiates sleep.
+
+Set `WOTEX_BLE_COREBLUETOOTH_PLAN` to the plan path and
+`WOTEX_BLE_COREBLUETOOTH_SHA256` to the retained digest. Run only the
+selected hardware file.
+
+```sh
+mix pkg wotex-ble test --only hardware test/interop/corebluetooth_device_test.exs
+```
+
+Record the plan digest and bounded observation alongside the private host
+and peer trace. Verify native resources return to baseline. A missing
+trace, uncertain effect, mismatched terminal result or unconfirmed cleanup
+leaves the case open. The change to power or authorization and the native
+queue state must be verified independently. The runner cannot distinguish
+a spontaneous disconnection from a planned interruption.
+
+For a software check use
+`mix pkg wotex-ble test --only probe test/wotex/ble/corebluetooth_client_test.exs`.
+It runs the same plan handling against an independent process peer and
+never constructs a Bluetooth manager.

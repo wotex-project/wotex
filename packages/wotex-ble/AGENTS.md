@@ -210,7 +210,13 @@ and `WOTEX_BLE_DBUS_BUILD` from a native workspace;
 `test/interop/bluez_test.exs`, `test/interop/bluez_runtime_test.exs` and
 `test/software/` run only inside the software lane;
 `test/interop/bluez_device_test.exs` (tag `hardware`) needs
-`WOTEX_BLE_BUSCTL` and `WOTEX_BLE_CHARACTERISTIC_PATH`. Apply the shared
+`WOTEX_BLE_BUSCTL` and `WOTEX_BLE_CHARACTERISTIC_PATH`.
+`test/interop/corebluetooth_device_test.exs` (tag `hardware`) requires an
+explicit Mac test fixture and independently pinned plan as described in
+`docs/packages/wotex-ble/plans/qualification.md`. Both command cases can
+transmit. Test the runner without hardware through the `probe` cases of
+`corebluetooth_client_test.exs` and its independent C++ process peer.
+Apply the shared
 `.agents/skills/spec-delivery/SKILL.md` for public behavior and standards
 claims and `.agents/skills/archive-validation/SKILL.md` for compatibility
 claims.

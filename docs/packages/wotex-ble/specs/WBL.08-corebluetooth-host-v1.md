@@ -1,6 +1,6 @@
 # CoreBluetooth host v1
 
-Version: 0.9.2. Updated: 2026-12-19. Status: accepted delivery contract.
+Version: 0.10.0. Updated: 2026-12-20. Status: accepted delivery contract.
 Owner: [WBL.08](WBL.08-write-modes-and-native-hosts.md), requirements 01–04.
 Implementation and executed evidence are recorded in the package catalogue.
 
@@ -655,6 +655,38 @@ The [system-power record](../provenance/corebluetooth-power-2026-10.md) binds th
 committed implementation, injected C API/selector cases, Host pipe join, actual
 offline build and archive checks. Installed power/peripheral behavior remains
 unqualified.
+
+## Installed Mac cases
+
+Use the [Mac qualification procedure](../plans/qualification.md#installed-corebluetooth)
+for WBL08-T4. Pin the plan independently. Select the sole private peripheral,
+system pairing, prior authorization, the two immutable native artifacts and
+a fresh generation. No case may request permission or change host power,
+privacy or radio settings. Keep the fixture and raw results private.
+
+| Case | Required public observation |
+| --- | --- |
+| `denied` | Authorization refusal before discovery, with no cleanup uncertainty |
+| `command_ready` | One explicit command returns native queue acceptance |
+| `command_blocked` | Expiry with known unsent effect, retirement and no second attempt |
+| `notifications` | Exact generation, route, mode and update, joined unsubscribe and healthy session |
+| `owner_exit` | Death of the dedicated owner ends the live stream and generation |
+| `sleep`, `adapter_loss` | An independently witnessed interruption ends the stream with disconnection |
+| `revoked` | An independently witnessed revocation ends the stream with authorization loss |
+| `reopen` | Explicit replacement reads its own baseline and rejects the previous route locally |
+
+For every authorized case, require live health, a unique service and
+characteristic and the selected baseline before continuing. Reject extra
+fields, a changed plan, stale routes and ambiguous or missing results.
+The two command cases alone admit a payload. Both can actually transmit.
+Never repeat a command to resolve uncertainty. Stream interruption must
+retain a terminal failure. A successful timeout assertion requires
+positive evidence that the command was unsent.
+
+Correlate the plan and public observation with independent host, power,
+permission, peer and resource records. Without these records disconnection
+does not identify its cause and queue acceptance supplies no evidence of
+remote delivery. A process peer tests the runner only.
 
 ## Independent CoreBluetooth archive consumers
 

@@ -1,4 +1,5 @@
 Code.require_file("../../support/native_command.ex", __DIR__)
+Code.require_file("../../support/corebluetooth_probe.ex", __DIR__)
 
 defmodule Wotex.BLE.CoreBluetoothClientTest do
   @moduledoc false
@@ -9,6 +10,7 @@ defmodule Wotex.BLE.CoreBluetoothClientTest do
   alias Wotex.BLE.{
     Address,
     CoreBluetooth,
+    CoreBluetoothProbe,
     DispatchBarrier,
     Error,
     NativeCommand,
@@ -105,6 +107,198 @@ defmodule Wotex.BLE.CoreBluetoothClientTest do
 
     {:ok, directory: directory, peer: peer, guardian: guardian, host: host}
   end
+
+  @tag :probe
+  test "the installed runner rejects changed pins and unsafe plans before launch", context do
+    {opts, path} = options(context)
+    plan = plan(opts, "command_ready")
+    bytes = Jason.encode!(plan)
+    assert {:error, :invalid_plan} = CoreBluetoothProbe.run(bytes, hash(bytes <> " "))
+    duplicate = String.replace(bytes, "{", ~s({"generation":42,), global: false)
+    assert {:error, :invalid_plan} = CoreBluetoothProbe.run(duplicate, hash(duplicate))
+
+    for changed <- [
+          %{"case" => "other"},
+          %{"pairing" => "auto"},
+          %{"generation" => 0},
+          %{"timeout_ms" => 0},
+          %{"inventory_sha256" => ""},
+          %{"permission" => "request"},
+          %{"payload_base64" => Base.encode64(:binary.copy(<<0>>, 513))},
+          %{"payload_base64" => "not base64"}
+        ] do
+      assert {:error, :invalid_plan} = probe(Map.merge(plan, changed))
+    end
+
+    refute File.exists?(path <> ".pid")
+    assert {:error, :baseline_failed} = probe(%{plan | "baseline_sha256" => hash("different")})
+    refute Enum.any?(calls(path), &(&1["operation"] in ["write", "write_command"]))
+    assert_retired(path)
+  end
+
+  @tag :probe
+  test "the pinned plan file stays bounded and contains the only selected case", context do
+    {opts, path} = options(context)
+    file = path <> ".json"
+    bytes = Jason.encode!(plan(opts, "notifications"))
+    pin = hash(bytes)
+
+    for invalid <- [nil, "relative", file, context.directory] do
+      assert {:error, :fixture_unavailable} = CoreBluetoothProbe.run_file(invalid, pin)
+    end
+
+    File.write!(file, :binary.copy(" ", 8193))
+    assert {:error, :fixture_unavailable} = CoreBluetoothProbe.run_file(file, pin)
+    File.write!(file, bytes)
+    File.ln_s!(file, file <> ".link")
+    assert {:error, :fixture_unavailable} = CoreBluetoothProbe.run_file(file <> ".link", pin)
+    assert {:error, :invalid_plan} = CoreBluetoothProbe.run_file(file, hash("changed"))
+    refute File.exists?(path <> ".pid")
+    assert {:error, :notification_failed} = CoreBluetoothProbe.run_file(file, pin)
+    assert_retired(path)
+
+    {live, peer} = options(context, "stream")
+    valid = Jason.encode!(plan(live, "notifications"))
+    File.write!(file, valid)
+    assert {:ok, %{observation: :unsubscribed}} = CoreBluetoothProbe.run_file(file, hash(valid))
+    assert_retired(peer)
+  end
+
+  @tag :probe
+  test "lost command results and missing close fences never qualify a submitted write", context do
+    for {mode, reason} <- [
+          {"command-lost", :unknown_effect},
+          {"unconfirmed-close", :cleanup_unconfirmed}
+        ] do
+      {opts, path} = options(context, mode)
+      assert {:error, ^reason} = probe(plan(opts, "command_ready"))
+
+      assert [%{"operation" => "write_command"}] =
+               Enum.filter(calls(path), &(&1["operation"] in ["write", "write_command"]))
+
+      assert_retired(path)
+    end
+  end
+
+  @tag :probe
+  test "one command can supply queue evidence or expire before submission", context do
+    for {name, mode, evidence} <- [
+          {"command_ready", "normal", :queue_accepted},
+          {"command_blocked", "command-blocked", :expired_unsent}
+        ] do
+      {opts, path} = options(context, mode)
+      assert {:ok, %{observation: ^evidence} = receipt} = probe(plan(opts, name))
+      refute inspect(receipt) =~ @identifier
+      refute inspect(receipt) =~ path
+
+      assert [
+               %{
+                 "operation" => "write_command",
+                 "parameters" => %{"value" => %{"base64" => "AAE="}}
+               }
+             ] =
+               Enum.filter(calls(path), &(&1["operation"] in ["write", "write_command"]))
+
+      assert_retired(path)
+    end
+  end
+
+  @tag :probe
+  test "denial, notification retirement and owner or adapter loss use the public client", context do
+    for {name, mode, result} <- [
+          {"denied", "denied", :denied},
+          {"notifications", "stream", :unsubscribed},
+          {"owner_exit", "stream", :disconnected},
+          {"sleep", "stream-disconnected", :disconnected},
+          {"adapter_loss", "stream-disconnected", :disconnected},
+          {"revoked", "stream-revoked", :not_authorized}
+        ] do
+      {opts, path} = options(context, mode)
+      assert {:ok, %{observation: ^result}} = probe(plan(opts, name))
+      assert [open] = Enum.filter(calls(path), &(&1["operation"] == "open"))
+      assert open["parameters"]["permission"] == "require_authorized"
+      assert_retired(path)
+    end
+  end
+
+  @tag :probe
+  test "a replacement takes a new baseline and never dispatches the retired route", context do
+    {opts, path} = options(context)
+    plan = plan(opts, "reopen")
+    assert {:error, :invalid_plan} = probe(%{plan | "replacement_generation" => 7})
+    refute File.exists?(path <> ".pid")
+    assert {:ok, %{observation: :old_route_fenced}} = probe(plan)
+
+    generations =
+      for record <- calls(path),
+          record["operation"] == "read",
+          do: record["parameters"]["address"]["generation"]
+
+    assert generations == [7, 8]
+
+    assert_retired(path)
+  end
+
+  @tag :probe
+  test "the installed runner refuses a false denial, the wrong loss cause and unexpected acceptance",
+       context do
+    for {name, mode, reason} <- [
+          {"denied", "normal", :unexpected_authorization},
+          {"revoked", "stream-disconnected", :terminal_mismatch},
+          {"command_blocked", "normal", :unexpected_acceptance},
+          {"command_ready", "command-blocked", :readiness_unconfirmed}
+        ] do
+      {opts, path} = options(context, mode)
+      assert {:error, ^reason} = probe(plan(opts, name))
+      assert_retired(path)
+    end
+  end
+
+  defp plan(opts, name) do
+    common = %{
+      "case" => name,
+      "identifier" => @identifier,
+      "inventory_sha256" => hash("simulated"),
+      "generation" => 7,
+      "timeout_ms" => 1000,
+      "pairing" => "system",
+      "executable" => opts[:executable],
+      "executable_sha256" => opts[:executable_sha256],
+      "guardian" => opts[:guardian],
+      "guardian_sha256" => opts[:guardian_sha256]
+    }
+
+    target =
+      Map.merge(common, %{
+        "baseline_sha256" => hash(<<0, 255>>),
+        "service" => "181a",
+        "characteristic" => "2a19"
+      })
+
+    case name do
+      "denied" -> common
+      "reopen" -> Map.put(target, "replacement_generation", 8)
+      "command_" <> _ -> Map.put(target, "payload_base64", "AAE=")
+      _ -> Map.put(target, "update_sha256", hash(<<0, 255>>))
+    end
+  end
+
+  defp probe(plan) do
+    bytes = Jason.encode!(plan)
+
+    {value, output} =
+      ExUnit.CaptureIO.with_io(fn -> CoreBluetoothProbe.run(bytes, hash(bytes)) end)
+
+    if plan["case"] in ["sleep", "revoked", "adapter_loss"] do
+      assert output == "Ready for the independently controlled #{plan["case"]} stimulus\n"
+    else
+      assert output == ""
+    end
+
+    value
+  end
+
+  defp hash(bytes), do: :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
 
   test "the public client traverses the production native Host with all 256 routes", context do
     {options, _} = options(%{context | peer: context.host})
