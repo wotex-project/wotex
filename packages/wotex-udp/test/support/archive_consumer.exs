@@ -179,6 +179,45 @@ defmodule WotexUDPArchiveConsumerTest do
     end
   end
 
+  test "a private loopback peer sees only admitted group sends and unicast stays available" do
+    group = {239, 1, 2, 4}
+
+    {:ok, peer} =
+      :gen_udp.open(0, [:binary, active: false, ip: {0, 0, 0, 0}, add_membership: {group, @ipv4}])
+
+    on_exit(fn -> :gen_udp.close(peer) end)
+    {:ok, {_, port}} = :inet.sockname(peer)
+    {:ok, destination} = Endpoint.multicast(group, port)
+    {:ok, unicast} = Endpoint.unicast(@ipv4, port)
+
+    {_, handle, %{port: source}} =
+      subject(@ipv4,
+        multicast: true,
+        multicast_interface: @ipv4,
+        max_datagram_bytes: 3,
+        max_group_sends_per_second: 2,
+        max_group_bytes_per_second: 3
+      )
+
+    assert :ok = UDP.send(handle, destination, <<0, 255, 7>>, 500)
+
+    assert {:error, %Error{kind: :overload, operation: :send, reason: nil}} =
+             UDP.send(handle, destination, <<1>>, 500)
+
+    assert :ok = UDP.send(handle, destination, <<>>, 500)
+
+    assert {:error, %Error{kind: :overload, operation: :send, reason: nil}} =
+             UDP.send(handle, destination, <<>>, 500)
+
+    assert :ok = UDP.send(handle, unicast, <<2>>, 500)
+
+    for expected <- [<<0, 255, 7>>, <<>>, <<2>>] do
+      assert {:ok, {@ipv4, ^source, ^expected}} = :gen_udp.recv(peer, 0, 500)
+    end
+
+    assert {:error, :timeout} = :gen_udp.recv(peer, 0, 0)
+  end
+
   test "a slow passive consumer accounts for complete frames under a finite burst" do
     {owner, handle, local} =
       subject(@ipv4, receive_buffer_bytes: 2_048, max_datagram_bytes: 512, max_batch_datagrams: 4)

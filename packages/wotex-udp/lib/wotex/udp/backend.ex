@@ -7,15 +7,16 @@ defmodule Wotex.UDP.Backend do
   backend performs passive reads only, with finite sizes and deadlines.
   """
 
-  alias Wotex.UDP.{Config, Datagram, Endpoint, Error, Membership}
+  alias Wotex.UDP.{Config, Datagram, Endpoint, Error, GroupRate, Membership}
 
   @enforce_keys [:handle, :config]
-  defstruct [:handle, :config, :memberships]
+  defstruct [:handle, :config, :memberships, :group_rate]
 
   @type t :: %__MODULE__{
           handle: :socket.socket(),
           config: Config.t(),
-          memberships: :ets.tid() | nil
+          memberships: :ets.tid() | nil,
+          group_rate: :ets.tid() | nil
         }
   @type result(value) :: {:ok, value} | {:error, Error.t()}
 
@@ -41,8 +42,8 @@ defmodule Wotex.UDP.Backend do
                :ok <- set_hops(handle, config),
                :ok <- set_multicast_interface(handle, config),
                :ok <- :socket.bind(handle, Endpoint.sockaddr(config.local)),
-               {:ok, memberships} <- Membership.new(mode) do
-            {:ok, %__MODULE__{handle: handle, config: config, memberships: memberships}}
+               {:ok, socket} <- track(handle, config, mode) do
+            {:ok, socket}
           else
             {:error, reason} ->
               :socket.close(handle)
@@ -59,10 +60,29 @@ defmodule Wotex.UDP.Backend do
 
   def open(_), do: {:error, %Error{kind: :invalid_config, operation: :open, reason: nil}}
 
+  defp track(handle, config, mode) do
+    with {:ok, memberships} <- Membership.new(mode) do
+      case GroupRate.new(handle, config) do
+        {:ok, rate} ->
+          {:ok,
+           %__MODULE__{handle: handle, config: config, memberships: memberships, group_rate: rate}}
+
+        {:error, reason} ->
+          Membership.close(memberships)
+          {:error, reason}
+      end
+    end
+  end
+
   @doc "Closes the socket. Its owner is responsible for lifecycle cleanup."
   @spec close(t()) :: :ok | {:error, Error.t()}
-  def close(%__MODULE__{handle: handle, memberships: memberships}) do
-    result = with :ok <- Membership.close(memberships), do: :socket.close(handle)
+  def close(%__MODULE__{handle: handle, memberships: memberships, group_rate: rate}) do
+    result =
+      with :ok <- Membership.close(memberships),
+           :ok <- GroupRate.close(rate) do
+        :socket.close(handle)
+      end
+
     normalize(:close, result)
   end
 
@@ -83,15 +103,19 @@ defmodule Wotex.UDP.Backend do
 
   A successful result means the host accepted the bytes for sending; it does
   not prove network delivery. Oversize data and disallowed broadcast or
-  multicast destinations fail before any socket call. No retry occurs.
+  multicast destinations fail before any socket call. Both group destination
+  kinds share one rolling budget for attempts and payload bytes. No retry occurs.
   """
   @spec send(t(), Endpoint.t(), binary(), non_neg_integer()) :: :ok | {:error, Error.t()}
-  def send(%__MODULE__{handle: handle, config: config}, %Endpoint{} = destination, data, timeout)
+  def send(
+        %__MODULE__{handle: handle, config: config} = socket,
+        %Endpoint{} = destination,
+        data,
+        timeout
+      )
       when is_binary(data) do
     with :ok <- check_timeout(config, timeout),
-         :ok <- check_destination(config, destination),
-         :ok <- check_egress(config, destination),
-         :ok <- check_size(data, config.max_datagram_bytes) do
+         :ok <- admit_send(socket, destination, data) do
       normalize(:send, :socket.sendto(handle, data, Endpoint.sockaddr(destination), timeout))
     end
   end
@@ -127,10 +151,8 @@ defmodule Wotex.UDP.Backend do
   @doc false
   @spec send_nowait(t(), Endpoint.t(), binary()) ::
           :ok | {:error, Error.t()} | {:select, :socket.select_info()}
-  def send_nowait(%__MODULE__{handle: handle, config: config}, destination, data) do
-    with :ok <- check_destination(config, destination),
-         :ok <- check_egress(config, destination),
-         :ok <- check_size(data, config.max_datagram_bytes) do
+  def send_nowait(%__MODULE__{handle: handle} = socket, destination, data) do
+    with :ok <- admit_send(socket, destination, data) do
       sent(handle, :socket.sendto(handle, data, Endpoint.sockaddr(destination), :nowait))
     end
   end
@@ -262,6 +284,25 @@ defmodule Wotex.UDP.Backend do
 
   defp membership_value(_, _),
     do: {:error, %Error{kind: :invalid_endpoint, operation: :membership, reason: nil}}
+
+  defp admit_send(%{config: config} = socket, destination, data) do
+    with :ok <- check_destination(config, destination),
+         :ok <- check_egress(config, destination),
+         :ok <- check_size(data, config.max_datagram_bytes) do
+      case destination.kind do
+        :unicast ->
+          :ok
+
+        _ ->
+          GroupRate.charge(
+            socket.group_rate,
+            socket.handle,
+            byte_size(data),
+            System.monotonic_time(:microsecond)
+          )
+      end
+    end
+  end
 
   defp check_destination(config, %Endpoint{} = destination) do
     cond do

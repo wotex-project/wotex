@@ -65,11 +65,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">send and receive a complete loopback datagram</td>
-    <td style="white-space: nowrap; text-align: right">9.88 K</td>
-    <td style="white-space: nowrap; text-align: right">101.25 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;116.78%</td>
-    <td style="white-space: nowrap; text-align: right">98 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">157.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">42.87 K</td>
+    <td style="white-space: nowrap; text-align: right">23.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;39.44%</td>
+    <td style="white-space: nowrap; text-align: right">20.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">66.24 &micro;s</td>
   </tr>
 
 </table>
@@ -84,7 +84,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">send and receive a complete loopback datagram</td>
-    <td style="white-space: nowrap;text-align: right">9.88 K</td>
+    <td style="white-space: nowrap;text-align: right">42.87 K</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -125,11 +125,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">send and receive a complete loopback datagram</td>
-    <td style="white-space: nowrap; text-align: right">9.68 K</td>
-    <td style="white-space: nowrap; text-align: right">103.35 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;436.34%</td>
-    <td style="white-space: nowrap; text-align: right">95.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">117.92 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">36.96 K</td>
+    <td style="white-space: nowrap; text-align: right">27.05 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;50.71%</td>
+    <td style="white-space: nowrap; text-align: right">22.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">85.83 &micro;s</td>
   </tr>
 
 </table>
@@ -144,7 +144,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">send and receive a complete loopback datagram</td>
-    <td style="white-space: nowrap;text-align: right">9.68 K</td>
+    <td style="white-space: nowrap;text-align: right">36.96 K</td>
     <td>&nbsp;</td>
   </tr>
 

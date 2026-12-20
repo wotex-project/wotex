@@ -44,6 +44,14 @@ address or IPv6 interface index. An IPv4 group ending in `.255` still needs
 multicast permission. Use IPv4-mapped IPv6 addresses only for unicast.
 Check subnet-specific broadcast addresses in the consumer.
 
+Each socket admits up to 32 broadcast and multicast attempts and 65,536
+payload bytes in a rolling second by default. Configure the shared limits
+with `max_group_sends_per_second` and `max_group_bytes_per_second`. Empty
+datagrams cost one attempt. The owner returns `:overload` before dispatch
+when either limit would be exceeded. A socket failure still spends the
+budget. Unicast has its own ordinary queue constraints. The consumer must
+validate requesters, limit replies across sockets and prevent reflection.
+
 Defaults cap datagrams at 1,472 bytes, request a 65,536-byte kernel receive
 buffer, cap a batch at 32 datagrams, admit 32 concurrent owner operations and
 65,536 queued send bytes, and cap each operation deadline at 60,000

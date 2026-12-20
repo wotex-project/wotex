@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.8.0-target. The catalogue records implementation status and
+Version: 0.9.0-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -51,7 +51,7 @@ socket notification precedes the monitor message. Borrowers waiting on
 the retired owner receive `owner_lost`. Use `child_spec/2` for a socket
 whose lifetime belongs to a supervisor.
 
-Configuration construction reads at most the twelve distinct option keys and
+Configuration construction reads at most the fourteen distinct option keys and
 one failing entry. Unknown or repeated keys, malformed tails and missing or
 extra configuration fields return `invalid_config`. Opening checks the full
 configuration before starting an owner. Endpoint and configuration predicates
@@ -245,6 +245,33 @@ changes that the OS never reports through a send. Revalidate the interface
 and open a fresh owner before using the replacement. No background interface
 polling or inferred route selection is performed.
 
+### Group send limits
+
+Each socket shares one sliding window across broadcast and multicast,
+regardless of destination, port, address family or caller. Apply two
+independent positive integer limits in `Wotex.UDP.Config.new/1`.
+
+| Option | Default | Inclusive bounds |
+| --- | ---: | --- |
+| `max_group_sends_per_second` | 32 | 1 to 256 |
+| `max_group_bytes_per_second` | 65,536 | `max_datagram_bytes` to 4,194,304 |
+
+Immediately before the initial socket send, count admitted attempts in
+the previous 1,000,000 monotonic microseconds. Exclude an attempt exactly
+one second old. Charge one attempt and the payload size in bytes, including
+a count of one for an empty datagram. Permit equality. If either limit
+would be exceeded, return `overload` for `send` without payload, waiting,
+retry, debit or socket I/O. Endpoint, size, permission and deadline
+refusals before dispatch spend no allowance. A continuation uses the
+original debit. No socket result refunds it.
+
+The owner may retain at most 256 timestamp and size pairs for this window.
+Closing or losing the owner discards them. Unicast traffic and membership
+operations do not use this allowance. The transport sends no automatic
+responses. Consumers must classify subnet broadcasts before selecting a
+destination, verify requesters and bound replies and aggregate traffic
+across sockets, including replacements.
+
 ### Installed loopback consumer
 
 The checker compares the names and bytes of all archive members to the package
@@ -272,6 +299,12 @@ source addresses, distinct senders, batch credit and empty payloads. At a
 64-byte ceiling it checks 63 and 64 bytes, then 65, 512 and 8,192 bytes.
 A rejected packet must leave the following datagram intact. Closing and
 rebinding must give the new owner its own permissions and memberships.
+
+On IPv4 loopback, set the shared limits to two attempts and three bytes.
+Send three bytes, refuse a further byte, send an empty datagram and refuse
+a second empty one. Deliver a unicast on the same socket. The independent
+peer must receive exactly those three admitted packets from the bound
+source address and port.
 
 The slow receiver requests a 2,048-byte socket buffer and four frames per
 batch. It waits until the peer has attempted 512 numbered 512-byte packets.
@@ -309,7 +342,7 @@ mix pkg wotex-udp run --no-start bin/check_archive.exs \\
 ```
 
 This selection must never trigger a local archive build. It adds nineteen
-cases to the nine ordinary installed checks. Each starts with only loopback.
+cases to the ten ordinary installed checks. Each starts with only loopback.
 Eighteen create two dummy interfaces and retire them before returning.
 Five exercise IPv4 and IPv6 link shutdown and deletion plus IPv4 address removal.
 Use the independent inet driver to observe the initial multicast bytes
@@ -341,7 +374,7 @@ discard, polling, timeout and pending receive cancellation.
 
 Use separate disposable Linux network namespaces. Both optional selections
 require an absolute archive path and its SHA-256 digest. Each also runs the
-nine ordinary installed checks. Never change host capabilities, interfaces,
+ten ordinary installed checks. Never change host capabilities, interfaces,
 routes or sysctls for these tests.
 
 For the permission cases, use a namespace with only loopback, no effective
@@ -350,7 +383,7 @@ when creating the namespace. Require an independent UDP bind and the
 installed owner to fail with `eacces` on port 1023 for both loopback
 families. The package must report `permission` during `open`, leave the
 opener's links and UDP socket inventory unchanged and allow a fresh
-ephemeral bind. Require eleven passes.
+ephemeral bind. Require twelve passes.
 
 ```sh
 mix pkg wotex-udp run --no-start bin/check_archive.exs \
@@ -380,13 +413,19 @@ mix pkg wotex-udp run --no-start bin/check_archive.exs \
   --linux-links --archive "$ARCHIVE" --sha256 "$DIGEST"
 ```
 
-Require fourteen consumer passes and five distinct peer observations within
+Require fifteen consumer passes and five distinct peer observations within
 the peer's 60-second receive window. Both processes must exit successfully.
 The consumer binds port 49190 on the indicated local address. Cases 1 and
 2 target IPv4 and IPv6 unicast on port 49191. Case 3 targets the IPv4
 broadcast `192.0.2.255` on port 49192. Cases 4 and 5 target `239.253.0.9`
 and `ff02::109` on port 49193 with an explicit egress interface. The latter
 three cases first require refusal from a separate owner without permission.
+Give each allowed socket one group attempt per second. After each of the
+three group sends, require `overload` on an immediate empty send. For
+IPv4 enable both kinds and change from broadcast to multicast or the
+reverse for this second attempt. For IPv6 repeat the scoped destination.
+The peer must see no extra requests during the five exchanges or the
+following 100 milliseconds.
 
 The peer validates the source and all 64 request bytes before responding.
 Each request contains ASCII `WTU`, the one-byte case number and bytes 0
@@ -429,5 +468,5 @@ WUD-T1: pure constructors have no I/O. WUD-T2: real IPv4/IPv6 loopback preserves
 | WUD-T1 to WUD-T3 | `packages/wotex-udp/test/wotex/udp/transport_test.exs`, `boundary_test.exs` and extracted binary and oversize checks | Additional kernels and physical interfaces |
 | WUD-T4 | Finite passive receive, batch and 100-caller atomic publication/byte overload flood in `transport_test.exs` plus an independent passive receive burst with an isolated Linux drop count | Kernel attribution outside the selected Linux guest |
 | WUD-T5 | Supervised owner, owner crash, stale epoch, caller-loss and close cancellation, expired queued work, publication-before-wake caller/owner loss and port reuse in `transport_test.exs` | Physical/platform cohort |
-| WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs`, `membership_test.exs` and installed Linux interface, permission and link cases under `packages/wotex-udp/test/support/` | Physical interface churn and other platform permission checks |
+| WUD-T6 | Shared rolling count and byte limits in `group_rate_test.exs`, installed packet checks, opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs`, `membership_test.exs` and installed Linux interface, permission and link cases under `packages/wotex-udp/test/support/` | Physical interface churn and other platform permission checks |
 | WUD-T7 | Independent Erlang UDP peer with complete byte packets in `transport_test.exs`; installed IPv4 and IPv6 peer in `packages/wotex-udp/test/support/archive_consumer.exs` via `bin/check_archive.exs`, plus `link_consumer.exs` and the independent `link_peer.py` | Physical network delivery |

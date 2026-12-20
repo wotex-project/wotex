@@ -85,6 +85,11 @@ defmodule Wotex.UDP do
   @doc """
   Sends one binary datagram before a finite timeout, without retry.
 
+  The owner charges each broadcast or multicast attempt once, even on a
+  socket error. A send that would exceed either rolling group limit in
+  `Wotex.UDP.Config` returns `:overload` before socket I/O. It never waits
+  for the window to clear.
+
   A multicast route error (`:enodev`, `:enxio`, `:enetdown`, `:enetunreach` or
   `:eaddrnotavail`) retires the owner and cancels other accepted operations.
   The consumer must also close the owner on observed interface changes.

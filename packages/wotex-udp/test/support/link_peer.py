@@ -113,6 +113,8 @@ def run():
                 )
 
         require(seen == set(range(1, 6)), "missing UDP case")
+        require(not events.select(0.1), "unexpected extra UDP request")
+        print("quiet_ms=100", flush=True)
 
 
 if __name__ == "__main__":

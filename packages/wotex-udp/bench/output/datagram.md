@@ -65,11 +65,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap; text-align: right">4.02 M</td>
-    <td style="white-space: nowrap; text-align: right">248.49 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1565.27%</td>
-    <td style="white-space: nowrap; text-align: right">209 ns</td>
-    <td style="white-space: nowrap; text-align: right">375 ns</td>
+    <td style="white-space: nowrap; text-align: right">3.13 M</td>
+    <td style="white-space: nowrap; text-align: right">318.99 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2174.57%</td>
+    <td style="white-space: nowrap; text-align: right">250 ns</td>
+    <td style="white-space: nowrap; text-align: right">458 ns</td>
   </tr>
 
 </table>
@@ -84,7 +84,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap;text-align: right">4.02 M</td>
+    <td style="white-space: nowrap;text-align: right">3.13 M</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -102,7 +102,7 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap">720 B</td>
+    <td style="white-space: nowrap">736 B</td>
     <td>&nbsp;</td>
   </tr>
 </table>
@@ -125,11 +125,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap; text-align: right">3.59 M</td>
-    <td style="white-space: nowrap; text-align: right">278.46 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1662.06%</td>
-    <td style="white-space: nowrap; text-align: right">250 ns</td>
-    <td style="white-space: nowrap; text-align: right">375 ns</td>
+    <td style="white-space: nowrap; text-align: right">2.75 M</td>
+    <td style="white-space: nowrap; text-align: right">363.59 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1441.79%</td>
+    <td style="white-space: nowrap; text-align: right">292 ns</td>
+    <td style="white-space: nowrap; text-align: right">583 ns</td>
   </tr>
 
 </table>
@@ -144,7 +144,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap;text-align: right">3.59 M</td>
+    <td style="white-space: nowrap;text-align: right">2.75 M</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -162,7 +162,7 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap">848 B</td>
+    <td style="white-space: nowrap">864 B</td>
     <td>&nbsp;</td>
   </tr>
 </table>

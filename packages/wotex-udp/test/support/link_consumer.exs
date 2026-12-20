@@ -42,13 +42,23 @@ defmodule WotexUDPLinkConsumerTest do
   test "only an explicitly admitted owner can send the IPv4 broadcast" do
     {:ok, endpoint} = Endpoint.broadcast({192, 0, 2, 255}, 49_192)
     denied(@local4, endpoint, :broadcast_disabled)
-    exchange(3, @local4, endpoint, @peer4, broadcast: true)
+
+    exchange(3, @local4, endpoint, @peer4,
+      broadcast: true,
+      multicast: true,
+      multicast_interface: @local4
+    )
   end
 
   test "IPv4 multicast uses the configured link after explicit admission" do
     {:ok, endpoint} = Endpoint.multicast({239, 253, 0, 9}, 49_193)
     denied(@local4, endpoint, :multicast_disabled)
-    exchange(4, @local4, endpoint, @peer4, multicast: true, multicast_interface: @local4)
+
+    exchange(4, @local4, endpoint, @peer4,
+      broadcast: true,
+      multicast: true,
+      multicast_interface: @local4
+    )
   end
 
   test "IPv6 multicast uses the configured link and group scope after explicit admission" do
@@ -73,6 +83,7 @@ defmodule WotexUDPLinkConsumerTest do
 
     with_owner(local, options, fn handle ->
       assert :ok = UDP.send(handle, destination, request, @timeout)
+      check_group_limit(id, handle, destination)
       assert {:ok, %{source: ^source, data: ^reply}} = UDP.recv(handle, @timeout)
       assert {:ok, %{source: ^source, data: <<>>}} = UDP.recv(handle, @timeout)
 
@@ -84,9 +95,26 @@ defmodule WotexUDPLinkConsumerTest do
     end)
   end
 
+  defp check_group_limit(id, _, _) when id in [1, 2], do: :ok
+
+  defp check_group_limit(id, handle, destination) do
+    {:ok, blocked} =
+      case id do
+        3 -> Endpoint.multicast({239, 253, 0, 9}, 49_193)
+        4 -> Endpoint.broadcast({192, 0, 2, 255}, 49_192)
+        5 -> {:ok, destination}
+      end
+
+    assert {:error, %Error{kind: :overload, operation: :send, reason: nil}} =
+             UDP.send(handle, blocked, <<>>, @timeout)
+  end
+
   defp with_owner(address, options, run) do
     {:ok, local} = Endpoint.bind(address, 49_190)
-    {:ok, config} = Config.new([local: local, max_datagram_bytes: 64] ++ options)
+
+    {:ok, config} =
+      Config.new([local: local, max_datagram_bytes: 64, max_group_sends_per_second: 1] ++ options)
+
     assert {:ok, handle} = UDP.open(config)
 
     try do

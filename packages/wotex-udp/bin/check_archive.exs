@@ -8,6 +8,7 @@ defmodule Wotex.UDP.Check.Archive do
   @required ~w(.formatter.exs CHANGELOG.md LICENSE NOTICE README.md usage-rules.md mix.exs)
   @forbidden ~r{(^|/)(\.check\.exs|\.agents|\.claude|\.codex|\.git|\.github|AGENTS\.md|CLAUDE\.md|bin|cover|deps|doc|docs|mix\.lock|test|_build)(/|$)}
 
+  @ordinary_checks 10
   @linux_checks %{
     "--linux-interfaces" => {"interface", 19},
     "--linux-permissions" => {"permission", 2},
@@ -62,13 +63,13 @@ defmodule Wotex.UDP.Check.Archive do
   defp selection(["--linux-drops" | args]), do: {args, "1", nil}
   defp selection(args), do: {args, nil, nil}
 
-  defp install_extra!(_, nil), do: "9"
+  defp install_extra!(_, nil), do: Integer.to_string(@ordinary_checks)
 
   defp install_extra!(consumer, {name, additional}) do
     path = "test/support/#{name}_consumer.exs"
     File.cp!(path, Path.join(consumer, "test/#{name}_test.exs"))
     IO.puts("UDP #{name} consumer sha256=#{digest(path)}")
-    Integer.to_string(9 + additional)
+    Integer.to_string(@ordinary_checks + additional)
   end
 
   defp read_archive!([], workspace) do

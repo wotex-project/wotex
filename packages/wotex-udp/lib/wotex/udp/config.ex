@@ -17,6 +17,12 @@ defmodule Wotex.UDP.Config do
   interface address or a positive IPv6 interface index. This selects egress;
   `Wotex.UDP.join/3` separately names each receive membership's interface.
   Wildcard addresses and index zero cannot select an OS-default route.
+
+  Broadcast and multicast share a sliding one-second limit per socket.
+  `max_group_sends_per_second` defaults to 32 attempts (1 to 256).
+  `max_group_bytes_per_second` defaults to 65,536 payload bytes and must
+  be between `max_datagram_bytes` and 4,194,304 inclusive. Empty datagrams
+  cost one attempt. Reaching either limit leaves unicast available.
   """
 
   alias Wotex.UDP.{Endpoint, Error}
@@ -29,6 +35,8 @@ defmodule Wotex.UDP.Config do
     max_batch_datagrams: 32,
     max_pending_calls: 32,
     max_queued_send_bytes: 65_536,
+    max_group_sends_per_second: 32,
+    max_group_bytes_per_second: 65_536,
     max_timeout_ms: 60_000,
     unicast_hops: 64,
     multicast_hops: 1,
@@ -46,6 +54,8 @@ defmodule Wotex.UDP.Config do
           max_batch_datagrams: 1..256,
           max_pending_calls: 1..256,
           max_queued_send_bytes: 1..4_194_304,
+          max_group_sends_per_second: 1..256,
+          max_group_bytes_per_second: 1..4_194_304,
           max_timeout_ms: 1..60_000,
           unicast_hops: 1..255,
           multicast_hops: 0..255,
@@ -93,7 +103,9 @@ defmodule Wotex.UDP.Config do
       in_range?(config.max_pending_calls, 1, 256) and
       in_range?(config.max_queued_send_bytes, 1, 4_194_304) and
       config.max_queued_send_bytes >= config.max_datagram_bytes and
-      in_range?(config.max_timeout_ms, 1, 60_000)
+      in_range?(config.max_timeout_ms, 1, 60_000) and
+      in_range?(config.max_group_sends_per_second, 1, 256) and
+      in_range?(config.max_group_bytes_per_second, config.max_datagram_bytes, 4_194_304)
   end
 
   defp options_valid?(config) do

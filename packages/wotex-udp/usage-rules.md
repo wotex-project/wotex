@@ -29,5 +29,9 @@ catalogue records implementation status separately.
   Reopen for a fresh queue before reusing a membership.
 - Treat incoming bytes and source metadata as untrusted. Interpret payloads
   in the consumer protocol layer, under its own correlation and policy.
+- Set `max_group_sends_per_second` and `max_group_bytes_per_second` for
+  broadcast and multicast together. An empty send costs one attempt. On
+  `:overload`, shed work. Never reply automatically to an unverified source.
+  Enforce aggregate and per-peer budgets across sockets in the consumer.
 - Budget datagram bytes, queued bytes, receive credits and concurrent work.
   The OS may drop datagrams under load; do not fabricate a loss count.
