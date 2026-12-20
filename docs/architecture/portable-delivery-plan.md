@@ -1,15 +1,15 @@
 # Portable implementation delivery programme
 
-Plan `PD-P@1.5.8`, 2026-12-21. The original source review used
+Plan `PD-P@1.5.9`, 2026-12-21. The original source review used
 `c8c727a7c8c18fec82d80cc5ba88d246af3c67fc`. This revision targets
 [WRT.04 at 1.2.1](../packages/wotex-runtime/specs/WRT.04-implementation-admission.md),
-[WRT.05 at 1.2.0](../packages/wotex-runtime/specs/WRT.05-implementation-lifecycle.md)
+[WRT.05 at 1.2.1](../packages/wotex-runtime/specs/WRT.05-implementation-lifecycle.md)
 and [WRT.06 at 1.5.0](../packages/wotex-runtime/specs/WRT.06-bounded-codec.md).
 The [Runtime catalogue](../packages/wotex-runtime/specs/catalogue.yaml)
-records admission as implemented. Lifecycle and codec qualification
-remain separate. The [installed admission results](../packages/wotex-runtime/provenance/portable-implementation-2026-12.md#admission)
-include fresh local pins, refused updates and exact deployment identities.
-Production grants and target coverage belong to the consumer.
+records admission and lifecycle as implemented. The [installed cases](../packages/wotex-runtime/provenance/portable-implementation-2026-12.md#lifecycle)
+exercise explicit restart limits, a local store and a shared service.
+The separate codec decision and independent adoption require their
+own evidence.
 
 ## Reader and stream boundary
 
@@ -95,20 +95,18 @@ assigns these tests to WRT-C07–09. The stages above own the integration work.
    Both matched the BEAM results. Both had higher median startup
    and decode times. Keep the existing default. Production selection
    still needs advisory review and an independent consumer requirement.
-3. **Qualify the stateful host separately.** First revise
-   [WBL.07](../packages/wotex-ble/specs/WBL.07-native-backend.md) and its
-   catalogue to identify a specific pre-provisioned target, the immutable
-   execution path and the consumer's enforcement evidence. Then run the
-   PD-05 two-owner, interruption and denied-privilege cases. The
-   [scripted ownership checks](../packages/wotex-ble/provenance/installed-ownership-2026-12.md)
-   and the [no-replay check](../packages/wotex-modbus/specs/WMB.06-wotex-integration.md)
-   supply failure cases to repeat. Neither grants permission on that target.
-4. **Revalidate each replacement.** Run the PD-06 refusal cases against
-   the consumer's pinned and verified-update modes. The
-   [concurrent update checks](../packages/wotex-runtime/provenance/concurrent-updates-2026-12.md)
-   cover a particular store. Repeat with the actual trust source, clock,
-   restart behavior and rollback store before PD-07. Recovery requires a
-   fresh decision for the retained bytes and a new generation.
+3. **Keep the stateful host separate.** The
+   [provisioned BlueZ target](../packages/wotex-ble/provenance/provisioned-bluez-2026-12.md)
+   ran the two-owner, interruption and denied-privilege cases against a
+   private daemon. The pre-provisioned and source deployments used the
+   same target. Repeat these checks for a different closure or target.
+   A physical device requires its own access grant and qualification.
+4. **Revalidate each replacement.** The
+   [local store checks](../packages/wotex-runtime/provenance/portable-implementation-2026-12.md#lifecycle)
+   and the [signed BlueZ decisions](../packages/wotex-ble/provenance/provisioned-bluez-2026-12.md#signed-decisions)
+   exercise refusal, restart and replacement. Production use requires
+   the actual trust source, clock, rollback store and advisory decision.
+   Recovery still requires a fresh decision and a new generation.
 
 ## Preregistered experiments
 

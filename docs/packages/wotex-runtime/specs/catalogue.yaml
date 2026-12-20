@@ -48,14 +48,14 @@ specifications:
     executable_evidence: ["docs/provenance/portable-implementation-2026-12.md", "test/wotex/runtime/admission_limits_test.exs", "test/wotex/runtime/admission_passivity_test.exs", "docs/provenance/installed-execution-2026-12.md", "test/wotex/runtime/implementation_admission_test.exs", "test/wotex/runtime/implementation_boundary_test.exs", "test/wotex/runtime/admission_consistency_test.exs", "bin/check_package.exs", "test/support/installed_runtime.exs", "test/support/installed_admission.exs", "test/support/installed_verifier.exs", "test/support/installed_updates.exs", "bin/package_archive.exs", "test/wotex/runtime/package_archive_test.exs"]
     compatibility_classification: "Admission checks the exact owner, executable, closure, immutable deployment and current enforcement before native startup. Parsing and revalidation reject drive and URI prefixes. The installed consumer checks local pins, two signatures, revocation, competing updates and interrupted writes. Each binding retains custody. The verifier and production decision belong to the consumer."
   - id: "WRT.05"
-    version: "1.2.0"
+    version: "1.2.1"
     path: "docs/specs/WRT.05-implementation-lifecycle.md"
-    implementation_status: "partial"
+    implementation_status: "implemented"
     standards: []
     requires: ["WRT.01", "WRT.04"]
     implementation_modules: ["Wotex.Runtime.Implementation.Lifecycle"]
-    executable_evidence: ["docs/provenance/installed-execution-2026-12.md", "test/wotex/runtime/implementation_lifecycle_test.exs", "bin/check_package.exs", "test/support/installed_runtime.exs", "test/support/installed_lifecycle.exs", "test/support/installed_store.exs", "test/support/installed_store_cases.exs", "test/support/installed_notifications.exs", "test/support/installed_notification_cases.exs"]
-    compatibility_classification: "The public replacement decision checks both generations and current admission for stateless switches and exclusive store reopens. An explicit revalidation_failed event rejects an admitted generation before startup and retains the admission code. Pure lifecycle construction, closed events, generation fencing and preservation of uncertain effects through cleanup implemented; installed BEAM generation switch, exclusive local store and two independent observers on a shared OTP event manager exercised; the installed Modbus driver exercised native retirement, owner loss and replacement on Linux AArch64. Stateful daemon isolation and device replacement remain open; no generic process manager"
+    executable_evidence: ["docs/provenance/portable-implementation-2026-12.md", "docs/provenance/installed-execution-2026-12.md", "test/wotex/runtime/implementation_lifecycle_test.exs", "bin/check_package.exs", "test/support/installed_runtime.exs", "test/support/installed_lifecycle.exs", "test/support/installed_store.exs", "test/support/installed_store_cases.exs", "test/support/installed_notifications.exs", "test/support/installed_notification_cases.exs"]
+    compatibility_classification: "Replacement checks both generations, current policy and the retirement of an exclusive owner. Revalidation failure preserves its admission code before startup. The archive consumer covers stopped supervisors, a finite restart budget, uncertain writes and invocations, and two observers on a shared service. Linux AArch64 qualification includes a private BlueZ service. Device behavior requires separate checks."
   - id: "WRT.06"
     version: "1.5.0"
     path: "docs/specs/WRT.06-bounded-codec.md"

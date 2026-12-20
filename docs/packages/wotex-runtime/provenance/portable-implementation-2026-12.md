@@ -99,3 +99,52 @@ service. Each binding checked the deployed bytes and retained custody
 through startup. Neither test decision authorizes distribution. Other
 targets, production roots, clocks, durable rollback storage and advisory
 disposition need their own evidence.
+
+## Lifecycle
+
+The [lifecycle contract](../specs/WRT.05-implementation-lifecycle.md)
+uses explicit decisions. The consumer chose a restart limit and provided
+the supervisor and store. The installed tests exercised the following
+cases in each archive pair on each host.
+
+| Cases | Observations |
+| --- | --- |
+| Five in `test/support/installed_lifecycle.exs` | A refused candidate left the old route intact. An old call finished while its replacement served a new one. Caller loss retired the exact task. Revoking a grant while the worker awaited the decision drained the route and denied both the waiting request and new work. |
+| Three in `test/support/installed_store_cases.exs` | Exclusive creation protected the local store. An incompatible format failed. In separate Property write and Action invocation cases, a real synchronous append preceded forced owner death. Each caller returned a permanent error with cause `effect_unknown`. Each file contained one new record. The hold prevented a successor from opening the store. |
+| Four in `test/support/installed_notification_cases.exs` | Two handles shared an OTP event manager. Full credit, explicit drain, loss before and after handle return, a revoked report and a sequence gap left the other observer usable. The tests compared handler removal and owner exits. |
+
+For the restart case a DynamicSupervisor allowed one temporary supervisor.
+After losing generation seven, the test observed both the supervisor
+and its worker exit. It refused reuse of seven, admitted eight and
+then nine after another loss. After the third loss the two-restart budget
+was exhausted. Both further attempts failed and no child remained.
+`mix pkg wotex-runtime test test/wotex/runtime/implementation_lifecycle_test.exs`
+covers the state and event matrix, correlation and cleanup decisions.
+
+The [Linux register checks](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-modbus/provenance/installed-register-2026-12.md)
+covered owner, driver, guardian and decoder loss, blocked I/O and
+process limits on real child processes. The [private BlueZ service](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-ble/provenance/provisioned-bluez-2026-12.md#local-pins)
+accepted a write and held its response across owner loss. The successor
+ignored that reply and the other owner kept working. The test recorded
+a notification gap and required a fresh selection after a failed candidate.
+
+A separate scripted transport check ran at
+`854636e793b2ea34cf4599c7947e6784a1bdfb59` in
+`packages/wotex-matter` on both macOS toolchains.
+
+```sh
+mix pkg wotex-matter test test/wotex/matter/persistent_bridge_test.exs \
+  --only submission_effect --seed 1 --warnings-as-errors
+```
+
+All three selected tests passed on each host with 49 unrelated cases
+excluded. A separate observer opened each fixture journal read-only
+while the peer was running. After shutdown it counted only the mutation
+operation names in the 21 completed journals per host. The six queued
+failures had no mutation. Three owner losses after submission each had a
+single operation, covering write, commissioning and opening a window.
+Malformed replies, invalid results and native timeout each covered those
+three operations plus invocation. All twelve journals had exactly one
+mutation each. A local timeout before submission and a lost response after
+submission have different effects. These cases measure dispatch and local
+cleanup without a physical controller.

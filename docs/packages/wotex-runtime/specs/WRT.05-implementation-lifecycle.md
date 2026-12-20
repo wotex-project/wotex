@@ -1,7 +1,9 @@
 # WRT.05: Admitted instance lifecycle and replacement
 
-Specification `WRT.05@1.2.0`. Package owner: `wotex_runtime`.
-Contract: accepted optional specification; implementation status: `partial`.
+Specification `WRT.05@1.2.1`. Package owner: `wotex_runtime`.
+Contract: accepted optional specification; implementation status: `implemented`.
+[Installed results](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-runtime/provenance/portable-implementation-2026-12.md#lifecycle)
+identify the tested profiles and their limits.
 This optional contract applies to instances admitted under WRT.04. It adds
 immutable lifecycle decisions and binding obligations, not a Runtime process
 manager. WoTEx is unreleased; current callbacks, messages and defaults are not
@@ -294,6 +296,14 @@ arbitrary native text never reaches public telemetry or errors.
 
 ## L08 — Acceptance obligations
 
+In the installed consumer, interrupt a Property write and an Action
+invocation separately after the same synchronous local append. Require
+one dispatch, one record, no retry and a held store until reconciliation.
+Revoke a grant while a worker is obtaining the current decision. A
+consumer that permits two restarts must observe both the previous task
+and supervisor exit, refuse a stale generation and refuse any further
+restart after its budget runs out.
+
 `test/wotex/runtime/implementation_lifecycle_test.exs` exercises the public
 constructor, complete state/event matrix, generation correlation, malformed
 values and preservation of uncertain effects through cleanup. The disposable
@@ -317,8 +327,10 @@ Confirm handler removal before recording local cleanup.
 These cases exercise a shared BEAM service. The separate
 [installed Modbus consumer](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-modbus/provenance/installed-register-2026-12.md)
 checked custodian and child exit after owner, driver or Host loss. It
-also tested refused and accepted switches on Linux AArch64. Stateful
-daemon isolation and device behavior need their own binding evidence.
+also tested refused and accepted switches on Linux AArch64. The
+[BlueZ consumer](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-ble/provenance/provisioned-bluez-2026-12.md)
+checked isolation between clients on a shared private daemon. Physical
+device behavior needs separate binding evidence.
 
 | Requirement | Required cases |
 |---|---|
