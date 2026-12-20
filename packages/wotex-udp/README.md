@@ -66,8 +66,11 @@ and conflicting IPv6 scopes are refused. Changing egress requires reopening
 the owner with a new configuration.
 
 On Linux, wildcard and group binds opt out of host-wide multicast
-reception. For these IPv6 binds, the owner tracks up to 256 successful
-group and interface pairs. Leave a group to free a slot before retrying
+reception. For these binds, the owner tracks up to 256 successful group
+and interface pairs per socket. Use a unique local IPv4 address for each
+join and leave. The incoming interface and group must match an active pair
+at read time, even for a packet queued before leave. Close the owner for a
+fresh queue when rejoining the same group. Leave a group before retrying
 an overloaded join. A packet received outside those memberships returns
 `:membership_mismatch` without bytes. The owner discards any partial
 batch. If the required socket options are unavailable, opening fails.
@@ -90,6 +93,6 @@ implementation status and remaining evidence.
 `mix bench --package wotex-udp` records pure constructor and complete
 loopback send/receive measurements. The checked-in
 [loopback results](bench/output/loopback.md) and
-[constructor results](bench/output/datagram.md) describe earlier source inputs.
-Current asynchronous owner costs remain unmeasured. These local software
-measurements cannot establish network throughput or remote delivery.
+[constructor results](bench/output/datagram.md) describe local software
+measurements. The loopback workload uses a concrete unicast bind. It cannot
+establish multicast costs, network throughput or remote delivery.

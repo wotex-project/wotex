@@ -65,11 +65,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap; text-align: right">4.19 M</td>
-    <td style="white-space: nowrap; text-align: right">238.84 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1637.91%</td>
-    <td style="white-space: nowrap; text-align: right">208 ns</td>
-    <td style="white-space: nowrap; text-align: right">334 ns</td>
+    <td style="white-space: nowrap; text-align: right">4.02 M</td>
+    <td style="white-space: nowrap; text-align: right">248.49 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1565.27%</td>
+    <td style="white-space: nowrap; text-align: right">209 ns</td>
+    <td style="white-space: nowrap; text-align: right">375 ns</td>
   </tr>
 
 </table>
@@ -84,7 +84,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap;text-align: right">4.19 M</td>
+    <td style="white-space: nowrap;text-align: right">4.02 M</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -125,9 +125,9 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap; text-align: right">3.74 M</td>
-    <td style="white-space: nowrap; text-align: right">267.59 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1579.37%</td>
+    <td style="white-space: nowrap; text-align: right">3.59 M</td>
+    <td style="white-space: nowrap; text-align: right">278.46 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1662.06%</td>
     <td style="white-space: nowrap; text-align: right">250 ns</td>
     <td style="white-space: nowrap; text-align: right">375 ns</td>
   </tr>
@@ -144,7 +144,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">construct local endpoint and finite config</td>
-    <td style="white-space: nowrap;text-align: right">3.74 M</td>
+    <td style="white-space: nowrap;text-align: right">3.59 M</td>
     <td>&nbsp;</td>
   </tr>
 

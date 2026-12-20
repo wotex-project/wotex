@@ -33,7 +33,7 @@ defmodule WotexUDPInterfaceConsumerTest do
 
   for family <- [:inet, :inet6],
       binding <- [:wildcard, :group],
-      mode <- [:enabled, :disabled] do
+      mode <- [:enabled, :disabled, :queued_before_leave] do
     test "#{family} #{binding} receive memberships with multicast #{mode}" do
       with_links(fn ->
         check_membership(unquote(family), unquote(binding), unquote(mode))
@@ -88,8 +88,8 @@ defmodule WotexUDPInterfaceConsumerTest do
   end
 
   defp with_links(run) do
-    with_link("wtx1", "198.51.100.1/24", fn ->
-      with_link("wtx0", "192.0.2.1/24", run)
+    with_link("wtx1", "198.51.100.1/24", "fe80::2/64", fn ->
+      with_link("wtx0", "192.0.2.1/24", "fe80::1/64", run)
     end)
 
     assert {:ok, [{_, ~c"lo"}]} = :net.if_names()
@@ -122,7 +122,7 @@ defmodule WotexUDPInterfaceConsumerTest do
         :ipv6 -> Endpoint.bind({0, 0, 0, 0, 0, 0, 0, 0}, 0)
       end
 
-    options = if mode == :enabled, do: [multicast: true, multicast_interface: first], else: []
+    options = if mode == :disabled, do: [], else: [multicast: true, multicast_interface: first]
     {:ok, selected} = Config.new([local: local] ++ options)
 
     with_peer(family, routes, fn peer, peer_port ->
@@ -138,34 +138,67 @@ defmodule WotexUDPInterfaceConsumerTest do
 
         deliver_group(target, first_link, 1, :absent)
 
-        if mode == :enabled do
-          assert :ok = UDP.join(handle, group, first)
-          deliver_group(target, first_link, 2, :present)
-          deliver_group(target, other_link, 3, :wrong_interface)
-          assert :ok = UDP.leave(handle, group, first)
-          deliver_group(target, first_link, 4, :absent)
-          assert :ok = UDP.join(handle, group, first)
-          deliver_group(target, first_link, 5, :present)
+        cond do
+          mode == :queued_before_leave ->
+            queued_before_leave(target, first_link, binding)
 
-          if binding == :wildcard do
-            alternate = destination(family, address, port, other)
-            assert :ok = UDP.join(handle, alternate, other)
-            deliver_group(target, other_link, 6, :present)
+          mode == :enabled ->
+            assert :ok = UDP.join(handle, group, first)
+            deliver_group(target, first_link, 2, :present)
+            deliver_group(target, other_link, 3, :wrong_interface)
             assert :ok = UDP.leave(handle, group, first)
-            deliver_group(target, first_link, 7, :wrong_interface)
-            deliver_group(target, other_link, 8, :present)
-          end
-        else
-          unless binding == :ipv6 do
-            assert {:error, %Error{kind: :multicast_disabled}} = UDP.join(handle, group, first)
-          end
+            deliver_group(target, first_link, 4, :absent)
+            assert :ok = UDP.join(handle, group, first)
+            deliver_group(target, first_link, 5, :present)
 
-          deliver_group(target, other_link, 9, :absent)
+            if binding == :wildcard do
+              alternate = destination(family, address, port, other)
+              assert :ok = UDP.join(handle, alternate, other)
+              deliver_group(target, other_link, 6, :present)
+              assert :ok = UDP.leave(handle, group, first)
+              deliver_group(target, first_link, 7, :wrong_interface)
+              deliver_group(target, other_link, 8, :present)
+            end
+
+          true ->
+            unless binding == :ipv6 do
+              assert {:error, %Error{kind: :multicast_disabled}} = UDP.join(handle, group, first)
+            end
+
+            deliver_group(target, other_link, 9, :absent)
         end
       after
         assert :ok = UDP.close(handle)
       end
     end)
+  end
+
+  defp queued_before_leave({handle, _, group, _} = target, {interface, _} = link, binding) do
+    assert :ok = UDP.join(handle, group, interface)
+    deliver_group(target, link, 10, :present)
+
+    if binding == :wildcard, do: queue_unicast(group)
+    deliver_group(target, link, 11, :queued)
+    assert :ok = UDP.leave(handle, group, interface)
+
+    result =
+      if binding == :wildcard, do: UDP.recv_batch(handle, 2, 500), else: UDP.recv(handle, 500)
+
+    assert {:error, %Error{kind: :membership_mismatch, operation: :recv, reason: nil}} = result
+    assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 0)
+    assert :ok = UDP.join(handle, group, interface)
+    deliver_group(target, link, 12, :present)
+  end
+
+  defp queue_unicast(group) do
+    address = if group.family == :inet, do: {127, 0, 0, 1}, else: {0, 0, 0, 0, 0, 0, 0, 1}
+    {:ok, peer} = :gen_udp.open(0, [group.family, :binary, active: false, ip: address])
+
+    try do
+      :ok = :gen_udp.send(peer, address, group.port, <<0, 254>>)
+    after
+      :gen_udp.close(peer)
+    end
   end
 
   defp deliver_group({handle, peer, group, port}, {interface, source}, seq, expected) do
@@ -184,6 +217,9 @@ defmodule WotexUDPInterfaceConsumerTest do
       index = scope(group.family, interface)
 
       case expected do
+        :queued ->
+          :ok
+
         :present ->
           assert {:ok, %{source: sender, data: ^bytes}} = UDP.recv(handle, 500)
           assert %{address: ^source, port: ^sent, scope_id: ^index} = sender
@@ -197,7 +233,9 @@ defmodule WotexUDPInterfaceConsumerTest do
           assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 30)
       end
 
-      assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 0)
+      unless expected == :queued do
+        assert {:error, %Error{kind: :timeout}} = UDP.recv(handle, 0)
+      end
     after
       :ok = :socket.close(sender)
     end
@@ -211,11 +249,15 @@ defmodule WotexUDPInterfaceConsumerTest do
 
   defp address(group, _), do: %{family: :inet, addr: group.address, port: group.port}
 
-  defp with_link(name, address, run) do
+  defp with_link(name, address, link_local, run) do
     ip(["link", "add", name, "type", "dummy"])
 
     try do
+      # Both dummy devices are private to this namespace. Assign distinct,
+      # immediately usable IPv6 sources before the first peer send.
+      ip(["link", "set", name, "addrgenmode", "none"])
       ip(["addr", "add", address, "dev", name])
+      ip(["-6", "addr", "add", link_local, "dev", name, "nodad"])
       ip(["link", "set", name, "up"])
       run.()
     after

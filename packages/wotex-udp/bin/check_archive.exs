@@ -36,7 +36,7 @@ defmodule Wotex.UDP.Check.Archive do
           path = "test/support/interface_consumer.exs"
           File.cp!(path, Path.join(consumer, "test/interface_test.exs"))
           IO.puts("UDP interface consumer sha256=#{digest(path)}")
-          "24"
+          "28"
         else
           "9"
         end

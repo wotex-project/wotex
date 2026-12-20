@@ -27,11 +27,106 @@ defmodule Wotex.UDP.MembershipTest do
       assert Membership.mode({:win32, :nt}, local) == :default
     end
 
-    for mode <- [:default, :linux_ipv4] do
-      assert {:ok, nil} = Membership.new(mode)
-      assert :ok = Membership.owned(nil)
-      assert :ok = Membership.close(nil)
+    assert {:ok, nil} = Membership.new(:default)
+    assert :ok = Membership.owned(nil)
+    assert :ok = Membership.close(nil)
+
+    for mode <- [:linux_ipv4, :linux_ipv6] do
+      assert {:ok, table} = Membership.new(mode)
+      assert :ets.info(table, :protection) == :private
+      assert :ok = Membership.close(table)
     end
+  end
+
+  test "both Linux policies propagate socket option failures without falling back" do
+    for {family, mode} <- [inet: :linux_ipv4, inet6: :linux_ipv6] do
+      {:ok, socket} = :socket.open(family, :dgram, :udp)
+      :ok = :socket.close(socket)
+      assert {:error, :closed} = Membership.configure(socket, mode)
+    end
+  end
+
+  test "an IPv4 membership address must select one interface unambiguously" do
+    address = {192, 0, 2, 1}
+    entry = %{name: ~c"first", addr: %{family: :inet, addr: address}}
+    other = %{entry | name: ~c"second"}
+    unrelated = %{name: ~c"first", addr: @source}
+
+    assert {:ok, ~c"first"} = Membership.interface_name([unrelated, entry, entry], address)
+    assert {:error, :eaddrnotavail} = Membership.interface_name([entry, other], address)
+    assert {:error, :eaddrnotavail} = Membership.interface_name([unrelated], address)
+  end
+
+  test "a loopback address binds its actual index and survives only successful operations" do
+    address = {127, 0, 0, 1}
+    key = %{multiaddr: {239, 0, 2, 1}, interface: address}
+    {:ok, interfaces} = :net.getifaddrs(:inet)
+    [name] = for %{name: name, addr: %{addr: ^address}} <- interfaces, do: name
+    {:ok, index} = :net.if_name2index(name)
+    binding = %{key | interface: index}
+    {:ok, table} = Membership.new(:linux_ipv4)
+
+    assert {:error, :eaddrnotavail} =
+             Membership.change(table, :drop_membership, key, fn -> flunk() end)
+
+    assert {:error, :eacces} =
+             Membership.change(table, :add_membership, key, fn -> {:error, :eacces} end)
+
+    assert [] = :ets.lookup(table, binding)
+    assert :ok = Membership.change(table, :add_membership, key, fn -> :ok end)
+
+    assert {:error, :eperm} =
+             Membership.change(table, :drop_membership, key, fn -> {:error, :eperm} end)
+
+    assert [{^binding, ^address}] = :ets.lookup(table, binding)
+    assert :ok = Membership.change(table, :drop_membership, key, fn -> :ok end)
+    assert [] = :ets.lookup(table, binding)
+    assert :ok = Membership.close(table)
+  end
+
+  test "an absent IPv4 membership address cannot select a default link" do
+    {:ok, table} = Membership.new(:linux_ipv4)
+    key = %{multiaddr: {239, 0, 2, 1}, interface: {224, 0, 0, 1}}
+
+    assert {:error, :eaddrnotavail} =
+             Membership.change(table, :add_membership, key, fn -> flunk() end)
+
+    assert :ok = Membership.close(table)
+  end
+
+  test "IPv4 reads use the header destination and ingress index, never the reply address" do
+    {:ok, table} = Membership.new(:linux_ipv4)
+    group = {239, 1, 2, 255}
+    key = %{multiaddr: group, interface: 7}
+    source = %{family: :inet, addr: {192, 0, 2, 2}, port: 4040}
+    info = %{addr: group, ifindex: 7, spec_dst: {198, 51, 100, 1}}
+    control = %{level: :ip, type: :pktinfo, value: info}
+    packet = %{flags: [], ctrl: [control], iov: [<<0, 255>>], addr: source}
+
+    assert_mismatch(table, packet)
+    assert :ok = Membership.change(table, :add_membership, key, fn -> :ok end)
+    assert {:ok, {^source, <<0, 255>>}} = Membership.packet(table, packet)
+    assert_mismatch(table, %{packet | ctrl: [%{control | value: %{info | ifindex: 8}}]})
+    assert_mismatch(table, %{packet | ctrl: [%{control | value: %{info | addr: {224, 1, 2, 3}}}]})
+    assert :ok = Membership.change(table, :drop_membership, key, fn -> :ok end)
+    assert_mismatch(table, packet)
+
+    unicast = %{packet | ctrl: [%{control | value: %{info | addr: {192, 0, 2, 1}}}]}
+    assert {:ok, {^source, <<0, 255>>}} = Membership.packet(table, unicast)
+
+    for invalid <- [
+          %{packet | ctrl: [control, control]},
+          %{packet | ctrl: [%{control | value: %{info | ifindex: 0}}]},
+          %{packet | ctrl: [%{control | value: Map.delete(info, :addr)}]},
+          %{packet | ctrl: [%{control | level: :ipv6}]},
+          %{packet | addr: @source},
+          %{packet | flags: [:ctrunc]}
+        ] do
+      assert {:error, %Error{kind: :unsupported_feature, reason: nil}} =
+               Membership.packet(table, invalid)
+    end
+
+    assert :ok = Membership.close(table)
   end
 
   test "a receive group must be valid even when it names a real multicast address" do

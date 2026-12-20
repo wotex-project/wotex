@@ -110,7 +110,9 @@ defmodule Wotex.UDP do
   @doc """
   Joins a multicast group on a concrete IPv4 address or positive IPv6 interface index.
 
-  Linux IPv6 wildcard and group binds track up to 256 group and interface pairs.
+  Linux wildcard and group binds track up to 256 group and interface pairs.
+  An IPv4 membership address must identify exactly one local link. The
+  owner checks the incoming interface even for packets queued before leave.
   Further joins return `:overload` until a successful leave frees a slot.
   """
   @spec join(Handle.t(), Endpoint.t(), Endpoint.address() | pos_integer()) ::
