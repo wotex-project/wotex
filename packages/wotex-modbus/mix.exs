@@ -18,7 +18,10 @@ defmodule WotexModbus.MixProject do
       docs: docs(),
       source_url: @source_url,
       homepage_url: "https://wotex.io",
-      test_ignore_filters: [~r{^test/support/}],
+      test_ignore_filters: [
+        ~r{^test/support/},
+        ~r{^test/interop/(?:installed_register|register)/(?!.*_test\.exs$)}
+      ],
       test_coverage: [tool: ExCoveralls],
       dialyzer: dialyzer()
     ]
