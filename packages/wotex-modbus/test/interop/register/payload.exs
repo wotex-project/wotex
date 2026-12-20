@@ -12,8 +12,8 @@ defmodule Wotex.Modbus.Check.RegisterPayload do
     Verifier
   }
 
-  @programs ~w(register-cpp register-rust)
-  @inputs ~w(components.json notices.json reference-build.json register-cpp register-rust)
+  @programs ~w(register-cpp register-custodian register-rust)
+  @inputs ~w(components.json notices.json reference-build.json register-cpp register-custodian register-rust)
 
   @spec seal!(map(), map()) :: binary()
   def seal!(input, %{descriptor: descriptor, identity: identity, target: target} = source) do

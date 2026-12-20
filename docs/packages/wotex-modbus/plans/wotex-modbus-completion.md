@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.6.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.7.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -23,6 +23,12 @@ identity and every payload member. Verify a fresh archive against the
 same source. Check the target against an empty system tree, repeat the
 build at a different path and reject a changed crate or C++ header.
 Retain the complete legal and component inventory in the payload.
+For P07, require the exact verified read-only payload and both languages.
+Refuse a changed or linked executable, a writable mount, changed mode,
+extra member, missing legal evidence, substituted closure or manifest,
+wrong user and ambient environment. Verify both address-space limits
+and the additional filter in each decoder. Require all eight stop and
+fault cases per program and independently observe both processes gone.
 Qualify a live consumer separately from reference assembly and replay.
 
 Graduate this library independently. Acceptance requires typed values and

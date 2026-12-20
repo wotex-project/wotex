@@ -120,7 +120,13 @@ Explicit-only lanes, never part of a bounded change:
   `docker run --rm wotex-modbus-guardian`.
 
 There is no production native build. The independent C++/Rust register codec
-reference is a separate stdio-only fixture, not a qualified native driver.
+reference has a standalone stdio replay and separate opt-in Linux checks.
+The [offline assembly](../../docs/packages/wotex-modbus/specs/WMB.11-independent-register-codecs.md)
+and [custody check](../../docs/packages/wotex-modbus/specs/WMB.10-process-codec-owner.md)
+require a disposable Linux AArch64 environment, pinned inputs and private
+read-only deployment. Neither installs a default driver.
+
+The standalone replay runs on the supported reference toolchains.
 It requires `c++`, the pinned Rust toolchain and the exact Cargo.lock sources.
 Prepare its cache and run from the root with a disposable absolute workspace:
 

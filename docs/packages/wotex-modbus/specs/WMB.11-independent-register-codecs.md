@@ -3,7 +3,7 @@ spec:
   id: WMB.11
   title: "Independent register codec reference programs"
   status: accepted
-  version: 1.1.0
+  version: 1.2.0
   owner: wotex-modbus
   updated: 2026-12-20
 ---
@@ -12,8 +12,8 @@ spec:
 
 Two separately written C++17 and Rust reference programs implement WMB.09
 through WRT.06 `process-codec@1.0.0`. They do not link a WoTEx decoder, open a
-device, load consumer code or authorize an operation. Their only runtime I/O is
-stdin/stdout protocol exchange. They are engineering reference executables;
+device, load consumer code or authorize an operation. Their protocol uses stdin and stdout.
+The optional R04 build adds a private startup acknowledgement. They are engineering reference executables;
 passing their tests does not qualify a WMB.10 native enforcement driver.
 
 ## R01 — Source and build ownership
@@ -130,14 +130,21 @@ mix run --no-start packages/wotex-modbus/test/interop/register/assemble.exs \
 Supply the full repository commit of the input snapshot. The workspace
 must be a new absolute directory. Use a fresh Cargo home seeded from
 the locked archives, match each checksum and reject a changed vendored
-header. Compile offline. Install the two static programs, package and
+header. Compile offline. Version 1.2.0 adds the static
+`register-custodian` and links the same startup restrictions into
+both independent programs for R04 only. Include their exact first-party
+sources in the build. The new payload requires a new approval.
+The [custody check](WMB.10-process-codec-owner.md) owns the private
+handoff. R03 keeps its standalone stdio programs.
+
+Install all three static programs, package and
 dependency notices, component versions, source digests and build record
 in the declared payload. Keep compiler intermediates out of that payload.
 
 Compute the canonical build identity from the admitted descriptor and
 the actual source inputs. Verify the archive with the native artifact
 verifier. Check the ELF closure against an empty system tree and require
-both exact AArch64 executables with no interpreter or shared dependencies.
+all three exact AArch64 executables with no interpreter or shared dependencies.
 Any mismatched input, missing notice, verification failure or unresolved
 edge must prevent acceptance. Run twice in different fresh workspaces and
 compare the payloads. Pass `--qualify` before `--revision` to do this,

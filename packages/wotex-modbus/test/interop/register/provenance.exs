@@ -41,7 +41,10 @@ defmodule Wotex.Modbus.Check.RegisterProvenance do
       "build_identity" => identity.identity,
       "components_sha256" => digest(Path.join(input.payload, "components.json")),
       "executables" =>
-        Map.new(~w(register-cpp register-rust), &{&1, digest(Path.join(input.payload, &1))})
+        Map.new(
+          ~w(register-cpp register-custodian register-rust),
+          &{&1, digest(Path.join(input.payload, &1))}
+        )
     })
   end
 

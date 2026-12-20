@@ -9,6 +9,7 @@ defmodule Wotex.Modbus.Check.RegisterInputs do
   @root Path.expand("../../..", __DIR__)
   @rust Path.join(@root, "test/native/register_codec_rust")
   @cpp Path.join(@root, "test/native/register_codec_cpp")
+  @native Path.join(@root, "test/interop/native")
 
   @spec prepare!(Path.t(), Path.t(), map()) :: map()
   def prepare!(work, cache, source) do
@@ -53,6 +54,22 @@ defmodule Wotex.Modbus.Check.RegisterInputs do
     target = "aarch64-unknown-linux-gnu"
     target_dir = Path.join(input.work, "target")
 
+    guard = Path.join(input.payload, "register-custodian")
+    filter = Path.join(input.work, "register_filter.o")
+    flags = ["-ffile-prefix-map=#{@root}=/src" | ~w(-std=c11 -O2 -Wall -Wextra -Werror)]
+
+    tool!(
+      input,
+      "/usr/bin/gcc-13",
+      flags ++ ["-static", "-s", Path.join(@native, "register_custodian.c"), "-o", guard]
+    )
+
+    tool!(
+      input,
+      "/usr/bin/gcc-13",
+      flags ++ ["-c", "-fPIC", Path.join(@native, "register_filter.c"), "-o", filter]
+    )
+
     tool!(input, "/usr/bin/g++-13", [
       "-std=c++17",
       "-Wall",
@@ -63,13 +80,27 @@ defmodule Wotex.Modbus.Check.RegisterInputs do
       "-s",
       "-ffile-prefix-map=#{@root}=/src",
       Path.join(@cpp, "main.cpp"),
+      filter,
       "-o",
       cpp
     ])
 
-    cargo!(input, "build", ["--release", "--target", target, "--target-dir", target_dir])
+    cargo!(input, "rustc", [
+      "--release",
+      "--target",
+      target,
+      "--target-dir",
+      target_dir,
+      "--",
+      "-C",
+      "link-arg=#{filter}",
+      # rustc appends the object after its standard static libraries.
+      "-C",
+      "link-arg=/usr/lib/aarch64-linux-gnu/libc.a"
+    ])
+
     File.cp!(Path.join([target_dir, target, "release/wotex-modbus-register-reference"]), rust)
-    Enum.each([cpp, rust], &File.chmod!(&1, 0o755))
+    Enum.each([cpp, rust, guard], &File.chmod!(&1, 0o755))
   end
 
   @spec tool!(map(), String.t(), [String.t()]) :: binary()

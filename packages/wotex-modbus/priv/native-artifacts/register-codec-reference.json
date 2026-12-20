@@ -35,7 +35,10 @@
       "priv/fixtures/register_codec",
       "test/interop/register",
       "LICENSE",
-      "NOTICE"
+      "NOTICE",
+      "test/interop/native/register_limits.h",
+      "test/interop/native/register_filter.c",
+      "test/interop/native/register_custodian.c"
     ],
     "upstream": [
       {
@@ -63,7 +66,9 @@
         "linkage": "static",
         "gcc": "13.3.0",
         "binutils": "2.42",
-        "image": "sha256:e9301bad4a5e7238674db45a8cc00cb3a80310a037294fc6f8616d1ed9c0b796"
+        "image": "sha256:e9301bad4a5e7238674db45a8cc00cb3a80310a037294fc6f8616d1ed9c0b796",
+        "custody": "installed-register-check-v1",
+        "filter": "linux-seccomp-aarch64-v1"
       }
     },
     "container_digest": null
@@ -105,6 +110,12 @@
       "kind": "file",
       "mode": 493,
       "required": true
+    },
+    {
+      "path": "register-custodian",
+      "kind": "file",
+      "mode": 493,
+      "required": false
     },
     {
       "path": "reference-build.json",

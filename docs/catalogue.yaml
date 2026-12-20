@@ -324,11 +324,11 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-modbus/specs/WMB.09-register-codec.md"
       - id: "WMB.10"
-        version: "1.1.0"
+        version: "1.2.0"
         implementation_status: "partial"
         path: "docs/packages/wotex-modbus/specs/WMB.10-process-codec-owner.md"
       - id: "WMB.11"
-        version: "1.1.0"
+        version: "1.2.0"
         implementation_status: "implemented"
         path: "docs/packages/wotex-modbus/specs/WMB.11-independent-register-codecs.md"
   wotex-nx:

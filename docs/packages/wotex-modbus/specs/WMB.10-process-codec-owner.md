@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.1.0
+  version: 1.2.0
   owner: wotex-modbus
   updated: 2026-12-20
 ---
@@ -334,3 +334,71 @@ These checks observe the consumer's synthetic policy, messages and
 driver state. P04 still requires target-specific evidence for real
 executable identity, enforcement and cleanup. Recovery never grants
 permission to open a device, resend a write or change canonical state.
+
+## P07 — Restricted Linux reference custody
+
+The optional Linux AArch64 check uses the two static, trusted R04
+programs and their matching custodian. It cannot run an arbitrary binary.
+Keep it outside the library, ordinary tests, TCP peer and unqualified
+stdio replay. It requires a disposable, offline Linux environment with a
+private mount and PID namespace, a reaping init, no device access, a
+read-only root, user and group 65532, no capabilities, a baseline seccomp
+filter and no new privileges. The operator owns the backing store. Allow
+no writer to that store throughout verification, use and retirement.
+
+Adopt the exact [R04 assembly](WMB.11-independent-register-codecs.md)
+from a separate build workspace. Mount its `assembly.json`, `closure.json`
+and intact verified `payload/` as a single read-only volume at
+`/opt/register`. Use root ownership, 0755 directories and programs,
+0644 records and a single link for each file. Run from the repository root
+with the SHA-256 of the approved assembly record supplied independently
+from the mounted files.
+
+```sh
+elixir packages/wotex-modbus/test/interop/register/check_custody.exs \
+  --assembly-sha256 "$APPROVED_ASSEMBLY"
+```
+
+Check the pin, target, regular files, modes, complete inventories, hashes,
+legal and component records, exact three-program static closure and
+read-only mounts before launch. Refuse missing evidence, unexpected
+members, nested mounts or writable deployments. Repeat after use.
+Check the account and restrictions at both verification and handoff.
+Use an empty environment and the payload directory. Only the two literal
+selectors `cpp` and `rust` reach the custodian.
+
+The custodian owns one child. Divide the process
+[address space](https://man7.org/linux/man-pages/man2/getrlimit.2.html)
+ceiling into 16 MiB for the custodian and 48 MiB for the decoder.
+Disable core dumps. Attach a
+[parent-death signal](https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html)
+before exec and recheck the parent. Leave only stdio and a one-use
+acknowledgement pipe. Each static program must install its
+[syscall filter](https://man7.org/linux/man-pages/man2/seccomp.2.html)
+before processing input. Require failed attempts to exceed memory,
+map executable memory, open a file, open a socket, start a session,
+execute another image and create a child. Deny new processes and
+threads throughout decoding. Check these denials in the actual
+program before signalling readiness and closing the fourth descriptor.
+
+Use four-byte big-endian packet lengths only between driver and
+custodian. A five-byte opening packet carries `O` and the unsigned
+big-endian decoder PID. Thereafter use one WRT.06 line per packet.
+The decoder still sees plain LF-terminated bytes. Process one exchange
+at a time, bound each line including LF to 131,072 bytes and allow
+no stderr. Watch for owner loss even during blocked writes. Bound
+startup including hello to five seconds and later exchanges to one
+second. The Host enforces any earlier deadline. An idle one-byte
+zero packet requests immediate retirement. Early additional input
+during a pending exchange also retires the child.
+
+After the canonical stop, allow at most 50 one-millisecond waits
+before escalation. On loss or fault kill and wait for the exact child.
+Status 0 requires clean stop with empty remaining pipes. Status 64
+refuses before fork. Status 65 records retirement after reaping.
+Other exits, missing status and late confirmations cannot establish
+timely release. Never infer cleanup from a broken pipe. Independently
+check both PIDs after stop, abort, loss of the owner, custodian or
+child, a suspended child, an oversized frame and an extra frame.
+These are trusted software checks only. P04 still requires the live
+installed Host and independent cost and adoption evidence.
