@@ -101,7 +101,7 @@ defmodule Wotex.Zigbee.Check.Archive do
     )
 
     report = File.read!(Path.join(consumer, "suite.json"))
-    %{"tests" => 10} = :json.decode(report)
+    %{"tests" => 11} = :json.decode(report)
     unchanged!(consumer, inputs)
     for {target, files} <- dependencies, do: unchanged!(target, files)
     IO.puts("verified UART consumer " <> report)

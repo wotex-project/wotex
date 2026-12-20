@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.10.2. The catalogue is authoritative for implementation status.
+Version: 1.10.3. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -149,7 +149,9 @@ serial processes must terminate. Run the four discovery cases with
 literal requests through the same driver. Require two independently
 correlated Basic reads in the complete case, a selected read with a
 per-record error, an identity mismatch and a restricted endpoint.
-Only the complete interview can supply an adopted route. No host USB
+Only the complete interview can supply an adopted route. Repeat it across
+a reset on a connected UART and require a new interview before resolving
+reports, even on the same route. No host USB
 inventory, radio transmission, credential or physical device is involved.
 
 ### Archive consumer
@@ -167,13 +169,13 @@ MIX_ENV=test mix pkg wotex-zigbee run --no-start bin/check_archive.exs --uart-co
 ```
 
 Supply an absolute path in `ARCHIVE` and the retained digest in `DIGEST`.
-Require the complete ten-case suite with zero failures, skips or exclusions.
+Require the complete eleven-case suite with zero failures, skips or exclusions.
 Compare module sources, loaded code and driver bytes across each suite.
 Exercise both macOS and Linux packages on both hosts. Check the
 [installed evidence contract](../specs/WZG.03-hardware-evidence.md#required-lanes)
 before attributing any result to a coordinator. The
 [UART evidence](../provenance/uart-interview-2026-12.md) records the
-three toolchains, exact inputs and observed results.
+three toolchains, exact inputs and observed results for the earlier ten cases.
 
 ## Required for WZG.01 completion
 

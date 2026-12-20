@@ -89,6 +89,34 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     released(peer, monitors)
   end
 
+  test "reset on a live UART fences the reply and requires new route evidence" do
+    {peer, old, monitors, first} = interview("interview_reset", [])
+    assert {:ok, routes} = Routes.new(old.epoch)
+    assert {:ok, routes} = Routes.adopt(routes, first, now(), 5_000)
+    assert {:ok, %{events: [report, _]}} = Zigbee.drain_events(old, 2)
+    assert {:ok, %{event: ^report}} = Routes.resolve(routes, report, now())
+
+    assert {:error, %Error{kind: :coordinator_lost, operation: :command}} =
+             Zigbee.active_endpoints(old, 0x1234, 3_000)
+
+    released(peer, monitors)
+    assert_lost(old)
+    {next, fresh, monitors, second} = interview("interview", [])
+    refute fresh.epoch == old.epoch
+    assert {:ok, routes} = Routes.rebind(routes, fresh.epoch)
+    assert {:error, %Error{kind: :stale_epoch}, ^routes} = Routes.adopt(routes, first, now(), 5_000)
+    assert {:ok, %{events: [current, _]}} = Zigbee.drain_events(fresh, 2)
+    assert {:error, %Error{kind: :stale_epoch}} = Routes.resolve(routes, current, now())
+    assert {:ok, routes} = Routes.adopt(routes, second, now(), 5_000)
+    assert {:error, %Error{kind: :stale_epoch}} = Routes.resolve(routes, report, now())
+
+    assert {:ok, %{event: ^current, entry: %{peer_ieee: @ieee}}} =
+             Routes.resolve(routes, current, now())
+
+    assert :ok = Zigbee.close(fresh)
+    released(next, monitors)
+  end
+
   test "a selected Basic read keeps the peer's per-record status and refuses adoption" do
     {peer, handle, monitors, result} = interview("interview_subset", basic_attributes: [5, 4])
     assert %Result{outcome: :partial, identity_matches: true} = result
@@ -206,6 +234,8 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     expect_line(peer, "interviewed")
     {peer, handle, monitors, result}
   end
+
+  defp now, do: System.monotonic_time(:millisecond)
 
   defp reject_route(handle, result) do
     assert {:ok, empty} = Routes.new(handle.epoch)

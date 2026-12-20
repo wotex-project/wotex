@@ -1,6 +1,6 @@
 # WZG.03 — Coordinator and device evidence
 
-Version: 0.3.0-target. The catalogue records executed and missing evidence.
+Version: 0.3.1-target. The catalogue records executed and missing evidence.
 
 ## Cohort identity
 
@@ -18,6 +18,13 @@ indications before the response, bounded overflow, version drift, missing or
 unrelated responses, disconnection, owner loss and fresh negotiation. Record
 host and adapter versions. Keep this result separate from real USB identity,
 firmware, radio, device or continuity evidence.
+
+Exercise a coordinator reset while the UART remains connected. After
+adopting an interview and resolving a report, inject a reset followed by
+a matching command reply. Require loss of the pending operation and release
+of the slave without any further write. Reopen explicitly, negotiate,
+repeat the interview and rebind the ledger. Only the new interview can
+establish custody. Reject the old report even after adopting the new route.
 
 For an installed claim, use a fresh archive or a supplied regular archive
 with an absolute path and an independently retained SHA-256. A changed

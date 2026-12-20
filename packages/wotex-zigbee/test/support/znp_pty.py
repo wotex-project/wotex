@@ -122,7 +122,7 @@ def interview(master, scenario):
     expect(master, bytes.fromhex("fe 05 25 04 34 12 34 12 03 27"))
     zdo(master, 4, "34 12 00 34 12 0a 03 04 01 00 01 01 01 00 00 00")
 
-    if scenario == "interview":
+    if scenario in ("interview", "interview_reset"):
         # Basic on another profile, Basic client only, second Basic server.
         expect(master, bytes.fromhex("fe 05 25 04 34 12 34 12 04 20"))
         zdo(master, 4, "34 12 00 34 12 0a 04 ff ff 00 01 02 01 00 00 00")
@@ -143,9 +143,16 @@ def run(master, scenario):
     packet = frame(b"\x61\x02", version)
     emit(master, packet[:3])
     emit(master, packet[3:])
-    if scenario in ("interview", "interview_subset", "interview_restricted", "interview_mismatch"):
+    if scenario in ("interview", "interview_subset", "interview_restricted",
+                    "interview_mismatch", "interview_reset"):
         interview(master, scenario)
         print("interviewed")
+        if scenario == "interview_reset":
+            expect(master, ACTIVE_EP)
+            # Keep the UART connected. A matching SRSP follows the reset.
+            reset = frame(b"\x41\x80", bytes.fromhex("01 02 00 03 02 00"))
+            emit(master, reset[:4])
+            emit(master, reset[4:] + frame(b"\x65\x05", b"\x00"))
         return released(master)
     if scenario == "owner_exit":
         return released(master)
