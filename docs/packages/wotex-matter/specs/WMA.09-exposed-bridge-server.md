@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.39.1-target.
+Version: 0.40.0-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -745,6 +745,25 @@ fabric's groups and scenes. Consumer policy denial MUST prevent that fabric's
 handler without blocking the other. Removing a fabric through the authenticated
 root operation MUST prevent its later consumer delivery while preserving the
 surviving fabric's authenticated operation.
+
+An authenticated second controller MUST use a cluster data version observed by
+the first controller. After a competing OnOff change, a stale StartUpOnOff
+write MUST return DataVersionMismatch before consumer policy or dispatch.
+A fresh, versioned write MUST carry that exact version to the authorized
+handler, change the cluster version and preserve the new value when the
+previous version is presented again. Neither client retries a refused write.
+A subscription on the first fabric MUST receive the initial value and the
+approved change from the second. A denied command MUST preserve the value
+and version. Check the report path, subscription identity, ordering, data
+versions and cancellation across a later command.
+
+The software consumer MUST also exercise removal followed by commissioning
+with the same numeric fabric, subject and node IDs from a fresh controller
+store. An approval bound to the old process generation, principal and fabric
+scope MUST refuse the replacement. Require a new epoch, root and NOC digest.
+Only an explicit fresh decision may admit the new controller. Verify empty
+group and scene state before recreating entries, continued refusal of the
+old controller and successful independent use of the surviving fabric.
 
 The explicit Linux software cohort MAY sample the documented
 `erlang:system_info(os_monotonic_time_source)` OS-time value and convert its

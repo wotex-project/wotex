@@ -1,6 +1,6 @@
 # Exposed bridge delivery plan
 
-Version: 1.38.1. This plan covers the WMA.09 server target. The controller
+Version: 1.39.0. This plan covers the WMA.09 server target. The controller
 contract remains separate. The catalogue records execution status.
 
 The pure endpoint registry now allocates monotonically, tombstones removed
@@ -910,9 +910,9 @@ to milliseconds. The selected child uses the same Linux `CLOCK_MONOTONIC` in the
 same time namespace, so the relative rate is one. ERTS's frequency-corrected
 clock is not substituted. This qualification applies only to the selected
 runtime/kernel/source cohort; other deployments require their own evidence.
-The software inventory has forty-two cases, including these four and the two
-command/fabric families below. Focused execution
-of the new cohort does not renew the complete historical software-lane receipt.
+The software inventory has forty-four cases, including these four, the two
+command and fabric families and the two conflict and replacement cases below.
+Focused execution does not renew the complete software-lane receipt.
 The [authenticated consumer record](../provenance/bridge-consumer-2026-10.md)
 binds these eight live executions, signing-key refusals and exact cohort/artifacts.
 
@@ -935,6 +935,33 @@ qualification, and does not renew the complete historical software-lane receipt.
 The [command and fabric record](../provenance/bridge-command-fabrics-2026-10.md)
 binds both new families and the four renewed consumer families in ordinary and
 sanitizer runs, with exact source and artifact identities.
+
+### Competing writes, reports and replacement authority
+
+Use a first-party controller and the separately built SDK peer against the
+same production process. Commission the second fabric through an enhanced
+window. Capture an OnOff cluster version, change OnOff through the first
+fabric and present the stale version with a StartUpOnOff write on the second.
+Require status `0x92` and no policy or handler delivery. Supply the newly
+read version in a separate request. Verify the handler input and the
+subsequent version change, then present the superseded version and read back
+the approved setting. Keep the two controller stores separate.
+
+Monitor OnOff from the first fabric. Deny a change from the second, check
+the unchanged version and value, then permit a new command. Correlate the
+approved observation with the handler request, the subscriber's report with
+the concrete path and the version with a fresh read. Unsubscribe and require
+silence for the retired reference through a later approved change.
+
+In a separate case, remove the second fabric after it stores a group and
+scene. Recommission from a different store using the same numeric identities.
+The explicit consumer pins the generation, principal and fabric scope of the
+original controller. Verify refusal before handler entry, a distinct epoch,
+root and NOC digest, and an explicit new approval for the replacement. After
+provisioning a new group key mapping, check the missing group, recreate the
+group and check the missing scene. Probe the retired controller again and
+check both surviving authorities. These are shared-SDK checks. They do not
+establish independent ecosystem or physical results.
 
 ## 4. Isolation and recovery
 

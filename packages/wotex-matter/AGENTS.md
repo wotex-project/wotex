@@ -262,6 +262,11 @@ Repository-wide rules are in the root `AGENTS.md`.
   two fabrics and check group/scene isolation, consumer denial and root fabric
   removal. The explicit protocol Action performs only native bookkeeping and
   publishes no physical observation. Root key-set/map provisioning stays explicit.
+- `test/interop/exposed_bridge_conflict_test.exs` drives competing data-version
+  writes and subscription changes across two authenticated controller fabrics.
+  The command tests also replace one controller from a fresh store, checking
+  that an explicit consumer approval bound to its old principal, generation
+  and fabric scope cannot carry over.
 - Test support: `test/support/` (scripted clients, Runtime credentials and
   result transport); `test/support/software/` (build, run, scenarios, peers,
   manifests and the required-case inventory `acceptance.json`).

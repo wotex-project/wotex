@@ -252,6 +252,18 @@
       "module": "Elixir.Wotex.Matter.ExposedBridgeCommandsInteropTest",
       "name": "test two authenticated fabrics isolate Groups, Scenes and consumer authorization",
       "evidence": "shared-sdk"
+    },
+    {
+      "file": "test/interop/exposed_bridge_conflict_test.exs",
+      "module": "Elixir.Wotex.Matter.ExposedBridgeConflictInteropTest",
+      "name": "test a competing fabric must refresh its write version and only approved changes reach reports",
+      "evidence": "shared-sdk"
+    },
+    {
+      "file": "test/interop/exposed_bridge_commands_test.exs",
+      "module": "Elixir.Wotex.Matter.ExposedBridgeCommandsInteropTest",
+      "name": "test recommissioning the same numeric fabric requires fresh authority and empty group state",
+      "evidence": "shared-sdk"
     }
   ],
   "environment": {

@@ -1,6 +1,6 @@
 # Exposed bridge software profile
 
-Version: 1.35.0. Finite WMA.09 implementation target. The
+Version: 1.36.0. Finite WMA.09 implementation target. The
 [catalogue](../specs/catalogue.yaml) records implementation separately.
 Model generation, native storage, internal SDK server lifecycle and dynamic
 endpoint bindings, bounded BEAM consumer execution and explicit BEAM process
@@ -100,8 +100,14 @@ persists endpoint and Device Type custody, not that semantic configuration.
 
 IdentifyTime and the Lighting feature's OnTime, OffWaitTime and StartUpOnOff
 writes pass the same fabric ACL and consumer authorization boundary as commands.
-Group and scene changes must retain fabric identity and bounded durable custody;
-recall must not bypass consumer authorization or infer a physical effect.
+The shared-SDK conflict case checks a stale and a current StartUpOnOff
+write against OnOff cluster data versions and follows a cross-fabric
+subscription through denial, approval and cancellation. The replacement
+case pins the old controller's generation, principal and fabric scope before
+removal and requires a fresh decision after commissioning another controller
+with the same numeric identities. Group and scene changes retain fabric
+identity and bounded durable custody. Recall must preserve consumer
+authorization and cannot establish a physical effect.
 Group names, Scene Names, Level Control, binding, OTA, fabric synchronization,
 power-source information and additional Device Types are outside this profile.
 Generated union bindings can contain a command needed by one Device Type;
@@ -437,9 +443,9 @@ OS-clock source and SDK peers. Wider qualification remains open.
 The model fixture includes no attestation private-key bytes
 or production credential claim. The selected peer is the pinned SDK's
 `examples/chip-tool:chip-tool`, independently built from the server.
-Model generation does not build either executable. The native build separately
-builds the internal server lifecycle test in both modes; the independent peer
-has not been executed against a first-party bridge.
+Model generation does not build either executable. The native build runs
+the internal server lifecycle tests in both modes. The separate software
+lane uses the SDK peer against the first-party bridge.
 
 ## Executed model evidence and reproduction
 

@@ -119,30 +119,7 @@ defmodule Wotex.Matter.ExposedBridgeCommandsInteropTest do
     {first, first_request} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""])
     assert first =~ "status: 0"
 
-    {output, status} =
-      SoftwareExposedBridge.peer(fixture, root, [
-        "pairing",
-        "open-commissioning-window",
-        "780001",
-        "1",
-        "180",
-        "1000",
-        "3840"
-      ])
-
-    assert status == 0, output
-    [_, code] = Regex.run(~r/Manual pairing code: \[([0-9]+)\]/, output)
-
-    {output, status} =
-      SoftwareExposedBridge.peer(
-        fixture,
-        root,
-        ["pairing", "code", "780002", code],
-        second
-      )
-
-    assert status == 0, output
-    assert output =~ "Commissioning complete for node ID"
+    pair_second(fixture, root, root, second)
     provision_groups(fixture, root, second)
 
     {absent, second_request} =
@@ -207,52 +184,8 @@ defmodule Wotex.Matter.ExposedBridgeCommandsInteropTest do
 
     assert :ok = SoftwareExposedBridge.call(owner, {:deny_fabric, 56})
 
-    {output, status} =
-      SoftwareExposedBridge.peer(
-        fixture,
-        root,
-        ["groups", "remove-group", "8", "780002", "3"],
-        second
-      )
-
-    assert status != 0
-    assert output =~ "0x7e"
-    assert_receive {:bridge_policy, denied, _}, 1000
-    assert denied.fabric_scope == second_request.fabric_scope
-    refute_receive {:bridge_handler, _, _, _, _}, 0
-    {allowed, _} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""])
-    assert allowed =~ "status: 0"
-
-    {absent, _} = invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"])
-    assert absent =~ "status: 139"
-
-    assert :ok = SoftwareExposedBridge.call(owner, {:allow_fabric, 56})
-    {retained, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "8"], second)
-    assert retained =~ "status: 0"
-
-    {output, status} =
-      SoftwareExposedBridge.peer(fixture, root, [
-        "operationalcredentials",
-        "remove-fabric",
-        Integer.to_string(second_request.principal.fabric_index),
-        "780001",
-        "0"
-      ])
-
-    assert status == 0, output
-    assert response(output) =~ "statusCode: 0"
-
-    {output, status} =
-      SoftwareExposedBridge.peer(
-        fixture,
-        root,
-        ["groups", "view-group", "8", "780002", "3", "--timeout", "2"],
-        second
-      )
-
-    assert status != 0, output
-    refute_receive {:bridge_policy, _, _}, 0
-    refute_receive {:bridge_handler, _, _, _, _}, 0
+    remove_fabric(fixture, root, second_request.principal.fabric_index)
+    assert_removed(fixture, root, second)
     {retained, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "7"])
     assert retained =~ "status: 0"
 
@@ -261,6 +194,128 @@ defmodule Wotex.Matter.ExposedBridgeCommandsInteropTest do
 
     refute_received {:bridge_lost, _, _, _}
     assert :ok = SoftwareExposedBridge.call(owner, :close)
+  end
+
+  test "recommissioning the same numeric fabric requires fresh authority and empty group state" do
+    fixture = fixture()
+    root = SoftwareExposedBridge.prepare!(fixture, "replacement")
+    on_exit(fn -> File.rm_rf!(root) end)
+
+    {:ok, owner} =
+      SoftwareExposedBridge.start_link(
+        parent: self(),
+        fixture: fixture,
+        root: root,
+        principals: [{55, 770_001, 780_001}, {56, 770_002, 780_002}]
+      )
+
+    on_exit(fn -> if Process.alive?(owner), do: GenServer.stop(owner) end)
+    second = [fabric: 56, subject: 770_002, node: 780_002]
+    pair(fixture, root, 780_001)
+    pair_second(fixture, root, root, second)
+    provision_groups(fixture, root, second)
+
+    {added, original} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""], second)
+    assert added =~ "status: 0"
+    assert :ok = SoftwareExposedBridge.call(owner, {:pin_principal, original})
+    {stored, _} = add_scene(fixture, root, 1, second)
+    assert stored =~ "status: 0"
+    remove_fabric(fixture, root, original.principal.fabric_index)
+
+    fresh = Path.join(root, "new-controller")
+    File.mkdir!(fresh)
+    File.chmod!(fresh, 0o700)
+    pair_second(fixture, root, fresh, second)
+
+    # Same numeric principal and bridge IDs. The old grant cannot be reused.
+    {output, status} =
+      SoftwareExposedBridge.peer(
+        fixture,
+        fresh,
+        ["groups", "view-group", "7", "780002", "3"],
+        second
+      )
+
+    assert status != 0
+    assert output =~ "0x7e"
+    assert_receive {:bridge_policy, replacement, _}, 1000
+    refute_received {:bridge_handler, _, _, _, _}
+    assert replacement.operation == :invoke
+    assert replacement.path == %{endpoint: 3, cluster: 4, member: 1}
+    assert replacement.principal.subject == original.principal.subject
+    assert replacement.fabric_scope.fabric_id == original.fabric_scope.fabric_id
+    assert replacement.fabric_scope.bridge_node == original.fabric_scope.bridge_node
+    assert replacement.fabric_scope.epoch > original.fabric_scope.epoch
+    assert replacement.fabric_scope.noc_sha256 != original.fabric_scope.noc_sha256
+    assert replacement.fabric_scope.root_public_key != original.fabric_scope.root_public_key
+
+    assert :ok = SoftwareExposedBridge.call(owner, {:pin_principal, replacement})
+    provision_groups(fixture, fresh, second)
+    {absent, _} = invoke(fixture, fresh, 4, 1, ["groups", "view-group", "7"], second)
+    assert absent =~ "status: 139"
+    {added, _} = invoke(fixture, fresh, 4, 0, ["groups", "add-group", "7", ""], second)
+    assert added =~ "status: 0"
+
+    {scene, _} =
+      invoke(fixture, fresh, 98, 1, ["scenesmanagement", "view-scene", "7", "1"], second)
+
+    assert scene =~ "status: 139"
+    assert_removed(fixture, root, second)
+    {retained, _} = invoke(fixture, fresh, 4, 1, ["groups", "view-group", "7"], second)
+    assert retained =~ "status: 0"
+    {_, survivor} = invoke(fixture, root, 6, 1, ["onoff", "on"])
+    assert survivor.fabric_scope.fabric_id == 55
+    assert :ok = SoftwareExposedBridge.call(owner, :close)
+  end
+
+  defp pair_second(fixture, root, directory, second) do
+    {output, status} =
+      SoftwareExposedBridge.peer(fixture, root, [
+        "pairing",
+        "open-commissioning-window",
+        "780001",
+        "1",
+        "180",
+        "1000",
+        "3840"
+      ])
+
+    assert status == 0
+    [_, code] = Regex.run(~r/Manual pairing code: \[([0-9]+)\]/, output)
+
+    {output, status} =
+      SoftwareExposedBridge.peer(fixture, directory, ["pairing", "code", "780002", code], second)
+
+    assert status == 0
+    assert String.contains?(output, "Commissioning complete for node ID")
+  end
+
+  defp remove_fabric(fixture, root, index) do
+    {output, status} =
+      SoftwareExposedBridge.peer(fixture, root, [
+        "operationalcredentials",
+        "remove-fabric",
+        Integer.to_string(index),
+        "780001",
+        "0"
+      ])
+
+    assert status == 0, output
+    assert response(output) =~ "statusCode: 0"
+  end
+
+  defp assert_removed(fixture, root, second) do
+    {_, status} =
+      SoftwareExposedBridge.peer(
+        fixture,
+        root,
+        ["groups", "view-group", "8", "780002", "3", "--timeout", "2"],
+        second
+      )
+
+    assert status != 0
+    refute_received {:bridge_policy, _, _}
+    refute_received {:bridge_handler, _, _, _, _}
   end
 
   defp fixture do

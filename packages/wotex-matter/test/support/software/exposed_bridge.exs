@@ -277,6 +277,7 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
            allowed: true,
            principals: Keyword.get(options, :principals, [{55, 770_001, 780_001}]),
            denied_fabrics: MapSet.new(),
+           pinned_principals: %{},
            delay: 0
          }}
 
@@ -295,7 +296,7 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
           request.principal.subject == subject and request.fabric_scope.fabric_id == fabric and
             request.fabric_scope.bridge_node == bridge
         end) and not MapSet.member?(state.denied_fabrics, request.fabric_scope.fabric_id) and
-        context.deadline > now()
+        permitted_principal?(state.pinned_principals, request) and context.deadline > now()
 
     {:reply, if(valid and state.allowed, do: :allow, else: :deny), state}
   end
@@ -341,6 +342,11 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
 
   def handle_call({:allowed, allowed}, _, state), do: {:reply, :ok, %{state | allowed: allowed}}
 
+  def handle_call({:pin_principal, request}, _, state) do
+    pins = Map.put(state.pinned_principals, request.fabric_scope.fabric_id, principal(request))
+    {:reply, :ok, %{state | pinned_principals: pins}}
+  end
+
   def handle_call({:deny_fabric, fabric}, _, state),
     do: {:reply, :ok, %{state | denied_fabrics: MapSet.put(state.denied_fabrics, fabric)}}
 
@@ -369,6 +375,15 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
   end
 
   def terminate(_, _), do: :ok
+
+  defp permitted_principal?(pins, request) do
+    case Map.fetch(pins, request.fabric_scope.fabric_id) do
+      {:ok, pin} -> pin == principal(request)
+      :error -> true
+    end
+  end
+
+  defp principal(request), do: {request.generation, request.principal, request.fabric_scope}
 
   defp now do
     source = :erlang.system_info(:os_monotonic_time_source)
