@@ -72,6 +72,7 @@ defmodule Wotex.BLE.NativeReportsTest do
       ] do
     @operation operation
     @result result
+    @tag timeout: NativeLane.timeout(60_000)
     test "WBL-B02/C07 native report #{@operation}", context do
       assert {:ok, @result, 0} = run(context, [@operation])
     end

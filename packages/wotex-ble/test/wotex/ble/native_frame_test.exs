@@ -60,6 +60,7 @@ defmodule Wotex.BLE.NativeFrameTest do
     assert hash == @header_hash
   end
 
+  @tag timeout: NativeLane.timeout(60_000)
   test "WBL-B02 bounds, malformed input, split frames and monotonic ID churn", context do
     assert {"native frame invariants passed\n", 0} =
              System.cmd(context.executable, [], env: NativeLane.environment(clean_environment()))

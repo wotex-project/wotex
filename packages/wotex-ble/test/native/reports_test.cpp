@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "reports.hpp"
 #include <array>
-#include <chrono>
 #include <csignal>
 #include <iostream>
 
@@ -39,23 +38,34 @@ struct Fixture {
   }
   ~Fixture() { for (int fd : descriptors) if (fd >= 0) ::close(fd); }
   Fixture(const Fixture &) = delete;
-  void receive() {
+  std::size_t receive() {
+    std::size_t received = 0;
     std::array<char, 8192> buffer{};
     for (;;) {
       const auto count = ::read(descriptors[0], buffer.data(), buffer.size());
       if (count < 0) { CHECK(errno == EAGAIN || errno == EWOULDBLOCK); break; }
-      CHECK(count > 0); partial.append(buffer.data(), static_cast<std::size_t>(count));
+      CHECK(count > 0);
+      received += static_cast<std::size_t>(count);
+      partial.append(buffer.data(), static_cast<std::size_t>(count));
       for (auto at = partial.find('\n'); at != std::string::npos; at = partial.find('\n')) {
         auto frame = parse_line(partial.substr(0, at + 1)); partial.erase(0, at + 1);
         if (frame.at("event") == "value") { bytes += at + 1; sums.emplace(frame.at("report_sequence").get<std::uint64_t>(), bytes); }
         frames.push_back(std::move(frame));
       }
     }
+    return received;
   }
   void flush() {
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-    while (output.pending_frames() && std::chrono::steady_clock::now() < deadline) { output.flush(descriptors[1]); receive(); }
-    receive(); CHECK(!output.pending_frames() && partial.empty());
+    // This fixture owns both ends of a nonblocking pipe. Bound the drain
+    // by the bytes pending on entry, independent of sanitizer parse time.
+    auto remaining = output.retained_bytes();
+    while (output.pending_frames()) {
+      output.flush(descriptors[1]);
+      const auto count = receive();
+      CHECK(count > 0 && count <= remaining);
+      remaining -= count;
+    }
+    CHECK(remaining == 0 && receive() == 0 && partial.empty());
   }
   Json ack(std::uint64_t sequence) const {
     return {{"version", 1}, {"event", "report_ack"}, {"session_generation", generation},

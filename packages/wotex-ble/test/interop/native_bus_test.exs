@@ -8,6 +8,9 @@ defmodule Wotex.BLE.NativeBusTest do
   alias Wotex.BLE.BlueZ.Response
   alias Wotex.BLE.{NativeCommand, NativeLane}
 
+  # build_command.c admits at most 600,000 ms per guarded command.
+  # Allow ExUnit to wait for the guardian's bounded teardown as well.
+  @bus_budget min(NativeLane.timeout(60_000), 600_000)
   @moduletag :interop
   @root Path.expand("../..", __DIR__)
 
@@ -52,7 +55,7 @@ defmodule Wotex.BLE.NativeBusTest do
       env: NativeLane.environment(clean_environment())
     ]
 
-    compile_options = Keyword.put(options, :timeout, NativeLane.timeout(60_000))
+    compile_options = Keyword.put(options, :timeout, @bus_budget)
 
     assert {:ok, output, 0} =
              NativeCommand.bootstrap(
@@ -123,11 +126,12 @@ defmodule Wotex.BLE.NativeBusTest do
      options: options}
   end
 
+  @tag timeout: @bus_budget + 2_000
   test "WBL-B01/S02 typed snapshots, private ownership and exact replies", context do
     # This executable composes every bus component suite, including the
     # 1,000-launch custody churn. Budget the complete harness separately from
     # the unchanged per-operation deadlines asserted inside the executable.
-    options = Keyword.put(context.options, :timeout, NativeLane.timeout(60_000))
+    options = Keyword.put(context.options, :timeout, @bus_budget)
 
     assert {:ok, "native bus ownership invariants passed\n", 0} =
              NativeCommand.run(
@@ -138,6 +142,7 @@ defmodule Wotex.BLE.NativeBusTest do
              )
   end
 
+  @tag timeout: @bus_budget + 2_000
   test "WBL-B02/B04 actual SDK executable, owned input and opening cancellation", context do
     # Repeated owned closes exercise the final cleanup turn. Each retains its
     # original deadline; this budget covers the complete process harness.
