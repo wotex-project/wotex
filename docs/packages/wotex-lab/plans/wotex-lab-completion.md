@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.36.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.36.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.36.1 requires WLB-C10 to exercise the exact Workbench release
+tar outside the checkout with bundled applications and runtime. Check the
+reader and the exact search asset over loopback with zero active sessions.
 
 Version 1.36.0 requires WLB-C14 to compare both producer manifests
 against the staged publication. Exercise missing and changed page,

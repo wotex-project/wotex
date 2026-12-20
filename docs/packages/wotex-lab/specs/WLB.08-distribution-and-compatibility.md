@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.9.18. Contract: accepted. Source status: the workspace
+Specification version: 0.9.19. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,12 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.9.19 requires the archive gate to boot the exact release tar
+from a new private directory with a cleared environment, a fresh home and
+no Git on PATH. The gate binds only to an ephemeral loopback port. Fetch
+the reader page and compare the served Pagefind script with its local bytes
+before accepting the artifact. The production SBOM includes Modbus.
 
 Version 0.9.18 makes the Workbench lock the default renderer input to both
 archive staging and the local distribution builder. Staging preserves the
@@ -237,7 +243,7 @@ digest. Changed inputs invalidate the run. Each attempt
 gets a new private directory, and earlier evidence is never deleted.
 
 `bin/check_workbench_archive.exs` independently exercises the explicit full
-host. It builds all eight selected WoTEx packages without workspace paths,
+host. It builds all nine selected WoTEx packages without workspace paths,
 admits every public dependency at the exact Workbench lock version from the
 local Hex cache, and admits only the platform-specific Explorer, ExMaude and
 BeamLens/BAML precompiled archives needed by this host. Their bytes and the
@@ -246,8 +252,12 @@ declared host source/config/static/lock cohort, is extracted into a fresh
 private directory and is rejected if it contains a symlink. The shared local
 registry and restricted PATH implementation keeps Git unavailable for
 resolution, recursive graph inspection, production compilation and release
-creation. The release is executed in `eval` mode and proves the selected public
-modules load without Git. This is clone-free local candidate evidence and
+creation. Extract the release outside the build tree and run its own launcher
+in `eval` mode. Require the bundled runtime and applications, absence of the
+source documentation tree and successful HTTP reads without creating an
+experiment. Remove the extraction on exit. When an output directory is
+specified, copy the same verified tar there without repacking.
+This is clone-free local candidate evidence and
 promotes WLB.08 adoption to `reference_available`; it is not published-Hex,
 OCI-runtime, hosted-browser, independently contained runner or hardware
 evidence, so it does not pass `reference_consumer_green` or

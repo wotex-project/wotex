@@ -93,8 +93,10 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
       check_sbom!(root, ReleaseReview.bom!(consumer, resolved, admitted))
       run!(consumer, env, ["compile", "--warnings-as-errors"], "Workbench compilation")
       run!(consumer, env, ["release", "--overwrite"], "Workbench release")
-      checks = release_smoke(consumer, env)
-      artifacts = export_artifacts(output, consumer, source_archive)
+      archive = release_archive!(work, consumer)
+      checks = extracted_smoke!(archive)
+      artifacts = export_artifacts(output, archive, source_archive)
+      File.rm!(archive)
       elapsed = elapsed_ms(started)
 
       evidence =
@@ -323,29 +325,78 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     :ok
   end
 
-  defp release_smoke(consumer, env) do
-    release = Path.join(consumer, "_build/prod/rel/wotex_lab_workbench/bin/wotex_lab_workbench")
-    File.regular?(release) || abort("Workbench release launcher is absent")
+  defp extracted_smoke!(archive) do
+    work = Wotex.Lab.Check.WorkDirectory.create!(System.tmp_dir!(), :workbench_archive)
 
+    try do
+      {log, status} =
+        System.cmd("tar", ["-xzf", archive, "-C", work],
+          env: ChildEnvironment.cleared(),
+          stderr_to_stdout: true
+        )
+
+      status == 0 || raise "Workbench extraction failed (#{status}):\n#{log}"
+      root = Path.join(work, "wotex_lab_workbench")
+      release = Path.join(root, "bin/wotex_lab_workbench")
+      File.regular?(release) || raise "Workbench release launcher is absent"
+
+      env =
+        ChildEnvironment.cleared()
+        |> Map.new()
+        |> Map.merge(%{
+          "PATH" => ArchiveRepository.restricted_path!(work),
+          "HOME" => work,
+          "LANG" => "en_US.UTF-8",
+          "SECRET_KEY_BASE" => Base.url_encode64(:crypto.strong_rand_bytes(64)),
+          "PHX_HOST" => "localhost",
+          "PORT" => "0"
+        })
+        |> Map.to_list()
+
+      release_smoke!(root, release, env)
+    after
+      File.rm_rf!(work)
+    end
+  end
+
+  defp release_smoke!(root, release, env) do
     script = ~S'''
+    endpoint = WotexLabWorkbenchWeb.Endpoint
+    config = Application.fetch_env!(:wotex_lab_workbench, endpoint)
+    http = [ip: {127, 0, 0, 1}, port: 0]
+    Application.put_env(:wotex_lab_workbench, endpoint, Keyword.put(config, :http, http))
     {:ok, _} = Application.ensure_all_started(:wotex_lab_workbench)
-    {:ok, {_, port}} = WotexLabWorkbenchWeb.Endpoint.server_info(:http)
-    {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false, packet: :line], 1_000)
-    :ok = :gen_tcp.send(socket, "GET /docs/start/ HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
-    response = :gen_tcp.recv(socket, 0, 5_000)
-    :gen_tcp.close(socket)
-    documentation = WotexLabWorkbench.Documentation.site()
-    search_segments =
-      case documentation do
-        {:ok, %{metadata: %{"search_contract" => %{"path" => "/docs-search/" <> path}}}} ->
-          String.split(path, "/", trim: true)
+    {:ok, _} = Application.ensure_all_started(:inets)
+    {:ok, {{127, 0, 0, 1}, port}} = endpoint.server_info(:http)
 
-        _ ->
-          []
-      end
+    get = fn path ->
+      url = String.to_charlist("http://127.0.0.1:#{port}" <> path)
+      options = [connect_timeout: 1_000, timeout: 5_000, autoredirect: false]
+      {:ok, {{_, 200, _}, _, bytes}} = :httpc.request(:get, {url, []}, options, body_format: :binary)
+      bytes
+    end
+
+    root = File.cwd!()
+    documentation = WotexLabWorkbench.Documentation.site()
+    {:ok, %{metadata: %{"search_contract" => %{"path" => search}}}} = documentation
+    "/docs-search/" <> path = search
+    segments = String.split(path, "/", trim: true)
+    {:ok, "text/javascript", javascript, "sha256:" <> _} =
+      WotexLabWorkbench.Documentation.search_asset(segments)
+
+    page = get.("/docs/start/")
+    asset = get.(search)
 
     checks = %{
       git_absent: System.find_executable("git") == nil,
+      bundled_runtime: List.to_string(:code.root_dir()) == root,
+      bundled_apps:
+        Enum.all?([:wotex_lab, :wotex_lab_workbench], fn app ->
+          String.starts_with?(Application.app_dir(app), Path.join(root, "lib") <> "/")
+        end),
+      source_absent:
+        not Enum.any?(~w(.git mix.exs deps _build), &File.exists?/1) and
+          Wotex.Lab.Documentation.directory(Application.app_dir(:wotex_lab)) == :error,
       workbench: Code.ensure_loaded?(WotexLabWorkbench),
       endpoint: Code.ensure_loaded?(WotexLabWorkbenchWeb.Endpoint),
       lab: Code.ensure_loaded?(Wotex.Lab),
@@ -356,33 +407,22 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
       continuum: Code.ensure_loaded?(WotexContinuum),
       explorer: Code.ensure_loaded?(Explorer.DataFrame),
       beamlens: Code.ensure_loaded?(Beamlens),
-      documentation_http: match?({:ok, "HTTP/1.1 200" <> _}, response),
+      documentation_http: byte_size(page) > 0 and String.contains?(page, "<html"),
       documentation_inert: WotexLabWorkbench.Sessions.count() == 0,
       documentation:
         match?({:ok, %{schema_version: "doc-shell-site/v1"}}, documentation) and
           match?({:ok, _, _, _}, WotexLabWorkbench.Documentation.fetch_route("/docs/start/")),
-      documentation_search:
-        match?(
-          {:ok, "text/javascript", _, "sha256:" <> _},
-          WotexLabWorkbench.Documentation.search_asset(search_segments)
-        )
+      documentation_search: byte_size(javascript) > 0,
+      documentation_search_http: asset == javascript
     }
 
     IO.puts("WORKBENCH_ARCHIVE_CHECKS " <> Enum.map_join(Enum.sort(checks), ",", fn {k, v} -> "#{k}=#{v}" end))
     '''
 
-    release_env =
-      env ++
-        [
-          {"SECRET_KEY_BASE", String.duplicate("a", 64)},
-          {"PHX_HOST", "localhost"},
-          {"PORT", "0"}
-        ]
-
     {output, status} =
-      System.cmd(release, ["eval", script], env: release_env, stderr_to_stdout: true)
+      System.cmd(release, ["eval", script], cd: root, env: env, stderr_to_stdout: true)
 
-    status == 0 || abort("Workbench release smoke failed (#{status}):\n#{output}")
+    status == 0 || raise "Workbench release smoke failed (#{status}):\n#{output}"
 
     case Regex.run(~r/WORKBENCH_ARCHIVE_CHECKS (\S+)/, output) do
       [_, encoded] ->
@@ -394,11 +434,11 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
         end)
         |> tap(fn checks ->
           Enum.all?(checks, fn {_, passed?} -> passed? end) ||
-            abort("Workbench release checks failed: #{inspect(checks)}")
+            raise "Workbench release checks failed: #{inspect(checks)}"
         end)
 
       nil ->
-        abort("Workbench release emitted no checks:\n#{output}")
+        raise "Workbench release emitted no checks:\n#{output}"
     end
   end
 
@@ -448,16 +488,11 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     Path.expand(path)
   end
 
-  defp export_artifacts(nil, _, _), do: []
-
-  defp export_artifacts(output, consumer, source_archive) do
-    source_target = Path.join(output, "wotex-lab-workbench-source.tar")
-    File.cp!(source_archive, source_target)
-
+  defp release_archive!(work, consumer) do
     release_root = Path.join(consumer, "_build/prod/rel")
     release = Path.join(release_root, "wotex_lab_workbench")
     architecture = List.to_string(:erlang.system_info(:system_architecture))
-    release_target = Path.join(output, "wotex-lab-workbench-#{architecture}.tar.gz")
+    release_target = Path.join(work, "wotex-lab-workbench-#{architecture}.tar.gz")
 
     {log, status} =
       System.cmd("tar", ["-czf", release_target, "-C", release_root, Path.basename(release)],
@@ -467,7 +502,14 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
 
     status == 0 || abort("Workbench release artifact failed (#{status}):\n#{log}")
 
-    Enum.map([release_target, source_target], fn path ->
+    release_target
+  end
+
+  defp export_artifacts(nil, _, _), do: []
+
+  defp export_artifacts(output, archive, source_archive) do
+    Enum.map([archive, source_archive], fn path ->
+      File.cp!(path, Path.join(output, Path.basename(path)))
       "artifact:#{Path.basename(path)}:#{Digest.file!(path)}"
     end)
   end

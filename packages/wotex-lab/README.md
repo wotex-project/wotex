@@ -408,7 +408,10 @@ The reference-consumer script runs every suite with the lanes this machine can
 support and writes an evidence record that names which lanes ran. Archive
 consumer and Workbench archive runs are explicit release-readiness work; see
 [WLB.08](../../docs/packages/wotex-lab/specs/WLB.08-distribution-and-compatibility.md)
-for those gates. Source-cohort snapshots, external services, native tools and
+for those gates. The Workbench check extracts the candidate release into a
+fresh directory and verifies its reader and search asset over loopback. Its
+optional output directory receives the tested tar and the host source tar.
+Source-cohort snapshots, external services, native tools and
 cookbook execution refresh evidence; separate release gates do not claim
 OCI runtime, hosted or hardware evidence.
 
