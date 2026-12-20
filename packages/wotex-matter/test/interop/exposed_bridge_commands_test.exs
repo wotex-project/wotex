@@ -184,6 +184,29 @@ defmodule Wotex.Matter.ExposedBridgeCommandsInteropTest do
 
     assert :ok = SoftwareExposedBridge.call(owner, {:deny_fabric, 56})
 
+    {output, status} =
+      SoftwareExposedBridge.peer(
+        fixture,
+        root,
+        ["groups", "remove-group", "8", "780002", "3"],
+        second
+      )
+
+    assert status != 0
+    assert output =~ "0x7e"
+    assert_receive {:bridge_policy, denied, _}, 1000
+    assert denied.fabric_scope == second_request.fabric_scope
+    refute_received {:bridge_handler, _, _, _, _}
+    {allowed, _} = invoke(fixture, root, 4, 0, ["groups", "add-group", "7", ""])
+    assert allowed =~ "status: 0"
+
+    {absent, _} = invoke(fixture, root, 98, 1, ["scenesmanagement", "view-scene", "7", "1"])
+    assert absent =~ "status: 139"
+
+    assert :ok = SoftwareExposedBridge.call(owner, {:allow_fabric, 56})
+    {retained, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "8"], second)
+    assert retained =~ "status: 0"
+
     remove_fabric(fixture, root, second_request.principal.fabric_index)
     assert_removed(fixture, root, second)
     {retained, _} = invoke(fixture, root, 4, 1, ["groups", "view-group", "7"])
