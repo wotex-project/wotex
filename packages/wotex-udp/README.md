@@ -28,7 +28,10 @@ after
 end
 ```
 
-The caller owns socket cleanup and any process supervision. Children use
+The socket closes when the process calling `UDP.open/1` exits, including
+normal return. Passing the handle to another process does not extend its
+lifetime. For a shared service, supervise `UDP.child_spec/2` and obtain
+the handle with `UDP.handle/1`. Children use
 `:temporary` by default. Choose a different restart policy explicitly only
 if it also preserves the consumer’s interface policy. Constructing
 values does not open sockets. A successful send means the local OS accepted

@@ -542,6 +542,81 @@ defmodule Wotex.UDP.TransportTest do
     assert {:ok, %{data: <<7>>}} = UDP.recv(second, 100)
   end
 
+  test "normal opener exit retires a borrowed handle, cancels a wait and releases the port" do
+    {opener, handle} = borrowed_handle()
+    owner = handle.owner
+    {:ok, destination} = UDP.local(handle)
+    active = Task.async(fn -> UDP.recv(handle, 60_000) end)
+    await_receiving(owner)
+    monitor = Process.monitor(owner)
+    send(opener, :finish)
+    assert_receive {:DOWN, ^monitor, :process, ^owner, :normal}, 1_000
+    assert {:error, %Error{kind: :owner_lost}} = Task.await(active, 1_000)
+    assert :ets.info(handle.admission) == :undefined
+    assert {:error, %Error{kind: :owner_lost}} = UDP.local(handle)
+    {:ok, local} = Endpoint.bind(destination.address, destination.port)
+    {:ok, config} = Config.new(local: local)
+    {:ok, replacement} = UDP.open(config)
+    assert :ok = UDP.close(replacement)
+  end
+
+  test "a socket selection queued before opener loss cannot deliver to a borrower" do
+    {opener, handle} = borrowed_handle()
+    owner = handle.owner
+    {:ok, destination} = UDP.local(handle)
+    {:ok, peer} = open_local()
+    send(owner, {:DOWN, make_ref(), :process, opener, :normal})
+    active = Task.async(fn -> UDP.recv(handle, 1_000) end)
+    state = await_receiving(owner)
+    socket = state.socket.handle
+    {:select_info, _, ref} = state.pending[state.active].select
+    monitor = Process.monitor(opener)
+    :ok = :sys.suspend(owner)
+
+    try do
+      assert :ok = UDP.send(peer, destination, <<42>>, 1_000)
+
+      assert Enum.any?(1..100, fn _ ->
+               Process.sleep(1)
+               {:messages, messages} = Process.info(owner, :messages)
+               {:"$socket", socket, :select, ref} in messages
+             end)
+
+      send(opener, :finish)
+      assert_receive {:DOWN, ^monitor, :process, ^opener, :normal}
+      :ok = :sys.resume(owner)
+      assert {:error, %Error{kind: :owner_lost}} = Task.await(active)
+      assert :ets.info(handle.admission) == :undefined
+    after
+      UDP.close(peer)
+    end
+  end
+
+  test "a queued wake cannot dispatch a borrowed send ahead of opener loss" do
+    {opener, sender} = borrowed_handle()
+    {:ok, receiver} = open_local()
+    {:ok, destination} = UDP.local(receiver)
+    owner = sender.owner
+    monitor = Process.monitor(owner)
+    opener_monitor = Process.monitor(opener)
+    :ok = :sys.suspend(owner)
+
+    try do
+      call = Task.async(fn -> UDP.send(sender, destination, <<42>>, 1_000) end)
+      await_admission(sender.admission, sender.max_queued_send_bytes + 2)
+      send(opener, :finish)
+      assert_receive {:DOWN, ^opener_monitor, :process, ^opener, :normal}
+      :ok = :sys.resume(owner)
+      assert {:error, %Error{kind: :owner_lost}} = Task.await(call)
+      assert_receive {:DOWN, ^monitor, :process, ^owner, :normal}
+      assert :ets.info(sender.admission) == :undefined
+      assert {:error, %Error{kind: :timeout}} = UDP.recv(receiver, 0)
+    after
+      if Process.alive?(owner), do: Process.exit(owner, :kill)
+      UDP.close(receiver)
+    end
+  end
+
   test "active owner death cancels its socket wait and frees its bound port" do
     {:ok, receiver} = open_local()
     {:ok, destination} = UDP.local(receiver)
@@ -1049,6 +1124,29 @@ defmodule Wotex.UDP.TransportTest do
     assert_receive {:idle_poll_mailbox, {:messages, []}}
     assert {:ok, _} = UDP.local(sender)
     assert :ok = UDP.close(sender)
+  end
+
+  defp borrowed_handle do
+    parent = self()
+
+    opener =
+      spawn(fn ->
+        {:ok, handle} = open_local()
+        send(parent, {:borrowed, self(), handle})
+
+        receive do
+          :finish -> :ok
+        end
+      end)
+
+    assert_receive {:borrowed, ^opener, handle}, 1_000
+
+    on_exit(fn ->
+      Process.exit(opener, :kill)
+      Process.exit(handle.owner, :kill)
+    end)
+
+    {opener, handle}
   end
 
   defp await_receiving(owner, attempts \\ 100)

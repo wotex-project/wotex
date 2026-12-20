@@ -29,6 +29,10 @@ defmodule Wotex.UDP.Owner do
   @spec start(Config.t()) :: GenServer.on_start()
   def start(%Config{} = config), do: GenServer.start(__MODULE__, config)
 
+  @doc false
+  @spec start_owned(Config.t()) :: GenServer.on_start()
+  def start_owned(%Config{} = config), do: GenServer.start(__MODULE__, {config, self()})
+
   @doc "Gets this local owner's immutable handle without entering its mailbox."
   @spec handle(pid()) :: {:ok, Handle.t()} | {:error, Error.t()}
   def handle(owner) do
@@ -131,7 +135,15 @@ defmodule Wotex.UDP.Owner do
   defp same_handle(_, _), do: error(:stale_handle, :owner)
 
   @impl GenServer
-  def init(config) do
+  def init({%Config{} = config, opener}) when is_pid(opener) do
+    # Monitor before acquisition. The caller links only after admission,
+    # and a link alone does not deliver a normal caller exit.
+    open_socket(config, {opener, Process.monitor(opener)})
+  end
+
+  def init(config), do: open_socket(config, nil)
+
+  defp open_socket(config, opener) do
     case Backend.open(config) do
       {:ok, socket} ->
         notification = :erlang.alias([:explicit_unalias])
@@ -156,6 +168,7 @@ defmodule Wotex.UDP.Owner do
         {:ok,
          %{
            socket: socket,
+           opener: opener,
            epoch: epoch,
            admission: admission,
            config: config,
@@ -186,6 +199,9 @@ defmodule Wotex.UDP.Owner do
       :error -> {:noreply, state}
     end
   end
+
+  def handle_info({:DOWN, ref, :process, pid, _}, %{opener: {pid, ref}} = state),
+    do: {:stop, :normal, state}
 
   def handle_info({:DOWN, monitor, :process, _, _}, state) do
     case Enum.find(state.pending, fn {_, request} -> request.monitor == monitor end) do
@@ -307,6 +323,14 @@ defmodule Wotex.UDP.Owner do
   defp advance(state), do: {:noreply, state}
 
   defp step(state) do
+    # A wakeup or socket selection may precede the opener's DOWN.
+    if opener_alive?(state.opener), do: run_active(state), else: {:stop, :normal, state}
+  end
+
+  defp opener_alive?(nil), do: true
+  defp opener_alive?({pid, _}), do: Process.alive?(pid)
+
+  defp run_active(state) do
     id = state.active
     request = state.pending[id]
 

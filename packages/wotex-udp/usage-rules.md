@@ -6,7 +6,9 @@ catalogue records implementation status separately.
 - Construct numeric local and remote endpoints explicitly. The consumer owns
   name resolution and interface selection.
 - Create a finite configuration before explicitly opening a socket. Close the
-  socket on shutdown and supervise its owner process if needed. The default
+  socket on shutdown. A socket opened with `Wotex.UDP.open/1` closes when
+  its opener exits, even normally. Use `Wotex.UDP.child_spec/2` for a socket
+  that must outlive the opening process. The default
   child is temporary. Check permissions before choosing a replacement.
 - Pass the opaque handle unchanged. Obtain a fresh handle from each replacement
   owner. Numeric limits and scope indices must be integers.

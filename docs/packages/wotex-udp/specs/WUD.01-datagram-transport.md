@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.6.7-target. The catalogue records implementation status and
+Version: 0.6.8-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -41,6 +41,15 @@ The first public seam has `Wotex.UDP.Endpoint.bind/3`, `unicast/3`,
 `{:error, %Wotex.UDP.Error{}}`. `Wotex.UDP.Handle` is opaque; the epoch is
 validated by the owner. This API is a development contract, not an
 interoperability or release claim.
+
+The process calling `Wotex.UDP.open/1` owns the socket for its lifetime.
+Monitor the opener before socket acquisition and link after successful
+admission. Exit of the opener, including normal return, retires the socket
+and queue. A copied handle cannot transfer this lifetime. Check opener
+liveness at dispatch and when resuming a select, even if the wakeup or
+socket notification precedes the monitor message. Borrowers waiting on
+the retired owner receive `owner_lost`. Use `child_spec/2` for a socket
+whose lifetime belongs to a supervisor.
 
 Configuration construction reads at most the twelve distinct option keys and
 one failing entry. Unknown or repeated keys, malformed tails and missing or

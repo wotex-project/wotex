@@ -30,7 +30,13 @@ defmodule Wotex.UDP do
 
   @type result(value) :: {:ok, value} | {:error, Error.t()}
 
-  @doc "Explicitly starts and links one socket owner, returning its opaque handle."
+  @doc """
+  Starts one socket owner for the lifetime of the calling process.
+
+  The owner closes on normal or abnormal caller exit. Passing the handle
+  to another process does not transfer ownership. Use `child_spec/2` for
+  a socket that must outlive the opener.
+  """
   @spec open(Config.t()) :: result(Handle.t())
   def open(config) do
     if Config.valid?(config) do
@@ -41,7 +47,7 @@ defmodule Wotex.UDP do
   end
 
   defp start_owner(config) do
-    case Owner.start(config) do
+    case Owner.start_owned(config) do
       {:ok, owner} ->
         Process.link(owner)
         Owner.handle(owner)
