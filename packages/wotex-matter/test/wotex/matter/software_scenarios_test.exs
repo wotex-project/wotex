@@ -35,7 +35,7 @@ defmodule Wotex.Matter.SoftwareScenariosTest do
     assert Path.wildcard(Path.join(workspace, "*-fixture.json")) == []
   end
 
-  test "controller setup starts and reaps only its seven preparation peers", %{directory: directory} do
+  test "controller setup starts and reaps only its nine preparation peers", %{directory: directory} do
     executable = script(directory, "printf 'Server Listening...'; exec sleep 60")
     host = Path.join(directory, "host")
     File.write!(host, "#!/bin/sh\nprintf started > \"$0.started\"\nexit 1\n")
@@ -54,8 +54,13 @@ defmodule Wotex.Matter.SoftwareScenariosTest do
     end
 
     assert File.read!(host <> ".started") == "started"
-    assert_reaped(workspace, 7)
-    assert length(Path.wildcard(Path.join(workspace, "*"))) == 18
+    assert_reaped(workspace, 9)
+
+    for peer <- ~w(startup_recovery stress_recovery) do
+      assert File.regular?(Path.join([workspace, peer, "peer.pid"]))
+    end
+
+    assert length(Path.wildcard(Path.join(workspace, "*"))) == 20
     assert Path.wildcard(Path.join(workspace, "*-fixture.json")) == []
   end
 

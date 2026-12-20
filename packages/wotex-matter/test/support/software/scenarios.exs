@@ -24,11 +24,13 @@ defmodule Wotex.Matter.SoftwareScenarios do
     {:subscription_resources, :lighting},
     {:oneshot_stress, :all_clusters},
     {:lifecycle_stress, :lighting},
-    {:lifecycle_open_close, :lighting}
+    {:lifecycle_open_close, :lighting},
+    {:startup_recovery, :lighting},
+    {:stress_recovery, :lighting}
   ]
   @controller_keys ~w(executable executable_sha256 storage_path vendor_id fabric_id controller_node_id paa_trust_store)a
   @common_cases ~w(CLOSE CONTROL_PUMP INPUT_PRESSURE PENDING_LOSS
-                   PENDING_SUBSCRIPTION_LOSS REQUEST_ID RUNTIME_LOSS STARTUP_RESOURCES STREAM_OWNER STRESS_FAILURES)
+                   PENDING_SUBSCRIPTION_LOSS REQUEST_ID RUNTIME_LOSS STREAM_OWNER)
 
   @spec with_fixtures(map(), String.t(), (map() -> term())) :: term()
   def with_fixtures(artifacts, directory, operation) do
@@ -90,7 +92,9 @@ defmodule Wotex.Matter.SoftwareScenarios do
          :acl_denied,
          :oneshot_stress,
          :lifecycle_stress,
-         :lifecycle_open_close
+         :lifecycle_open_close,
+         :startup_recovery,
+         :stress_recovery
        ] do
       with_peer(scenario, fn ->
         own_peers(remaining, context, Map.put(peers, name, Map.delete(scenario, "peer")), operation)
@@ -150,6 +154,8 @@ defmodule Wotex.Matter.SoftwareScenarios do
     oneshot_stress = commission(peers.oneshot_stress)
     lifecycle_stress = commission(peers.lifecycle_stress)
     lifecycle_open_close = commission(peers.lifecycle_open_close)
+    startup_recovery = commission(peers.startup_recovery)
+    stress_recovery = commission(peers.stress_recovery)
 
     denied =
       peers.acl_denied
@@ -159,18 +165,6 @@ defmodule Wotex.Matter.SoftwareScenarios do
     environment =
       Map.new(@common_cases, fn name ->
         fixture = Map.put(common, "unreachable_node_id", 0x123456789ABC)
-
-        fixture =
-          if name in ["STARTUP_RESOURCES", "STRESS_FAILURES"] do
-            directory = Path.join(context.directory, String.downcase(name) <> "-resources")
-            private_directory(directory)
-
-            fixture
-            |> controller_executable(context.artifacts.resource_host)
-            |> Map.put("resource_directory", directory)
-          else
-            fixture
-          end
 
         fixture_file(context, "NATIVE_" <> name, fixture)
       end)
@@ -185,6 +179,10 @@ defmodule Wotex.Matter.SoftwareScenarios do
           {"NATIVE_ONESHOT", oneshot},
           {"NATIVE_ONESHOT_STRESS", resource_fixture(context, oneshot_stress, "oneshot-resources")},
           {"NATIVE_STRESS", lifecycle_fixture(context, lifecycle_stress, lifecycle_open_close)},
+          {"NATIVE_STARTUP_RESOURCES",
+           resource_fixture(context, startup_recovery, "startup_resources-resources")},
+          {"NATIVE_STRESS_FAILURES",
+           resource_fixture(context, stress_recovery, "stress_failures-resources")},
           {"NATIVE_OPERATION_RESOURCES",
            resource_fixture(context, peers.operation_resources, "operation-resources")},
           {"NATIVE_SUBSCRIPTION_RESOURCES",

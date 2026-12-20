@@ -1,15 +1,17 @@
 Code.require_file("../support/software/resources.exs", __DIR__)
+Code.require_file("../support/software/controller_port.exs", __DIR__)
 
 defmodule Wotex.Matter.NativeStressFailuresTest do
   @moduledoc false
 
   use ExUnit.Case, async: false
   alias Wotex.Matter
-  alias Wotex.Matter.{AttributeReport, Error, Native, SoftwareResources}
+  alias Wotex.Matter.{AttributeReport, Error, Native, SoftwareControllerPort, SoftwareResources}
 
   @moduletag :software
   @moduletag :interop
   @moduletag timeout: 90_000
+  @listen_port 5704
 
   test "WMA-C09 read load retains bounded cleanup after deadline, EOF and malformed native responses" do
     fixture =
@@ -22,6 +24,7 @@ defmodule Wotex.Matter.NativeStressFailuresTest do
     options =
       [
         client: Native,
+        listen_port: @listen_port,
         lifecycle: :persistent,
         storage_mode: :open_existing,
         authority: :stored,
@@ -51,6 +54,7 @@ defmodule Wotex.Matter.NativeStressFailuresTest do
             fixture["resource_directory"],
             %{"interaction_fault" => kind, "fault_after" => 101},
             fn probe ->
+              SoftwareControllerPort.available!(@listen_port)
               assert {:ok, session} = Matter.connect(options)
               owner = session.handle.pid
               monitor = Process.monitor(owner)
@@ -58,6 +62,8 @@ defmodule Wotex.Matter.NativeStressFailuresTest do
               {:os_pid, child} = Port.info(port, :os_pid)
 
               try do
+                SoftwareControllerPort.bound!(@listen_port, child)
+
                 values =
                   for _ <- 1..100 do
                     assert {:ok, %AttributeReport{value: value}} =
@@ -92,18 +98,23 @@ defmodule Wotex.Matter.NativeStressFailuresTest do
               after
                 assert :ok = Matter.disconnect(session)
                 assert gone?(port, child, now() + 1_000)
+                SoftwareControllerPort.available!(@listen_port)
               end
             end
           )
 
         SoftwareResources.with_probe(fixture["resource_directory"], fn probe ->
+          SoftwareControllerPort.available!(@listen_port)
           assert {:ok, session} = Matter.connect(options)
 
           try do
+            {:os_pid, child} = Port.info(:sys.get_state(session.handle.pid).port, :os_pid)
+            SoftwareControllerPort.bound!(@listen_port, child)
             assert {:ok, %AttributeReport{}} = Matter.read_attribute(session, address)
           after
             assert :ok = Matter.disconnect(session)
             SoftwareResources.final!(probe)
+            SoftwareControllerPort.available!(@listen_port)
           end
         end)
 

@@ -276,7 +276,7 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-matter/specs/WMA.07-wotex-integration.md"
       - id: "WMA.08"
-        version: "1.1.0"
+        version: "1.1.1"
         implementation_status: "implemented"
         path: "docs/packages/wotex-matter/specs/WMA.08-native-backend.md"
       - id: "WMA.09"

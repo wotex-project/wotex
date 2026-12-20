@@ -1,15 +1,17 @@
 Code.require_file("../support/software/resources.exs", __DIR__)
+Code.require_file("../support/software/controller_port.exs", __DIR__)
 
 defmodule Wotex.Matter.NativeStartupResourcesTest do
   @moduledoc false
 
   use ExUnit.Case, async: false
-  alias Wotex.Matter.SoftwareResources
+  alias Wotex.Matter.{SoftwareControllerPort, SoftwareResources}
 
   @moduletag :software
   @moduletag :interop
   @moduletag timeout: 120_000
   @generation "0123456789abcdef0123456789abcdef"
+  @listen_port 5703
   @stages ~w(memory storage storage_directory sdk_storage authority attestation groups factory
              system_state event_loop commissioner)
 
@@ -88,9 +90,13 @@ defmodule Wotex.Matter.NativeStartupResourcesTest do
 
   defp recover!(fixture) do
     SoftwareResources.with_probe(fixture["resource_directory"], fn probe ->
-      with_port(fixture, fn port, _ ->
+      with_port(fixture, fn port, child ->
         open(port, fixture)
-        assert %{"id" => "1", "ok" => true} = frame(port, 10_000)
+
+        assert %{"id" => "1", "ok" => true, "result" => %{"listen_port" => @listen_port}} =
+                 frame(port, 10_000)
+
+        SoftwareControllerPort.bound!(@listen_port, child)
 
         request(port, "2", "read", %{
           fabric_id: fixture["controller"]["fabric_id"],
@@ -112,6 +118,8 @@ defmodule Wotex.Matter.NativeStartupResourcesTest do
   end
 
   defp with_port(fixture, operation) do
+    SoftwareControllerPort.available!(@listen_port)
+
     port =
       Port.open(
         {:spawn_executable, String.to_charlist(fixture["controller"]["executable"])},
@@ -130,6 +138,7 @@ defmodule Wotex.Matter.NativeStartupResourcesTest do
       end
 
       assert gone?(port, child, now() + 1_000)
+      SoftwareControllerPort.available!(@listen_port)
     end
   end
 
@@ -142,6 +151,7 @@ defmodule Wotex.Matter.NativeStartupResourcesTest do
       |> Map.take(~w(storage_path vendor_id fabric_id controller_node_id paa_trust_store))
       |> Map.merge(%{
         "lifecycle" => "persistent",
+        "listen_port" => @listen_port,
         "storage_mode" => "open_existing",
         "authority" => "stored"
       })

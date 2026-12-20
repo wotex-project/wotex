@@ -3,7 +3,7 @@ spec:
   id: WMA.08
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.1.0
+  version: 1.1.1
   owner: wotex-matter
   updated: 2026-12-20
 ---
@@ -94,8 +94,10 @@ measurement. This setting does not apply to the production controller binary.
 The persistent lifecycle stress fixture also assigns separate commissioned
 lighting peers to its receiver-death and read-only open/close phases. Server-side
 subscription teardown can therefore finish on the first peer without occupying
-the report engine measured by the second phase. Counts, deadlines and controller
-resource assertions remain unchanged.
+the report engine measured by the second phase. Startup recovery and read-fault
+recovery each use a separately commissioned lighting peer and store. Neither
+peer participates in subscriptions. Every recovery reopens its own existing
+store. Counts, deadlines and controller resource assertions remain unchanged.
 
 `native-manifest.json` has schema `wotex.native-build`, version `1`, package,
 source_revision (the commit of the enclosing repository, or `sha256:` plus the
@@ -300,10 +302,12 @@ zero-case runs fail. Evidence for a different backend does not accept this one.
 
 Parser header: [nlohmann/json 3.11.3](https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp),
 SHA-256 `9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6`.
+
 The isolated Linux stress lane uses local UDP port 5701 for one-shot
-controllers and 5702 for persistent controllers, outside peer assignments.
-Require both to be outside the namespace's ephemeral range and unused before
-and after their respective workloads. For each persistent generation, match
+controllers, 5702 for persistent lifecycle tests, 5703 for startup recovery
+and 5704 for read-fault recovery. These ports must be separate from peer
+assignments, outside the namespace's ephemeral range and unused before
+and after their respective workloads. For each ready persistent generation, match
 both bound IP families to descriptors of the exact native process and require
 both sockets to disappear on shutdown. The one-shot lane retains all 1,133
 generations, its existing deadline and storage contention checks.
