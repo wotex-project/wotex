@@ -3,7 +3,7 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.2.5
+  version: 1.3.0
   owner: wotex-ble
   updated: 2026-12-20
 ---
@@ -1139,3 +1139,55 @@ against copies of an earlier route, including copies retained across
 unsubscribe. Compare installed module bytes and local file identities before
 and after replacement. Do not equate admission, queue acceptance or a fixture
 mutation with a real device effect.
+
+## WBL-B07 Installed update decisions
+
+This separate PD-06 experiment uses B06's installed archives, approved
+deployment, private buses and isolated check disposition. Keep all B06
+local-pin cases. Exercise WRT.04 `verified_update` as a separate explicit
+choice. The consumer owns this verifier, its clock, the pinned root,
+revocation and version storage. Do not introduce a package key, loader,
+registry lookup or fallback to a local pin.
+
+Use an independent, offline provisioning process and two distinct ephemeral
+Ed25519 signers. Supply only their fixed public root and signed metadata
+to the installed check. Retain the root digest outside the deployment.
+Bind each approval digest, descriptor, native payload, target and scope
+to the version and exclusive UTC expiry under that root. The approval
+digest must cover the exact package archives, advisory observations,
+installation lock, workload and assembly. Require both signatures from
+the pinned root. Metadata cannot choose its own trust anchor. No key
+material may enter results or the package.
+
+Use a separate root-owned, read-only authority mount for the consumer.
+The provisioner alone writes the version and signed receipt digest together
+under an exclusive claim. Refuse equal and older versions, including an
+alternate receipt at the same version. Require a second check of the
+committed version after claiming the write. A pending or abandoned claim
+cannot replace the committed record. Keep the experiment to one fixed
+root and cooperating local writers. A production root service, arbitrary
+filesystem recovery and power-loss durability are outside this result.
+
+Run each step with the installed public API, independently counted guardian
+starts and peer method observations. Do not contact a device or system bus.
+
+1. Refuse a missing clock or root, bad pin, expired metadata, absent or
+   invalid signature, revoked signer, changed identity and an uncommitted
+   version before acquisition. Refuse a pre-admitted instance on a changed
+   trust basis at handoff. Preserve the committed version on failed updates.
+2. Open and read on the first current decision. Publish a higher decision
+   for the retained bytes while that route is live. Check the original
+   route and a pending open against the actual store. Neither can proceed
+   or retry. Confirm local retirement, re-admit and open a fresh generation.
+   Reject the prior handle. Keep the module inventory and lock unchanged.
+3. Start a fresh consumer process against the retained store. Reject the
+   previous receipt and the alternate receipt. Verify the current version,
+   reopen explicitly and revoke a signer while active. No subsequent read,
+   write or fresh open can reach the peer. Confirm process and sender
+   retirement. Keep the original local pin available only for a separately
+   selected experiment.
+
+Record each target, publication digest, policy revision, decision versions,
+signature threshold, negative controls, live observations and cleanup.
+The result does not qualify a production update service, key rotation,
+an independent hardware setup or a distribution decision.
