@@ -1,15 +1,15 @@
 # Portable implementation delivery programme
 
-Plan `PD-P@1.5.7`, 2026-12-20. The original source review used
+Plan `PD-P@1.5.8`, 2026-12-21. The original source review used
 `c8c727a7c8c18fec82d80cc5ba88d246af3c67fc`. This revision targets
-[WRT.04 at 1.2.0](../packages/wotex-runtime/specs/WRT.04-implementation-admission.md),
+[WRT.04 at 1.2.1](../packages/wotex-runtime/specs/WRT.04-implementation-admission.md),
 [WRT.05 at 1.2.0](../packages/wotex-runtime/specs/WRT.05-implementation-lifecycle.md)
 and [WRT.06 at 1.5.0](../packages/wotex-runtime/specs/WRT.06-bounded-codec.md).
 The [Runtime catalogue](../packages/wotex-runtime/specs/catalogue.yaml)
-records all three as partial. Admission and lifecycle values, the supervised
-BEAM executor and process framing have software evidence. Linux AArch64
-native enforcement has been exercised for the two pinned Modbus decoders.
-Other bindings, targets and independent adoption require separate evidence.
+records admission as implemented. Lifecycle and codec qualification
+remain separate. The [installed admission results](../packages/wotex-runtime/provenance/portable-implementation-2026-12.md#admission)
+include fresh local pins, refused updates and exact deployment identities.
+Production grants and target coverage belong to the consumer.
 
 ## Reader and stream boundary
 

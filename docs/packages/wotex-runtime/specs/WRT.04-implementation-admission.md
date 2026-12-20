@@ -1,7 +1,9 @@
 # WRT.04: Optional implementation admission
 
-Specification `WRT.04@1.2.0`. Package owner: `wotex_runtime`.
-Contract: accepted optional specification; implementation status: `partial`.
+Specification `WRT.04@1.2.1`. Package owner: `wotex_runtime`.
+Contract: accepted optional specification; implementation status: `implemented`.
+[Installed results](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-runtime/provenance/portable-implementation-2026-12.md#admission)
+identify the tested profiles and their limits.
 The uppercase MUST, MUST NOT, SHOULD and MAY state obligations of this optional
 profile. The A07 pure values are implemented. The Modbus deployment
 below covers a local pin on one native target. WRT.01–03 consumers remain
@@ -329,6 +331,14 @@ pin/policy decisions. BEAM has no isolated process-memory claim here.
 ```
 
 ## A06 — Acceptance obligations
+
+Exercise each numeric ceiling in the descriptor, registration and policy
+independently. Compare the effective limits and reject re-use after a
+change to any decision. For the passive path, trace parsing, admission,
+revalidation and configuration. Include a positive control for the trace
+and check a raising configuration validator as well as a successful one.
+See `test/wotex/runtime/admission_limits_test.exs` and
+`test/wotex/runtime/admission_passivity_test.exs`.
 
 The pure value cases execute in `test/wotex/runtime/implementation_admission_test.exs`,
 `test/wotex/runtime/implementation_boundary_test.exs` and
