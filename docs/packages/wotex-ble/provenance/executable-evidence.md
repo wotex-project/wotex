@@ -3,8 +3,13 @@
 Current implementation: typed domain APIs, persistent native host ownership,
 native SDK components, verified guardian-owned native startup, Agent/procedure/
 stream behavior, Runtime integration and the complete lifecycle source suite.
-The bounded package gate passes 9 doctests, 17 properties and 273 tests, with 58
-explicit interoperability, hardware and software-stress exclusions.
+The WBL.07 gate for the changes in
+`5cf113e5faa871e9af33fffe29698bb135b86304` passed 9 doctests, 17 properties
+and 452 tests with 59 exclusions. The native gate passed 75 CoreBluetooth
+checks and 41 Linux private D-Bus tests. The
+[installed BlueZ comparison](provisioned-bluez-2026-12.md) records
+the tested binaries and deployments, live sender and process observations,
+owner loss, replacement and signed update decisions separately.
 The [virtual-controller fixture](virtual-controller.md) and its
 [software run receipt](software-run-v4.json) execute the 11 public BLE and
 Runtime interoperability tests, including scenarios ported from the retired

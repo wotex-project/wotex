@@ -1,11 +1,18 @@
 # Wotex BLE completion contract
 
-Plan version: 1.14.1. Package baseline: 0.1.0.
+Plan version: 1.14.2. Package baseline: 0.1.0.
 
 The Linux build and software lanes use libdbus 1.16.6 as pinned in
 [WBL.07](../specs/WBL.07-native-backend.md). Rebuild each native workspace
 and rerun its checks before citing results for this pin. Reports from older
 builds retain their original scope.
+
+The [Linux AArch64 comparison](../provenance/provisioned-bluez-2026-12.md)
+records B06 and B07 on two archive sets. The verified source and offline
+deployments matched. Each consumer required a fresh decision after
+replacement. The private service provides software evidence only.
+WBL.07 source is complete. Keep distribution on hold pending advisory
+review and qualify other architectures under the [runbook](qualification.md).
 
 The [WBL.08 successor](../specs/WBL.08-write-modes-and-native-hosts.md) is partial.
 Its explicit BlueZ modes, command flag/current-MTU admission and native queue

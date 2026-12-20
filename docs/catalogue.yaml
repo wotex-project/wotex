@@ -117,7 +117,7 @@ packages:
         path: "docs/packages/wotex-ble/specs/WBL.06-wotex-integration.md"
       - id: "WBL.07"
         version: "1.3.1"
-        implementation_status: "partial"
+        implementation_status: "implemented"
         path: "docs/packages/wotex-ble/specs/WBL.07-native-backend.md"
       - id: "WBL.08"
         version: "0.12.0"
