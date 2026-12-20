@@ -4,7 +4,7 @@ defmodule InstalledStoreTest do
   use ExUnit.Case, async: true
 
   alias Wotex.Runtime.{ConsumedThing, Context}
-  alias Wotex.Runtime.Implementation.{Admission, Lifecycle, Policy}
+  alias Wotex.Runtime.Implementation.{Admission, Error, Lifecycle, Policy}
 
   @moduletag :tmp_dir
 
@@ -49,7 +49,15 @@ defmodule InstalledStoreTest do
     assert {:ok, _} = read(ready, host.inputs)
     draining = step(ready, :drain)
     assert {:error, :instance_draining} = read(draining, host.inputs)
-    assert retire(draining).lifecycle.state == :stopped
+    plan = InstalledRuntime.plan(host, 4, "readings")
+    {:ok, candidate} = Lifecycle.new(plan)
+
+    assert {:error, %Error{code: :cleanup_unconfirmed}} =
+             Lifecycle.replace({draining.lifecycle, old.plan}, {candidate, plan}, host.inputs)
+
+    assert File.exists?(path <> ".lock")
+    stopped = retire(draining).lifecycle
+    assert stopped.state == :stopped
     refute File.exists?(path <> ".lock")
 
     incompatible = InstalledRuntime.store(deployment, "local.store.2")
@@ -58,7 +66,12 @@ defmodule InstalledStoreTest do
     assert File.read!(path) == "local.store.1\n23"
     refute File.exists?(path <> ".lock")
 
-    replacement = prepare(host, path, 4)
+    assert {:ok, ^stopped, starting} =
+             Lifecycle.replace({stopped, old.plan}, {candidate, plan}, host.inputs)
+
+    assert starting.state == :starting
+    refute File.exists?(path <> ".lock")
+    replacement = start_owner(%{plan: plan, lifecycle: starting}, path)
     assert :ok = open(replacement, host.inputs)
     current = step(replacement, :ready)
 
@@ -112,6 +125,12 @@ defmodule InstalledStoreTest do
     held = step(failed, :cleanup_failed, :cleanup_unconfirmed, :unconfirmed)
     assert held.lifecycle.state == :failed
     assert held.lifecycle.reason == :effect_unknown
+    plan = InstalledRuntime.plan(host, 6, "readings")
+    {:ok, candidate} = Lifecycle.new(plan)
+
+    assert {:error, %Error{code: :cleanup_unconfirmed}} =
+             Lifecycle.replace({held.lifecycle, held.plan}, {candidate, plan}, host.inputs)
+
     assert File.exists?(path <> ".lock")
     check_refusal(prepare(host, path, 1, "other"), host.inputs, :cleanup_unconfirmed)
     assert File.read!(path) == "local.store.1\n23\n29"
@@ -123,6 +142,10 @@ defmodule InstalledStoreTest do
     {:ok, admitted} = Lifecycle.new(plan)
     :ok = Admission.revalidate(plan.admission, host.inputs)
     starting = step(%{plan: plan, lifecycle: admitted}, :start)
+    start_owner(starting, path)
+  end
+
+  defp start_owner(%{plan: plan} = starting, path) do
     pid = start_supervised!({InstalledStore, {path, self()}}, id: plan.instance_key)
     Map.put(starting, :pid, pid)
   end

@@ -7,7 +7,7 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
   A stopped generation is terminal; replacement requires a new admitted Plan.
   """
 
-  alias Wotex.Runtime.Implementation.{Error, Grammar, InstanceKey, Plan}
+  alias Wotex.Runtime.Implementation.{Admission, Error, Grammar, InstanceKey, Plan}
 
   @fields [:instance_key, :admission_sha256, :state, :reason, :cleanup_outcome]
   @events [:type, :instance_key, :reason, :cleanup_outcome]
@@ -17,9 +17,10 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
     duplicate_registration incompatible_api incompatible_binding unsupported_requirement
     unsupported_cell artifact_unverified target_mismatch identity_mismatch deployment_mutable
     trust_unavailable trust_expired trust_revoked rollback_denied permission_denied security_denied
-    enforcement_unavailable invalid_configuration invalid_admission_inputs stale_admission)a
+    enforcement_unavailable invalid_configuration invalid_admission_inputs stale_admission
+    invalid_instance stale_generation)a
   @reasons @admission_reasons ++
-             ~w(invalid_transition invalid_instance instance_not_ready instance_draining stale_generation
+             ~w(invalid_transition instance_not_ready instance_draining
     startup_failed deadline_exceeded overloaded protocol_fault correlation_failed owner_lost
     session_lost effect_unknown cleanup_unconfirmed state_incompatible)a
 
@@ -67,6 +68,106 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
        }}
     end
   end
+
+  @doc """
+  Checks a proposed generation change against the candidate's current inputs.
+
+  Pass the previous and candidate `{lifecycle, plan}` pairs at the consumer's
+  serialized route change. Keep one immutable plan per generation and reject
+  previously used generations even after a restart.
+
+  At a message boundary, two ready stateless instances yield a draining
+  previous instance and the ready candidate. For an exclusive store, the
+  previous instance must already be stopped. An admitted candidate moves
+  only to starting. Verify local cleanup, store identity and readiness in
+  the binding before routing work.
+
+  Returns `{:ok, previous, candidate}` with the two resulting lifecycle
+  values or a refusal. This function neither authenticates observations
+  nor updates a route, opens resources or replays work.
+  """
+  @spec replace(term(), term(), term()) :: {:ok, t(), t()} | {:error, Error.t()}
+  def replace({previous, prior_plan}, {candidate, plan}, inputs) do
+    with :ok <- paired(previous, prior_plan),
+         :ok <- paired(candidate, plan),
+         :ok <- successor(previous.instance_key, candidate.instance_key),
+         {:ok, mode} <- replacement_mode(prior_plan.admission, plan.admission),
+         :ok <- Admission.revalidate(plan.admission, inputs) do
+      replace_pair(mode, previous, candidate)
+    end
+  end
+
+  def replace(_, _, _), do: failure(:invalid_instance)
+
+  defp paired(lifecycle, plan) do
+    with :ok <- validate(lifecycle),
+         :ok <- Plan.validate(plan),
+         :ok <- correlation(lifecycle.instance_key, plan.instance_key) do
+      if lifecycle.admission_sha256 == plan.admission.sha256,
+        do: :ok,
+        else: failure(:identity_mismatch)
+    end
+  end
+
+  defp successor(previous, candidate) do
+    cond do
+      previous.consumer_scope != candidate.consumer_scope or
+          previous.instance_id != candidate.instance_id ->
+        failure(:invalid_instance)
+
+      candidate.generation <= previous.generation ->
+        failure(:stale_generation)
+
+      true ->
+        :ok
+    end
+  end
+
+  defp replacement_mode(previous, candidate) do
+    prior = previous.descriptor.value
+    next = candidate.descriptor.value
+
+    if prior["kind"] == next["kind"] and prior["state"] == next["state"] and
+         prior["api"]["id"] == next["api"]["id"] and
+         Grammar.compatible?(prior["api"]["version"], next["api"]["version"]) and
+         previous.registration.value["codec_contract"] ==
+           candidate.registration.value["codec_contract"] do
+      mode(next["state"], prior["permissions"], next["permissions"])
+    else
+      failure(:state_incompatible)
+    end
+  end
+
+  defp mode(
+         %{
+           "scope" => "stateless",
+           "continuity" => "none",
+           "format" => nil,
+           "update_mode" => "message_boundary"
+         },
+         prior,
+         next
+       ) do
+    if Enum.any?(prior ++ next, &(&1["kind"] == "store")),
+      do: failure(:state_incompatible),
+      else: {:ok, :switch}
+  end
+
+  defp mode(%{"scope" => "consumer_instance", "update_mode" => "stop_reopen"}, _, _),
+    do: {:ok, :reopen}
+
+  defp mode(_, _, _), do: failure(:state_incompatible)
+
+  defp replace_pair(:switch, %{state: :ready} = previous, %{state: :ready} = candidate),
+    do: {:ok, %{previous | state: :draining}, candidate}
+
+  defp replace_pair(:reopen, %{state: state}, _) when state != :stopped,
+    do: failure(:cleanup_unconfirmed)
+
+  defp replace_pair(:reopen, previous, %{state: :admitted} = candidate),
+    do: {:ok, previous, %{candidate | state: :starting}}
+
+  defp replace_pair(_, _, _), do: failure(:instance_not_ready)
 
   @doc "Returns the five validated fields as JSON-compatible labels and identity."
   @spec to_map(term()) :: map() | {:error, Error.t()}

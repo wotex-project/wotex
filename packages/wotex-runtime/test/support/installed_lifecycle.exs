@@ -78,7 +78,7 @@ defmodule InstalledLifecycleTest do
 
     {:ok, denied} = Policy.new(Map.put(next.inputs.policy.value, "security_status", "denied"))
 
-    assert {:error, %Error{code: :security_denied}} =
+    assert {:error, :security_denied} =
              switch(old, candidate, %{next.inputs | policy: denied})
 
     assert {:error, :stale_generation} = switch(candidate, old, host.inputs)
@@ -171,32 +171,20 @@ defmodule InstalledLifecycleTest do
   end
 
   # This test process owns the serialized route. Existing calls keep their snapshot.
-  defp switch(
-         %{lifecycle: %{state: :ready}} = old,
-         %{lifecycle: %{state: :ready}} = candidate,
-         current
-       ) do
-    previous = old.plan.instance_key
-    proposed = candidate.plan.instance_key
-
-    cond do
-      proposed.generation <= previous.generation ->
-        {:error, :stale_generation}
-
-      %{proposed | generation: previous.generation} != previous ->
-        {:error, :invalid_instance}
-
-      not Process.alive?(candidate.supervisor) ->
-        {:error, :instance_not_ready}
-
-      true ->
-        with :ok <- Admission.revalidate(candidate.plan.admission, current) do
-          {:ok, step(old, :drain), candidate}
-        end
+  defp switch(old, candidate, current) do
+    with {:ok, draining, ready} <-
+           Lifecycle.replace(
+             {old.lifecycle, old.plan},
+             {candidate.lifecycle, candidate.plan},
+             current
+           ),
+         true <- Process.alive?(candidate.supervisor) do
+      {:ok, %{old | lifecycle: draining}, %{candidate | lifecycle: ready}}
+    else
+      {:error, %Error{code: code}} -> {:error, code}
+      false -> {:error, :instance_not_ready}
     end
   end
-
-  defp switch(_, _, _), do: {:error, :instance_not_ready}
 
   defp dispatch(instance, id, input, current \\ nil)
 

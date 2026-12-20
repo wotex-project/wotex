@@ -2,8 +2,176 @@ defmodule Wotex.Runtime.ImplementationLifecycleTest do
   @moduledoc false
 
   use ExUnit.Case, async: true
-  alias Wotex.Runtime.Implementation.{Admission, Error, Lifecycle, Policy}
+  alias Wotex.Runtime.Implementation.{Admission, Error, Lifecycle, Plan, Policy, Registration}
   alias Wotex.Runtime.TestSupport.ImplementationFactory, as: F
+
+  test "a message boundary switch requires two ready, correlated and current plans" do
+    inputs = F.inputs()
+    old = F.plan()
+    candidate = successor(old, F.key(2))
+    {:ok, admitted} = Lifecycle.new(candidate)
+    {:ok, previous} = Lifecycle.new(old)
+    ready = step(step(previous, :start), :ready)
+    starting = step(admitted, :start)
+    next = step(starting, :ready)
+
+    for rejected <- [admitted, starting, step(next, :drain), step(next, :failure)] do
+      assert {:error, %Error{code: :instance_not_ready}} =
+               Lifecycle.replace({ready, old}, {rejected, candidate}, inputs)
+    end
+
+    {:ok, denied} = Policy.new(Map.put(inputs.policy.value, "security_status", "denied"))
+
+    assert {:error, %Error{code: :security_denied}} =
+             Lifecycle.replace({ready, old}, {next, candidate}, %{inputs | policy: denied})
+
+    assert {:ok, draining, ^next} = Lifecycle.replace({ready, old}, {next, candidate}, inputs)
+    assert draining == step(ready, :drain)
+
+    assert {:error, %Error{code: :instance_not_ready}} =
+             Lifecycle.replace({draining, old}, {next, candidate}, inputs)
+
+    for pair <- [{ready, old}, {ready, candidate}, {next, old}] do
+      assert {:error, %Error{code: :stale_generation}} =
+               Lifecycle.replace({ready, old}, pair, inputs)
+    end
+
+    assert {:error, %Error{code: :stale_generation}} =
+             Lifecycle.replace({next, candidate}, {ready, old}, inputs)
+  end
+
+  test "a change of instance, admission or codec contract cannot use the old route" do
+    old = F.plan()
+    inputs = F.inputs()
+    candidate = successor(old, F.key(2))
+    ready = ready_pair(old)
+    {next, _} = ready_pair(candidate)
+    foreign = successor(old, %{F.key(2) | instance_id: "other"})
+
+    assert {:error, %Error{code: :invalid_instance}} =
+             Lifecycle.replace(ready, ready_pair(foreign), inputs)
+
+    assert {:error, %Error{code: :identity_mismatch}} =
+             Lifecycle.replace(ready, {%{next | admission_sha256: F.hash("f")}, candidate}, inputs)
+
+    for value <- [
+          nil,
+          {next, nil},
+          {%{next | reason: :effect_unknown}, candidate},
+          {next, %{candidate | configuration: %{"other" => 1}}}
+        ] do
+      assert {:error, %Error{}} = Lifecycle.replace(ready, value, inputs)
+      assert {:error, %Error{}} = Lifecycle.replace(value, ready, inputs)
+    end
+
+    descriptor = old.admission.descriptor
+    changed = put_in(F.registration_map(descriptor), ["codec_contract", "sha256"], F.hash("f"))
+    {:ok, registration} = Registration.new(changed)
+    current = %{inputs | registrations: %{descriptor.value["id"] => registration}}
+    {:ok, new_admission} = Admission.new(descriptor, current)
+    different = successor(%{old | admission: new_admission}, F.key(2))
+
+    assert {:error, %Error{code: :state_incompatible}} =
+             Lifecycle.replace(ready, ready_pair(different), current)
+  end
+
+  test "exclusive reopen preserves effect uncertainty and cannot bypass cleanup or ready" do
+    {plan, inputs} = exclusive("store.1", 1)
+    {ready, _} = ready_pair(plan)
+    candidate = successor(plan, F.key(3))
+    {:ok, admitted} = Lifecycle.new(candidate)
+
+    {:ok, uncertain} =
+      Lifecycle.transition(ready, %{event(ready, :failure) | reason: :effect_unknown})
+
+    failed = cleanup(uncertain, :cleanup_failed, :cleanup_unconfirmed)
+
+    for previous <- [ready, step(ready, :drain), failed] do
+      assert {:error, %Error{code: :cleanup_unconfirmed}} =
+               Lifecycle.replace({previous, plan}, {admitted, candidate}, inputs)
+    end
+
+    stopped = step(failed, :cleanup_confirmed)
+
+    assert {:error, %Error{code: :instance_not_ready}} =
+             Lifecycle.replace({stopped, plan}, ready_pair(candidate), inputs)
+
+    {other, unsupported} = exclusive("store.2", 2)
+    {:ok, incompatible} = Lifecycle.new(other)
+
+    assert {:error, %Error{code: :state_incompatible}} =
+             Lifecycle.replace({stopped, plan}, {incompatible, other}, unsupported)
+
+    assert {:ok, ^stopped, starting} =
+             Lifecycle.replace({stopped, plan}, {admitted, candidate}, inputs)
+
+    assert stopped.reason == :effect_unknown
+    assert starting == step(admitted, :start)
+    assert step(starting, :ready).instance_key == F.key(3)
+  end
+
+  test "a stateless declaration cannot switch a store user in place" do
+    {owner, _} = exclusive("store.1", 1)
+    store = %{"kind" => "store", "resource" => "local", "operations" => ["read"]}
+    stateless = F.descriptor_map()["state"]
+
+    for state <- [stateless, Map.put(stateless, "continuity", "explicit_loss")] do
+      descriptor =
+        F.descriptor(%{
+          owner.admission.descriptor.value
+          | "state" => state,
+            "permissions" => [store]
+        })
+
+      inputs = F.inputs(descriptor)
+      {:ok, admission} = Admission.new(descriptor, inputs)
+      {:ok, old} = Plan.new(admission, %{}, F.key(), fn _, _ -> :ok end)
+      next = successor(old, F.key(2))
+
+      assert {:error, %Error{code: :state_incompatible}} =
+               Lifecycle.replace(ready_pair(old), ready_pair(next), inputs)
+    end
+  end
+
+  defp exclusive(format, generation) do
+    descriptor =
+      F.descriptor(
+        Map.merge(F.descriptor_map(), %{
+          "kind" => "beam_adapter",
+          "binding" => %{"id" => "local", "version" => "1.0.0"},
+          "support" => [
+            %{
+              "direction" => "consumed",
+              "scheme" => "local",
+              "operation" => "readproperty",
+              "media_type" => "application/json",
+              "security_scheme" => "nosec"
+            }
+          ],
+          "state" => %{
+            "scope" => "consumer_instance",
+            "continuity" => "explicit_loss",
+            "update_mode" => "stop_reopen",
+            "format" => format
+          }
+        })
+      )
+
+    inputs = F.inputs(descriptor)
+    {:ok, admission} = Admission.new(descriptor, inputs)
+    {:ok, plan} = Plan.new(admission, %{}, F.key(generation), fn _, _ -> :ok end)
+    {plan, inputs}
+  end
+
+  defp successor(prior, key) do
+    {:ok, plan} = Plan.new(prior.admission, prior.configuration, key, fn _, _ -> :ok end)
+    plan
+  end
+
+  defp ready_pair(plan) do
+    {:ok, admitted} = Lifecycle.new(plan)
+    {step(step(admitted, :start), :ready), plan}
+  end
 
   test "public lifecycle traverses startup, drain and verified cleanup, with no restart" do
     {:ok, admitted} = Lifecycle.new(F.plan())
@@ -45,6 +213,12 @@ defmodule Wotex.Runtime.ImplementationLifecycleTest do
     rejection = %{event(admitted, :revalidation_failed) | reason: error.code}
     assert {:ok, rejected} = Lifecycle.transition(admitted, rejection)
     assert rejected.state == :rejected
+
+    for code <- [:invalid_instance, :stale_generation] do
+      assert {:ok, %{state: :rejected, reason: ^code}} =
+               Lifecycle.transition(admitted, %{rejection | reason: code})
+    end
+
     assert rejected.cleanup_outcome == nil
     assert Lifecycle.to_map(rejected)["reason"] == "security_denied"
 

@@ -24,6 +24,9 @@ separately.
   admission against fresh inputs before execution. Fence the old generation
   until its resource cleanup is confirmed. Keep an uncertain write or Action
   outcome separate from that cleanup and never replay it automatically.
+- Serialize `Lifecycle.replace/3` with request admission. Reserve each new
+  generation once, including across restarts. Route only ready instances
+  and retain the original generation for work already accepted.
 - Before a native start, compare the driver's independent observations and
   the owner's pinned plan with `Plan.revalidate_native/3`. Keep the verified
   deployment immutable through execution.

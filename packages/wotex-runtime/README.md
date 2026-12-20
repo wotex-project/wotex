@@ -60,6 +60,11 @@ applies generation-bound observations and keeps cleanup outcomes explicit.
 If revalidation fails before startup, pass `:revalidation_failed` with the
 admission error code and a nil cleanup outcome. The candidate is terminal
 and the consumer can keep the previous route.
+To replace a generation, call `Lifecycle.replace/3` with the previous and
+candidate `{lifecycle, plan}` pairs and the candidate's current inputs.
+A stateless switch drains the previous route while old requests finish.
+For an exclusive store, confirm cleanup before starting its successor
+and wait for a separate ready event before routing requests.
 A later loss or cleanup diagnostic preserves an earlier `effect_unknown`,
 even after local resources are confirmed released.
 The consumer serializes routing; the binding verifies readiness and resource

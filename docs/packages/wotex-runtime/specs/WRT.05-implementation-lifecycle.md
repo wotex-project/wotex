@@ -1,6 +1,6 @@
 # WRT.05: Admitted instance lifecycle and replacement
 
-Specification `WRT.05@1.1.4`. Package owner: `wotex_runtime`.
+Specification `WRT.05@1.2.0`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 This optional contract applies to instances admitted under WRT.04. It adds
 immutable lifecycle decisions and binding obligations, not a Runtime process
@@ -83,8 +83,10 @@ mismatched generation is `stale_generation`; other malformed identity is
 Receiving functions revalidate forged structs; no public input raises.
 
 Only an admitted instance accepts `:revalidation_failed`. The consumer
-supplies the WRT.04 A05 code from a failed `Admission.revalidate/2` and a
-null cleanup outcome. The instance enters terminal `rejected` without
+supplies the WRT.04 A05 code from a failed `Admission.revalidate/2` or
+`Plan.revalidate_native/3` and a null cleanup outcome. The latter also
+admits `invalid_instance` and `stale_generation` when the binding's pinned
+identity differs. Use the rejected lifecycle's own key on the event. The instance enters terminal `rejected` without
 starting a worker. The event grants no permission to retire an existing route.
 
 Events map to L02 as follows: start/ready/drain/cancel/revoke/expire are their
@@ -207,6 +209,38 @@ is not an auto-start source or mandatory media dependency. External WPF profile
 definitions remain data outside Runtime's package inventory.
 
 ## L06 — Replacement and rollback
+
+The consumer can use `Lifecycle.replace/3` at its serialized decision
+point. Supply the previous and candidate `{lifecycle, plan}` pairs and the
+candidate's current Inputs. Validate both pairs against their exact
+instance and admission identities. Require the same scope and instance
+id and a strictly greater candidate generation. The consumer must also
+enforce the durable high-water mark across unsuccessful attempts and
+restarts. The consumer owns the immutable mapping from each generation
+to one configuration, the actual readiness and cleanup observations and
+the atomic route change.
+
+This operation requires the same API id and compatible A03 version,
+the same implementation kind, exact registered codec contract and
+identical state declaration including format. A different implementation
+id, deployment, binding or configuration can be chosen explicitly. Only
+the following two profiles can use this operation. Validate the candidate's
+current admission under WRT.04 immediately before the decision.
+
+| Profile | Previous | Candidate | Result |
+|---|---|---|---|
+| `stateless`, `message_boundary`, no continuity, format or store permission | Ready | Ready after qualification | `{:ok, draining_previous, ready_candidate}` |
+| `consumer_instance`, `stop_reopen` | Stopped with confirmed local cleanup | Admitted, no resources acquired | `{:ok, stopped_previous, starting_candidate}` |
+
+Keep the previous instance's uncertain effects through either result.
+A starting candidate is unavailable for routing until a separate ready
+observation. Propagate plan, lifecycle and admission failures. Mismatched
+admission, instance and generation return `identity_mismatch`,
+`invalid_instance` and `stale_generation` respectively. Incompatible
+contracts or modes return `state_incompatible`. An unreleased previous
+stateful instance returns `cleanup_unconfirmed`. Other wrong phases return
+`instance_not_ready`. All refusals leave both values unchanged. The
+function starts no work and proves neither cleanup nor authorization.
 
 Stateless replacement is allowed only at a complete message boundary. Admit
 and verify the candidate, exercise its registered bounded codec vectors without authority,
