@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.8.1. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.8.2. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -26,7 +26,10 @@ Retain the complete legal and component inventory in the payload.
 For P07, require the exact verified read-only payload and both languages.
 Refuse a changed or linked executable, a writable mount, changed mode,
 extra member, missing legal evidence, substituted closure or manifest,
-wrong user and ambient environment. Verify both address-space limits
+wrong user and ambient environment. Check the same user's access before
+and after execution. Compare a writable scratch file with denied creation
+in all four parent directories and denied writes to all nine deployment
+files. Verify both address-space limits
 and the additional filter in each decoder. Require all eight stop and
 fault cases per program and independently observe both processes gone.
 Run the R04 pipe cases with the exact custodian loop. Require one watch

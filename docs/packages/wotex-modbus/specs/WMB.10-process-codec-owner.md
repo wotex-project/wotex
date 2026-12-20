@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.3.1
+  version: 1.3.2
   owner: wotex-modbus
   updated: 2026-12-20
 ---
@@ -366,6 +366,15 @@ members, nested mounts or writable deployments. Repeat after use.
 Check the account and restrictions at both verification and handoff.
 Use an empty environment and the payload directory. Only the two literal
 selectors `cpp` and `rust` reach the custodian.
+
+Before starting either program and after observing both programs exit,
+check the deployment from the verification process under the same user
+ID. Require a successful exclusive create and writable open in private
+scratch space. Require denied creation in each directory from `/` through
+`/opt/register/payload` and denied append access to every regular file
+in the deployment. Open files without writing data. Only permission and
+read-only filesystem refusals count. An executable busy during use does
+not prove immutability. Recheck the approved inventory after the probes.
 
 The custodian owns one child. Divide the process
 [address space](https://man7.org/linux/man-pages/man2/getrlimit.2.html)

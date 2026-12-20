@@ -13,6 +13,8 @@ defmodule Wotex.Modbus.Check.RegisterCustody do
     {:ok, deployment} = RegisterDeployment.verify(pin)
     {:error, :artifact_unverified} = RegisterDeployment.verify(String.duplicate("0", 64))
 
+    :ok = access_checks!()
+
     for lang <- [:cpp, :rust] do
       for action <- [:stop, :close, :owner, :guardian, :child, :blocked, :too_large, :extra] do
         {:ok, ^deployment} = RegisterDeployment.verify(pin)
@@ -30,10 +32,55 @@ defmodule Wotex.Modbus.Check.RegisterCustody do
     end
 
     {:ok, ^deployment} = RegisterDeployment.verify(pin)
+    :ok = access_checks!()
+    {:ok, ^deployment} = RegisterDeployment.verify(pin)
     :ok
   end
 
   def run(_), do: raise("expected --assembly-sha256 with an independent assembly pin")
+
+  # This process has the same UID as the custodian and decoder. Check
+  # access outside their lifetimes so ETXTBSY cannot mask a writable file.
+  defp access_checks! do
+    root = "/opt/register"
+    payload = Path.join(root, "payload")
+    files = ~w(assembly.json closure.json) ++ Enum.map(File.ls!(payload), &Path.join("payload", &1))
+    9 = length(files)
+    :ok = create_probe!(System.tmp_dir!())
+
+    for directory <- ["/", "/opt", root, payload] do
+      denied!(create_probe!(directory))
+    end
+
+    for file <- files do
+      denied!(writable_open(Path.join(root, file)))
+    end
+
+    IO.write("verified denied creation in four directories and denied writes to nine files\n")
+    :ok
+  end
+
+  defp create_probe!(directory) do
+    path = Path.join(directory, ".wotex-register-probe-#{System.pid()}")
+
+    case File.write(path, "", [:exclusive]) do
+      :ok ->
+        try do
+          {:ok, :open} = writable_open(path)
+          :ok
+        after
+          File.rm!(path)
+        end
+
+      error ->
+        error
+    end
+  end
+
+  defp writable_open(path), do: File.open(path, [:append, :binary], fn _ -> :open end)
+
+  defp denied!({:error, reason}) when reason in [:erofs, :eacces, :eperm], do: :ok
+  defp denied!(_), do: raise("deployment access was not refused")
 
   defp open!(lang) do
     port = RegisterDeployment.open!(lang)
