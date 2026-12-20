@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.42.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.42.2. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.42.2 checks Storybook output in WLB-C14 with different
+module search paths. Require equal manifests and verify the inventory
+on adoption. Include the manager and its accessibility addon.
 
 Version 1.42.1 checks the complete development catalogue as part
 of WLB-C13. Audit both live pages at narrow and wide viewport widths.

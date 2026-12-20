@@ -9,6 +9,9 @@ if (!/^\/(?:[a-zA-Z0-9._~-]+\/)*$/.test(base)) {
 }
 
 const config: StorybookConfig = {
+  // pnpm adds absolute module paths to the CLI environment. Keep them out
+  // of the browser definitions used to minify the manager and its addons.
+  env: (environment) => ({ ...environment, NODE_PATH: "" }),
   stories: ["../assets/**/*.stories.ts"],
   addons: ["@storybook/addon-a11y"],
   framework: {

@@ -1,7 +1,12 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.0. Contract: accepted. Implementation status:
+Specification version: 0.13.1. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.1 excludes the producer's `NODE_PATH` from browser builds.
+The CLI can use that path to resolve its own dependencies. Two builds
+with the same inputs and different module search paths must still produce
+the same files and manifest.
 
 Version 0.13.0 adds an explicit full-site browser check. Keep the
 landing-page, search and reference sample as an independent gate.

@@ -18,25 +18,9 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilderTest do
         File.rm_rf(repeat)
       end)
 
-      assert {:ok, built} =
-               StorybookBuilder.run(
-                 producer ++
-                   [
-                     destination: destination,
-                     base_path: "/wotex/design-system/"
-                   ]
-               )
-
+      assert {:ok, built} = build(producer, destination, "r")
       refute File.exists?(Path.join(destination, "project.json"))
-
-      assert {:ok, rebuilt} =
-               StorybookBuilder.run(
-                 producer ++
-                   [
-                     destination: repeat,
-                     base_path: "/wotex/design-system/"
-                   ]
-               )
+      assert {:ok, rebuilt} = build(producer, repeat, "n")
 
       assert rebuilt.manifest == built.manifest
       assert built.manifest["schema_version"] == "wotex-storybook-artifact/v1"
@@ -81,6 +65,21 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilderTest do
              )
 
     refute File.exists?(destination)
+  end
+
+  # Distinct module search paths must leave the entire generated tree
+  # unchanged. Long repeated names expose changes in minifier symbol order.
+  defp build(producer, destination, letter) do
+    previous = System.get_env("NODE_PATH")
+    System.put_env("NODE_PATH", Path.join(destination, String.duplicate(letter, 70)))
+
+    try do
+      StorybookBuilder.run(
+        producer ++ [destination: destination, base_path: "/wotex/design-system/"]
+      )
+    after
+      if previous, do: System.put_env("NODE_PATH", previous), else: System.delete_env("NODE_PATH")
+    end
   end
 
   defp producer do
