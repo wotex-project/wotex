@@ -342,6 +342,64 @@ defmodule Wotex.Matter.BridgeConsumerTest do
     end
   end
 
+  test "the submit clock callback cannot extend an expiring projection", %{options: options} do
+    armed = :atomics.new(1, [])
+
+    clock = fn ->
+      if :atomics.exchange(armed, 1, 0) == 1, do: Process.sleep(150)
+      1000
+    end
+
+    owner = owner(Keyword.put(options, :clock, clock))
+    :atomics.put(armed, 1, 1)
+
+    assert {:error, %Error{code: :deadline_exceeded}} =
+             Consumer.submit(owner, frame("write", 1, 100), projection())
+
+    assert {:ok, 2} = Consumer.submit(owner, frame("read", 2), projection())
+    assert take(owner, 2) == "completed"
+    refute_received {:handler, :writeproperty, _, _}
+    refute_received {:wotex_matter_bridge_ready, ^owner, _, 1}
+  end
+
+  test "a result already in the mailbox cannot outlive its timer during the final clock check",
+       %{options: options, routes: routes} do
+    test = self()
+    key = {<<0, 255>>, 3, 6, 0x4001, :write}
+    checks = :atomics.new(1, [])
+
+    result = fn _, _ ->
+      :atomics.put(checks, 1, 1)
+      :completed
+    end
+
+    clock = fn ->
+      # The worker checks once after mapping, then the owner samples on retirement.
+      if :atomics.get(checks, 1) > 0 and :atomics.add_get(checks, 1, 1) == 3 do
+        send(test, :accepting)
+        Process.sleep(150)
+      end
+
+      1000
+    end
+
+    configured =
+      options
+      |> Keyword.put(:clock, clock)
+      |> Keyword.put(:routes, %{key => %{routes[key] | result: result}})
+
+    owner = owner(configured)
+    assert {:ok, 1} = Consumer.submit(owner, frame("write", 1, 100), projection())
+    assert_receive {:handler, :writeproperty, _, _}, 1000
+    assert_receive :accepting, 1000
+    assert take(owner, 1) == "unknown"
+    assert {:error, %Error{code: :invalid_request}} = Consumer.take_result(owner, 1)
+    refute_received {:handler, _, _, _}
+    refute_received {:wotex_matter_bridge_ready, ^owner, _, 1}
+    assert {:ok, 2} = Consumer.submit(owner, frame("write", 2), projection())
+    assert take(owner, 2) == "completed"
+  end
+
   test "expired or unqualified projections admit no work and cannot be retried under the same id",
        %{options: options} do
     owner = owner(options)

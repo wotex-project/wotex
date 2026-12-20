@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.39.0-target.
+Version: 0.39.1-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -505,6 +505,13 @@ completion. Dispatch or result failure, malformed outcome and expiry MUST yield
 unknown outcome without retrying a handler or promoting physical-effect truth.
 Policy, mapping, dispatch and result acceptance MUST share the original
 projected deadline, with serialized non-regressing clock checks between stages.
+Before starting the worker, bind the projected remaining duration to an
+absolute VM timer measured from submission handling, including the first
+clock sample and worker startup. Refuse an expired projection before
+dispatch. After each stage clock sample, including the final one
+on worker retirement, require both clocks to remain strictly before expiry.
+A queued result cannot establish timely completion when the timer message
+is still waiting. Stage one unknown outcome for that request.
 
 Sixteen execution slots MUST include running workers and uncollected results.
 Credit MUST remain charged until actual worker retirement and receiver

@@ -36,7 +36,9 @@ defmodule Wotex.Matter.Bridge.Consumer do
   must present strictly increasing, non-reused native ids; gaps are permitted.
   `submit/3` requires a qualified `Wotex.Matter.Bridge.ClockProjection` for that
   request. Policy, mapping, dispatch and result acceptance share its original
-  deadline. No stage retries. Sixteen slots include both running tasks and
+  deadline. Check both the configured clock and the original VM timer after
+  sampling, even if a result precedes the timer message. No stage retries.
+  Sixteen slots include both running tasks and
   completed results awaiting `take_result/2`; notifications therefore remain
   bounded even when the receiver stops collecting.
 
@@ -131,11 +133,13 @@ defmodule Wotex.Matter.Bridge.Consumer do
 
   @impl GenServer
   def handle_call({:submit, frame, projection}, {receiver, _}, %{receiver: receiver} = state) do
+    started = System.monotonic_time(:millisecond)
+
     with {:ok, request} <- Wire.decode_request(frame, state.generation),
          true <- request.id > state.last_id,
          {:ok, now} <- sample(state.clock, state.last_ms) do
       state = %{state | last_id: request.id, last_ms: now}
-      admit(request, projection, now, state)
+      admit(request, projection, started, state)
     else
       :error -> {:stop, :normal, {:error, Error.new(:invalid_transport_context)}, state}
       _ -> {:stop, :normal, {:error, Error.new(:invalid_frame)}, state}
@@ -154,10 +158,10 @@ defmodule Wotex.Matter.Bridge.Consumer do
 
   def handle_call({:execution_clock, id, token}, {worker, _}, state) do
     case Map.get(state.pending, id) do
-      %{token: ^token, task: %Task{pid: ^worker}, deadline: deadline} ->
+      %{token: ^token, task: %Task{pid: ^worker}} = entry ->
         case sample(state.clock, state.last_ms) do
           {:ok, now} ->
-            reply = if now < deadline, do: :ok, else: :elapsed
+            reply = if timely?(entry, now), do: :ok, else: :elapsed
             {:reply, reply, %{state | last_ms: now}}
 
           _ ->
@@ -226,8 +230,9 @@ defmodule Wotex.Matter.Bridge.Consumer do
     end)
   end
 
-  defp admit(request, projection, now, state) do
+  defp admit(request, projection, started, state) do
     native_deadline = request.deadline_native_ms
+    now = state.last_ms
 
     with true <- map_size(state.pending) < @limit,
          {:ok, deadline} <-
@@ -235,7 +240,13 @@ defmodule Wotex.Matter.Bridge.Consumer do
       path = request.path
       key = {request.thing, path.endpoint, path.cluster, path.member, request.operation}
 
-      start_execution(request, Map.get(state.routes, key), deadline, now, state)
+      cutoff = started + (deadline - now)
+
+      if cutoff > System.monotonic_time(:millisecond) do
+        start_execution(request, Map.get(state.routes, key), deadline, cutoff, state)
+      else
+        {:reply, {:error, Error.new(:deadline_exceeded)}, state}
+      end
     else
       false -> {:reply, {:error, Error.new(:busy)}, state}
       {:error, error} -> {:reply, {:error, error}, state}
@@ -256,7 +267,7 @@ defmodule Wotex.Matter.Bridge.Consumer do
     {:reply, {:ok, request.id}, stage(request.id, :denied, state)}
   end
 
-  defp start_execution(request, route, deadline, now, state) do
+  defp start_execution(request, route, deadline, cutoff, state) do
     owner = self()
     token = make_ref()
     context = context(request, route, deadline)
@@ -269,7 +280,7 @@ defmodule Wotex.Matter.Bridge.Consumer do
         shutdown: :brutal_kill
       )
 
-    timer = Process.send_after(owner, {:execution_expired, request.id, token}, deadline - now)
+    timer = Process.send_after(owner, {:execution_expired, request.id, token}, cutoff, abs: true)
     entry = %{task: task, timer: timer, deadline: deadline, token: token, frame: nil, outcome: nil}
 
     {:reply, {:ok, request.id},
@@ -304,7 +315,7 @@ defmodule Wotex.Matter.Bridge.Consumer do
     case sample(state.clock, state.last_ms) do
       {:ok, now} ->
         outcome =
-          if now < entry.deadline and outcome in [:completed, :denied, :failed, :unknown],
+          if timely?(entry, now) and outcome in [:completed, :denied, :failed, :unknown],
             do: outcome,
             else: :unknown
 
@@ -313,6 +324,10 @@ defmodule Wotex.Matter.Bridge.Consumer do
       _ ->
         {:stop, :normal, state}
     end
+  end
+
+  defp timely?(entry, now) do
+    now < entry.deadline and Process.read_timer(entry.timer) not in [false, 0]
   end
 
   defp stage(id, outcome, state) do

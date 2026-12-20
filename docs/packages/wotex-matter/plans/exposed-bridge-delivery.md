@@ -1,6 +1,6 @@
 # Exposed bridge delivery plan
 
-Version: 1.38.0. This plan covers the WMA.09 server target. The controller
+Version: 1.38.1. This plan covers the WMA.09 server target. The controller
 contract remains separate. The catalogue records execution status.
 
 The pure endpoint registry now allocates monotonically, tombstones removed
@@ -89,6 +89,10 @@ handler and explicit observation receipts. These are BEAM consumer checks.
 The [installed BEAM record](../provenance/installed-bridge-2026-12.md)
 covers these six cases on three toolchains and two sets of pinned archives.
 Native installation and independent controller qualification remain separate.
+
+In the consumer tests, let a write handler finish and pause the final
+clock sample past the VM deadline. Hold the supplied clock fixed. Require
+one unknown result, no repeat dispatch and a usable slot for the next ID.
 
 The internal `wotex::matter::BridgeStorage` implements native custody. Its
 `wotex.matter.bridge-store` version 1 format contains immutable opaque bridge
