@@ -1,3 +1,5 @@
+Code.require_file("controller_port.exs", __DIR__)
+
 defmodule Wotex.Matter.SoftwareExposedBridge do
   @moduledoc false
 
@@ -5,8 +7,12 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
 
   alias Wotex.Matter.Bridge.Connection
   alias Wotex.Matter.Native.ProcessCommand
+  alias Wotex.Matter.SoftwareControllerPort
   alias Wotex.Runtime.ExposedThing
   alias Wotex.ThingDescription
+
+  @peer_base 5800
+  @controller_port 5705
 
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(options), do: GenServer.start_link(__MODULE__, options)
@@ -60,14 +66,49 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
     root
   end
 
+  # The pinned chip-tool reads a NUL-terminated decimal base from the
+  # default store and adds the commissioner id. Keep both UDP families
+  # outside Linux's private ephemeral range, including the mDNS sockets.
+  @spec peer_store!(String.t(), 55 | 56) :: {String.t(), pos_integer()}
+  def peer_store!(root, fabric) when fabric in [55, 56] do
+    directory = Path.join(root, "peer-#{fabric}")
+    path = Path.join(directory, "chip_tool_config.ini")
+    setting = "ListenPort=" <> Base.encode64(Integer.to_string(@peer_base) <> <<0>>)
+
+    case File.mkdir(directory) do
+      :ok ->
+        File.chmod!(directory, 0o700)
+        File.write!(path, "[Default]\n" <> setting <> "\n", [:exclusive])
+        File.chmod!(path, 0o600)
+
+      {:error, :eexist} ->
+        %{type: :directory} = File.lstat!(directory)
+        %{type: :regular, links: 1} = File.lstat!(path)
+        # Reopening an existing controller must never reset its store.
+        true = pinned_port?(path, setting)
+    end
+
+    {directory, @peer_base + fabric}
+  end
+
+  defp pinned_port?(path, setting) do
+    case Enum.map(File.stream!(path), &String.trim/1) do
+      ["[Default]" | lines] ->
+        port = Enum.filter(lines, &String.starts_with?(&1, "ListenPort"))
+        port == [setting] and not Enum.any?(lines, &String.starts_with?(&1, "["))
+
+      _ ->
+        false
+    end
+  end
+
   @spec peer(map(), String.t(), [String.t()], keyword()) :: {String.t(), non_neg_integer()}
   def peer(fixture, root, arguments, options \\ []) do
     true = digest(fixture["peer"]) == fixture["peer_sha256"]
     fabric = Keyword.get(options, :fabric, 55)
     subject = Keyword.get(options, :subject, 770_001)
-    directory = Path.join(root, "peer-#{fabric}")
-    File.mkdir_p!(directory)
-    File.chmod!(directory, 0o700)
+    {directory, port} = peer_store!(root, fabric)
+    :ok = SoftwareControllerPort.available!(port)
 
     common = [
       "--storage-directory",
@@ -80,16 +121,23 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
       Integer.to_string(subject)
     ]
 
-    ProcessCommand.run("/usr/bin/timeout", ["20", fixture["peer"] | arguments ++ common],
-      cd: directory,
-      stderr_to_stdout: true
-    )
+    result =
+      ProcessCommand.run("/usr/bin/timeout", ["20", fixture["peer"] | arguments ++ common],
+        cd: directory,
+        stderr_to_stdout: true
+      )
+
+    :ok = SoftwareControllerPort.available!(port)
+    result
   end
 
   @spec controller_options(map(), String.t(), boolean()) :: keyword()
   def controller_options(fixture, root, reopen \\ false) do
+    :ok = SoftwareControllerPort.available!(@controller_port)
+
     [
       client: Wotex.Matter.Native,
+      listen_port: @controller_port,
       lifecycle: :persistent,
       storage_mode: if(reopen, do: :open_existing, else: :create_new),
       authority: if(reopen, do: :stored, else: :generate_root),

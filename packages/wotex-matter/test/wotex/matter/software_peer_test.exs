@@ -1,3 +1,4 @@
+Code.require_file("../../support/software/exposed_bridge.exs", __DIR__)
 Code.require_file("../../support/software/peer.exs", __DIR__)
 
 defmodule Wotex.Matter.SoftwarePeerTest do
@@ -5,14 +6,57 @@ defmodule Wotex.Matter.SoftwarePeerTest do
 
   use ExUnit.Case, async: false
 
-  alias Wotex.Matter.{SoftwareCommand, SoftwarePeer}
+  alias Wotex.Matter.{SoftwareCommand, SoftwareExposedBridge, SoftwarePeer}
 
   setup do
-    root = Path.join(System.tmp_dir!(), "wotex-peer-#{System.unique_integer([:positive])}")
+    root =
+      Path.join(
+        System.tmp_dir!(),
+        "wotex-peer-#{System.pid()}-#{System.unique_integer([:positive])}"
+      )
+
     File.mkdir!(root)
     File.chmod!(root, 0o700)
     on_exit(fn -> File.rm_rf!(root) end)
     %{root: root}
+  end
+
+  test "the pinned SDK port setting is distinct per commissioner and preserves existing state",
+       %{root: root} do
+    for fabric <- [55, 56] do
+      {directory, listen} = SoftwareExposedBridge.peer_store!(root, fabric)
+      assert listen == 5800 + fabric
+      assert directory == Path.join(root, "peer-#{fabric}")
+      path = Path.join(directory, "chip_tool_config.ini")
+      assert File.read!(path) == "[Default]\nListenPort=NTgwMAA=\n"
+      File.write!(path, "Receipt=bG9jYWw=\n", [:append])
+      before = File.read!(path)
+      assert {^directory, ^listen} = SoftwareExposedBridge.peer_store!(root, fabric)
+      assert File.read!(path) == before
+    end
+  end
+
+  test "a missing or changed port never reinitializes the selected controller", %{root: root} do
+    {directory, _} = SoftwareExposedBridge.peer_store!(root, 55)
+    path = Path.join(directory, "chip_tool_config.ini")
+    setting = File.read!(path)
+
+    for bad <- [
+          "",
+          "[Default]\n",
+          "[Other]\nListenPort=NTgwMAA=\n",
+          "[Default]\nListenPort=MAA=\n",
+          setting <> "ListenPort=MAA=\n",
+          setting <> "[Other]\n"
+        ] do
+      File.write!(path, bad)
+      assert_raise MatchError, fn -> SoftwareExposedBridge.peer_store!(root, 55) end
+      assert File.read!(path) == bad
+    end
+
+    File.rm!(path)
+    assert_raise File.Error, fn -> SoftwareExposedBridge.peer_store!(root, 55) end
+    refute File.exists?(path)
   end
 
   test "WMA-B01 peer readiness spans output chunks and stop reaps its exact child", %{root: root} do
