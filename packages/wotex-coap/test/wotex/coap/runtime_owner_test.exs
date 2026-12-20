@@ -4,11 +4,14 @@ defmodule Wotex.CoAP.RuntimeOwnerTest do
   use ExUnit.Case, async: true
   alias Wotex.CoAP.{Error, Message, RuntimeFrame, RuntimeNative, RuntimeRelay}
 
+  # A runnable test process may observe a worker reply after the operation has expired.
+  @receive_timeout 1_000
+
   test "WCO-C03 WCO-I05 native establishment owns its socket across the subscription handshake" do
     options = options(System.monotonic_time(:millisecond) + 100)
     generation = make_ref()
     {worker, monitor} = RuntimeNative.start(self(), generation, options)
-    assert_receive {:runtime_session, ^generation, ^worker, session}
+    assert_receive {:runtime_session, ^generation, ^worker, session}, @receive_timeout
     assert RuntimeNative.valid_session?(session, worker, self(), options.connection_options)
     refute RuntimeNative.valid_session?(session, self(), worker, options.connection_options)
     refute RuntimeNative.valid_session?(%{pid: self(), timeout: 1}, worker, self(), [])
@@ -20,12 +23,13 @@ defmodule Wotex.CoAP.RuntimeOwnerTest do
 
     assert_receive {:runtime_subscribed, ^generation, ^worker,
                     {:error, %Error{code: :deadline_exceeded}}},
-                   200
+                   @receive_timeout
 
+    assert System.monotonic_time(:millisecond) >= options.deadline
     assert Process.alive?(worker) and Process.alive?(session.pid)
     assert :ok = RuntimeNative.close(session, nil, System.monotonic_time(:millisecond) + 100)
     send(worker, {:halt, generation})
-    assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}
+    assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}, @receive_timeout
     assert :erlang.port_info(socket) == :undefined
     assert :ok = RuntimeNative.close(nil, nil, 0)
     assert :ok = RuntimeNative.abort(nil)
@@ -41,10 +45,13 @@ defmodule Wotex.CoAP.RuntimeOwnerTest do
         ] do
       generation = make_ref()
       {worker, monitor} = RuntimeNative.start(self(), generation, options)
-      assert_receive {:runtime_subscribed, ^generation, ^worker, {:error, %Error{}}}
+
+      assert_receive {:runtime_subscribed, ^generation, ^worker, {:error, %Error{}}},
+                     @receive_timeout
+
       refute_received {:runtime_session, ^generation, _, _}
       send(worker, {:halt, generation})
-      assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}
+      assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}, @receive_timeout
     end
 
     assert {:error, %Error{code: :deadline_exceeded}} =
