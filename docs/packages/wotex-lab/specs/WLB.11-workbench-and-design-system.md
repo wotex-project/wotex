@@ -1,7 +1,15 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.1. Contract: accepted. Implementation status:
+Specification version: 0.37.2. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.2 keeps selected Run records, measurement units and
+report controls visible as the task narrows. Wrap the displayed JSON and
+digests without changing their text or the exported report. Keep each
+measurement's value and unit on one baseline. Preserve the active grid
+cell and its filter, the focused dataset download and the expanded record
+through both layout transitions. A layout change cannot submit a draft,
+start a room, repeat a query or freeze another dataset.
 
 Version 0.37.1 extends keyboard and zoom checks to the Phoenix
 Storybook manager around both example pages. Preserve browser zoom.
@@ -1383,8 +1391,19 @@ Action reviews together at content widths 840, 839, 600, 599 and 320
 pixels and back. Compare the selected text, open digests, grid columns,
 payloads and accessible names. Also check the controls and their colors
 at a 320-pixel viewport in light, dark, high contrast and system themes.
-The complete task inventory and physical assistive-technology runs
-remain open.
+The same layout suite also covers the experiment draft, Run details,
+tensor preview, recorded inputs, session measurements and comparison of
+two Runs in the session report. Use both keyboard and reduced-motion touch.
+Enter a simulator seed and open the sources before starting any room.
+Compare the selected Run's full record with its backend value, then
+check the report link against the selected identifier. Check the preview
+bounds, units, observed and filled counts and quality labels against the
+same Run. Filter the measurements and keep a cell in the `Event` column selected.
+Freeze one dataset explicitly and check the focused download and both
+Run digests across each profile. Include the control's hit area and
+check the room revision, datasets and formal results after each resize.
+These automated checks cover the browser accessibility tree. Physical
+assistive-technology journeys and full design review remain open.
 
 WLB-S11-15, WLB-S11-16, WLB-V11-15 and WLB-V11-16 add design acceptance.
 The initial editable files and representative render inspection are recorded

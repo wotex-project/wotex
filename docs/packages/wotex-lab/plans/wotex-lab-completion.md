@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.42.2. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.42.3. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.42.3 checks WLB-C13 experiment drafts, selected Run details,
+tensor previews, exact record disclosure, filtered measurements and the
+session report. Check focus, units, digests and the room revision across
+all five task widths and back.
 
 Version 1.42.2 checks Storybook output in WLB-C14 with different
 module search paths. Require equal manifests and verify the inventory

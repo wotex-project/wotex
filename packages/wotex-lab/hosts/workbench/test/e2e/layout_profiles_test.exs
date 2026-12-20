@@ -83,6 +83,285 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
     do: analysis(ctx, :touch)
   )
 
+  test("reflow preserves the selected experiment, draft and sources", ctx,
+    do: experiment(ctx, :keys)
+  )
+
+  @tag browser_context_opts: @touch
+  test("touch resizes an experiment draft without starting a room", ctx,
+    do: experiment(ctx, :touch)
+  )
+
+  test("a selected Run keeps its exact inputs and report link while resizing", ctx,
+    do: sources(ctx, :keys)
+  )
+
+  @tag browser_context_opts: @touch
+  test("touch keeps the full record open through every layout", ctx, do: sources(ctx, :touch))
+
+  test("a metric selection, frozen dataset and both Run records survive reflow", ctx,
+    do: monitoring(ctx, :keys)
+  )
+
+  @tag browser_context_opts: @touch
+  test("touch preserves the measurement scope and report comparison", ctx,
+    do: monitoring(ctx, :touch)
+  )
+
+  test("Run parameters and tensor values remain tied to the selected record", ctx,
+    do: details(ctx, :keys)
+  )
+
+  @tag browser_context_opts: @touch
+  test("the data preview stays readable with touch and reduced motion", ctx,
+    do: details(ctx, :touch)
+  )
+
+  defp details(%{conn: conn, token: token}, mode) do
+    motion(conn, mode)
+    summary = ".wl-run-context summary"
+
+    conn =
+      conn
+      |> two_runs(mode)
+      |> visit("/runs/run-1?view=details")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> activate(mode, summary)
+      |> assert_has(".wl-run-context details[open] .wl-meta-list")
+      |> press(".wl-run-context a[href='/evidence?run=run-1']", "Shift+Tab")
+      |> assert_has(summary <> ":focus")
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    snapshot = Room.snapshot(room)
+    roles = BrowserAccessibility.snapshot(conn.frame_id, ".wl-run-context")
+    assert {"definition", "run-1"} in roles
+    assert {"term", "Cleanup"} in roles
+    assert {"link", "Sources"} in roles
+    assert {"table", "Run assertions"} in roles
+
+    for {width, profile, top} <- @round_trip do
+      resize_parent(conn, width, profile)
+      assert_panel_bounds(conn, "#wl-run-panel-run-1", width, top)
+      assert_focus(conn, summary, mode)
+      assert_has(conn, ".wl-run-context details[open]")
+      assert BrowserAccessibility.snapshot(conn.frame_id, ".wl-run-context") == roles
+      BrowserAccessibility.audit(conn, {mode, :details, width})
+      assert Room.snapshot(room) == snapshot
+    end
+
+    preview = "[role=region][aria-label='Bounded value preview']"
+
+    conn =
+      conn
+      |> visit("/runs/run-1?view=data")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> press("[role=region][aria-label='Feature metadata']", "Tab")
+      |> assert_has(preview <> ":focus")
+
+    data = BrowserAccessibility.snapshot(conn.frame_id, ".wl-run-context")
+    assert {"term", "Quality shape"} in data
+    assert {"columnheader", "unit"} in data
+    assert {"columnheader", "observed"} in data
+    assert {"columnheader", "filled"} in data
+    assert_has(conn, preview <> " td", text: "quality")
+
+    for {width, profile, top} <- @round_trip do
+      resize_parent(conn, width, profile)
+      assert_panel_bounds(conn, "#wl-run-panel-run-1", width, top)
+      assert_focus(conn, preview, mode)
+      assert BrowserAccessibility.snapshot(conn.frame_id, ".wl-run-context") == data
+      BrowserAccessibility.audit(conn, {mode, :data, width})
+      assert Room.snapshot(room) == snapshot
+    end
+  end
+
+  defp experiment(%{conn: conn, token: token}, mode) do
+    motion(conn, mode)
+    field = "#parameter-window_anomaly-seed"
+
+    conn =
+      conn
+      |> visit("/experiments")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> activate(mode, "button[phx-value-id=window_anomaly]")
+      |> assert_has("#run-window_anomaly")
+      |> fill_in("Simulator seed", with: "317")
+      |> activate(mode, "#experiment-window_anomaly summary")
+      |> assert_has("#experiment-window_anomaly details[open] .wl-provenance")
+      |> press("#parameter-window_anomaly-count", "Shift+Tab")
+      |> assert_has(field <> ":focus")
+
+    provenance = BrowserAccessibility.snapshot(conn.frame_id, "#experiment-window_anomaly details")
+    assert {"term", "dataset"} in provenance
+
+    for {width, profile, top} <- @round_trip do
+      resize_parent(conn, width, profile)
+      assert_panel_bounds(conn, "#wl-experiments-panel", width, top)
+      assert_focus(conn, field, mode)
+      assert_has(conn, "button[phx-value-id=window_anomaly][aria-pressed=true]")
+      assert_has(conn, "#run-window_anomaly button[type=submit]:enabled")
+      assert value(conn, "document.querySelector('#{field}').value") == "317"
+
+      assert BrowserAccessibility.snapshot(conn.frame_id, "#experiment-window_anomaly details") ==
+               provenance
+
+      BrowserAccessibility.audit(conn, {mode, :experiment, width})
+      assert {:ok, %{room: nil}} = Sessions.verify(token)
+    end
+  end
+
+  defp thermal(conn, mode) do
+    conn
+    |> visit("/experiments")
+    |> assert_has("[data-phx-main].phx-connected")
+    |> activate(mode, "#run-thermal button[type=submit]")
+    |> assert_has("#wl-run-result .wl-run-value", text: "°C")
+    |> assert_has("#wl-run-result", text: "Inert proposal")
+  end
+
+  defp two_runs(conn, mode) do
+    conn
+    |> thermal(mode)
+    |> visit("/experiments?experiment=window_anomaly")
+    |> assert_has("[data-phx-main].phx-connected")
+    |> activate(mode, "#run-window_anomaly button[type=submit]")
+    |> assert_path("/runs/run-2")
+    |> assert_has("#wl-run-result")
+  end
+
+  defp sources(%{conn: conn, token: token}, mode) do
+    motion(conn, mode)
+    summary = "#wl-run-sources summary"
+
+    conn =
+      conn
+      |> two_runs(mode)
+      |> visit("/evidence?run=run-1")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> activate(mode, summary)
+      |> assert_has("#wl-run-sources details[open] pre")
+      |> press("#wl-run-sources .wl-actions a:first-child", "Shift+Tab")
+      |> assert_has(summary <> ":focus")
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    snapshot = Room.snapshot(room)
+    run = Enum.find(snapshot.runs, &(&1.id == "run-1"))
+    other = Enum.find(snapshot.runs, &(&1.id == "run-2"))
+    assert run.record_digest != other.record_digest
+    record = value(conn, "document.querySelector('#wl-run-sources pre').textContent")
+    assert JSON.decode!(record) == Wotex.Lab.Evidence.Record.to_map(run.record)
+
+    for {width, profile, top} <- @round_trip do
+      resize_parent(conn, width, profile)
+      assert_panel_bounds(conn, "#wl-evidence-panel", width, top)
+      assert_focus(conn, summary, mode)
+      assert_has(conn, "#wl-run-sources details[open] pre")
+      assert value(conn, "document.querySelector('#wl-run-sources pre').textContent") == record
+      assert_has(conn, "#wl-run-sources .wl-meta-list code", text: run.record_digest)
+      refute_has(conn, "#wl-run-sources .wl-meta-list code", text: other.record_digest)
+      assert_has(conn, "#wl-run-sources a[download][href='/evidence/report.json?run=run-1']")
+      roles = BrowserAccessibility.snapshot(conn.frame_id, "#wl-run-sources")
+      assert {"link", "Export report"} in roles
+      assert {"code", run.record_digest} in roles
+      BrowserAccessibility.audit(conn, {mode, :sources, width})
+      assert Room.snapshot(room) == snapshot
+    end
+  end
+
+  defp monitoring(%{conn: conn, token: token}, mode) do
+    motion(conn, mode)
+    grid = "#wl-session-measurements [role=grid]"
+    cell = grid <> " [role=gridcell][aria-colindex='2']"
+
+    conn =
+      conn
+      |> two_runs(mode)
+      |> visit("/metrics")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> activate(mode, "#wl-session-measurements > summary")
+      |> select("Component", option: "scenario")
+      |> select("Operation", option: "inference")
+      |> activate(mode, "#metric-query > button")
+      |> assert_has("#metric-query:not(.phx-submit-loading) button:enabled")
+      |> assert_has(grid <> " [role=gridcell][aria-colindex='2']", text: "scenario.inference")
+      |> press(grid <> " [role=gridcell][tabindex='0']", "ArrowRight")
+      |> assert_has(cell <> ":focus")
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    snapshot = Room.snapshot(room)
+    assert snapshot.datasets == []
+    samples = BrowserAccessibility.snapshot(conn.frame_id, grid)
+    panels = BrowserAccessibility.snapshot(conn.frame_id, ".wl-metric-grid")
+    assert_has(conn, ".wl-metric-grid", text: "Freshness")
+    assert_has(conn, ".wl-metric-grid", text: "overwritten")
+    assert_has(conn, ".wl-metric-grid", text: "ms")
+    assert_has(conn, cell <> ":focus", text: "scenario.inference")
+
+    for {width, profile, top} <- @round_trip do
+      resize_parent(conn, width, profile)
+      assert_panel_bounds(conn, "#wl-metrics-panel", width, top)
+      assert_focus(conn, cell, mode)
+
+      assert value(conn, """
+             (() => {
+               const table = document.querySelector('#wl-session-measurements [role=grid]')
+               const value = document.querySelector('.wl-metric-value span')
+               const unit = document.querySelector('.wl-metric-value small')
+               return table.scrollWidth <= table.clientWidth &&
+                 parseFloat(getComputedStyle(unit).fontSize) >= 12 &&
+                 value.getBoundingClientRect().top <= unit.getBoundingClientRect().top &&
+                 value.getBoundingClientRect().bottom >= unit.getBoundingClientRect().bottom
+             })()
+             """)
+
+      assert value(conn, "document.querySelector('#metric-component').value") == "scenario"
+      assert value(conn, "document.querySelector('#metric-operation').value") == "inference"
+      assert BrowserAccessibility.snapshot(conn.frame_id, grid) == samples
+      assert BrowserAccessibility.snapshot(conn.frame_id, ".wl-metric-grid") == panels
+      BrowserAccessibility.audit(conn, {mode, :monitor, width})
+      assert Room.snapshot(room) == snapshot
+    end
+
+    conn
+    |> activate(mode, "button[phx-click=export_dataset]")
+    |> assert_has(".wl-flash[role=status]", text: "Frozen dataset-1")
+    |> visit("/evidence")
+    |> assert_has("[data-phx-main].phx-connected")
+    |> compare_report(mode, room)
+  end
+
+  defp compare_report(conn, mode, room) do
+    snapshot = Room.snapshot(room)
+    assert [dataset] = snapshot.datasets
+    assert dataset.rows > 0
+    assert Enum.all?(dataset.samples, &(&1.component == :scenario and &1.operation == :inference))
+    assert length(snapshot.runs) == 2
+    assert snapshot.formal == []
+    download = "#evidence-datasets a[download]"
+    press(conn, "#formal-property", "Shift+Tab")
+    assert_has(conn, download <> ":focus")
+    roles = BrowserAccessibility.snapshot(conn.frame_id, "#wl-evidence-panel")
+    assert {"link", "Export session report"} in roles
+    assert {"link", "Download dataset-1"} in roles
+    assert {"code", dataset.digest} in roles
+
+    for {width, profile, top} <- @round_trip do
+      resize_parent(conn, width, profile)
+      assert_panel_bounds(conn, "#wl-evidence-panel", width, top)
+      assert_focus(conn, download, mode)
+
+      for run <- snapshot.runs do
+        assert_has(conn, "#evidence-runs a[href='/runs/#{run.id}']", text: run.id)
+        assert_has(conn, "#evidence-runs code", text: run.record_digest)
+        assert {"code", run.record_digest} in roles
+      end
+
+      assert BrowserAccessibility.snapshot(conn.frame_id, "#wl-evidence-panel") == roles
+      BrowserAccessibility.audit(conn, {mode, :compare, width})
+      assert Room.snapshot(room) == snapshot
+    end
+  end
+
   defp analysis(%{conn: conn, token: token}, mode) do
     motion(conn, mode)
 

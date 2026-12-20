@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.1. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.2. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.2 follows the subject across the whole width range.
+Keep an unfinished experiment draft before room creation. Inspect a
+specific Run when a newer one exists. Show measurements with their
+units and preserve a focused cell in the `Event` column. In the session report, keep
+the frozen dataset link in view and the two Run digests distinct.
 
 Version 0.26.1 keeps both development catalogue pages operable by
 keyboard. Check names and focus for the index, zoom behavior and live

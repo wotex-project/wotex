@@ -1894,6 +1894,72 @@ fieldset.wl-actions {
 .wl-run-context table :is(th, td):last-child {
   padding-right: 0;
 }
+:is(#wl-run-sources, .wl-run-context) .wl-meta-list {
+  display: grid;
+  grid-template-columns: minmax(0, 5rem) minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+:is(#wl-run-sources, .wl-run-context) .wl-meta-list dt {
+  color: var(--wl-color-muted);
+}
+:is(#wl-run-sources, .wl-run-context) .wl-meta-list dd {
+  margin: 0;
+}
+:is(#wl-run-sources, .wl-run-context) .wl-meta-list dd,
+#wl-run-sources pre {
+  overflow-wrap: anywhere;
+}
+#wl-run-sources pre {
+  white-space: pre-wrap;
+}
+#wl-evidence-panel .wl-table :is(th, td) {
+  padding: 6px 4px;
+  font-size: 0.75rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+#wl-evidence-panel .wl-table td:first-child {
+  white-space: nowrap;
+}
+#wl-evidence-panel .wl-table code {
+  font-size: 1em;
+  overflow-wrap: anywhere;
+}
+#wl-evidence-panel .wl-table a {
+  display: inline-block;
+  padding-block: 4px;
+  white-space: nowrap;
+}
+#wl-session-measurements .wl-metric-panel {
+  min-height: 0;
+  margin-top: 0;
+}
+#wl-session-measurements .wl-metric-panel h3 {
+  margin-block: 0;
+}
+#wl-session-measurements .wl-metric-value {
+  margin: 4px 0 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  letter-spacing: normal;
+}
+#wl-session-measurements .wl-metric-value small {
+  margin-left: 4px;
+  font-size: 0.75rem;
+}
+#wl-session-measurements .wl-island-grid-row {
+  grid-template-columns: minmax(4.25rem, 1fr) minmax(0, 1.6fr) minmax(3.5rem, 1fr) minmax(
+      4.25rem,
+      1fr
+    );
+}
+#wl-session-measurements .wl-island-grid-row > * {
+  min-width: 0;
+  padding: 6px 2px;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+}
 .wl-source-inputs {
   display: grid;
   gap: 8px;
