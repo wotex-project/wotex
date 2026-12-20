@@ -74,7 +74,12 @@ defmodule Wotex.Zigbee.Routes do
 
   def new(_, _), do: failure(:invalid_value)
 
-  @doc "Checks complete table fields and bounded entries after a consumer copies a value."
+  @doc """
+  Checks bounded entries and custody across the complete table.
+
+  Current entries must belong to this epoch. All entries sharing a route
+  must be conflicted, including records retained across owner replacement.
+  """
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = table) do
     map_size(table) == 5 and
@@ -83,7 +88,7 @@ defmodule Wotex.Zigbee.Routes do
       in_range?(table.capacity, 1, 1_024) and
       in_range?(table.generation, 0, @max_generation) and is_map(table.entries) and
       map_size(table.entries) <= table.capacity and
-      Enum.all?(table.entries, fn {ieee, entry} -> valid_entry?(ieee, entry, table.generation) end)
+      valid_claims?(table)
   end
 
   def valid?(_), do: false
@@ -375,14 +380,38 @@ defmodule Wotex.Zigbee.Routes do
 
   defp stale_entry?(previous, entry) do
     previous.owner_epoch == entry.owner_epoch and
-      (entry.owner_sequence < previous.owner_sequence or
+      (entry.observed_at_ms < previous.observed_at_ms or
+         entry.owner_sequence < previous.owner_sequence or
          (entry.owner_sequence == previous.owner_sequence and
             {entry.route_address, entry.observed_at_ms} !=
               {previous.route_address, previous.observed_at_ms}))
   end
 
-  defp valid_entry?(ieee, entry, generation) when is_map(entry) do
-    Enum.sort(Map.keys(entry)) == Enum.sort(@entry_keys) and
+  defp valid_claims?(table) do
+    claims =
+      Enum.reduce_while(table.entries, %{}, fn {ieee, entry}, seen ->
+        if valid_entry?(ieee, entry, table.generation) and
+             (entry.status != :current or entry.owner_epoch == table.epoch) and
+             compatible_claim?(seen, entry) do
+          {:cont, Map.put(seen, entry.route_address, entry.status)}
+        else
+          {:halt, :invalid}
+        end
+      end)
+
+    is_map(claims)
+  end
+
+  defp compatible_claim?(seen, entry) do
+    case Map.fetch(seen, entry.route_address) do
+      :error -> true
+      {:ok, :conflicted} -> entry.status == :conflicted
+      {:ok, _} -> false
+    end
+  end
+
+  defp valid_entry?(ieee, entry, generation) when map_size(entry) == length(@entry_keys) do
+    Enum.all?(@entry_keys, &Map.has_key?(entry, &1)) and
       entry.peer_ieee == ieee and valid_ieee?(ieee) and
       in_range?(Map.get(entry, :route_address), 0, 0xFFF7) and
       is_reference(Map.get(entry, :owner_epoch)) and

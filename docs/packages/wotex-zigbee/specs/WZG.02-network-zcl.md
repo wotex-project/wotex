@@ -1,6 +1,6 @@
 # WZG.02 — Network continuity, interviews and ZCL
 
-Version: 0.16.1-target. The catalogue records implementation status separately.
+Version: 0.16.2-target. The catalogue records implementation status separately.
 
 ## Network identity and security
 
@@ -166,6 +166,14 @@ route; an older result cannot restore the prior route. Different identities
 claiming one route remain conflicted, even if one claim cannot fit in the
 table. Retain the returned conflict table before further traffic. Removing a
 claim does not grant authority to the remaining conflicted claim.
+
+Validate all claims before resolving a source or dispatching a request.
+A copied table with a current entry from another epoch or multiple claims
+on one route without every claim marked conflicted returns `:invalid_value`.
+A valid quarantined table still reports `:route_conflict` for that route.
+Within an epoch, a higher sequence may break a tie in observation time,
+but an earlier observation still returns `:stale_observation` and leaves the
+table unchanged.
 
 The consumer supplies monotonic time and a lifetime from the identity
 observation, at most 24 hours. Adopting an old result does not refresh that

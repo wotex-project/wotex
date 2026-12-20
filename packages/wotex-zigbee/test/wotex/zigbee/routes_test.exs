@@ -124,6 +124,42 @@ defmodule Wotex.Zigbee.RoutesTest do
              Routes.resolve(table, event(epoch, 0x1234, 11), 11)
   end
 
+  test "copied claims on a shared address must all remain quarantined" do
+    epoch = make_ref()
+    {:ok, empty} = Routes.new(epoch)
+    {:ok, single} = Routes.adopt(empty, proof(epoch), 10, 30)
+    {:error, _, conflict} = Routes.adopt(single, proof(epoch, @second), 10, 30)
+    assert Routes.valid?(conflict)
+
+    for who <- [@first, @second], status <- [:current, :unverified] do
+      entry = %{conflict.entries[who] | status: status, last_conflict: nil}
+      copied = %{conflict | entries: Map.put(conflict.entries, who, entry)}
+      refute Routes.valid?(copied)
+
+      assert {:error, %Error{kind: :invalid_value}} =
+               Routes.check_peer(copied, who, 0x1234, epoch, 11)
+
+      assert {:error, %Error{kind: :invalid_value}} =
+               Routes.resolve(copied, event(epoch, 0x1234, 11), 11)
+    end
+
+    refute Routes.valid?(%{single | epoch: make_ref()})
+    {:ok, rebound} = Routes.rebind(conflict, make_ref())
+    assert Routes.valid?(rebound)
+  end
+
+  test "a larger sequence with an earlier observation cannot rewind custody" do
+    epoch = make_ref()
+    {:ok, empty} = Routes.new(epoch)
+    {:ok, table} = Routes.adopt(empty, proof(epoch), 10, 30)
+    old = proof(epoch, @first, 0x5678, 9)
+    [step] = old.steps
+    copied = %{old | steps: [%{step | response: %{step.response | owner_sequence: 11}}]}
+
+    assert {:error, %Error{kind: :stale_observation}, ^table} = Routes.adopt(table, copied, 11, 30)
+    assert {:ok, 40} = Routes.check_request(table, request(), epoch, 11)
+  end
+
   test "old result adoption cannot refresh expiry and source security disposition stays unchanged" do
     epoch = make_ref()
     {:ok, table} = Routes.new(epoch)

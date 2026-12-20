@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.10.1. The catalogue is authoritative for implementation status.
+Version: 1.10.2. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -64,6 +64,8 @@ Version: 1.10.1. The catalogue is authoritative for implementation status.
 - An inert consumer-owned route ledger explicitly adopts complete interviews,
   replaces a rejoined identity's route, quarantines conflicting claims and
   fences source resolution by owner epoch, expiry, time and bounded sequence.
+  Reject copied tables with conflicting current claims or mixed current
+  epochs and reject a time reversal even when the sequence advances.
   Guarded AF sends check the current supplied table before I/O and clamp their
   deadline to custody expiry. Consumers retain the latest table, including
   conflict updates; host custody does not establish radio authentication.

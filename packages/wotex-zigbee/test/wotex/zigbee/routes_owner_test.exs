@@ -70,6 +70,23 @@ defmodule Wotex.Zigbee.RoutesOwnerTest do
     refute_receive {:serial_write, _}, 10
   end
 
+  test "two copied current claims on one address cannot reach the serial adapter" do
+    {handle, _, result} = inspect_peer()
+    {:ok, routes} = Routes.new(result.owner_epoch)
+    {:ok, routes} = Routes.adopt(routes, result, now(), 5_000)
+    other = <<1::64>>
+    duplicate = %{routes.entries[@ieee] | peer_ieee: other}
+    copied = %{routes | entries: Map.put(routes.entries, other, duplicate)}
+
+    for ieee <- [@ieee, other] do
+      assert {:error, %Error{kind: :invalid_value}} =
+               Zigbee.send_routed_data(handle, copied, %{request() | peer_ieee: ieee}, 1_000)
+    end
+
+    assert {:ok, ^handle} = Zigbee.handle(handle.owner)
+    refute_received {:serial_write, _}
+  end
+
   test "a queued guarded send rechecks custody expiry and leaves the owner usable" do
     {handle, _, result} = inspect_peer()
     {:ok, routes} = Routes.new(result.owner_epoch)
