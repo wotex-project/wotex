@@ -1,6 +1,6 @@
 # Wotex BLE completion contract
 
-Plan version: 1.11.5. Package baseline: 0.1.0.
+Plan version: 1.11.6. Package baseline: 0.1.0.
 
 The [WBL.08 successor](../specs/WBL.08-write-modes-and-native-hosts.md) is partial.
 Its explicit BlueZ modes, command flag/current-MTU admission and native queue
@@ -18,6 +18,11 @@ reply ahead of a participant exit. Inspect the independent peer's input.
 A canceled queued command must be absent. Preserve the active write's
 uncertainty when the owner or the connection is lost. After a queued caller
 exits, verify that a live caller can still check the same session's health.
+
+For CoreBluetooth, queue a subscription behind a submitted write and
+pause delivery. Put the write reply ahead of caller or receiver loss.
+Check the write result, unchanged wire sequence, released reservation
+and absence of a native subscribe request. The session must remain usable.
 
 The [CoreBluetooth operation contract](../specs/WBL.08-corebluetooth-host-v1.md)
 and portable native component now supply mode/length/readiness admission,

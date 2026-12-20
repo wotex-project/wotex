@@ -530,8 +530,12 @@ exit cannot replace a specific native/timeout error with a monitor race. Early
 reports stay within their reserved credit until the caller consumes its handle
 reply and claims delivery; the opening reply does not consume a report slot.
 Caller loss after native handoff or expired claim retires the generation.
-Dead queued callers release unsent custody without dispatch. No synthetic
-initial read or automatic acknowledgement occurs.
+Before dispatching a queued start, check the establishing caller, receiver
+and delivery process directly, even if a monitor notification is pending.
+Loss of any participant releases the reservation without consuming a wire
+ID, sending a native request or interrupting other operations. A surviving
+caller receives `disconnected`. No synthetic initial read or automatic
+acknowledgement occurs.
 
 Reports require the exact closed native frame, generation, subscription, route,
 next per-stream sequence and canonical 0..512-byte value. Delivery metadata has

@@ -903,8 +903,15 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
 
   defp dispatch_entry(state, entry) do
     cond do
-      not NativeOwnership.local_alive?(elem(entry.from, 0)) ->
+      not queued_participants_alive?(state, entry) ->
         release(entry)
+
+        if entry.kind == :subscribe do
+          send(
+            elem(entry.from, 0),
+            {:ble_stream_closed, state.handle.reference, {:error, Error.new(:disconnected)}}
+          )
+        end
 
         if entry.kind == :unsubscribe,
           do: close(state, Error.new(:disconnected)),
@@ -929,6 +936,20 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
           else: close(state, Error.new(:transport_error))
     end
   end
+
+  # For a stream the wire caller is a delivery process. It may still be
+  # waiting to process a monitor for either public participant.
+  defp queued_participants_alive?(state, %{kind: :subscribe, from: {delivery, _}}) do
+    case state.subscriptions[delivery] do
+      %{waiter: {caller, _}, config: %{receiver: receiver}} ->
+        Enum.all?([delivery, caller, receiver], &NativeOwnership.local_alive?/1)
+
+      _ ->
+        false
+    end
+  end
+
+  defp queued_participants_alive?(_, entry), do: NativeOwnership.local_alive?(elem(entry.from, 0))
 
   defp available(state, route) do
     if ReportFlow.used?(state.flow, route.route) or

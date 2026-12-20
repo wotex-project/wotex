@@ -1,6 +1,6 @@
 # WBL.08 — Explicit write modes and native host parity
 
-Version: 0.11.2. Updated: 2026-12-19. Status: accepted target.
+Version: 0.11.3. Updated: 2026-12-20. Status: accepted target.
 Implementation: partial; explicit BlueZ modes and native queue evidence are
 implemented. The CoreBluetooth SDK owner, native process, explicit macOS build
 and public point Client/Runtime integration are implemented with scoped software

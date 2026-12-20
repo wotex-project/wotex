@@ -934,6 +934,68 @@ defmodule Wotex.BLE.CoreBluetoothClientTest do
     assert_retired(path)
   end
 
+  for lost <- [:caller, :receiver] do
+    test "dispatch checks the queued subscription #{lost} before the delivery owner processes loss",
+         context do
+      {session, path} = connected(context, "stream-point-hold")
+      connection = session.handle.pid
+      write = Task.async(fn -> BLE.write(session, @unique, <<1>>) end)
+      eventually(fn -> match?(%{submitted: true}, :sys.get_state(connection).active) end)
+      receiver = spawn(fn -> receive do: (:stop -> :ok) end)
+      on_exit(fn -> Process.exit(receiver, :kill) end)
+      parent = self()
+
+      caller =
+        spawn(fn ->
+          result = BLE.subscribe(session, %{address: @unique, receiver: receiver})
+          send(parent, {:opening, result})
+        end)
+
+      eventually(fn -> queue_size(session) == 1 end)
+      state = :sys.get_state(connection)
+      [delivery] = Map.keys(state.subscriptions)
+      closed = Process.monitor(delivery)
+      participant = Map.fetch!(%{caller: caller, receiver: receiver}, unquote(lost))
+      :ok = :sys.suspend(delivery)
+
+      try do
+        lose_queued_participant(connection, state, participant)
+        assert {:ok, :written} = Task.await(write)
+        next = :sys.get_state(connection)
+        assert next.sequence == state.sequence
+        assert next.subscriptions == %{}
+        assert next.queue == []
+      after
+        :sys.resume(delivery)
+      end
+
+      assert_receive {:DOWN, ^closed, :process, ^delivery, _}, 1000
+
+      if participant == receiver do
+        assert_receive {:opening, {:error, %Error{code: :disconnected}}}, 1000
+      end
+
+      assert {:ok, _} = BLE.health_check(session)
+      refute Enum.any?(calls(path), &(&1["operation"] == "subscribe"))
+      assert :ok = BLE.disconnect(session)
+      assert_retired(path)
+    end
+  end
+
+  defp lose_queued_participant(connection, state, participant) do
+    monitor = Process.monitor(participant)
+    :ok = :sys.suspend(connection)
+
+    try do
+      true = Port.command(state.port, ~s({"fixture":"release"}\n))
+      eventually(fn -> queued_native_reply?(connection, state.port, state.active.id) end)
+      Process.exit(participant, :kill)
+      assert_receive {:DOWN, ^monitor, :process, ^participant, :killed}, 1000
+    after
+      :sys.resume(connection)
+    end
+  end
+
   test "receiver loss removes an unsent subscription without interrupting a submitted write",
        context do
     {session, path} = connected(context, "stream-point-hold")
