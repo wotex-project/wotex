@@ -3,10 +3,9 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookProfilesTest do
 
   use PhoenixTest.Playwright.Case, async: false
 
-  alias PlaywrightEx.{BrowserContext, Frame, Route}
+  alias PlaywrightEx.Frame
   alias WotexLabWorkbench.Storybook.DesignContract
-  alias WotexLabWorkbench.Test.{BrowserAccessibility, CatalogueLayout, StorybookServer}
-  alias WotexLabWorkbenchWeb.Endpoint
+  alias WotexLabWorkbench.Test.{BrowserAccessibility, CatalogueLayout}
 
   @moduletag :e2e
   @moduletag browser_context_opts: [service_workers: "block"]
@@ -20,53 +19,8 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookProfilesTest do
      "[role=tab]:nth-child(2):focus[aria-selected=true]"}
   ]
 
-  setup_all do
-    directory = Path.expand("../../storybook-static", __DIR__)
-
-    server =
-      start_supervised!(
-        {Bandit,
-         plug: {StorybookServer, directory}, ip: {127, 0, 0, 1}, port: 0, startup_log: false}
-      )
-
-    {:ok, {_, port}} = ThousandIsland.listener_info(server)
-    %{port: port}
-  end
-
-  setup %{conn: conn, port: port} do
-    {:ok, {_, live}} = Endpoint.server_info(:http)
-    owner = self()
-
-    {:ok, _} =
-      BrowserContext.route(
-        conn.context_id,
-        "**/*",
-        fn route, request ->
-          uri = URI.parse(request.url)
-
-          if uri.host == "127.0.0.1" and uri.scheme == "http" and uri.port in [port, live] do
-            Route.continue(route)
-          else
-            send(owner, :external_request)
-            Route.abort(route, error_code: "blockedbyclient")
-          end
-        end,
-        timeout: 5_000
-      )
-
-    response =
-      PlaywrightEx.send(
-        %{
-          guid: conn.page_id,
-          method: :set_viewport_size,
-          params: %{viewport_size: %{width: 1440, height: 900}}
-        },
-        timeout: 5_000
-      )
-
-    refute Map.has_key?(response, :error), inspect(response)
-    :ok
-  end
+  setup_all {CatalogueLayout, :serve}
+  setup {CatalogueLayout, :isolate}
 
   test "live and static examples retain identical seeded controls and local selection", ctx do
     check_profiles(ctx, :keys)

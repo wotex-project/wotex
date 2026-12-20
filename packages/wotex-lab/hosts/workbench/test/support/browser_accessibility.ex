@@ -13,7 +13,18 @@ defmodule WotexLabWorkbench.Test.BrowserAccessibility do
     PhoenixTest.Playwright.unwrap(conn, fn %{frame_id: frame} -> audit_frame(frame, label) end)
   end
 
-  defp audit_frame(frame, label) do
+  @doc "Audits an entire example inside a third-party catalogue manager."
+  @spec audit_component(PhoenixTest.Playwright.t(), term(), String.t()) ::
+          PhoenixTest.Playwright.t()
+  def audit_component(conn, label, selector) do
+    PhoenixTest.Playwright.unwrap(conn, fn %{frame_id: frame} ->
+      encoded = JSON.encode!(selector)
+      assert value(frame, "document.querySelectorAll(#{encoded}).length") == 1
+      audit_frame(frame, label, "document.querySelector(#{encoded})")
+    end)
+  end
+
+  defp audit_frame(frame, label, scope \\ "document") do
     unless value(frame, "window.axe?.version === '#{@version}'") do
       code = File.read!("node_modules/axe-core/axe.min.js")
       assert @version = value(frame, code <> "\n; window.axe.version")
@@ -21,7 +32,7 @@ defmodule WotexLabWorkbench.Test.BrowserAccessibility do
 
     violations =
       value(frame, """
-      window.axe.run(document, {resultTypes: ["violations"]}).then(report =>
+      window.axe.run(#{scope}, {resultTypes: ["violations"]}).then(report =>
         report.violations.map(({id, nodes}) => [id, nodes.map(node => node.target)]))
       """)
 

@@ -1,3 +1,4 @@
+import "$lib/catalogue/review-examples/review-examples.css"
 import "$lib/islands/design-system.css"
 import { WotexLabSvelteIsland } from "$lib/islands/hook.ts"
 import { observeLayoutProfile } from "$lib/layout-profile.ts"

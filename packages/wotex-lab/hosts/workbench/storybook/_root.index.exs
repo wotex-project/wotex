@@ -7,6 +7,8 @@ defmodule WotexLabWorkbench.Stories.Root do
   def folder_name, do: "Wotex qualification"
 
   @spec entry(String.t()) :: keyword()
+  def entry("review"), do: [name: "Action review states"]
+
   def entry("islands") do
     [name: "Live island integration"]
   end

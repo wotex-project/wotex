@@ -103,8 +103,13 @@ the generated seed before starting its Things; invalid or missing data refuses
 startup. Browser islands receive only server snapshots. Static Storybook imports
 the generated examples; production bundles exclude them. In development and
 test, Phoenix Storybook is mounted by this application at `/storybook` and
-reads the same bounded `priv/seeds/islands.json` artifact. It is absent from
-production compilation, the router and the release dependency closure.
+reads the shared `priv/seeds/islands.json` and `priv/seeds/components.json`
+artifacts. Open <http://localhost:4000/storybook/review> or choose
+**Lab tasks → Action review → States** in static Storybook. The ten examples
+share their payload digests. Expand a digest or enter a local note to check
+reflow. No example sends a decision to a room. The Phoenix Storybook
+manager is absent from production compilation, the router and the release
+dependency closure.
 This host uses disposable room processes rather than Ash resources or a database.
 
 `WOTEX_PATH_DEPS=1` is the sole workspace switch. With it unset, dependencies

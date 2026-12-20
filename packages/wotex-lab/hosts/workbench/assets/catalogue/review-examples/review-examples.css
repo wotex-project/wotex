@@ -1,0 +1,66 @@
+/* Containers here belong to the catalogue. Both renderers use the same content widths. */
+.wl-review-example {
+  container: review / inline-size;
+  background: var(--wotex-semantic-color-surface);
+  color: var(--wotex-semantic-color-text);
+  border-block-start: 1px solid var(--wotex-semantic-color-border);
+  overflow-wrap: anywhere;
+}
+
+.wl-review-content {
+  display: grid;
+  gap: var(--wotex-semantic-space-section);
+  align-items: start;
+  padding: var(--wotex-semantic-space-panel);
+}
+
+.wl-review-content > * {
+  min-width: 0;
+}
+
+.wl-review-content :is(h2, p) {
+  margin: 0 0 0.5rem;
+}
+
+.wl-review-content h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.wl-review-content label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.wl-review-content input {
+  min-height: 2.75rem;
+  min-width: 0;
+  padding-inline: var(--wotex-semantic-space-control-x);
+  border: 1px solid var(--wotex-semantic-color-control-border);
+  border-radius: var(--wotex-semantic-radius-control);
+  background: var(--wotex-semantic-color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.wl-review-content summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+
+.wl-review-content :is(summary, input):focus-visible {
+  outline: 2px solid var(--wotex-semantic-color-focus);
+  outline-offset: 2px;
+}
+
+@container review (min-width: 600px) {
+  .wl-review-content {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container review (min-width: 840px) {
+  .wl-review-content {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -416,6 +416,46 @@ components =
     ]
   })
 
+review_states = [
+  {"loading", "Loading review", "Wait for the current Run before making a decision."},
+  {"empty", "No pending Action", "Return to the Run to inspect its result."},
+  {"denied", "Approval denied", "The current operator cannot approve this Action."},
+  {"stale", "Review expired", "Cancel this Run before requesting a fresh proposal."},
+  {"disconnected", "Connection lost",
+   "Reconnect to review this Action before approving or cancelling."},
+  {"reconnecting", "Reconnecting", "Wait for the room to confirm the current review."},
+  {"invalid", "Input changed", "Reopen the review and check the proposed input."},
+  {"pending", "Approval pending", "Waiting for the room to confirm approval."},
+  {"unknown", "Approval outcome unknown", "Reconnect to check this Run."},
+  {"accepted", "Approval accepted", "Check the reported Property for the simulated result."}
+]
+
+review_examples =
+  for {state, title, message} <- review_states do
+    proposal =
+      unless state in ["loading", "empty"] do
+        %{"thing" => actuator["id"], "action" => "setTarget", "input" => "21 °C"}
+      end
+
+    snapshot = %{
+      "state" => state,
+      "title" => title,
+      "message" => message,
+      "run" => "run-1",
+      "revision" => 7,
+      "proposal" => proposal,
+      "connected" => state not in ["disconnected", "reconnecting", "unknown"],
+      "command" => if(state in ["pending", "unknown", "accepted"], do: "approval-7")
+    }
+
+    local = %{"draft" => "", "details" => false}
+    payload = %{"snapshot" => snapshot, "local" => local}
+    {:ok, digest} = Wotex.Lab.Island.CanonicalJSON.digest(payload)
+    %{"id" => "review-" <> state, "digest" => digest, "payload" => payload}
+  end
+
+components = Map.put(components, "review", %{"States" => review_examples})
+
 %{
   "room" => room,
   "components" => components,

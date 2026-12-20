@@ -1,7 +1,22 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.36.1. Contract: accepted. Implementation status:
+Specification version: 0.37.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.0 shares ten inert Action review examples across the
+Phoenix and static Storybook catalogues. Both read the same ordered set
+from the generated component seed. Include loading, empty, denied,
+stale, disconnected, reconnecting, invalid, pending, unknown and
+accepted states. Bind each example to a canonical payload digest.
+Reject incomplete or reordered examples, extra fields, duplicate keys,
+oversized input and inconsistent connection or command fields. Show a
+regeneration message on failure. A sample acceptance records a command
+decision only. It never asserts a physical change.
+
+Use native disclosures and local notes. Preserve every payload, note,
+selection and expanded digest through container changes. Match the
+accessible names, roles and status text between renderers. No example
+can submit a form, push a LiveView command or contact an external service.
 
 Version 0.36.1 distinguishes a lost reply from an idle offline Action
 review. When LiveView pushes an approval or a cancellation, keep both
@@ -1348,8 +1363,14 @@ state. Reload must restore the saved layout. Trace the explicit history
 reads and reject any additional query or Run command during return and
 reload. Exercise the same entry with the canvas bundle blocked and with an
 invalid snapshot in `hosts/workbench/test/e2e/island_fallback_test.exs`.
-These viewport checks complement the separate task-container measurements. The complete shared task/state/Storybook and assistive-technology
-cohorts remain unrecorded, so implementation and evidence remain partial.
+These viewport checks complement the separate task-container measurements.
+In `hosts/workbench/test/e2e/review_examples_test.exs`, check ten
+Action reviews together at content widths 840, 839, 600, 599 and 320
+pixels and back. Compare the selected text, open digests, grid columns,
+payloads and accessible names. Also check the controls and their colors
+at a 320-pixel viewport in light, dark, high contrast and system themes.
+The complete task inventory and physical assistive-technology runs
+remain open.
 
 WLB-S11-15, WLB-S11-16, WLB-V11-15 and WLB-V11-16 add design acceptance.
 The initial editable files and representative render inspection are recorded

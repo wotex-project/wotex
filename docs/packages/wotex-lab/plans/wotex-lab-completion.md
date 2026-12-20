@@ -1,7 +1,15 @@
 # Wotex Lab completion contract
 
-Plan version: 1.41.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.42.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.42.0 adds Action review to the WLB-C13 shared catalogue
+checks. Verify the generated example order and digests before visiting
+both surfaces. Exercise keyboard and touch, reduced motion, all four
+themes and the full round trip across content widths. Match the rendered
+semantics and current local state at each step. Audit the entire example
+inside each catalogue. Keep surrounding manager and physical assistive
+technology results distinct.
 
 Version 1.41.1 checks interrupted review replies under WLB-C13.
 Keep approval and cancellation distinct while their outcomes are unknown.

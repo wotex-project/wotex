@@ -347,6 +347,242 @@
       "label": "Documentation"
     }
   },
+  "review": {
+    "States": [
+      {
+        "digest": "e9e2f56175a5416a4013ac5adcd3ab47c4ea7f71435ffe5e9510335e0331955f",
+        "id": "review-loading",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": null,
+            "connected": true,
+            "message": "Wait for the current Run before making a decision.",
+            "proposal": null,
+            "revision": 7,
+            "run": "run-1",
+            "state": "loading",
+            "title": "Loading review"
+          }
+        }
+      },
+      {
+        "digest": "aa0b93fa2a6f0287f18db7415ae071e831c2cec90c0f09d63a993d2941d97058",
+        "id": "review-empty",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": null,
+            "connected": true,
+            "message": "Return to the Run to inspect its result.",
+            "proposal": null,
+            "revision": 7,
+            "run": "run-1",
+            "state": "empty",
+            "title": "No pending Action"
+          }
+        }
+      },
+      {
+        "digest": "ac5d3a033c74095d59d9be1fbe562b6844e629dec2ccf997c1ec90a76268a068",
+        "id": "review-denied",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": null,
+            "connected": true,
+            "message": "The current operator cannot approve this Action.",
+            "proposal": {
+              "action": "setTarget",
+              "input": "21 °C",
+              "thing": "urn:wotex:lab:room:1"
+            },
+            "revision": 7,
+            "run": "run-1",
+            "state": "denied",
+            "title": "Approval denied"
+          }
+        }
+      },
+      {
+        "digest": "f7761f0852472c47476ccf1d0af6223b8acb25dc57d0dcf0869deb34316db238",
+        "id": "review-stale",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": null,
+            "connected": true,
+            "message": "Cancel this Run before requesting a fresh proposal.",
+            "proposal": {
+              "action": "setTarget",
+              "input": "21 °C",
+              "thing": "urn:wotex:lab:room:1"
+            },
+            "revision": 7,
+            "run": "run-1",
+            "state": "stale",
+            "title": "Review expired"
+          }
+        }
+      },
+      {
+        "digest": "f76536ec853f35d5f460052eb3418f0d22846e4522de4f740bcf36d249bf9139",
+        "id": "review-disconnected",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": null,
+            "connected": false,
+            "message": "Reconnect to review this Action before approving or cancelling.",
+            "proposal": {
+              "action": "setTarget",
+              "input": "21 °C",
+              "thing": "urn:wotex:lab:room:1"
+            },
+            "revision": 7,
+            "run": "run-1",
+            "state": "disconnected",
+            "title": "Connection lost"
+          }
+        }
+      },
+      {
+        "digest": "7e40ed72f02129ad1c52f7631d26dd3364bc5569727bdc0628bee4c2a2314049",
+        "id": "review-reconnecting",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": null,
+            "connected": false,
+            "message": "Wait for the room to confirm the current review.",
+            "proposal": {
+              "action": "setTarget",
+              "input": "21 °C",
+              "thing": "urn:wotex:lab:room:1"
+            },
+            "revision": 7,
+            "run": "run-1",
+            "state": "reconnecting",
+            "title": "Reconnecting"
+          }
+        }
+      },
+      {
+        "digest": "faaf685040a3451a64789642a6755c56b0b5e855a4506d746d4c721c48c0000b",
+        "id": "review-invalid",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": null,
+            "connected": true,
+            "message": "Reopen the review and check the proposed input.",
+            "proposal": {
+              "action": "setTarget",
+              "input": "21 °C",
+              "thing": "urn:wotex:lab:room:1"
+            },
+            "revision": 7,
+            "run": "run-1",
+            "state": "invalid",
+            "title": "Input changed"
+          }
+        }
+      },
+      {
+        "digest": "7e09e07b9bdaed80a5c36bac3f36adc47e9be97ed35d5af8f6abae835383da25",
+        "id": "review-pending",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": "approval-7",
+            "connected": true,
+            "message": "Waiting for the room to confirm approval.",
+            "proposal": {
+              "action": "setTarget",
+              "input": "21 °C",
+              "thing": "urn:wotex:lab:room:1"
+            },
+            "revision": 7,
+            "run": "run-1",
+            "state": "pending",
+            "title": "Approval pending"
+          }
+        }
+      },
+      {
+        "digest": "b6dd8c889aa17b0ebcce2f4e727746e0ac6c29e2398fc16c55c874a97c2632fe",
+        "id": "review-unknown",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": "approval-7",
+            "connected": false,
+            "message": "Reconnect to check this Run.",
+            "proposal": {
+              "action": "setTarget",
+              "input": "21 °C",
+              "thing": "urn:wotex:lab:room:1"
+            },
+            "revision": 7,
+            "run": "run-1",
+            "state": "unknown",
+            "title": "Approval outcome unknown"
+          }
+        }
+      },
+      {
+        "digest": "3d0a7497e2622f965afc5f9be0f2f7ed4644bbff70497fea9227bc7d43dd1b75",
+        "id": "review-accepted",
+        "payload": {
+          "local": {
+            "details": false,
+            "draft": ""
+          },
+          "snapshot": {
+            "command": "approval-7",
+            "connected": true,
+            "message": "Check the reported Property for the simulated result.",
+            "proposal": {
+              "action": "setTarget",
+              "input": "21 °C",
+              "thing": "urn:wotex:lab:room:1"
+            },
+            "revision": 7,
+            "run": "run-1",
+            "state": "accepted",
+            "title": "Approval accepted"
+          }
+        }
+      }
+    ]
+  },
   "toast": {
     "Success": {
       "kind": "success",
