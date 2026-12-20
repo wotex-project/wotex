@@ -324,7 +324,7 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-modbus/specs/WMB.09-register-codec.md"
       - id: "WMB.10"
-        version: "1.0.7"
+        version: "1.0.8"
         implementation_status: "partial"
         path: "docs/packages/wotex-modbus/specs/WMB.10-process-codec-owner.md"
       - id: "WMB.11"

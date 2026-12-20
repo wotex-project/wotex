@@ -128,14 +128,14 @@ defmodule Wotex.Modbus.RegisterCodec.Host.Configuration do
 
   @doc false
   @spec timely(t(), Context.t() | nil, term(), pos_integer(), term()) ::
-          {:ok, term()} | {:error, Error.t()}
+          {:ok, term(), pos_integer()} | {:error, Error.t()}
   def timely(config, context, start, budget, previous) do
     with {:ok, now} <- clock(config),
          {:ok, elapsed} <- elapsed(start, now),
          {:ok, since_previous} <- elapsed(previous, now),
          true <- since_previous >= 0 and elapsed >= 0 and elapsed < budget,
          true <- remaining?(context, now) do
-      {:ok, now}
+      {:ok, now, budget - elapsed}
     else
       {:error, %Error{}} = error -> error
       _ -> failure(:deadline_exceeded)

@@ -556,6 +556,66 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
     assert_received {:close, _, _, _}
   end
 
+  test "a short request Context includes current admission with a stationary clock" do
+    f = during_request(fn _ -> Process.sleep(70) end)
+    context = Context.new!(request_id: "short", deadline: 140)
+
+    assert {:error, %Error{code: :deadline_exceeded}} =
+             Codec.decode(f.config.plan, <<0x12, 0x34>>, @metadata, context, {Host, f.host})
+
+    refute_received {:write, _, "decode", _}
+    assert_received {:close, _, _, _}
+    refute GenServer.call(f.driver, :snapshot).resources
+  end
+
+  test "dispatch refuses a clock that regresses during current admission" do
+    f = during_request(fn current -> Agent.update(current, &%{&1 | now: 150}) end)
+    Agent.update(f.current, &%{&1 | now: 200})
+    assert {:error, %Error{code: :deadline_exceeded}} = decode(f, <<0x12, 0x34>>)
+    refute_received {:write, _, "decode", _}
+    assert_received {:close, _, _, _}
+  end
+
+  test "only the remaining request budget reaches the driver" do
+    for {deadline, now} <- [{700, 550}, {nil, 950}] do
+      f = during_request(fn current -> Agent.update(current, &%{&1 | now: now}) end)
+      context = Context.new!(request_id: "short", deadline: deadline)
+
+      assert {:ok, _} =
+               Codec.decode(f.config.plan, <<0x12, 0x34>>, @metadata, context, {Host, f.host})
+
+      assert_received {:decode_budget, budget}
+      assert budget in 1..150
+      assert :ok == Host.stop(f.host)
+    end
+  end
+
+  test "a reply cannot predate the post-admission dispatch sample" do
+    f = during_request(fn current -> Agent.update(current, &%{&1 | now: 150}) end)
+    GenServer.call(f.driver, {:mode, :manual_decode})
+    task = Task.async(fn -> decode(f, <<0x12, 0x34>>) end)
+    assert_receive {:write, _, "decode", 1}
+    Agent.update(f.current, &%{&1 | now: 149})
+    emit(f, {:stdout, encoded(reply_frame("result", 1, %{"value" => %{"type" => "null"}}))})
+    assert {:error, %Error{code: :deadline_exceeded}} = Task.await(task)
+    assert_received {:close, _, _, _}
+  end
+
+  defp during_request(change) do
+    f = fixture(start: false)
+    armed = :atomics.new(1, [])
+
+    callback = fn ->
+      if :atomics.exchange(armed, 1, 0) == 1, do: change.(f.current)
+      f.config.current_inputs.()
+    end
+
+    host = start_supervised!({Host, %{f.config | current_inputs: callback}}, id: make_ref())
+    assert :ok == Host.await_ready(host)
+    :atomics.put(armed, 1, 1)
+    %{f | host: host}
+  end
+
   test "an advancing callback clock does not charge the same wait twice" do
     f = fixture(deadline: 700)
     assert :ok == Host.await_ready(f.host)

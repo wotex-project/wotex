@@ -3,9 +3,9 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.0.7
+  version: 1.0.8
   owner: wotex-modbus
-  updated: 2026-12-19
+  updated: 2026-12-20
 ---
 
 # WMB.10 Consumer-owned register process-codec execution
@@ -176,7 +176,11 @@ control paths.
 
 Charge elapsed time from reservation against the request ceiling. At
 dispatch, intersect that cutoff with the caller's remaining budget sampled
-on the supplied clock. Do not subtract the same wait from both clocks.
+on the supplied clock before reading current admission inputs. After
+admission, recheck both clocks, retain the new sample for reply checks
+and shorten the cutoff to the tighter remaining budget. Do not subtract
+the same wait from both clocks. Encode only the remaining milliseconds
+rounded up, and check the elapsed cutoff again after framing.
 A request outside the resulting window must reach no driver.
 
 Sequences start at one, increase without reuse and retire

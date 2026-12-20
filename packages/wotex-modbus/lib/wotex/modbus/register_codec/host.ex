@@ -185,17 +185,18 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
     with :ok <- same_call(call, state.config.value.plan),
          true <- is_binary(input) and byte_size(input) <= 65_536,
          true <- state.seq <= @safe,
-         :ok <- Configuration.admit(state.config),
          {:ok, start, budget} <-
            Configuration.budget(state.config, call.context, "request_ms", state.last_clock),
          timed = admission_window(state, start, budget, entered, "request_ms"),
          :ok <- unexpired(timed),
+         :ok <- Configuration.admit(state.config),
+         {:ok, timed} <- checked_window(timed, call.context),
          frame = %{
            "v" => 1,
            "type" => "decode",
            "seq" => state.seq,
            "request_id" => call.context.request_id,
-           "budget_ms" => min(budget, max(1, remaining_ms(timed))),
+           "budget_ms" => max(1, remaining_ms(timed)),
            "bytes" => %{"type" => "bytes", "base64" => Base.encode64(input)},
            "metadata" => metadata
          },
@@ -504,10 +505,16 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   end
 
   defp timely(state, context) do
-    with {:ok, now} <-
+    with {:ok, timed} <- checked_window(state, context), do: {:ok, timed.last_clock}
+  end
+
+  # Intersect the two clocks. A callback can advance either clock or both.
+  defp checked_window(state, context) do
+    with {:ok, now, remaining_ms} <-
            Configuration.timely(state.config, context, state.start, state.budget, state.last_clock),
          :ok <- unexpired(state) do
-      {:ok, now}
+      cutoff = min(state.cutoff, System.monotonic_time(:microsecond) + remaining_ms * 1000)
+      {:ok, %{state | last_clock: now, cutoff: cutoff}}
     end
   end
 

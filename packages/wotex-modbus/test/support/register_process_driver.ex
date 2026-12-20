@@ -79,6 +79,7 @@ defmodule Wotex.Modbus.RegisterProcessDriver do
   def handle_call({:write, channel, bytes}, _, %{channel: channel} = state) do
     {:ok, frame} = Wire.decode(bytes)
     notify(state, {:write, self(), frame["type"], frame["seq"]})
+    if frame["type"] == "decode", do: notify(state, {:decode_budget, frame["budget_ms"]})
     {:reply, :ok, state, {:continue, {:frame, frame}}}
   end
 

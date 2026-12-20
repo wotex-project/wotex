@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.4.10. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.11. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -116,6 +116,12 @@ cases hold current admission past that ceiling or a shorter Context
 deadline while the supplied clock stays fixed. Move the clock back or
 to expiry during admission. Require no driver claim, write or cleanup,
 and repeat the equality case from the installed consumer.
+
+After readiness, hold admission past a short request deadline with a
+stationary supplied clock. In a separate request, move the clock backwards
+during admission. Require cleanup without a decode write in both cases.
+For a timely request, check the relative budget at the driver and reject
+a reply that precedes the final dispatch sample.
 
 Exercise backwards movement between hello and ready. With a fixed supplied
 clock, queue a valid ready, result or cleanup receipt before the timer and
