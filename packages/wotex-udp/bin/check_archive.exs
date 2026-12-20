@@ -8,6 +8,12 @@ defmodule Wotex.UDP.Check.Archive do
   @required ~w(.formatter.exs CHANGELOG.md LICENSE NOTICE README.md usage-rules.md mix.exs)
   @forbidden ~r{(^|/)(\.check\.exs|\.agents|\.claude|\.codex|\.git|\.github|AGENTS\.md|CLAUDE\.md|bin|cover|deps|doc|docs|mix\.lock|test|_build)(/|$)}
 
+  @linux_checks %{
+    "--linux-interfaces" => {"interface", 19},
+    "--linux-permissions" => {"permission", 2},
+    "--linux-links" => {"link", 5}
+  }
+
   @spec main() :: :ok
   def main do
     workspace =
@@ -16,7 +22,7 @@ defmodule Wotex.UDP.Check.Archive do
     File.mkdir!(workspace)
 
     try do
-      {args, observe, interfaces?} = selection(System.argv())
+      {args, observe, extra} = selection(System.argv())
       bytes = read_archive!(args, workspace)
       members = inspect_archive!(bytes)
       extracted = Path.join(workspace, "extracted")
@@ -31,15 +37,7 @@ defmodule Wotex.UDP.Check.Archive do
       consumer = Path.join(workspace, "consumer")
       write_consumer!(consumer, extracted)
 
-      expected =
-        if interfaces? do
-          path = "test/support/interface_consumer.exs"
-          File.cp!(path, Path.join(consumer, "test/interface_test.exs"))
-          IO.puts("UDP interface consumer sha256=#{digest(path)}")
-          "28"
-        else
-          "9"
-        end
+      expected = install_extra!(consumer, extra)
 
       run!("mix", ["deps.get"], consumer, release_env())
       env = [{"WOTEX_UDP_LINUX_DROPS", observe} | release_env()]
@@ -57,11 +55,21 @@ defmodule Wotex.UDP.Check.Archive do
     end
   end
 
-  defp selection(["--linux-interfaces", "--archive", path, "--sha256", pin]),
-    do: {["--archive", path, "--sha256", pin], nil, true}
+  defp selection([check, "--archive", path, "--sha256", pin])
+       when is_map_key(@linux_checks, check),
+       do: {["--archive", path, "--sha256", pin], nil, Map.fetch!(@linux_checks, check)}
 
-  defp selection(["--linux-drops" | args]), do: {args, "1", false}
-  defp selection(args), do: {args, nil, false}
+  defp selection(["--linux-drops" | args]), do: {args, "1", nil}
+  defp selection(args), do: {args, nil, nil}
+
+  defp install_extra!(_, nil), do: "9"
+
+  defp install_extra!(consumer, {name, additional}) do
+    path = "test/support/#{name}_consumer.exs"
+    File.cp!(path, Path.join(consumer, "test/#{name}_test.exs"))
+    IO.puts("UDP #{name} consumer sha256=#{digest(path)}")
+    Integer.to_string(9 + additional)
+  end
 
   defp read_archive!([], workspace) do
     path = Path.join(workspace, "wotex_udp-0.1.0.tar")

@@ -1,6 +1,6 @@
 # WUD.01 — Bounded datagram transport
 
-Version: 0.7.0-target. The catalogue records implementation status and
+Version: 0.8.0-target. The catalogue records implementation status and
 physical interoperability evidence separately.
 
 ## Boundary
@@ -337,6 +337,69 @@ The remaining IPv6 wildcard case uses loopback alone to check empty and
 exact-limit unicast data, one-byte and larger overflows, partial batch
 discard, polling, timeout and pending receive cancellation.
 
+### Isolated Linux permissions and delivery between hosts
+
+Use separate disposable Linux network namespaces. Both optional selections
+require an absolute archive path and its SHA-256 digest. Each also runs the
+nine ordinary installed checks. Never change host capabilities, interfaces,
+routes or sysctls for these tests.
+
+For the permission cases, use a namespace with only loopback, no effective
+capabilities and `net.ipv4.ip_unprivileged_port_start=1024`. Set this value
+when creating the namespace. Require an independent UDP bind and the
+installed owner to fail with `eacces` on port 1023 for both loopback
+families. The package must report `permission` during `open`, leave the
+opener's links and UDP socket inventory unchanged and allow a fresh
+ephemeral bind. Require eleven passes.
+
+```sh
+mix pkg wotex-udp run --no-start bin/check_archive.exs \
+  --linux-permissions --archive "$ARCHIVE" --sha256 "$DIGEST"
+```
+
+For the link cases, connect exactly two namespaces to a private virtual
+bridge with no external route or forwarding. Both need `ip` with JSON
+output, loopback and one interface named `eth0`, no effective capabilities
+and only the connected IPv4 and IPv6 routes plus IPv6 link-local routing.
+Use these fixed addresses and prefixes.
+
+| Role | IPv4 | IPv6 |
+| --- | --- | --- |
+| Installed consumer | `192.0.2.10/24` | `2001:db8:1::10/64` |
+| Independent Python 3 peer | `192.0.2.11/24` | `2001:db8:1::11/64` |
+
+Start the peer in its namespace. After it prints `ready`, start the
+consumer in the other namespace. Each command runs from its checkout root.
+
+```sh
+python3 -I -B packages/wotex-udp/test/support/link_peer.py
+```
+
+```sh
+mix pkg wotex-udp run --no-start bin/check_archive.exs \
+  --linux-links --archive "$ARCHIVE" --sha256 "$DIGEST"
+```
+
+Require fourteen consumer passes and five distinct peer observations within
+the peer's 60-second receive window. Both processes must exit successfully.
+The consumer binds port 49190 on the indicated local address. Cases 1 and
+2 target IPv4 and IPv6 unicast on port 49191. Case 3 targets the IPv4
+broadcast `192.0.2.255` on port 49192. Cases 4 and 5 target `239.253.0.9`
+and `ff02::109` on port 49193 with an explicit egress interface. The latter
+three cases first require refusal from a separate owner without permission.
+
+The peer validates the source and all 64 request bytes before responding.
+Each request contains ASCII `WTU`, the one-byte case number and bytes 0
+through 59. Each response sequence goes once from unicast port 49191 to
+the fixed client. It contains a 64-byte reply beginning with 255, the case
+number, 0 and 1 followed by the same 60 bytes, an empty datagram, the same
+reply with one extra zero and a final one-byte case number. Require the
+exact reply, empty data, a payload-free oversize error on the batch path,
+then the correct final datagram and an empty poll. Source addresses and
+ports must match on every delivered packet. Tear down the peer and both
+namespaces after each run. These experiments qualify only the isolated
+virtual link and its selected kernel.
+
 ## Evidence
 
 The [destination results](../provenance/destination-selection-2026-12.md)
@@ -362,5 +425,5 @@ WUD-T1: pure constructors have no I/O. WUD-T2: real IPv4/IPv6 loopback preserves
 | WUD-T1 to WUD-T3 | `packages/wotex-udp/test/wotex/udp/transport_test.exs`, `boundary_test.exs` and extracted binary and oversize checks | Additional kernels and physical interfaces |
 | WUD-T4 | Finite passive receive, batch and 100-caller atomic publication/byte overload flood in `transport_test.exs` plus an independent passive receive burst with an isolated Linux drop count | Kernel attribution outside the selected Linux guest |
 | WUD-T5 | Supervised owner, owner crash, stale epoch, caller-loss and close cancellation, expired queued work, publication-before-wake caller/owner loss and port reuse in `transport_test.exs` | Physical/platform cohort |
-| WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs`, `membership_test.exs` and nineteen Linux cases in `packages/wotex-udp/test/support/interface_consumer.exs` | Physical interface churn and permission cohort |
-| WUD-T7 | Independent Erlang UDP peer with complete byte packets in `transport_test.exs`; installed IPv4 and IPv6 peer in `packages/wotex-udp/test/support/archive_consumer.exs` via `bin/check_archive.exs` | Physical network delivery beyond loopback |
+| WUD-T6 | Opt-in, explicit IPv4/IPv6 egress options, wildcard/scope negatives, membership and port reuse checks and independent loopback multicast peer in `transport_test.exs`, `boundary_test.exs`, `membership_test.exs` and installed Linux interface, permission and link cases under `packages/wotex-udp/test/support/` | Physical interface churn and other platform permission checks |
+| WUD-T7 | Independent Erlang UDP peer with complete byte packets in `transport_test.exs`; installed IPv4 and IPv6 peer in `packages/wotex-udp/test/support/archive_consumer.exs` via `bin/check_archive.exs`, plus `link_consumer.exs` and the independent `link_peer.py` | Physical network delivery |

@@ -17,11 +17,17 @@ defmodule Wotex.UDP.ArchiveTest do
   end
 
   test "incomplete or relative archive selection cannot trigger a local build", %{tmp_dir: dir} do
+    for check <- ~w(--linux-interfaces --linux-permissions --linux-links),
+        args <- [
+          [check],
+          [check, "--archive", @candidate],
+          [check, "--archive", "relative.tar", "--sha256", @pin],
+          [check, "--linux-drops"]
+        ] do
+      assert refusal(dir, args) =~ "expected --archive ABSOLUTE_PATH --sha256 DIGEST"
+    end
+
     for args <- [
-          ["--linux-interfaces"],
-          ["--linux-interfaces", "--archive", @candidate],
-          ["--linux-interfaces", "--archive", "relative.tar", "--sha256", @pin],
-          ["--linux-interfaces", "--linux-drops"],
           ["--archive", @candidate],
           ["--archive", "relative.tar", "--sha256", @pin],
           ["--sha256", @pin]
@@ -34,8 +40,10 @@ defmodule Wotex.UDP.ArchiveTest do
     assert refusal(dir, ["--archive", @candidate, "--sha256", @pin]) =~
              "archive SHA-256 mismatch"
 
-    assert refusal(dir, ["--linux-interfaces", "--archive", @candidate, "--sha256", @pin]) =~
-             "archive SHA-256 mismatch"
+    for check <- ~w(--linux-interfaces --linux-permissions --linux-links) do
+      assert refusal(dir, [check, "--archive", @candidate, "--sha256", @pin]) =~
+               "archive SHA-256 mismatch"
+    end
 
     digest = Base.encode16(:crypto.hash(:sha256, File.read!(@candidate)), case: :lower)
     assert refusal(dir, ["--archive", @candidate, "--sha256", digest]) =~ "invalid Hex archive"
