@@ -406,6 +406,72 @@ defmodule Wotex.Runtime.CodecBeamTest do
              decode(plan, "value", %{}, %{c | current_inputs: fn -> raise "secret-canary" end})
   end
 
+  test "live worker results keep their identity without disclosing decoder data to telemetry" do
+    plan = F.plan(%{"suffix" => "-configuration-canary"})
+    config = config(plan)
+    session = :trace.session_create(__MODULE__, self(), [])
+    supervisor = config.task_supervisor
+
+    try do
+      for {module, _, _} = mfa <- [{:telemetry, :execute, 3}, {Decoder, :decode, 3}] do
+        Code.ensure_loaded!(module)
+        1 = :trace.function(session, mfa, true, [:local])
+      end
+
+      1 = :trace.process(session, supervisor, true, [:call, :set_on_spawn])
+      caller = Task.async(fn -> observed_decodes(plan, config) end)
+      1 = :trace.process(session, caller.pid, true, [:call, :set_on_spawn])
+      send(caller.pid, :decode)
+      [success, fault, raised] = Task.await(caller)
+      assert {:ok, result} = success
+      assert result.value["value"] == "input-canary-metadata-canary-configuration-canary"
+      assert result.request_id == "request"
+      assert result.instance_key == plan.instance_key
+      assert result.descriptor_sha256 == plan.admission.descriptor.sha256
+      assert result.configuration_sha256 == plan.configuration_sha256
+      assert result.contract_sha256 == config.contract["sha256"]
+      assert {:error, %Error{code: :protocol_fault}} = fault
+      assert {:error, %Error{code: :codec_unavailable}} = raised
+      refute inspect([plan, success, fault, raised], limit: :infinity) =~ "canary"
+      refute :erlang.term_to_binary([fault, raised]) =~ "canary"
+      assert Task.Supervisor.children(supervisor) == []
+      check_observed_calls(session, caller.pid)
+    after
+      :trace.session_destroy(session)
+    end
+  end
+
+  defp observed_decodes(plan, config) do
+    receive do
+      :decode -> :ok
+    end
+
+    # A positive control proves that the trace is active on the facade caller.
+    :telemetry.execute([:codec_observation], %{}, %{})
+
+    for input <- ["input-canary", "malformed", "raise"] do
+      decode(plan, input, %{"suffix" => "-metadata-canary"}, config)
+    end
+  end
+
+  defp check_observed_calls(session, caller) do
+    ref = :trace.delivered(session, :all)
+    assert_receive {:trace_delivered, :all, ^ref}, 5_000
+
+    assert_received {:trace, ^caller, :call,
+                     {:telemetry, :execute, [[:codec_observation], %{}, %{}]}}
+
+    for input <- ["input-canary", "malformed", "raise"] do
+      # Trace the actual calls in supervised children as well as the caller.
+      assert_received {:trace, worker, :call, {Decoder, :decode, [^input, _, _]}}
+      assert worker != caller
+      refute Process.alive?(worker)
+    end
+
+    refute_received {:trace, _, :call, {:telemetry, :execute, _}}
+    refute_received {:trace, _, :call, {Decoder, :decode, _}}
+  end
+
   test "custodian loss terminates a blocked worker without exposing input in logs" do
     plan = F.plan(%{"suffix" => "configuration-canary"})
     c = config(plan)
