@@ -1,6 +1,6 @@
 # WRT.05: Admitted instance lifecycle and replacement
 
-Specification `WRT.05@1.1.3`. Package owner: `wotex_runtime`.
+Specification `WRT.05@1.1.4`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 This optional contract applies to instances admitted under WRT.04. It adds
 immutable lifecycle decisions and binding obligations, not a Runtime process
@@ -76,11 +76,16 @@ reason is nil or a fixed WRT.04/05 error code. Construction starts nothing.
 `Lifecycle.transition/2` takes a Lifecycle and a closed atom-keyed event map
 with exactly `type`, `instance_key`, `reason`, `cleanup_outcome`. Event type
 is one of `:start`, `:ready`, `:drain`, `:cancel`, `:revoke`, `:expire`,
-`:failure`, `:owner_lost`, `:transport_lost`, `:cleanup_confirmed`,
+`:revalidation_failed`, `:failure`, `:owner_lost`, `:transport_lost`, `:cleanup_confirmed`,
 `:cleanup_failed`. The key must exactly equal the lifecycle instance key;
 mismatched generation is `stale_generation`; other malformed identity is
 `invalid_instance`. The result is `{:ok, %Lifecycle{}}` or a structured error.
 Receiving functions revalidate forged structs; no public input raises.
+
+Only an admitted instance accepts `:revalidation_failed`. The consumer
+supplies the WRT.04 A05 code from a failed `Admission.revalidate/2` and a
+null cleanup outcome. The instance enters terminal `rejected` without
+starting a worker. The event grants no permission to retire an existing route.
 
 Events map to L02 as follows: start/ready/drain/cancel/revoke/expire are their
 named transitions; failure, owner_lost and transport_lost enter failed from

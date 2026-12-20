@@ -12,13 +12,14 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
   @fields [:instance_key, :admission_sha256, :state, :reason, :cleanup_outcome]
   @events [:type, :instance_key, :reason, :cleanup_outcome]
   @states ~w(admitted starting ready draining failed stopped rejected)a
-  @types ~w(start ready drain cancel revoke expire failure owner_lost transport_lost cleanup_confirmed cleanup_failed)a
-  @reasons ~w(invalid_descriptor limit_exceeded unsupported_schema registration_missing
+  @types ~w(start ready drain cancel revoke expire revalidation_failed failure owner_lost transport_lost cleanup_confirmed cleanup_failed)a
+  @admission_reasons ~w(invalid_descriptor limit_exceeded unsupported_schema registration_missing
     duplicate_registration incompatible_api incompatible_binding unsupported_requirement
     unsupported_cell artifact_unverified target_mismatch identity_mismatch deployment_mutable
     trust_unavailable trust_expired trust_revoked rollback_denied permission_denied security_denied
-    enforcement_unavailable invalid_configuration invalid_admission_inputs stale_admission
-    invalid_transition invalid_instance instance_not_ready instance_draining stale_generation
+    enforcement_unavailable invalid_configuration invalid_admission_inputs stale_admission)a
+  @reasons @admission_reasons ++
+             ~w(invalid_transition invalid_instance instance_not_ready instance_draining stale_generation
     startup_failed deadline_exceeded overloaded protocol_fault correlation_failed owner_lost
     session_lost effect_unknown cleanup_unconfirmed state_incompatible)a
 
@@ -44,7 +45,13 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
     end
   end
 
-  @doc "Applies one closed, generation-bound consumer or binding observation."
+  @doc """
+  Applies one closed, generation-bound consumer or binding observation.
+
+  Before startup, report failed admission revalidation with
+  `:revalidation_failed`, the admission error code and a nil cleanup outcome.
+  The rejected generation cannot start.
+  """
   @spec transition(term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def transition(lifecycle, event) do
     with :ok <- validate(lifecycle),
@@ -125,6 +132,10 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
 
   defp next(:admitted, %{type: type, cleanup_outcome: nil}) when type in [:revoke, :expire],
     do: {:ok, :rejected, nil}
+
+  defp next(:admitted, %{type: :revalidation_failed, reason: reason, cleanup_outcome: nil})
+       when reason in @admission_reasons,
+       do: {:ok, :rejected, nil}
 
   defp next(:starting, %{type: :ready, reason: nil, cleanup_outcome: nil}),
     do: {:ok, :ready, nil}

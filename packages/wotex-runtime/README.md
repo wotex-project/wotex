@@ -53,6 +53,9 @@ The binding owns native verification, isolation and process custody. Ordinary
 ConsumedThing and ExposedThing use remains independent of descriptors.
 `Lifecycle.new/1` constructs a passive admitted instance. `Lifecycle.transition/2`
 applies generation-bound observations and keeps cleanup outcomes explicit.
+If revalidation fails before startup, pass `:revalidation_failed` with the
+admission error code and a nil cleanup outcome. The candidate is terminal
+and the consumer can keep the previous route.
 A later loss or cleanup diagnostic preserves an earlier `effect_unknown`,
 even after local resources are confirmed released.
 The consumer serializes routing; the binding verifies readiness and resource

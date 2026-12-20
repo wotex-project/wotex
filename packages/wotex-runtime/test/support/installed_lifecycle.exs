@@ -18,7 +18,19 @@ defmodule InstalledLifecycleTest do
     next: next
   } do
     route = ready(host, 1)
-    candidate = starting(next, 2)
+    plan = InstalledRuntime.plan(next, 2)
+    {:ok, admitted} = Lifecycle.new(plan)
+    {:ok, denied} = Policy.new(Map.put(next.inputs.policy.value, "security_status", "denied"))
+
+    assert {:error, %Error{code: :security_denied} = error} =
+             Admission.revalidate(plan.admission, %{next.inputs | policy: denied})
+
+    rejected = step(%{plan: plan, lifecycle: admitted}, :revalidation_failed, error.code)
+    assert rejected.lifecycle.state == :rejected
+    assert rejected.lifecycle.cleanup_outcome == nil
+    assert {:error, :instance_not_ready} = switch(route, rejected, next.inputs)
+
+    candidate = starting(next, 3)
     assert {:error, :instance_not_ready} = switch(route, candidate, next.inputs)
     assert {:error, %Error{code: :invalid_input}} = decode(candidate, "probe", "[1,]")
     failed = step(candidate, :failure, :startup_failed, :pending)

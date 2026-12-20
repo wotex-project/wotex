@@ -2,7 +2,7 @@ defmodule Wotex.Runtime.ImplementationLifecycleTest do
   @moduledoc false
 
   use ExUnit.Case, async: true
-  alias Wotex.Runtime.Implementation.{Error, Lifecycle}
+  alias Wotex.Runtime.Implementation.{Admission, Error, Lifecycle, Policy}
   alias Wotex.Runtime.TestSupport.ImplementationFactory, as: F
 
   test "public lifecycle traverses startup, drain and verified cleanup, with no restart" do
@@ -33,6 +33,41 @@ defmodule Wotex.Runtime.ImplementationLifecycleTest do
     assert {:error, %Error{}} = Lifecycle.new(%{F.plan() | instance_key: F.key(2)})
   end
 
+  test "failed admission revalidation rejects only the candidate, before startup" do
+    plan = F.plan()
+    {:ok, admitted} = Lifecycle.new(plan)
+    inputs = F.inputs(plan.admission.descriptor)
+    {:ok, policy} = Policy.new(Map.put(inputs.policy.value, "security_status", "denied"))
+
+    assert {:error, %Error{code: :security_denied} = error} =
+             Admission.revalidate(plan.admission, %{inputs | policy: policy})
+
+    rejection = %{event(admitted, :revalidation_failed) | reason: error.code}
+    assert {:ok, rejected} = Lifecycle.transition(admitted, rejection)
+    assert rejected.state == :rejected
+    assert rejected.cleanup_outcome == nil
+    assert Lifecycle.to_map(rejected)["reason"] == "security_denied"
+
+    assert {:error, %Error{code: :invalid_transition}} =
+             Lifecycle.transition(rejected, event(rejected, :start))
+
+    assert {:error, %Error{code: :stale_generation}} =
+             Lifecycle.transition(admitted, %{rejection | instance_key: F.key(2)})
+
+    for bad <- [
+          %{reason: nil},
+          %{reason: :owner_lost},
+          %{reason: :effect_unknown},
+          %{reason: "secret-canary"},
+          %{cleanup_outcome: :pending}
+        ] do
+      assert {:error, %Error{code: :invalid_transition} = invalid} =
+               Lifecycle.transition(admitted, Map.merge(rejection, bad))
+
+      refute inspect(invalid) =~ "secret-canary"
+    end
+  end
+
   test "the complete state/event matrix implements only the specified transitions" do
     {:ok, admitted} = Lifecycle.new(F.plan())
     starting = step(admitted, :start)
@@ -43,7 +78,12 @@ defmodule Wotex.Runtime.ImplementationLifecycleTest do
     rejected = step(admitted, :revoke)
 
     matrix = %{
-      admitted: %{start: :starting, revoke: :rejected, expire: :rejected},
+      admitted: %{
+        start: :starting,
+        revoke: :rejected,
+        expire: :rejected,
+        revalidation_failed: :rejected
+      },
       starting: %{
         ready: :ready,
         cancel: :draining,
@@ -74,7 +114,7 @@ defmodule Wotex.Runtime.ImplementationLifecycleTest do
     }
 
     types =
-      ~w(start ready drain cancel revoke expire failure owner_lost transport_lost cleanup_confirmed cleanup_failed)a
+      ~w(start ready drain cancel revoke expire revalidation_failed failure owner_lost transport_lost cleanup_confirmed cleanup_failed)a
 
     for lifecycle <- [admitted, starting, ready, draining, failed, stopped, rejected],
         type <- types do
@@ -219,6 +259,7 @@ defmodule Wotex.Runtime.ImplementationLifecycleTest do
   defp event(lifecycle, type) do
     {reason, cleanup} =
       case type do
+        :revalidation_failed -> {:stale_admission, nil}
         type when type in [:failure, :owner_lost, :transport_lost] -> {:session_lost, :pending}
         :cleanup_confirmed -> {nil, :confirmed_local}
         :cleanup_failed -> {nil, :unconfirmed}
