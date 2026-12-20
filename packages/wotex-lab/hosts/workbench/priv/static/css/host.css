@@ -1006,6 +1006,13 @@ body {
   justify-content: flex-start;
 }
 
+fieldset.wl-actions {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .wl-actions > .wl-evidence-link {
   min-height: var(--wl-control-height);
   padding: 0.68rem 0.9rem;

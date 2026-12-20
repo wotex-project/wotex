@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.34.2. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.35.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.35.0 requires WLB-C13 to exercise a pending Action in a
+disconnected browser. Cross the 599/600 and 839/840 pixel boundaries
+with keyboard and touch, check the exact decision and handler counts,
+then rejoin and act once. Repeat with an expired decision, a cancellation
+from another view and a page with JavaScript disabled.
 
 Version 1.34.2 checks keyboard return in WLB-C14 after crossing from
 839 to 840 pixels and back. In both readers verify focus on the visible

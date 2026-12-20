@@ -1,8 +1,13 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.23.1. Status: iterative design review. Implementation: persistent
+Plan version: 0.24.0. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.24.0 keeps the pending Action visible while the Workbench
+reconnects. Both review commands stay unavailable until the view rejoins.
+An expired approval returns focus to the heading. A user who moved on
+keeps their new focus. The server rechecks the decision on submission.
 
 The Lab becomes a persistent spatial workbench for understanding a connected
 system, investigating measurements and running experiments. A full-page canvas

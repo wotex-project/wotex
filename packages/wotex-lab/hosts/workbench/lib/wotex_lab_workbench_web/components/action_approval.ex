@@ -6,7 +6,8 @@ defmodule WotexLabWorkbenchWeb.Components.ActionApproval do
   and expiry before submitting the `approve` event. Hidden fields identify
   that decision; the LiveView must revalidate them against its owned run.
   Rendering the form performs no authorization or Action dispatch. Cancellation
-  is a separate event tied to the same run.
+  is a separate event tied to the same run. Both controls start disabled
+  until the review has a live connection. Rejoining never submits the form.
   """
 
   use Phoenix.Component
@@ -28,7 +29,7 @@ defmodule WotexLabWorkbenchWeb.Components.ActionApproval do
     ~H"""
     <section class="wl-panel wl-approval" aria-labelledby="approval-title">
       <header class="wl-panel-header">
-        <h2 id="approval-title">Approve simulated Action</h2>
+        <h2 id="approval-title" tabindex="-1">Approve simulated Action</h2>
       </header>
       <p>One simulated Action. Running the experiment did not dispatch it.</p>
       <dl class="wl-facts">
@@ -51,24 +52,29 @@ defmodule WotexLabWorkbenchWeb.Components.ActionApproval do
           <dt>Expiry</dt><dd>{expiry(@remaining_ms, @decision)}</dd>
         </div>
       </dl>
-      <form id={"approve-#{@run.id}"} phx-submit="approve" class="wl-actions">
+      <form id={"approve-#{@run.id}"} phx-submit="approve" phx-hook="WotexActionApproval">
         <input type="hidden" name="decision_id" value={@decision["id"]} />
         <input type="hidden" name="proposal_digest" value={@decision["proposal_digest"]} />
         <input type="hidden" name="revision" value={@decision["state_revision"]} />
         <input type="hidden" name="expires_at" value={@decision["expires_at"]} />
         <input type="hidden" name="run_id" value={@run.id} />
-        <button
-          class="wl-button wl-button-primary"
-          type="submit"
-          disabled={@expired}
-          phx-disable-with="Approving…"
-        >Approve Action</button>
-        <button
-          class="wl-button wl-button-secondary"
-          type="button"
-          phx-click="cancel"
-          phx-value-id={@run.id}
-        >Cancel run</button>
+        <p role="status" tabindex="-1">
+          Reconnect to review this Action before approving or cancelling.
+        </p>
+        <fieldset class="wl-actions" aria-label="Action decision" disabled>
+          <button
+            class="wl-button wl-button-primary"
+            type="submit"
+            disabled={@expired}
+            phx-disable-with="Approving…"
+          >Approve Action</button>
+          <button
+            class="wl-button wl-button-secondary"
+            type="button"
+            phx-click="cancel"
+            phx-value-id={@run.id}
+          >Cancel run</button>
+        </fieldset>
       </form>
       <details class="wl-disclosure">
         <summary>Decision clock</summary>

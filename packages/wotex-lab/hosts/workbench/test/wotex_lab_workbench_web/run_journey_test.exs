@@ -68,6 +68,8 @@ defmodule WotexLabWorkbenchWeb.RunJourneyTest do
              "input[name='proposal_digest'][value='#{before.decision["proposal_digest"]}']"
            )
 
+    assert has_element?(view, "form[phx-hook='WotexActionApproval'] fieldset[disabled]")
+    assert has_element?(view, ".wl-approval [role='status']", "Reconnect")
     assert render(view) =~ "s remaining"
     assert Room.runs(room) == [before]
 

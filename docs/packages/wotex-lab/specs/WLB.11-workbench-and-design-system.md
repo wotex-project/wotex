@@ -1,7 +1,11 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.34.7. Contract: accepted. Implementation status:
+Specification version: 0.35.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.35.0 keeps Action review readable across a lost connection.
+Approval and cancellation require a connected view. Rejoining restores
+focus only within the same decision and never replays an intent.
 
 Version 0.34.7 extends the shared chart, grid and tab journeys to a
 coarse pointer with reduced motion. Tap the inspection control, the second
@@ -423,6 +427,16 @@ The existing five-second view refresh reads current owned Run status and
 updates review expiry without replaying a command. Expired approval is
 disabled in the presentation; the server still checks exact scope and expiry
 at dispatch. Exact monotonic expiry remains available in decision details.
+
+Render both commands disabled until the view joins. During a disconnect,
+show a recovery message and block both activation and form submission.
+Keep the decision fields available for inspection. Move focus from either
+command to the message. Once the server refreshes the Run, restore that
+control only if the user stayed on the message, the full decision still
+matches and the control remains enabled. Otherwise respect the user's
+new focus or return to the review heading when the control has expired.
+A cancelled Run loses its review form. Reconnecting cannot dispatch,
+cancel, extend or replace a decision.
 
 The existing JSON report endpoint additionally accepts the single `run` query
 field. It selects only that run from the current verified session, includes
