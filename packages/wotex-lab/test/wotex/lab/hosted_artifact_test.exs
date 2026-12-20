@@ -171,7 +171,8 @@ defmodule Wotex.Lab.HostedArtifactTest do
     assert Enum.map(manifest["precompiled_inputs"], & &1["dependency"]) == [
              "baml_elixir",
              "ex_maude",
-             "explorer"
+             "explorer",
+             "mdex_native"
            ]
 
     assert Enum.all?(manifest["precompiled_inputs"], fn input ->
@@ -187,6 +188,21 @@ defmodule Wotex.Lab.HostedArtifactTest do
       workspace
       |> Path.join("output/bin/wotex-lab-hosted-worker")
       |> escript_entries!()
+
+    # The development Storybook compiles MDEx. Its native dependency
+    # belongs in the build receipts and stays out of the hosted worker.
+    refute Enum.any?(entries, &String.starts_with?(&1, ["mdex/", "mdex_native/"]))
+
+    # The repeat build must keep the actual derived encoders. Dropping
+    # a module to avoid byte-order differences would lose runtime support.
+    encoders = "beamlens/ebin/Elixir.Jason.Encoder.Beamlens."
+
+    assert Enum.filter(entries, &String.starts_with?(&1, encoders)) ==
+             Enum.map(
+               ~w(Coordinator.Insight Coordinator.NotificationView Coordinator.OperatorStatusView
+                  Operator.Notification Operator.Snapshot),
+               &(encoders <> &1 <> ".beam")
+             )
 
     refute Enum.any?(entries, &String.starts_with?(&1, "makeup/"))
     refute Enum.any?(entries, &String.starts_with?(&1, "nx/"))

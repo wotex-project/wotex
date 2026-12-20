@@ -34,6 +34,15 @@ defmodule Mix.Tasks.Wotex.Lab.Hosted.Artifact do
   )
   @result_prefix "WOTEX_HOSTED_WORKER_RESULT "
   @runner_header ~r/\AWOTEX_HOSTED_RUNNER cleanup=ok outcome=exit status=0 output_bytes=(\d{1,7})\r?\n/
+  # Jason derives these five BeamLens encoders by traversing struct maps.
+  # Intern the closed set of field names in the build VM before parallel
+  # compilation can change their order, and therefore the generated code.
+  @encoder_fields ~w(
+    alive anomaly_type captured_at confidence context correlation_type created_at
+    data detected_at hypothesis hypothesis_grounded id iteration matched_observations
+    node notification_ids observation operator root_cause_hypothesis running severity
+    skill snapshots started_at state status summary trace_id
+  )a
   @build_environment_keys ~w(CARGO_HOME HOME MIX_ARCHIVES MIX_HOME PATH RUSTUP_HOME RUSTUP_TOOLCHAIN)
   @elixir_version "1.20.2"
   @otp_release "29"
@@ -93,10 +102,11 @@ defmodule Mix.Tasks.Wotex.Lab.Hosted.Artifact do
       worker = Path.join(output, @worker)
 
       command!(
-        "mix",
-        ["escript.build"],
+        "elixir",
+        ["-e", "_ = " <> inspect(@encoder_fields), "-S", "mix", "escript.build"],
         Path.join(package, "hosts/workbench"),
         build_environment(build_root, [
+          {"ERL_COMPILER_OPTIONS", "[deterministic]"},
           {"HEX_OFFLINE", "1"},
           {"HTTP_PROXY", "http://127.0.0.1:1"},
           {"HTTPS_PROXY", "http://127.0.0.1:1"},
