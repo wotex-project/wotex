@@ -148,3 +148,47 @@ three operations plus invocation. All twelve journals had exactly one
 mutation each. A local timeout before submission and a lost response after
 submission have different effects. These cases measure dispatch and local
 cleanup without a physical controller.
+
+## Bounded codecs
+
+For the [codec contract](../specs/WRT.06-bounded-codec.md) the following
+selection passed all 53 cases on each host.
+
+```sh
+mix pkg wotex-runtime test --warnings-as-errors \
+  test/wotex/runtime/codec_test.exs \
+  test/wotex/runtime/codec_beam_test.exs \
+  test/wotex/runtime/codec_json_test.exs \
+  test/wotex/runtime/codec_wire_test.exs
+```
+
+- **Values and limits.** The installed consumer compared 57 frozen
+  JSON vectors on two supervised instances. It checked the request at
+  65,536 bytes, refused one extra byte and rejected a different contract
+  before starting a task. The source tests checked exact values, absent
+  and null fields, UTF-8 ordering, normalized decimals, malformed results
+  and the bounds on collection depth and size.
+- **Framing and custody.** The installed consumer exercised the public
+  frame encoder and incremental parser. Source tests checked the LF
+  against both ceilings and traced the refusal before Base64 expansion.
+  Splits at every boundary, coalesced messages, trailing fragments,
+  duplicate keys, invalid bytes and noncanonical padding were separate
+  checks. The supervised executor also exercised owner loss, paused
+  startup, clock regression, late output and an unconfirmed cleanup.
+- **Data visibility.** A process trace observed the decoder in the
+  supervised worker and an explicit Telemetry control in the caller.
+  The input, metadata and configuration markers reached the successful
+  value. Request, descriptor and instance identities survived. Inspection,
+  errors and captured Telemetry calls exposed none of the markers after
+  success, malformed output or an exception.
+
+The [installed register comparison](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-modbus/provenance/installed-register-2026-12.md)
+used the same host for the trusted decoder and two independent native
+implementations. Each native implementation agreed with BEAM on 1,792
+calls per archive set. The Modbus Host and custody cases also checked
+wrong replies, stderr limits, correlation, sequence exhaustion, partial
+I/O, actual address-space enforcement and refusal to create descendants.
+The scalar mapping accepted invalid packed decimals. The trusted decoder
+retained the lower median cost on the tested host. Keep it as the default.
+A new loader, a different platform or production deployment would need
+a separate consumer requirement and evidence.

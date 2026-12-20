@@ -436,8 +436,8 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-runtime/specs/WRT.05-implementation-lifecycle.md"
       - id: "WRT.06"
-        version: "1.5.0"
-        implementation_status: "partial"
+        version: "1.5.1"
+        implementation_status: "implemented"
         path: "docs/packages/wotex-runtime/specs/WRT.06-bounded-codec.md"
   wotex-streams:
     app: "wotex_streams"

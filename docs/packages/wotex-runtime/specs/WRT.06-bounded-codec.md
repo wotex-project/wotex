@@ -1,7 +1,9 @@
 # WRT.06: Bounded, inert codec profile
 
-Specification `WRT.06@1.5.0`. Package owner: `wotex_runtime`.
-Contract: accepted optional specification; implementation status: `partial`.
+Specification `WRT.06@1.5.1`. Package owner: `wotex_runtime`.
+Contract: accepted optional specification; implementation status: `implemented`.
+[Installed results](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-runtime/provenance/portable-implementation-2026-12.md#bounded-codecs)
+identify the tested profiles and their limits.
 This optional profile defines deterministic decoding of explicit bytes and
 metadata into inert typed values. It is not a transport, device enrollment,
 Property truth or Action authorization interface. Numerical budgets are
@@ -403,6 +405,14 @@ classified and never silently retried. A refused codec does not fall back to
 same-VM evaluation or a different decoder.
 
 ## C06 — Acceptance and future bindings
+
+Trace both the calling process and the actual supervised decoder.
+Include a positive control so the absence of an event is meaningful.
+Exercise a successful value, a malformed result and an exception.
+A marker in the input, metadata and configuration may reach the caller
+as decoded data. It MUST NOT appear in inspection output, public errors
+or Telemetry events. Compare the retained request, instance, descriptor,
+configuration and contract identities separately.
 
 The public algebra, Call/Result constructors, executor facade and trusted BEAM
 executor are implemented. `test/wotex/runtime/codec_test.exs` checks canonical

@@ -1,6 +1,6 @@
 # Wotex Runtime completion contract
 
-Plan `WRT-C@1.9.2` governs package `wotex_runtime 0.1.0`. It defines durable
+Plan `WRT-C@1.9.3` governs package `wotex_runtime 0.1.0`. It defines durable
 requirements, not mutable approval or progress. Requirement changes need review
 and a plan revision; historical Git content remains immutable. The normative
 catalogue is `docs/packages/wotex-runtime/specs/catalogue.yaml`.
@@ -47,13 +47,14 @@ acquire an SDK dependency or native process manager.
 
 ## Optional implementation delivery
 
-WRT.04 at 1.2.1, WRT.05 at 1.2.1 and WRT.06 at 1.5.0 are optional contracts
+WRT.04 at 1.2.1, WRT.05 at 1.2.1 and WRT.06 at 1.5.1 are optional contracts
 with specified APIs and receipt formats.
 The [installed checks](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-runtime/provenance/portable-implementation-2026-12.md)
-cover admission, local state, shared-service ownership and bounded
-restarts. The [provisioned BlueZ target](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-ble/provenance/provisioned-bluez-2026-12.md)
-exercises two owners on a private service. Physical Bluetooth and
-independent consumer qualification remain separate.
+cover admission, lifecycle and the bounded codec. The [provisioned BlueZ target](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-ble/provenance/provisioned-bluez-2026-12.md)
+exercises two owners on a private service. The [Modbus comparison](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-modbus/provenance/installed-register-2026-12.md)
+uses independently implemented C++ and Rust decoders. Keep the BEAM
+default. Production deployment, new targets, physical behavior and
+independent consumer adoption require separate evidence.
 WoTEx is unreleased. Existing WRT.01–03 APIs/defaults are not
 frozen. Revise their owning contracts and affected callers when the design
 requires a change. Optional delivery does not make descriptors mandatory or
