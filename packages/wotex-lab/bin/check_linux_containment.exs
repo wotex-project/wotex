@@ -2,7 +2,7 @@
 # Elixir alone: `elixir bin/check_linux_containment.exs`. Requires Docker, the
 # pinned base images (pulled on first build) and network access for locked Hex
 # dependencies inside the lane. The Lab working tree's tracked files, its
-# tracked documentation tree and each clean source owner's HEAD are copied into
+# tracked documentation, clean source owners and test dependencies are copied into
 # a private workspace laid out like the repository (`packages/<name>/`,
 # `docs/packages/wotex-lab/`); nothing in the checkouts is written. The
 # container runs as the calling user with seccomp and masked system paths
@@ -18,6 +18,8 @@ defmodule Wotex.Lab.Check.LinuxContainment do
 
   @prefix "wotex-lab-linux-containment-"
   @package "packages/wotex-lab"
+  # The simulator needs Modbus in MIX_ENV=test. It is not a WLB.01 source owner.
+  @test_dependencies ~w(wotex-modbus)
   # Wotex.Lab.Documentation finds this tree two levels above the package.
   @documentation "docs/packages/wotex-lab"
   @deadline_ms 3_600_000
@@ -61,9 +63,19 @@ defmodule Wotex.Lab.Check.LinuxContainment do
     {uid, 0} = System.cmd("id", ["-u"], env: ChildEnvironment.cleared())
     {gid, 0} = System.cmd("id", ["-g"], env: ChildEnvironment.cleared())
 
+    # EXLA chooses its C++ build concurrency from the BEAM scheduler count.
+    # Compile it serially within the 4 GiB limit. Tests keep their normal VM.
     script =
-      "mix local.hex --force && mix local.rebar --force && mix deps.get && " <>
-        Enum.join(["mix", "test" | @tests] ++ ["--seed", "1"], " ")
+      Enum.join(
+        [
+          "mix local.hex --force",
+          "mix local.rebar --force",
+          "mix deps.get --check-locked",
+          "ERL_FLAGS='+S 2:2' mix deps.compile",
+          Enum.join(["mix", "test" | @tests] ++ ["--seed", "1"], " ")
+        ],
+        " && "
+      )
 
     args =
       [
@@ -115,9 +127,9 @@ defmodule Wotex.Lab.Check.LinuxContainment do
       |> File.read!()
       |> JSON.decode!()
 
-    for package <- index["packages"] do
-      directory = package["id"]
+    owners = Enum.map(index["packages"], &Map.fetch!(&1, "id"))
 
+    for directory <- Enum.uniq(owners ++ @test_dependencies) do
       (is_binary(directory) and Regex.match?(~r/\Awotex(?:-[a-z]+)*\z/, directory)) ||
         abort("unexpected source owner")
 
