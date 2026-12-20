@@ -1,7 +1,13 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.35.0. Contract: accepted. Implementation status:
+Specification version: 0.35.1. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.35.1 exercises the selected Thing, session history and analysis
+while the task narrows through both boundary pairs to 320 pixels and
+expands again. Keep the Property receipt, error description, units, query
+digests, source identity and edited range. Reflow cannot issue a read,
+acquire a history query slot, apply a draft or rerun an experiment.
 
 Version 0.35.0 keeps Action review readable across a lost connection.
 Approval and cancellation require a connected view. Rejoining restores
@@ -1282,6 +1288,12 @@ adoption remain separate qualification work under the
 WLB-S11-13, WLB-S11-14, WLB-V11-13 and WLB-V11-14 have bounded Workbench
 browser coverage in `hosts/workbench/test/e2e/layout_profiles_test.exs` for
 parent-width boundary pairs, empty state, connection drafts and pending approval.
+For the Thing inspector, history and analysis, test both directions at
+840, 839, 600, 599 and 320 pixels within a fixed wide viewport. Check the
+active control, its visible hit area and the relevant browser accessibility
+tree. Keep an invalid reading next to its Property and a second successful
+receipt intact. Expand the history query digests before resizing. A new
+draft range must not change the last analysis link, mark or provenance.
 The keyboard and coarse-pointer cases include reduced motion, touch search
 and cancellation, focus visibility and accessible names. Run axe-core on
 each composition and on dark and high-contrast search, the Thing inspector,

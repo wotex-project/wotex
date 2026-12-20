@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.37.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.37.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.37.1 extends WLB-C13 to cover reflow with a failed and a
+successful Property read, a completed history query and a partially edited
+analysis. Preserve the receipt, result and draft independently. Check
+keyboard and reduced-motion touch input and trace query admission.
 
 Version 1.37.0 binds WLB-C14 to the same full reader tested by WLB-C10.
 Exercise the exact root release with an independent hosted-manifest pin.

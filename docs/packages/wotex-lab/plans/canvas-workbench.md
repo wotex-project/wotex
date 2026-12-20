@@ -1,8 +1,13 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.24.0. Status: iterative design review. Implementation: persistent
+Plan version: 0.24.1. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.24.1 checks the Thing inspector, history and analysis as the
+task container shrinks to 320 pixels and returns to expanded width. Keep
+the focused control in view, preserve disclosed sources and distinguish a
+new draft from the analysis already on screen.
 
 Version 0.24.0 keeps the pending Action visible while the Workbench
 reconnects. Both review commands stay unavailable until the view rejoins.

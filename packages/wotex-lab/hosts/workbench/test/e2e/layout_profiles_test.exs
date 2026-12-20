@@ -15,6 +15,8 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
   @source "#wl-connection-thing"
   @pairs [{599, "compact", 76}, {600, "medium", 20}, {839, "medium", 20}, {840, "expanded", 20}]
 
+  @round_trip Enum.reverse(@pairs, [{320, "compact", 76} | @pairs])
+
   setup %{conn: conn} do
     {:ok, session} = Sessions.open()
     on_exit(fn -> Sessions.revoke(session.token) end)
@@ -55,6 +57,181 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
   test("touch can cancel a pending Action after every layout change", ctx,
     do: approval(ctx, :touch)
   )
+
+  test("a Thing retains its Property receipt and error through reflow", ctx,
+    do: inspect_thing(ctx, :keys)
+  )
+
+  @tag browser_context_opts: @touch
+  test("touch retains the selected Thing, units and recovery without another read", ctx,
+    do: inspect_thing(ctx, :touch)
+  )
+
+  test("a history result and its exact query survive a narrower task", ctx, do: history(ctx, :keys))
+
+  @tag browser_context_opts: @touch
+  test("reflow with a coarse pointer keeps query scope, focus and digests", ctx,
+    do: history(ctx, :touch)
+  )
+
+  test("an analysis preserves its exact result while editing a new range", ctx,
+    do: analysis(ctx, :keys)
+  )
+
+  @tag browser_context_opts: @touch
+  test("touch reflow keeps the inspected result separate from the unfinished draft", ctx,
+    do: analysis(ctx, :touch)
+  )
+
+  defp analysis(%{conn: conn, token: token}, mode) do
+    motion(conn, mode)
+
+    conn =
+      conn
+      |> visit("/experiments")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> activate(mode, "#run-thermal button[type=submit]")
+      |> assert_has("#wl-run-result")
+      |> visit("/runs/run-1?view=analysis")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> select("Chart mark", option: "area")
+      |> activate(mode, "#run-analysis button[type=submit]")
+      |> assert_has("#run-chart-0 .wl-chart-series polygon")
+      |> activate(mode, "#run-insights > details > summary")
+      |> assert_has("#run-insights .wl-provenance code", count: 2)
+      |> fill_in("Event time from", with: "3.5")
+      |> press("#analysis-series", "Tab")
+      |> assert_has("#analysis-from:focus")
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    [run] = Room.runs(room)
+    link = value(conn, "document.querySelector('#analysis-deep-link').href")
+    digests = BrowserAccessibility.snapshot(conn.frame_id, "#run-insights .wl-provenance")
+    assert {"term", "Analysis query digest"} in digests
+    assert {"term", "Source preview digest"} in digests
+
+    for {width, profile, top} <- @round_trip do
+      resize_parent(conn, width, profile)
+      assert_panel_bounds(conn, "#wl-run-panel-run-1", width, top)
+      assert_focus(conn, "#analysis-from", mode)
+      assert value(conn, "document.querySelector('#analysis-from').value") == "3.5"
+      assert value(conn, "document.querySelector('#analysis-mark').value") == "area"
+      assert value(conn, "document.querySelector('#analysis-deep-link').href") == link
+      assert BrowserAccessibility.snapshot(conn.frame_id, "#run-insights .wl-provenance") == digests
+      assert_has(conn, "#run-chart-0 .wl-chart-series polygon")
+      assert_has(conn, "#analysis-summary th", text: "Unit")
+      assert_has(conn, "#analysis-summary th", text: "Missing")
+      assert_has(conn, "#analysis-summary th", text: "Nonfinite")
+      BrowserAccessibility.audit(conn, {mode, :analysis, width})
+      assert Room.runs(room) == [run]
+    end
+  end
+
+  defp inspect_thing(%{conn: conn, token: token}, mode) do
+    motion(conn, mode)
+    inspector = ".wl-thing-inspector"
+    label = "#read-actuator-label button"
+    target = "#read-actuator-target button"
+
+    conn =
+      conn
+      |> visit("/")
+      |> assert_has("[data-wotex-island-state=mounted]")
+      |> click_button("Start room")
+      |> click_button("Actions for Actuator")
+      |> click("[role=menuitem]", "Inspect")
+      |> assert_has(inspector <> " h2", text: "Actuator")
+      |> activate(mode, target)
+      |> assert_has("section[aria-label=target] time")
+      |> activate(mode, label)
+      |> assert_has("#wl-property-error-actuator-label", text: "Invalid numeric reading")
+      |> press(target, "Shift+Tab")
+      |> assert_has(label <> ":focus")
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    receipt = value(conn, "document.querySelector('section[aria-label=target] time').dateTime")
+    calls = handler_calls(room)
+    before = canvas_snapshot(conn)
+
+    for {width, profile, top} <- @round_trip do
+      resize_parent(conn, width, profile)
+      assert_panel_bounds(conn, inspector, width, top, inspector)
+      assert_focus(conn, label, mode)
+      assert_has(conn, label <> "[aria-describedby=wl-property-error-actuator-label]")
+      assert_has(conn, "section[aria-label=target] .wl-inspector-reading", text: "21.0°C")
+
+      assert value(conn, "document.querySelector('section[aria-label=target] time').dateTime") ==
+               receipt
+
+      controls = BrowserAccessibility.snapshot(conn.frame_id, inspector)
+      assert {"button", "Read label"} in controls
+      assert {"button", "Read target"} in controls
+      assert {"heading", "Actuator"} in controls
+      BrowserAccessibility.audit(conn, {mode, :property_failure, width})
+      assert canvas_snapshot(conn) == before
+      assert handler_calls(room) == calls
+      assert Room.runs(room) == []
+    end
+
+    conn
+    |> press(label, "Escape")
+    |> refute_has(inspector)
+    |> assert_has(".svelte-flow__node[data-id=thing-actuator]:focus")
+  end
+
+  defp history(%{conn: conn, token: token}, mode) do
+    motion(conn, mode)
+    submit = "#history-query button[type=submit]"
+
+    conn =
+      conn
+      |> visit("/experiments")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> activate(mode, "#run-thermal button[type=submit]")
+      |> assert_has("#wl-run-result")
+      |> visit("/metrics")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> click("details > summary", "Session measurements")
+      |> select("#history-range", "Range", option: "5m")
+      |> activate(mode, submit)
+      |> assert_has("#history-chart-nx_duration_seconds .wl-chart-svg")
+      |> activate(mode, "#history-results details:has(.wl-query-code) > summary >> nth=0")
+      |> assert_has("#history-results details[open] .wl-query-code")
+      |> press("#history-range", "Tab")
+      |> assert_has(submit <> ":focus")
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    {:ok, %{history: history}} = Room.history(room)
+    trace = :trace.session_create(__MODULE__, self(), [])
+
+    try do
+      1 = :trace.process(trace, history, true, [:receive])
+      runs = Room.runs(room)
+      result = value(conn, "document.querySelector('#history-results').textContent")
+      assert result =~ "Range 5m"
+      assert result =~ "sha256:"
+
+      for {width, profile, top} <- @round_trip do
+        resize_parent(conn, width, profile)
+        assert_panel_bounds(conn, "#wl-metrics-panel", width, top)
+        assert_focus(conn, submit, mode)
+        assert_has(conn, "#history-results details[open] .wl-query-code", text: "sha256:")
+        assert value(conn, "document.querySelector('#history-range').value") == "5m"
+        assert value(conn, "document.querySelector('#history-results').textContent") == result
+        controls = BrowserAccessibility.snapshot(conn.frame_id, "#history-query")
+        assert {"combobox", "Range"} in controls
+        assert {"button", "Load history"} in controls
+        BrowserAccessibility.audit(conn, {mode, :history, width})
+        assert Room.runs(room) == runs
+      end
+
+      ref = :trace.delivered(trace, history)
+      assert_receive {:trace_delivered, ^history, ^ref}, 1_000
+      refute_received {:trace, ^history, :receive, {:"$gen_call", _, {:acquire, _, _}}}
+    after
+      :trace.session_destroy(trace)
+    end
+  end
 
   defp empty(%{conn: conn, token: token}, mode) do
     motion(conn, mode)
@@ -247,7 +424,9 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
     assert value(conn, "document.querySelector('.wl-main').getBoundingClientRect().width") == width
   end
 
-  defp assert_panel_bounds(conn, selector, width, top) do
+  defp assert_panel_bounds(conn, selector, width, top, body_selector \\ nil) do
+    body_selector = body_selector || selector <> " .wl-workbench-panel-body"
+
     assert value(conn, """
            (async () => {
              const node = document.querySelector(#{JSON.encode!(selector)})
@@ -260,7 +439,7 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
 
     assert value(conn, """
            (() => {
-             const body = document.querySelector(#{JSON.encode!(selector <> " .wl-workbench-panel-body")})
+             const body = document.querySelector(#{JSON.encode!(body_selector)})
              return body.scrollWidth <= body.clientWidth
            })()
            """)
