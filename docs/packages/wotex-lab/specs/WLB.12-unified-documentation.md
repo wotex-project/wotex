@@ -1,7 +1,13 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.8. Contract: accepted. Implementation status:
+Specification version: 0.9.9. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.9.9 preserves keyboard return across the 840-pixel navigation
+breakpoint in both readers. Start with focus on API or Packages. After
+Escape from search or Back from a catalogue, focus the same section
+link in the wide header or the closed menu toggle in the narrow header.
+Apply the layout visible at return time.
 
 Version 0.9.8 defines pixel comparison for the sampled publication pages.
 The eighteen themed fixture pairs retain exact PNG byte equality.
@@ -598,10 +604,11 @@ review and do not claim certification.
 A keyboard shortcut into inline search preserves its origin. Closing
 search returns to that visible control. A narrow drawer moves focus to
 its first section link, releases focus on Escape and closes before search
-can cover its links. When the original control was inside the closed
-drawer, return to its toggle. Entering a catalogue focuses its heading.
-Back to the unanchored article restores the initiating link or visible
-toggle. Preserve native navigation to other anchors.
+can cover its links. Entering a catalogue focuses its heading. On Escape
+from search or Back to the unanchored article, follow the initiating
+section link across layout changes. Focus the header link if visible,
+or the menu toggle when the link is in the closed drawer. Preserve
+native navigation to other anchors.
 
 The inline result list keeps Phoenix Assets' selected id and destination
 on one option per link. The combobox owns keyboard focus, Arrow keys

@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.34.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.34.2. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.34.2 checks keyboard return in WLB-C14 after crossing from
+839 to 840 pixels and back. In both readers verify focus on the visible
+section link or closed menu toggle after dismissing search and after
+using Back from a catalogue.
 
 Version 1.34.1 repeats the WLB-C13 live and static task comparisons
 with touch and reduced motion. Compare the selected controls, names,

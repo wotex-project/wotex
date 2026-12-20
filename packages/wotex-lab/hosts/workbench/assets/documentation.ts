@@ -79,6 +79,32 @@ const mountResultOptions = (root: HTMLElement, signal: AbortSignal) => {
   signal.addEventListener("abort", () => observer.disconnect(), { once: true })
 }
 
+// A section may move between the header and the closed drawer while the
+// reader is searching or browsing a catalogue. Keep its original identity.
+const visibleOrigin = (root: HTMLElement, source: HTMLElement | null) => {
+  if (!source) {
+    return null
+  }
+  if (source.getClientRects().length) {
+    return source
+  }
+  if (source.closest(".doc-primary-nav, [data-doc-nav]")) {
+    const menu = root.querySelector<HTMLElement>("[data-doc-nav-toggle]")
+    if (menu?.getClientRects().length) {
+      return menu
+    }
+    if (!source.closest(".doc-drawer-sections")) {
+      return null
+    }
+    for (const link of root.querySelectorAll<HTMLAnchorElement>(".doc-primary-nav a")) {
+      if (link.dataset.docIndex === source.dataset.docIndex && link.getClientRects().length) {
+        return link
+      }
+    }
+  }
+  return null
+}
+
 // Phoenix Assets owns the search and navigation state. The compact reader
 // restores the keyboard origin when its inline panels replace one another.
 const mountReaderFocus = (root: HTMLElement, signal: AbortSignal) => {
@@ -137,9 +163,7 @@ const mountReaderFocus = (root: HTMLElement, signal: AbortSignal) => {
         !search.hasAttribute("open")
       ) {
         const active = document.activeElement
-        if (drawer?.contains(active) && menu?.getAttribute("aria-expanded") === "true") {
-          source = menu
-        } else if (active instanceof HTMLElement && root.contains(active)) {
+        if (active instanceof HTMLElement && root.contains(active)) {
           source = active
         }
       }
@@ -152,8 +176,8 @@ const mountReaderFocus = (root: HTMLElement, signal: AbortSignal) => {
     trigger.setAttribute("aria-expanded", String(open))
     if (!open) {
       // An index jump or a result activation may already own the new focus.
-      if (document.activeElement === trigger && source?.getClientRects().length) {
-        source.focus({ preventScroll: true })
+      if (document.activeElement === trigger) {
+        visibleOrigin(root, source)?.focus({ preventScroll: true })
       }
       source = null
     }
@@ -210,7 +234,7 @@ const mountReader = () => {
     updateNavigation(root, view)
     if (previous && previous !== "article" && view === "article" && !location.hash) {
       const fallback = root.querySelector<HTMLElement>("#doc-main")
-      const target = catalogueSource?.getClientRects().length ? catalogueSource : fallback
+      const target = visibleOrigin(root, catalogueSource) ?? fallback
       target?.focus({ preventScroll: true })
     }
   }
@@ -261,9 +285,7 @@ const mountReader = () => {
       }
       const index = event.target.closest<HTMLAnchorElement>("[data-doc-index]")
       if (index) {
-        catalogueSource = index.closest("[data-doc-nav]")
-          ? root.querySelector<HTMLElement>("[data-doc-nav-toggle]")
-          : index
+        catalogueSource = index
         root
           .querySelector<HTMLButtonElement>(
             "[data-doc-search-dialog][open] [data-doc-search-close]",

@@ -181,6 +181,73 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     end
   end
 
+  test "Escape and Back restore the section link when the reader widens", ctx do
+    check_reflow(ctx, 839, 840)
+  end
+
+  test "Escape and Back restore the menu when the reader narrows", ctx do
+    check_reflow(ctx, 840, 839)
+  end
+
+  defp check_reflow(ctx, from, to) do
+    menu = "[data-doc-nav-toggle]"
+
+    for {_, origin} <- ctx.origins,
+        panel <- [:catalogue, :search],
+        section <- ["api", "packages"] do
+      link = ".doc-primary-nav [data-doc-index=#{section}]"
+      drawer = ".doc-drawer-sections [data-doc-index=#{section}]"
+      target = if to == 840, do: link, else: menu
+
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: from, height: 760}})
+      conn = reader_at(ctx.conn, origin)
+
+      conn
+      |> key("Tab")
+      |> key("Tab")
+
+      if from == 839 do
+        conn
+        |> assert_focus(menu)
+        |> key("Enter")
+        |> key("Tab")
+      else
+        conn
+        |> key("Tab")
+        |> key("Tab")
+      end
+
+      if section == "packages", do: key(conn, "Tab")
+      assert_focus(conn, if(from == 839, do: drawer, else: link))
+
+      if panel == :catalogue do
+        conn
+        |> key("Enter")
+        |> assert_focus("#doc-#{section} h1")
+      else
+        conn
+        |> key("Control+k")
+        |> assert_focus(@input)
+      end
+
+      command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: to, height: 760}})
+
+      if panel == :catalogue do
+        value(conn, "history.back()")
+        assert_has(conn, ".lab-docs[data-doc-view=article]")
+      else
+        key(conn, "Escape")
+      end
+
+      assert_focus(conn, target)
+
+      assert value(conn, "document.querySelector('#{menu}').getAttribute('aria-expanded')") ==
+               "false"
+
+      assert_clean_browser()
+    end
+  end
+
   test "narrow navigation opens on a link and never covers keyboard search", ctx do
     for {_, origin} <- ctx.origins, width <- [320, 820] do
       command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 760}})
