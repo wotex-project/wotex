@@ -4,7 +4,7 @@ The in-process work of the containment launcher (`priv/conformance/native`, `wot
 
 ## System
 
-- Operating system: macOS 26.6.2 (Darwin 25.6.0 arm64)
+- Operating system: macOS 27.2.1 (Darwin 27.2.0 arm64)
 - CPU: Apple M5 Pro, 18 logical processors
 - Compiler: rustc 1.97.1 (8bab26f4f 2026-07-14)
 - Build: `cargo bench` (bench profile), criterion 0.8.2
@@ -14,12 +14,12 @@ The in-process work of the containment launcher (`priv/conformance/native`, `wot
 
 | Benchmark | Mean | Median | Std. dev. | Throughput |
 | :-- | --: | --: | --: | --: |
-| `accounting/rows/this host` | 569.5 µs | 568.3 µs | 6.390 µs | - |
-| `accounting/selected/4096 rows` | 93.46 µs | 93.21 µs | 1.222 µs | 43.83 Melem/s |
-| `accounting/selected/512 rows` | 10.29 µs | 10.28 µs | 106.0 ns | 49.75 Melem/s |
-| `accounting/selected/65535 rows` | 3.586 ms | 3.585 ms | 28.43 µs | 18.27 Melem/s |
-| `config/parse default profile` | 1.349 µs | 1.343 µs | 31.70 ns | - |
-| `config/parse maximal 29-element command of 4 KiB arguments` | 6.662 µs | 6.684 µs | 1.183 µs | - |
-| `config/reject memory budget above the ceiling` | 278.7 ns | 277.2 ns | 4.380 ns | - |
+| `accounting/rows/this host` | 771.3 µs | 748.4 µs | 98.75 µs | - |
+| `accounting/selected/4096 rows` | 107.7 µs | 104.8 µs | 8.187 µs | 38.02 Melem/s |
+| `accounting/selected/512 rows` | 10.75 µs | 10.71 µs | 232.5 ns | 47.64 Melem/s |
+| `accounting/selected/65535 rows` | 4.199 ms | 4.164 ms | 156.5 µs | 15.61 Melem/s |
+| `config/parse default profile` | 1.375 µs | 1.365 µs | 45.26 ns | - |
+| `config/parse maximal 29-element command of 4 KiB arguments` | 7.206 µs | 7.147 µs | 949.2 ns | - |
+| `config/reject memory budget above the ceiling` | 277.0 ns | 276.6 ns | 10.14 ns | - |
 
 Mean, median and standard deviation of the time per iteration are criterion's bootstrap point estimates; throughput is the declared throughput per mean iteration time.

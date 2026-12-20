@@ -8,14 +8,14 @@ defmodule Wotex.Lab.ReferenceInputsTest do
   alias Wotex.Lab.Check.ReferenceInputs
 
   @inputs ~w(lib/example.ex test/example_test.exs config/config.exs
-             priv/cookbooks/example.livemd priv/fixtures/example.json
+             priv/documentation/cohort.json priv/cookbooks/example.livemd priv/fixtures/example.json
              priv/models/example.maude priv/conformance/profile.json
              priv/conformance/native/Cargo.lock priv/conformance/native/src/main.rs
              priv/conformance/native/src/bin/reference_runner.rs
              priv/conformance/native/tests/lifecycle.rs priv/conformance/native/probes/probe.rs
              priv/provenance/source-index.json priv/provenance/source-cohort.json
              priv/provenance/WLB.05-evidence.json
-             bin/build_artifacts.exs bin/check_distribution.exs
+             bin/check_archive_consumer.exs bin/support/reference_storybook.exs bin/support/workbench_browser.exs bin/build_artifacts.exs bin/check_distribution.exs
              bin/generate_api_surface.exs bin/generate_compatibility_review.exs
              bin/check_reference_consumer.exs bin/check_source_cohort.exs
              bin/check_workbench_archive.exs bin/check_oci_source.exs bin/check_oci_runtime.exs

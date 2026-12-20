@@ -109,10 +109,28 @@ defmodule Wotex.Lab.MCPTest do
     assert "wotex-lab://catalogue" in uris and "wotex-lab://seams" in uris and
              "wotex-lab://models" in uris
 
+    documents =
+      ~w(wotex-lab://catalogue wotex-lab://completion-plan wotex-lab://provenance/standards)
+
+    assert documents -- uris == []
+    archive? = System.get_env("WOTEX_LAB_REFERENCE_ARCHIVE") == "1"
+
     for uri <- uris do
       {reply, _} = Server.handle(state, request(3, "resources/read", %{"uri" => uri}))
-      assert [%{"uri" => ^uri, "mimeType" => mime, "text" => text}] = reply["result"]["contents"]
-      assert is_binary(mime) and byte_size(text) > 0
+
+      if archive? and uri in documents do
+        assert %{
+                 "error" => %{
+                   "code" => -32_002,
+                   "message" => "documentation is not available in this package"
+                 }
+               } = reply
+
+        refute Map.has_key?(reply, "result")
+      else
+        assert [%{"uri" => ^uri, "mimeType" => mime, "text" => text}] = reply["result"]["contents"]
+        assert is_binary(mime) and byte_size(text) > 0
+      end
     end
 
     {reply, _} =
@@ -130,9 +148,8 @@ defmodule Wotex.Lab.MCPTest do
                request(5, "resources/read", %{"uri" => "wotex-lab://things/urn:missing"})
              )
 
-    assert {:error, -32_000, _} =
-             Resources.read(state, "wotex-lab://catalogue")
-             |> then(fn {:ok, _} -> {:error, -32_000, "forced"} end)
+    assert {:ok, [%{"mimeType" => "application/json"}]} =
+             Resources.read(state, "wotex-lab://models")
 
     assert Enum.map(Seams.all(), & &1["id"]) |> length() == 8
     assert {:ok, %{"owner" => "wotex_binding_http"}} = Seams.fetch("redirects")

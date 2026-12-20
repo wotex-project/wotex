@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.9.23. Contract: accepted. Source status: the workspace
+Specification version: 0.10.0. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,27 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.10.0 separates checkout checks, installation and the contained
+reference tests. Run checkout-only tests for the documentation tree, source
+packaging, renderer staging and Git fixtures before restricting the executable
+path. Count these separately from installed consumers. Build the hosted worker
+in that preflight. Pass its exact manifest digest to the installed Workbench
+test and verify both outputs and the runtime there before starting the broker.
+Build Storybook twice in the checkout, require equal manifests and the exact
+source revision, then verify the pinned manifest and adopt the resulting
+artifact in the Git-free Workbench.
+
+Resolve both graphs from one private registry. Admit the ten local archives
+including Modbus, and verify that resolution adds only local entries to each
+public lock. Repeat with the lock enforced. Inspect both resolved graphs,
+compile dependencies and build the Workbench frontend from its frozen offline
+pnpm store. Use the extracted host under the extracted Lab harness so the
+shared simulator and child environment helpers belong to the same attempt.
+Use the four cached native inputs required by the test graph, including
+the Storybook Markdown renderer. The production Workbench closure stays
+separate. Require three unavailable-document responses over MCP in the
+extracted Lab suite. Fixture, provenance and model resources stay readable.
 
 Version 0.9.23 requires the base archive to ship precisely
 `priv/documentation/cohort.json` in its documentation directory.
@@ -245,11 +266,18 @@ and retains an
 evidence record with the cohort digests. Each service lane checks its own
 already provisioned image; a missing Greptime image no longer disables the
 broker lane or silently admits a database pull. No image is pulled by this
-admission step. The formal lane requires an explicitly supplied engine path.
+admission step. The formal lane requires an explicitly supplied engine path. Clear inherited
+Lab settings before each child invocation and enable only the selected
+service inputs. The Lab invocation owns the formal lane. Exercise the
+Workbench's unsupported state without an operator-configured engine.
 The harness passes and records seed 1, requires one valid nonempty terminal
 ExUnit summary in addition to process exit success, and preserves failures and
 exclusions. Old-format totals are normalized to executed tests by subtracting
-excluded cases; unsupported/ambiguous/oversized summaries fail closed. Its
+excluded cases. Check test, property and doctest counts against the
+formatter's totals, including each per-type failure count when present.
+Reject ambiguous, unsupported, oversized and nonterminal summaries.
+Record the exit, exact output size and summary validity for each invocation.
+A missing summary cannot establish zero failures. Its
 `ReferenceSummary` helper has independent positive and adversarial tests.
 Source identity is checked before and after execution. The
 `bin/support/reference_inputs.exs` definition includes the harness, Elixir/test
@@ -263,7 +291,8 @@ builds, dependency caches, PLTs and retained attempt output are excluded.
 strengthens source identity, not output containment or artifact adoption.
 The reference harness requires explicit
 workspace mode and checks all sibling content against the reviewed cohort at
-both boundaries; the cohort file and guard are themselves part of its input
+both boundaries. Bind the Modbus source tree separately from that historical
+owner list. The cohort file and guard are themselves part of its input
 digest. Changed inputs invalidate the run. Each attempt
 gets a new private directory, and earlier evidence is never deleted.
 
@@ -315,12 +344,25 @@ classifies each accepted gate. Its generator refuses unknown fields, schemas,
 decisions or incomplete toolchains. Publication, release-candidate and
 stable-API remain explicit maintainer decisions; tooling cannot promote them.
 
-The reference harness compiles the package-owned Rust process-group runner and
-executes both artifact suites through it. The runner creates a private output
-file, applies an eight-MiB file limit before exec, bounds file descriptors,
-memory, descendants and wall time, observes descendants by process identity,
-kills the whole group and every observed escaped descendant, and emits a
-receipt that binds cleanup, outcome, exit status and exact captured bytes. The
+The reference harness compiles the package-owned Rust process-group runner
+and executes both artifact suites through it. The runner captures stdout and
+stderr in a single stream. Only the supervising process holds the private
+output file. Retain at most eight MiB per invocation and fail on the first
+excess byte even after a successful exit. Refuse an incomplete drain.
+Bound file descriptors, memory, descendants and wall time. Observe descendants
+by process identity, kill the whole group and every observed escaped descendant,
+and require cleanup, outcome, exit status and exact captured bytes in the
+receipt.
+
+Apply an eight MiB regular-file limit before exec for the Lab and ordinary
+Workbench suites. The two Workbench tests tagged `:reference_large_file` run
+in their own mandatory invocation. The hosted worker writes its native library
+in a private request directory with a 64 MiB total resource budget. The
+publication test creates a sparse file one byte over the 32 MiB site limit.
+Only this invocation selects `--workbench-files`, a fixed 64 MiB per-file
+limit. It retains the same eight MiB combined output ceiling. Bind that file
+profile in the receipt and require both tests to execute. The flag accepts
+no caller-supplied size. The
 Elixir harness accepts no result without that receipt and retains the runner
 digest with the evidence. A passing suite exit is still artifact source
 evidence rather than publication, hosted or device evidence. Before running

@@ -12,15 +12,14 @@ defmodule WotexLabWorkbench.HostedInvestigationTest do
 
   alias WotexLabWorkbenchWeb.Endpoint
 
+  @tag :reference_large_file
   @tag timeout: 180_000
   test "a verified one-request VM reaches only active loopback capabilities" do
     root = temporary_directory()
-    artifact = Path.join(root, "artifact")
-    runtime = runtime!()
+    {artifact, runtime} = acquire!(root)
     on_exit(fn -> File.rm_rf!(root) end)
     configure_providers()
 
-    assert :ok = Artifact.build(artifact, runtime)
     manifest_path = Path.join(artifact, "native-build.json")
     manifest = Jason.decode!(File.read!(manifest_path))
     output = Map.new(manifest["outputs"], &{Path.basename(&1["path"]), &1})
@@ -194,6 +193,23 @@ defmodule WotexLabWorkbench.HostedInvestigationTest do
     root
     |> File.ls!()
     |> Enum.filter(&String.starts_with?(&1, ".wotex-hosted-"))
+  end
+
+  defp acquire!(root) do
+    case System.get_env("WOTEX_LAB_REFERENCE_HOSTED") do
+      nil ->
+        artifact = Path.join(root, "artifact")
+        runtime = runtime!()
+        assert :ok = Artifact.build(artifact, runtime)
+        {artifact, runtime}
+
+      artifact ->
+        runtime = System.fetch_env!("WOTEX_LAB_REFERENCE_RUNTIME")
+        manifest = Wotex.Lab.Evidence.Digest.file!(Path.join(artifact, "native-build.json"))
+        assert manifest == System.fetch_env!("WOTEX_LAB_REFERENCE_MANIFEST")
+        assert :ok = Artifact.check(artifact, runtime)
+        {artifact, runtime}
+    end
   end
 
   defp runtime! do

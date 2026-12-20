@@ -1,7 +1,15 @@
 # Wotex Lab completion contract
 
-Plan version: 1.37.4. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.38.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.38.0 requires WLB-C10 to distinguish checkout tests from
+the Git-free Lab and Workbench suites. Resolve exact local and locked
+public archives, build the frozen frontend offline and recheck the
+hosted worker inside the extracted consumer. Require all three native
+receipts, including the two large-file tests. Exercise combined output
+overflow, the fixed regular-file bounds, repeated or inconsistent
+summaries, termination and cleanup. Keep the historical source index.
 
 Version 1.37.4 joins WLB-C10 and WLB-C14 at the default catalogue
 path. Verify the pinned source lock through both base installations

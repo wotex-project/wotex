@@ -9,6 +9,7 @@
 
 Code.require_file("support/archive_repository.exs", __DIR__)
 Code.require_file("support/reference_summary.exs", __DIR__)
+Code.require_file("support/source_archive.exs", __DIR__)
 Code.require_file("support/reference_inputs.exs", __DIR__)
 Code.require_file("support/reference_runner.exs", __DIR__)
 Code.require_file("support/work_directory.exs", __DIR__)
@@ -22,7 +23,8 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     ChildEnvironment,
     ReferenceInputs,
     ReferenceRunner,
-    ReferenceSummary
+    ReferenceSummary,
+    SourceArchive
   }
 
   alias Wotex.Lab.Evidence.{Digest, Record}
@@ -30,9 +32,13 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
   @deadline_ms 1_800_000
   @output_bytes 8_388_608
   @seed 1
+  @large_tests ~w(--only reference_large_file
+                  test/wotex_lab_workbench/hosted_investigation_test.exs
+                  test/wotex_lab_workbench/documentation_publication_test.exs)
   @images %{
     broker: "eclipse-mosquitto:2",
-    grafana: "grafana/grafana:13.2.2",
+    grafana:
+      "grafana/grafana:13.2.2@sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
     greptime: "greptime/greptimedb:v1.1.4"
   }
   @packages [
@@ -43,13 +49,17 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     {:wotex_continuum, "wotex-continuum"},
     {:wotex_binding_http, "wotex-binding-http"},
     {:wotex_binding_mqtt, "wotex-binding-mqtt"},
+    {:wotex_modbus, "wotex-modbus"},
     {:wotex_conformance, "wotex-conformance"},
     {:wotex_lab, "wotex-lab"}
   ]
-  @native_packages ~w(baml_elixir ex_maude explorer)a
-  @workbench_patterns ~w(.check.exs .credo.exs .formatter.exs coveralls.json
-                          config/**/* lib/**/* storybook/**/* priv/static/**/* test/**/*
-                          tools/**/* Dockerfile README.md mix.exs mix.lock)
+  @native_packages ~w(baml_elixir ex_maude explorer mdex_native)a
+  @workbench_patterns (SourceArchive.workbench_patterns() -- ["priv/static/**/*"]) ++
+                        ~w(priv/static/brand/**/* priv/static/contract-assets/**/* priv/static/css/**/*
+                          priv/static/icons/**/* priv/static/robots.txt)
+  @checkout ~w(cookbook_catalogue cookbook graph source_archive renderer_sources
+               docs/checkout docs/cohort_resolver docs/publication_workflow docs/source_tree docs/staging)
+            |> Enum.map(&"test/wotex/lab/#{&1}_test.exs")
 
   @spec run() :: :ok
   def run do
@@ -68,6 +78,11 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     lanes = lanes()
     IO.puts("lanes: " <> Enum.map_join(lanes, ", ", fn {lane, on?} -> "#{lane}=#{on?}" end))
 
+    checkout = checkout!(root, host_source, work)
+    hosted = Path.join(work, "hosted")
+    runtime = System.find_executable("escript") || abort("escript is unavailable")
+    :ok = Mix.Tasks.Wotex.Lab.Hosted.Artifact.build(hosted, runtime)
+    manifest = Digest.file!(Path.join(hosted, "native-build.json"))
     tarballs = Path.join(work, "tarballs")
     File.mkdir!(tarballs)
     local = ArchiveRepository.build_archives!(root, @packages, tarballs)
@@ -95,6 +110,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
 
       lab_graph = resolve!(lab_consumer, environment, "Lab")
       lab_resolved = inspect_graph!(lab_consumer, admitted, lab_graph, local_names)
+      compile!(lab_consumer, environment, "Lab")
       lab_result = suite!(runner, lab_consumer, environment ++ lab_lane_env(lanes), work)
       File.write!(Path.join(work, "lab-test-output.txt"), lab_result.output)
 
@@ -103,10 +119,39 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       workbench_resolved =
         inspect_graph!(workbench_consumer, admitted, workbench_graph, local_names)
 
+      compile!(workbench_consumer, environment, "Workbench")
+      frontend!(workbench_consumer, environment)
+
+      worker_env = [
+        {"WOTEX_LAB_REFERENCE_HOSTED", hosted},
+        {"WOTEX_LAB_REFERENCE_MANIFEST", manifest},
+        {"WOTEX_LAB_REFERENCE_RUNTIME", runtime}
+      ]
+
       workbench_result =
-        suite!(runner, workbench_consumer, environment ++ workbench_lane_env(lanes), work)
+        suite!(
+          runner,
+          workbench_consumer,
+          environment ++
+            workbench_lane_env(lanes) ++
+            [
+              {"WOTEX_LAB_REFERENCE_STORYBOOK", Path.join(work, "storybook")},
+              {"WOTEX_LAB_REFERENCE_STORYBOOK_MANIFEST", checkout.storybook}
+            ],
+          work,
+          ~w(--exclude reference_large_file)
+        )
 
       File.write!(Path.join(work, "workbench-test-output.txt"), workbench_result.output)
+
+      large_result =
+        suite!(runner, workbench_consumer, environment ++ worker_env, work, @large_tests)
+
+      File.write!(Path.join(work, "workbench-large-test-output.txt"), large_result.output)
+      large_summary = ReferenceSummary.parse(large_result.output)
+
+      large_passed? =
+        successful?(large_result, large_summary) and match?({:ok, %{tests: 2}}, large_summary)
 
       lab_summary = ReferenceSummary.parse(lab_result.output)
       workbench_summary = ReferenceSummary.parse(workbench_result.output)
@@ -118,6 +163,8 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
           root,
           work,
           %{
+            checkout: checkout,
+            manifest: manifest,
             lanes: lanes,
             admitted: admitted,
             native: native,
@@ -125,6 +172,9 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
             workbench_archive: workbench_archive,
             lab_result: lab_result,
             workbench_result: workbench_result,
+            large_result: large_result,
+            large_summary: large_summary,
+            large_passed?: large_passed?,
             lab_summary: lab_summary,
             workbench_summary: workbench_summary,
             lab_resolved: lab_resolved,
@@ -139,7 +189,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       IO.puts("evidence retained at #{evidence}")
 
       (successful?(lab_result, lab_summary) and
-         successful?(workbench_result, workbench_summary) and unchanged?) ||
+         successful?(workbench_result, workbench_summary) and large_passed? and unchanged?) ||
         abort("reference programme failed, emitted an invalid summary or changed source")
 
       IO.puts(
@@ -150,11 +200,24 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     end
   end
 
+  # Never inherit unselected service lanes, production settings or a path
+  # to an external fixture. Each invocation adds only its own inputs.
+  defp isolated_environment do
+    lab =
+      for {name, _} <- System.get_env(), String.starts_with?(name, "WOTEX_LAB_"), do: {name, nil}
+
+    Enum.uniq(ChildEnvironment.scrubbed() ++ lab)
+  end
+
   defp environment(work, port, bin) do
-    [
+    overrides = [
+      {"HEX_NO_UPDATE_CHECK", "1"},
+      {"WOTEX_LAB_REFERENCE_ARCHIVE", "1"},
       {"RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH", Path.join(work, "native_cache")}
-      | ChildEnvironment.scrubbed() ++ ArchiveRepository.environment(work, port, bin, "test")
+      | ArchiveRepository.environment(work, port, bin, "test")
     ]
+
+    Enum.uniq_by(overrides ++ isolated_environment(), &elem(&1, 0))
   end
 
   defp lab_consumer!(work, root, local) do
@@ -167,7 +230,9 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       ReferenceInputs.files(root)
       |> Enum.filter(fn path ->
         relative = Path.relative_to(path, root)
-        String.starts_with?(relative, ["test/", "config/", "bin/"]) or relative == "mix.lock"
+
+        (String.starts_with?(relative, ["test/", "config/", "bin/"]) or relative == "mix.lock") and
+          relative not in @checkout
       end)
 
     copy_files!(root, consumer, harness)
@@ -199,19 +264,10 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
   end
 
   defp workbench_consumer!(work, source) do
-    files = source_files(source, @workbench_patterns)
     archive = Path.join(work, "wotex-lab-workbench-reference.tar")
-    relative = Enum.map(files, &Path.relative_to(&1, source))
-
-    {output, status} =
-      System.cmd("tar", ["-cf", archive, "-C", source | relative],
-        env: [{"COPYFILE_DISABLE", "1"} | ChildEnvironment.scrubbed()],
-        stderr_to_stdout: true
-      )
-
-    status == 0 || abort("Workbench reference artifact failed (#{status}):\n#{output}")
-    consumer = Path.join(work, "workbench-consumer")
-    File.mkdir!(consumer)
+    SourceArchive.create!(source, @workbench_patterns, archive)
+    consumer = Path.join(work, "lab-consumer/hosts/workbench")
+    File.mkdir_p!(consumer)
 
     case :erl_tar.extract(String.to_charlist(archive), cwd: String.to_charlist(consumer)) do
       :ok -> :ok
@@ -229,18 +285,6 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       File.mkdir_p!(Path.dirname(destination))
       File.cp!(source, destination)
     end)
-  end
-
-  defp source_files(root, patterns) do
-    files =
-      patterns
-      |> Enum.flat_map(&Path.wildcard(Path.join(root, &1), match_dot: true))
-      |> Enum.filter(&File.regular?/1)
-      |> Enum.uniq()
-      |> Enum.sort()
-
-    files == [] && abort("reference source artifact is empty")
-    files
   end
 
   defp reject_symlinks!(root) do
@@ -268,7 +312,77 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     end
   end
 
+  defp checkout!(root, host_source, work) do
+    env = [
+      {"MIX_ENV", "test"},
+      {"WOTEX_PATH_DEPS", "1"} | isolated_environment()
+    ]
+
+    args = ["test", "--no-color", "--seed", Integer.to_string(@seed) | @checkout]
+    output = ArchiveRepository.run!(root, env, args, "reference checkout checks", @deadline_ms)
+    summary = ReferenceSummary.parse(output)
+    ReferenceSummary.successful?(0, summary) || abort("invalid checkout summary")
+    {:ok, counts} = summary
+
+    script = Path.join(root, "bin/support/reference_storybook.exs")
+
+    ArchiveRepository.run!(
+      host_source,
+      env,
+      ["run", "--no-start", script, work],
+      "repeated Storybook production",
+      @deadline_ms
+    )
+
+    path = Path.join(work, "storybook/storybook-manifest.json")
+    revision = ArchiveRepository.revision(root)
+    %{"source_revision" => ^revision} = Jason.decode!(File.read!(path))
+    Map.put(counts, :storybook, Digest.file!(path))
+  end
+
+  defp compile!(consumer, env, label) do
+    ArchiveRepository.run!(
+      consumer,
+      env,
+      ["deps.compile"],
+      "#{label} locked artifact compilation",
+      @deadline_ms
+    )
+  end
+
+  defp frontend!(consumer, env) do
+    for args <- [
+          ["install", "--offline", "--frozen-lockfile", "--ignore-scripts"],
+          ["run", "build"]
+        ] do
+      ArchiveRepository.run!(
+        consumer,
+        env,
+        ["cmd", "pnpm" | args],
+        "Workbench locked frontend",
+        @deadline_ms
+      )
+    end
+  end
+
   defp resolve!(consumer, env, label) do
+    path = Path.join(consumer, "mix.lock")
+    public = ArchiveRepository.read_lock!(path)
+
+    ArchiveRepository.run!(
+      consumer,
+      env,
+      ["deps.get"],
+      "#{label} private registry resolution",
+      @deadline_ms
+    )
+
+    local = Keyword.keys(@packages)
+    resolved = ArchiveRepository.read_lock!(path)
+
+    Map.drop(resolved, local) == public ||
+      abort("#{label} public dependency lock changed")
+
     ArchiveRepository.run!(
       consumer,
       env,
@@ -335,7 +449,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     |> Enum.sort()
   end
 
-  defp suite!(runner, consumer, env, work) do
+  defp suite!(runner, consumer, env, work, args \\ []) do
     bin = env |> Enum.find_value(fn {key, value} -> if key == "PATH", do: value end)
     restricted_mix = Path.join(bin, "mix")
     File.regular?(restricted_mix) || abort("restricted reference PATH has no Mix executable")
@@ -344,10 +458,11 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       runner,
       consumer,
       restricted_mix,
-      ["test", "--no-color", "--seed", Integer.to_string(@seed)],
+      ["test", "--no-color", "--seed", Integer.to_string(@seed) | args],
+      file_profile: if(args == @large_tests, do: :workbench, else: :standard),
       deadline_ms: @deadline_ms,
       output_bytes: @output_bytes,
-      env: env,
+      env: Map.to_list(Map.new(env)),
       temp_dir: work
     )
   end
@@ -468,7 +583,16 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
   defp source_identities(root, host_source) do
     {:ok, lab} = ReferenceInputs.digest(root)
     {:ok, workbench} = Digest.tree(host_source, @workbench_patterns)
-    %{lab: lab, workbench: workbench}
+    modbus_source = Path.expand("../wotex-modbus", root)
+    File.regular?(Path.join(modbus_source, "mix.exs")) || abort("the Modbus source is absent")
+
+    {:ok, modbus} =
+      Digest.tree(
+        modbus_source,
+        ~w(lib/**/* test/**/* priv/**/* mix.exs mix.lock README.md CHANGELOG.md LICENSE NOTICE usage-rules.md)
+      )
+
+    %{lab: lab, workbench: workbench, modbus: modbus}
   end
 
   defp source_cohort? do
@@ -503,11 +627,13 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       elapsed: elapsed
     } = result
 
-    source_tree_digest = Digest.bytes(identities.lab <> "\n" <> identities.workbench)
+    source_tree_digest =
+      Digest.bytes(Enum.join([identities.lab, identities.workbench, identities.modbus], "\n"))
+
     {:ok, lock_digest} = Digest.tree(root, ["mix.lock", "hosts/workbench/mix.lock"])
     lab_passed? = successful?(lab_result, lab_summary)
     workbench_passed? = successful?(workbench_result, workbench_summary)
-    passed? = lab_passed? and workbench_passed? and unchanged?
+    passed? = lab_passed? and workbench_passed? and result.large_passed? and unchanged?
 
     dependencies =
       admitted
@@ -526,10 +652,15 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       |> Enum.sort_by(&{&1.name, &1.version})
 
     assertions = [
+      %{id: "WLB-C10:reference-consumer:checkout-tests", status: :pass},
       %{id: "WLB-C10:reference-consumer:lab-suite", status: suite_status(lab_passed?)},
       %{
         id: "WLB-C10:reference-consumer:workbench-suite",
         status: suite_status(workbench_passed?)
+      },
+      %{
+        id: "WLB-C10:reference-consumer:workbench-large-files",
+        status: suite_status(result.large_passed?)
       },
       %{id: "WLB-C10:reference-consumer:unchanged-source", status: suite_status(unchanged?)},
       %{id: "WLB-C10:reference-consumer:runner-containment", status: suite_status(passed?)},
@@ -545,6 +676,10 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         end)
     ]
 
+    lab = counts(lab_summary, lab_result)
+    workbench = counts(workbench_summary, workbench_result)
+    large = counts(result.large_summary, result.large_result)
+
     {:ok, evidence} =
       Record.new(
         scenario_id: "reference-consumer:artifact-cohort",
@@ -556,8 +691,15 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         fixtures: %{},
         seed: @seed,
         toolchain: Digest.toolchain(Nx.BinaryBackend),
-        budgets: %{deadline_ms: @deadline_ms, output_bytes: @output_bytes},
+        budgets: %{
+          deadline_ms: @deadline_ms,
+          output_bytes: @output_bytes,
+          workbench_large_file_bytes: 67_108_864
+        },
         inputs: [
+          "modbus-source:#{identities.modbus}",
+          "hosted-manifest:#{result.manifest}",
+          "storybook-manifest:#{result.checkout.storybook}",
           "runner:#{runner.digest}",
           "workbench-source:#{Digest.file!(workbench_archive)}",
           "lab-resolved:#{length(lab_resolved)}",
@@ -565,8 +707,26 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         ],
         assertions: assertions,
         outcomes: %{
-          lab: counts(lab_summary, lab_result),
-          workbench: counts(workbench_summary, workbench_result),
+          checkout_tests: result.checkout.tests,
+          checkout_excluded: result.checkout.excluded,
+          lab_summary_valid: match?({:ok, _}, lab_summary),
+          workbench_summary_valid: match?({:ok, _}, workbench_summary),
+          lab_tests: lab.tests,
+          lab_failures: lab.failures,
+          lab_excluded: lab.excluded,
+          lab_exit_status: lab.exit_status,
+          lab_output_bytes: lab.output_bytes,
+          workbench_tests: workbench.tests,
+          workbench_failures: workbench.failures,
+          workbench_excluded: workbench.excluded,
+          workbench_exit_status: workbench.exit_status,
+          workbench_output_bytes: workbench.output_bytes,
+          large_summary_valid: match?({:ok, _}, result.large_summary),
+          large_tests: large.tests,
+          large_failures: large.failures,
+          large_excluded: large.excluded,
+          large_exit_status: large.exit_status,
+          large_output_bytes: large.output_bytes,
           git_on_path: false,
           source_artifacts: true,
           archive_only_dependencies: true
@@ -610,6 +770,9 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         lab_consumer,
         workbench_consumer,
         registry,
+        Path.join(work, "hosted"),
+        Path.join(work, "storybook"),
+        Path.join(work, "storybook-repeat"),
         Path.join(work, "lab-package"),
         Path.join(work, "bin"),
         Path.join(work, "hex_home"),

@@ -356,7 +356,7 @@ when asked, inside `packages/wotex-lab`.
 | Native containment helper tests | `elixir bin/check_native_containment.exs` | Rust/Cargo 1.85+ |
 | Linux Bubblewrap containment | `elixir bin/check_linux_containment.exs` | Docker; sibling package directories without uncommitted changes |
 | Source-cohort drift guard | `elixir bin/check_source_cohort.exs` | every source owner in `packages/` |
-| Reference consumer | `WOTEX_PATH_DEPS=1 mix run --no-start bin/check_reference_consumer.exs` | runs the lanes this machine supports, records the rest as `not_run` |
+| Reference consumer | `WOTEX_PATH_DEPS=1 mix run --no-start bin/check_reference_consumer.exs` | Rust, prepared Workbench dependencies, cached Hex and native archives, Node and the locked pnpm on the Git-free path with an offline store. Docker must see the same temporary directory for broker fixtures. Unavailable service lanes are recorded as `not_run` |
 | Base Mix and Mix.install archive consumers | `WOTEX_PATH_DEPS=1 mix run --no-start bin/check_archive_consumer.exs` | public dependencies in the local Hex cache |
 | Workbench archive | `WOTEX_PATH_DEPS=1 mix run --no-start bin/check_workbench_archive.exs` | public dependencies and platform precompiled archives in the local Hex cache |
 | TypeScript client drift, Node tests, npm archive shape | `WOTEX_PATH_DEPS=1 mix run --no-start bin/generate_typescript_client.exs --check` | Node and npm |

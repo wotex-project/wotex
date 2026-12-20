@@ -4,11 +4,14 @@ mod accounting;
 use std::{
     collections::BTreeMap,
     ffi::{CString, OsString},
-    fs::OpenOptions,
+    fs::{File, OpenOptions},
     io::{self, Read, Seek, SeekFrom, Write},
+    net::Shutdown,
+    os::fd::OwnedFd,
     os::unix::{
         ffi::{OsStrExt, OsStringExt},
         fs::OpenOptionsExt,
+        net::UnixStream,
         process::CommandExt,
     },
     path::{Path, PathBuf},
@@ -19,6 +22,9 @@ use std::{
 
 const MAX_WALL_MS: u64 = 1_800_000;
 const MAX_OUTPUT_BYTES: u64 = 8_388_608;
+// The hosted worker writes its verified BAML library into a private
+// request directory. Only the dedicated Workbench cases select this bound.
+const WORKBENCH_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_MEMORY_BYTES: u64 = 34_359_738_368;
 const CLEANUP_MS: u64 = 2_000;
 const MAX_ARGUMENTS: usize = 128;
@@ -59,6 +65,7 @@ fn classify(error: &io::Error) -> &'static str {
 struct Config {
     wall_ms: u64,
     output_bytes: u64,
+    workbench_files: bool,
     work_dir: PathBuf,
     temp_dir: PathBuf,
     command: Vec<OsString>,
@@ -74,12 +81,13 @@ impl Config {
             .iter()
             .position(|arg| arg == "--")
             .ok_or_else(invalid_error)?;
-        if split != 8 || args.len() <= split + 1 {
+        let workbench_files = split == 9 && args[8] == "--workbench-files";
+        if (split != 8 && !workbench_files) || args.len() <= split + 1 {
             return invalid();
         }
 
         let mut fields = BTreeMap::new();
-        for pair in args[..split].chunks_exact(2) {
+        for pair in args[..8].chunks_exact(2) {
             let key = pair[0].to_str().ok_or_else(invalid_error)?;
             if fields.insert(key, &pair[1]).is_some() {
                 return invalid();
@@ -99,6 +107,7 @@ impl Config {
         Ok(Self {
             wall_ms,
             output_bytes,
+            workbench_files,
             work_dir,
             temp_dir,
             command,
@@ -188,7 +197,65 @@ enum Outcome {
     Exit(i32),
     Timeout,
     ParentLost,
+    OutputLimit,
     Signalled(i32),
+}
+
+// Retain the output in a parent-only file. The child cannot seek or
+// truncate the receipt, and stdout and stderr share one byte budget even
+// when a fixture needs a larger regular file. Drain a bounded chunk per
+// supervision step so a constant writer cannot defer the deadline.
+struct Capture {
+    reader: UnixStream,
+    output: File,
+    remaining: u64,
+}
+
+enum ReadState {
+    Eof,
+    Pending,
+    Progress,
+    Overflow,
+}
+
+impl Capture {
+    fn read_chunk(&mut self) -> io::Result<ReadState> {
+        let mut bytes = [0; 65536];
+        let capacity = bytes.len().min(self.remaining as usize + 1);
+        let count = match self.reader.read(&mut bytes[..capacity]) {
+            Ok(0) => return Ok(ReadState::Eof),
+            Ok(count) => count,
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                return Ok(ReadState::Pending)
+            }
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {
+                return Ok(ReadState::Progress)
+            }
+            Err(error) => return Err(error),
+        };
+        let accepted = count.min(self.remaining as usize);
+        self.output.write_all(&bytes[..accepted])?;
+        self.remaining -= accepted as u64;
+        Ok(if count == accepted {
+            ReadState::Progress
+        } else {
+            ReadState::Overflow
+        })
+    }
+
+    fn finish(&mut self, outcome: Outcome) -> io::Result<Outcome> {
+        if matches!(outcome, Outcome::OutputLimit) {
+            return Ok(outcome);
+        }
+        loop {
+            match self.read_chunk()? {
+                ReadState::Eof => return Ok(outcome),
+                ReadState::Progress => continue,
+                ReadState::Overflow => return Ok(Outcome::OutputLimit),
+                ReadState::Pending => return Err(io::Error::other("output writer still present")),
+            }
+        }
+    }
 }
 
 fn run(config: Config) -> io::Result<i32> {
@@ -204,7 +271,7 @@ fn run(config: Config) -> io::Result<i32> {
     let parent = unsafe { libc::getppid() };
     let mut private = PrivateDirectory::new(&config.temp_dir)?;
     let output_path = private.path.join("output");
-    let mut output = OpenOptions::new()
+    let output = OpenOptions::new()
         .read(true)
         .write(true)
         .create_new(true)
@@ -212,14 +279,26 @@ fn run(config: Config) -> io::Result<i32> {
         .open(&output_path)?;
     std::fs::remove_file(output_path)?;
 
+    let (reader, writer) = UnixStream::pair()?;
+    reader.shutdown(Shutdown::Write)?;
+    reader.set_nonblocking(true)?;
+    let mut capture = Capture {
+        reader,
+        output,
+        remaining: config.output_bytes,
+    };
     let mut command = Command::new(&config.command[0]);
     command
         .args(&config.command[1..])
         .current_dir(&config.work_dir)
-        .stdout(output.try_clone()?)
-        .stderr(output.try_clone()?);
+        .stdout(OwnedFd::from(writer.try_clone()?))
+        .stderr(OwnedFd::from(writer));
 
-    let output_limit = config.output_bytes;
+    let file_limit = if config.workbench_files {
+        WORKBENCH_FILE_BYTES
+    } else {
+        config.output_bytes
+    };
     // SAFETY: pre_exec calls only async-signal-safe setsid/setrlimit operations.
     unsafe {
         command.pre_exec(move || {
@@ -228,7 +307,7 @@ fn run(config: Config) -> io::Result<i32> {
             }
 
             for (resource, value) in [
-                (libc::RLIMIT_FSIZE, output_limit),
+                (libc::RLIMIT_FSIZE, file_limit),
                 (libc::RLIMIT_CORE, 0),
                 (libc::RLIMIT_NOFILE, 2048),
             ] {
@@ -245,9 +324,10 @@ fn run(config: Config) -> io::Result<i32> {
     }
 
     let mut child = command.spawn()?;
+    drop(command);
     let root = child.id() as i32;
     let mut known = BTreeMap::new();
-    let outcome = supervise(&mut child, &config, parent, &mut known);
+    let outcome = supervise(&mut child, &config, parent, &mut known, &mut capture);
 
     // Cleanup is unconditional. The root remains unreaped so its process-group
     // identity cannot be reused before every observed descendant is gone.
@@ -263,9 +343,17 @@ fn run(config: Config) -> io::Result<i32> {
     cleaned?;
     removed?;
 
-    let size = output.metadata()?.len().min(config.output_bytes);
+    let outcome = capture.finish(outcome)?;
+    let mut output = capture.output;
+    let size = output.metadata()?.len();
+    let profile = if config.workbench_files {
+        " workbench_files=67108864"
+    } else {
+        ""
+    };
     let (kind, status) = match outcome {
         Outcome::Exit(status) => ("exit", status),
+        Outcome::OutputLimit => ("output_limit", 121),
         Outcome::Timeout => ("timeout", 124),
         Outcome::ParentLost => ("parent_lost", 125),
         Outcome::Signalled(signal) => ("signal", 128 + signal),
@@ -274,7 +362,7 @@ fn run(config: Config) -> io::Result<i32> {
     let mut stdout = io::stdout().lock();
     writeln!(
         stdout,
-        "WOTEX_REFERENCE_RUNNER cleanup=ok outcome={kind} status={status} output_bytes={size}"
+        "WOTEX_REFERENCE_RUNNER cleanup=ok outcome={kind} status={status} output_bytes={size}{profile}"
     )?;
     output.seek(SeekFrom::Start(0))?;
     io::copy(&mut output.take(size), &mut stdout)?;
@@ -287,6 +375,7 @@ fn supervise(
     config: &Config,
     parent: i32,
     known: &mut BTreeMap<i32, u64>,
+    capture: &mut Capture,
 ) -> io::Result<Outcome> {
     let root = child.id() as i32;
     let deadline = Instant::now() + Duration::from_millis(config.wall_ms);
@@ -320,7 +409,11 @@ fn supervise(
             return Ok(Outcome::Timeout);
         }
 
-        std::thread::sleep(Duration::from_millis(20));
+        match capture.read_chunk()? {
+            ReadState::Overflow => return Ok(Outcome::OutputLimit),
+            ReadState::Progress => continue,
+            ReadState::Pending | ReadState::Eof => std::thread::sleep(Duration::from_millis(20)),
+        }
     }
 }
 

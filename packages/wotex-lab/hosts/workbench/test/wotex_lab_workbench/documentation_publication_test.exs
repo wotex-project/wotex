@@ -301,6 +301,7 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
     assert File.read!(Path.join(destination, "site-manifest.json")) == bytes
   end
 
+  @tag :reference_large_file
   test "oversized producer manifests leave the preceding publication intact" do
     {:ok, limits} = DocShell.Presentation.Limits.new()
 

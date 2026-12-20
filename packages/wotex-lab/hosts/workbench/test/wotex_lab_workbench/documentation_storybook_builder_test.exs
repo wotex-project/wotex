@@ -7,9 +7,7 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilderTest do
 
   @tag timeout: 120_000
   test "builds and re-adopts the production Lab stories below a repository path" do
-    source = System.get_env("WOTEX_LAB_STORYBOOK_SOURCE") || Path.expand("../..", __DIR__)
-
-    if File.regular?(Path.join(source, "node_modules/.bin/storybook")) do
+    if producer = producer() do
       destination = temporary_path("storybook")
       adopted = temporary_path("adopted")
       repeat = temporary_path("repeat")
@@ -22,18 +20,22 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilderTest do
 
       assert {:ok, built} =
                StorybookBuilder.run(
-                 source: Path.expand(source),
-                 destination: destination,
-                 base_path: "/wotex/design-system/"
+                 producer ++
+                   [
+                     destination: destination,
+                     base_path: "/wotex/design-system/"
+                   ]
                )
 
       refute File.exists?(Path.join(destination, "project.json"))
 
       assert {:ok, rebuilt} =
                StorybookBuilder.run(
-                 source: Path.expand(source),
-                 destination: repeat,
-                 base_path: "/wotex/design-system/"
+                 producer ++
+                   [
+                     destination: repeat,
+                     base_path: "/wotex/design-system/"
+                   ]
                )
 
       assert rebuilt.manifest == built.manifest
@@ -79,6 +81,20 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilderTest do
              )
 
     refute File.exists?(destination)
+  end
+
+  defp producer do
+    if System.get_env("WOTEX_LAB_REFERENCE_ARCHIVE") == "1" do
+      artifact = System.fetch_env!("WOTEX_LAB_REFERENCE_STORYBOOK")
+      digest = Wotex.Lab.Evidence.Digest.file!(Path.join(artifact, "storybook-manifest.json"))
+      assert digest == System.fetch_env!("WOTEX_LAB_REFERENCE_STORYBOOK_MANIFEST")
+      [artifact: artifact]
+    else
+      source = System.get_env("WOTEX_LAB_STORYBOOK_SOURCE") || Path.expand("../..", __DIR__)
+
+      if File.regular?(Path.join(source, "node_modules/.bin/storybook")),
+        do: [source: Path.expand(source)]
+    end
   end
 
   defp all_files(root) do

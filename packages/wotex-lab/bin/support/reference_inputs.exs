@@ -8,11 +8,11 @@ defmodule Wotex.Lab.Check.ReferenceInputs do
   # not a source input; build output, caches, PLTs and retained attempt
   # evidence are deliberately outside this source cohort.
   @patterns ~w(lib/**/* test/**/* config/**/* priv/fixtures/**/* priv/models/**/*
-               priv/cookbooks/**/* priv/provenance/**/* priv/conformance/*
+               priv/documentation/cohort.json priv/cookbooks/**/* priv/provenance/**/* priv/conformance/*
                priv/conformance/native/* priv/conformance/native/src/*.rs
                priv/conformance/native/src/bin/*.rs
                priv/conformance/native/tests/*.rs priv/conformance/native/probes/*.rs
-               bin/build_artifacts.exs bin/check_distribution.exs
+               bin/check_archive_consumer.exs bin/support/reference_storybook.exs bin/support/workbench_browser.exs bin/build_artifacts.exs bin/check_distribution.exs
                bin/generate_api_surface.exs bin/generate_compatibility_review.exs
                bin/check_reference_consumer.exs bin/check_source_cohort.exs
                bin/check_workbench_archive.exs bin/check_oci_source.exs bin/check_oci_runtime.exs
