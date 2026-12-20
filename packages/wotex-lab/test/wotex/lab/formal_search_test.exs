@@ -24,7 +24,7 @@ defmodule Wotex.Lab.FormalSearchTest do
       abstraction_digest: "sha256:a",
       input_digest: Digest.bytes(@init),
       query_digest: Digest.bytes(command),
-      engine: %{maude: "3.5.1", ex_maude: "0.4.1"},
+      engine: %{maude: "3.5.1", ex_maude: "0.5.0"},
       bounds: %{max_depth: 100, max_solutions: 1, deadline_ms: 5_000, max_output_bytes: 1_048_576}
     }
 

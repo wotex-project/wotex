@@ -256,7 +256,7 @@ defmodule Wotex.Lab.FormalTest do
         abstraction_digest: "sha256:a",
         input_digest: "sha256:i",
         query_digest: "sha256:q",
-        engine: %{maude: "3.5.1", ex_maude: "0.4.1"},
+        engine: %{maude: "3.5.1", ex_maude: "0.5.0"},
         bounds: %{max_depth: 2, max_solutions: 1, deadline_ms: 5_000, max_output_bytes: 1_048_576},
         explored: %{states: 9, rewrites: 31},
         exhaustion: %{basis: :depth_bound, states: nil},

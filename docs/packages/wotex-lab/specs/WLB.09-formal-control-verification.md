@@ -1,6 +1,6 @@
 # WLB.09: Optional formal control verification with ex_maude
 
-Specification version: 0.3.0. Contract: accepted. Source status: implemented.
+Specification version: 0.4.0. Contract: accepted. Source status: implemented.
 The finite
 `thermal-control-v1` model with its safe and deliberately broken modules, the
 explicit abstraction, the closed serializer, the output parsers, the result
@@ -29,6 +29,30 @@ explicit pool name and bounded limits; `child_spec/1` is the published pool
 specification with one port worker for the caller's own supervisor. Tests
 that need the engine run only with `WOTEX_LAB_MAUDE=<path>`; nothing
 downloads a binary.
+
+## Pool removal
+
+Version 0.4.0 requires the exact local pool PID and the name registered
+by the profile. `Profile.stop/4` calls the public `ExMaude.Pool.broadcast/2`
+to identify the one worker, including a checked-out worker. Observe only
+that worker's engine. The caller's other children and their ports are
+outside the pool. Recheck the registered owner before the removal callback.
+
+The caller supplies a synchronous, bounded removal callback returning
+`:ok`. Accept an empty option list or one `:grace_ms` in 0 through
+5,000 milliseconds. The default is 200. Refuse an unavailable identity,
+a stale pool or malformed options with `:invalid_pool` before calling
+the owner. After removal, wait for the worker's exit up to that grace.
+The pool must be gone. A callback failure or an unconfirmed exit returns
+`{:error, %Wotex.Lab.Error{code: :cleanup_unconfirmed}}`. Omit callback
+errors, process identifiers and paths. A successful result retains
+`%{reaped: count}`, the number of additional engine signals.
+
+This changes the error contract. A caller that matched only the success
+map must also handle a refused or unconfirmed removal. The notebook
+pins the same dependency as Lab and removes its explicit pool even on
+a failed search. With an engine configured, require a counterexample
+from the selected model. With no engine, require the unsupported result.
 
 ## Model contract
 
@@ -101,6 +125,11 @@ binary and replay convergence and divergence from captured traces;
 of the safe model by complete search, obtains and replays a counterexample
 from every broken module, exercises depth bounds, output overflow, deadline
 expiry with engine reaping, pool removal and two concurrent pools.
+Check that a wrong pool, malformed grace or duplicate option cannot invoke
+removal. After a refused or failed callback, verify the existing engine
+again. Retire a checked-out worker and exchange bytes with an unrelated
+session through the same supervisor. Check that the formal notebook
+finishes with no forced process or telemetry cleanup.
 
 The exact source result is recorded in
 `priv/provenance/WLB.09-evidence.json`: Maude 3.5.1 was obtained through the
@@ -111,7 +140,7 @@ package and repository.
 
 ## Binary and distribution boundary
 
-`ex_maude` 0.4.1 is the inspected package API cohort. Its package is MIT; Maude
+Lab pins [ex_maude 0.5.0](https://hex.pm/packages/ex_maude/0.5.0) under MIT. Maude
 is a separately installed GPL-licensed executable. Provisioning MUST be explicit,
 digest verified and accompanied by exact license/provenance notices. No silent
 installer or redistribution license assumption is allowed. Missing executable,

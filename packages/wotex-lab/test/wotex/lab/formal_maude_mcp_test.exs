@@ -17,7 +17,7 @@ defmodule Wotex.Lab.FormalMaudeMCPTest do
     lab = start_supervised!({Lab, id: "formal-mcp", max_children: 4})
     formal = [pool: :wotex_lab_formal_mcp, binary: binary, binary_digest: digest]
     {:ok, profile} = Profile.new(formal)
-    {:ok, _} = Lab.start_child(lab, :sessions, Profile.child_spec(profile))
+    {:ok, pool} = Lab.start_child(lab, :sessions, Profile.child_spec(profile))
     {:ok, state} = Server.new(formal: formal)
 
     {reply, _} =
@@ -36,5 +36,10 @@ defmodule Wotex.Lab.FormalMaudeMCPTest do
              "counterexample" => [_ | _],
              "model" => %{"module" => "BROKEN-BOTH"}
            } = reply["result"]["structuredContent"]
+
+    assert %{reaped: 0} =
+             Profile.stop(profile, pool, fn -> Lab.stop_child(lab, :sessions, pool) end)
+
+    refute Process.alive?(pool)
   end
 end

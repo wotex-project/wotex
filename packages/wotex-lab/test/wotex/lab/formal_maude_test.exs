@@ -38,6 +38,7 @@ defmodule Wotex.Lab.FormalMaudeTest do
 
   test "the safe model verifies every property by complete search and the engine is recorded", %{
     profile: profile,
+    lab: lab,
     policy: policy
   } do
     for property <- Map.keys(Serializer.properties()) do
@@ -55,10 +56,12 @@ defmodule Wotex.Lab.FormalMaudeTest do
     end
 
     assert %{decisions: [], refusals: []} = Policy.records(policy)
+    stop_pool(lab, profile)
   end
 
   test "each broken model yields a counterexample that replays to a recorded divergence", %{
     profile: profile,
+    lab: lab,
     policy: policy
   } do
     cases = [
@@ -81,6 +84,7 @@ defmodule Wotex.Lab.FormalMaudeTest do
 
     assert %{decisions: decisions} = Policy.records(policy)
     assert Enum.all?(decisions, &(&1.status in [:granted, :dispatched]))
+    stop_pool(lab, profile)
   end
 
   test "a depth bound without exhaustion is inconclusive; oversized output and timeouts are bounded",
@@ -156,6 +160,96 @@ defmodule Wotex.Lab.FormalMaudeTest do
     assert reaped in [0, 1]
     refute Process.alive?(pool)
     assert running(binary) <= 2, "workers of the stopped pool survived"
+    stop_pool(lab, tiny)
+    stop_pool(lab, profile)
+    assert running(binary) == 0
+  end
+
+  test "pool removal rejects stale identity and invalid options before calling the owner", %{
+    profile: profile,
+    lab: lab
+  } do
+    owner = self()
+    pool = Process.whereis(profile.pool)
+    attempted = fn -> send(owner, :terminate) end
+
+    for {candidate, opts} <- [
+          {self(), []},
+          {pool, [extra: true]},
+          {pool, [grace_ms: -1]},
+          {pool, [grace_ms: 5_001]},
+          {pool, [grace_ms: 1, grace_ms: 1]}
+        ] do
+      assert {:error, %Error{code: :invalid_pool, phase: :cleanup}} =
+               Profile.stop(profile, candidate, attempted, opts)
+    end
+
+    refute_received :terminate
+
+    for remove <- [fn -> {:error, :refused} end, fn -> :ok end, fn -> raise "private" end] do
+      assert {:error, %Error{code: :cleanup_unconfirmed, phase: :cleanup} = error} =
+               Profile.stop(profile, pool, remove, grace_ms: 0)
+
+      refute inspect(error) =~ "private"
+      assert Process.alive?(pool)
+    end
+
+    assert {:ok, %Result{status: :counterexample}} =
+             Profile.verify(profile, :broken_both, :no_simultaneous_heat_cool, Abstraction.init())
+
+    stop_pool(lab, profile)
+  end
+
+  test "pool removal waits for its checked-out worker and leaves a sibling port alone", %{
+    profile: profile,
+    lab: lab
+  } do
+    echo = System.find_executable("cat")
+
+    {:ok, sibling} =
+      Lab.start_child(
+        lab,
+        :sessions,
+        {Agent,
+         fn ->
+           Port.open({:spawn_executable, echo}, [:binary, :exit_status])
+         end}
+      )
+
+    port = Agent.get(sibling, & &1)
+    pool = Process.whereis(profile.pool)
+    worker = ExMaude.Pool.checkout(pool: profile.pool)
+    assert is_pid(worker)
+    ref = Process.monitor(worker)
+    terminate = fn -> Lab.stop_child(lab, :sessions, pool) end
+    assert %{reaped: 0} = Profile.stop(profile, pool, terminate, grace_ms: 5_000)
+    assert_receive {:DOWN, ^ref, :process, ^worker, _}
+    refute Process.alive?(pool)
+    refute Process.alive?(worker)
+    assert {:connected, ^sibling} = Port.info(port, :connected)
+
+    assert :echoed =
+             Agent.get(sibling, fn ^port ->
+               true = Port.command(port, "still here")
+
+               receive do
+                 {^port, {:data, "still here"}} -> :echoed
+               after
+                 1_000 -> :timeout
+               end
+             end)
+
+    assert :ok = Lab.stop_child(lab, :sessions, sibling)
+    assert {:error, %Error{code: :invalid_pool}} = Profile.stop(profile, pool, terminate)
+  end
+
+  defp stop_pool(lab, profile) do
+    pool = Process.whereis(profile.pool)
+
+    assert %{reaped: 0} =
+             Profile.stop(profile, pool, fn -> Lab.stop_child(lab, :sessions, pool) end)
+
+    refute Process.alive?(pool)
   end
 
   defp running(binary) do
@@ -172,6 +266,7 @@ defmodule Wotex.Lab.FormalMaudeTest do
   end
 
   test "two profiles with their own pools verify concurrently and in isolation", %{
+    profile: profile,
     lab: lab,
     binary: binary,
     digest: digest
@@ -193,5 +288,13 @@ defmodule Wotex.Lab.FormalMaudeTest do
 
     assert {:ok, %Result{status: :verified_in_model}} = ra
     assert {:ok, %Result{status: :counterexample}} = rb
+    stop_pool(lab, a)
+
+    assert {:ok, %Result{status: :counterexample}} =
+             Profile.verify(b, :broken_both, :no_simultaneous_heat_cool, Abstraction.init())
+
+    stop_pool(lab, b)
+    stop_pool(lab, profile)
+    assert running(binary) == 0
   end
 end

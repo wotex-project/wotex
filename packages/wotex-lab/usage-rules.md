@@ -13,6 +13,9 @@ The package catalogue records implementation status separately.
   return structured unavailable errors.
 - Keep Nx, Axon, Explorer and formal-verification results inert. A prediction,
   proposal, proof or counterexample never grants Action authority.
+- Remove a formal pool through its owning supervisor with `Profile.stop/4`.
+  Keep the pool PID and the profile together. Match the successful
+  `%{reaped: count}` result and handle a cleanup error before reusing the name.
 - Record evidence against exact artifacts, inputs, containment profile,
   environment and outcome. A scenario declaration or source-only test is not
   evidence that an external target ran or an upstream package is complete.

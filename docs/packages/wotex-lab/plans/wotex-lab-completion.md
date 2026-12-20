@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.42.3. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.42.4. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.42.4 requires explicit removal of the formal notebook's
+Maude pool under WLB-C09. Exercise the exact registered pool with a
+checked-out worker, a refused removal, a second pool and an unrelated
+session port. Compare both configured and engine-free notebook outcomes.
+The notebook runner must reclaim no processes or handlers.
 
 Version 1.42.3 checks WLB-C13 experiment drafts, selected Run details,
 tensor previews, exact record disclosure, filtered measurements and the

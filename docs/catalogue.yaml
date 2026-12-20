@@ -228,7 +228,7 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-lab/specs/WLB.08-distribution-and-compatibility.md"
       - id: "WLB.09"
-        version: "0.3.0"
+        version: "0.4.0"
         implementation_status: "implemented"
         path: "docs/packages/wotex-lab/specs/WLB.09-formal-control-verification.md"
       - id: "WLB.10"

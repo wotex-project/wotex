@@ -19,7 +19,7 @@ through `WOTEX_LAB_MAUDE`; otherwise the engine cell records `:unsupported`.
 Mix.install([
   {:wotex_lab, "~> 0.1.0"},
   {:nx, "~> 0.13.1"},
-  {:ex_maude, "~> 0.4.1"}
+  {:ex_maude, "== 0.5.0"}
 ])
 ```
 
@@ -225,9 +225,10 @@ state 4, Room: room(hot, off, on, within, dispatched(cool, 0), 0, 1, 2)
 
 An engine is admitted only from an explicit executable plus its actual digest.
 When the environment variable is absent, `:unsupported` is evidence of that
-boundary—not a successful verification. When present, this cell performs a
-real bounded search of the broken model through an instance-owned one-worker
-pool.
+boundary. No search runs. When a binary is present, this cell searches the
+broken model through a pool with one worker. Remove that pool through its
+own Lab instance even if the search fails. The other sessions stay available
+for the policy checks below.
 
 ```elixir
 engine_result =
@@ -243,16 +244,20 @@ engine_result =
                binary: binary,
                binary_digest: binary_digest
              ),
-           {:ok, _pool} <-
-             Lab.start_child(lab, :sessions, Profile.child_spec(formal_profile)),
-           {:ok, result} <-
-             Profile.verify(
-               formal_profile,
-               :broken_duplicate,
-               :no_duplicate_effect,
-               formal_initial
-             ) do
-        %{status: result.status, engine: result.engine, model_digest: result.model.digest}
+           {:ok, pool} <-
+             Lab.start_child(lab, :sessions, Profile.child_spec(formal_profile)) do
+        try do
+          case Profile.verify(formal_profile, :broken_duplicate, :no_duplicate_effect, formal_initial) do
+            {:ok, result} ->
+              %{status: result.status, engine: result.engine, model_digest: result.model.digest}
+
+            {:error, error} ->
+              %{status: :error, code: error.code}
+          end
+        after
+          %{reaped: _} =
+            Profile.stop(formal_profile, pool, fn -> Lab.stop_child(lab, :sessions, pool) end)
+        end
       else
         {:error, error} -> %{status: :error, code: error.code}
       end
@@ -334,7 +339,12 @@ labels_safe? = length(dispatches) == 2 and not (text =~ thing_id) and not (text 
   "closed-search" => closed_query_ok,
   "counterexample-replayed" =>
     replay_result.status == :diverged and replay_result.effects == 1,
-  "engine-boundary-explicit" => engine_result.status in [:unsupported, :counterexample]
+  "engine-boundary-explicit" =>
+    if System.get_env("WOTEX_LAB_MAUDE") do
+      engine_result.status == :counterexample and engine_result.model_digest == formal_model.digest
+    else
+      engine_result.status == :unsupported
+    end
 }
 ```
 
@@ -348,7 +358,7 @@ engine cohort and returns inert, model-scoped evidence.
 ## Spec and completion IDs
 
 * Lab: WLB.09, implementation status implemented (`WLB-C09`, `WLB-C08`).
-* Upstream: none claimed; `ex_maude` 0.4.1 is an optional inspected dependency.
+* Upstream: none claimed; `ex_maude` 0.5.0 is the optional dependency pinned by the Lab.
 
 ## Replacement adapter
 

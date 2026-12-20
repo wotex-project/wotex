@@ -60,6 +60,11 @@ defmodule Wotex.Lab.CookbookTest do
       assert source =~ "none of the `wotex*` packages is published on Hex"
       assert source =~ "source-cohort.json"
 
+      if entry.id == "formal-control" do
+        assert install =~ ~s({:ex_maude, "== 0.5.0"})
+        assert source =~ "Profile.stop("
+      end
+
       assert_honest(source, entry.evidence)
       assert entry.specs -- context.spec_ids == []
       assert entry.completion_ids -- context.completion_ids == []

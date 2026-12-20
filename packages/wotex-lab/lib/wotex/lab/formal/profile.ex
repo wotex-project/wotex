@@ -27,7 +27,7 @@ if Code.ensure_loaded?(ExMaude.Pool) do
     replaces it. Because a closed port does not end a Maude process that is
     busy inside a search, the profile records the operating-system process ids
     behind the worker before each command and sends `SIGKILL` to any that
-    survive a stopped worker; `stop/2` does the same for a whole pool. Results
+    survive a stopped worker; `stop/4` does the same for its pool worker. Results
     are `Wotex.Lab.Formal.Result` values and never an authorization token: the
     profile has no access to any Thing or policy.
     """
@@ -251,35 +251,67 @@ if Code.ensure_loaded?(ExMaude.Pool) do
     defp reap(other), do: {other, 0}
 
     @doc """
-    Removes a pool through its owner and kills any Maude process that survives.
+    Removes the named pool through its owner and waits for the selected worker.
 
-    `terminate` is the caller's own removal, for example
-    `fn -> Wotex.Lab.stop_child(lab, :sessions, pool) end`, so the owning
-    supervisor does not restart the pool. Returns the number of operating-system
-    processes that needed a signal after the grace period.
+    Supply the exact pool PID and a synchronous removal callback returning
+    `:ok`, such as `fn -> Wotex.Lab.stop_child(lab, :sessions, pool) end`.
+    The optional `:grace_ms` (0 to 5,000, default 200) bounds the wait
+    for the worker after removal. The owner bounds its own callback.
+
+    Success counts additional engine signals sent after the worker exited.
+    An invalid pool or options leave the callback untouched. Failed removal
+    or a worker still alive at the deadline returns a cleanup error.
     """
-    @spec stop(t(), pid(), (-> term()), keyword()) :: %{reaped: non_neg_integer()}
-    def stop(%__MODULE__{}, pool, terminate, opts \\ [])
-        when is_pid(pool) and is_function(terminate, 0) do
-      grace = Keyword.get(opts, :grace_ms, 200)
+    @spec stop(t(), pid(), (-> :ok | {:error, term()}), keyword()) ::
+            %{reaped: non_neg_integer()} | {:error, Error.t()}
+    def stop(profile, pool, terminate, opts \\ [])
 
-      workers =
-        pool
-        |> linked()
-        |> Enum.flat_map(&linked/1)
-        |> Enum.filter(&Process.alive?/1)
-
-      os_pids = Enum.flat_map(workers, &os_pids/1)
-      terminate.()
-      Process.sleep(grace)
-      %{reaped: kill_alive(os_pids)}
+    def stop(%__MODULE__{pool: name}, pool, remove, opts)
+        when is_atom(name) and is_pid(pool) and node(pool) == node() and is_function(remove, 0) do
+      with {:ok, grace} <- stop_grace(opts),
+           ^pool <- Process.whereis(name),
+           {:ok, [worker]} when is_pid(worker) and node(worker) == node() <-
+             ExMaude.Pool.broadcast(&Function.identity/1, pool: name, timeout: @reap_grace_ms),
+           engines when engines != [] <- os_pids(worker),
+           ^pool <- Process.whereis(name) do
+        remove_pool(pool, worker, engines, remove, grace)
+      else
+        _ -> invalid_pool()
+      end
     end
 
-    defp linked(pid) do
-      case Process.info(pid, :links) do
-        {:links, links} -> Enum.filter(links, &is_pid/1)
-        nil -> []
+    def stop(_, _, _, _), do: invalid_pool()
+
+    defp stop_grace([]), do: {:ok, 200}
+    defp stop_grace(grace_ms: ms) when ms in 0..5_000, do: {:ok, ms}
+    defp stop_grace(_), do: :error
+
+    defp invalid_pool do
+      {:error, Error.new(:invalid_pool, :cleanup, "expected the current pool and bounded grace")}
+    end
+
+    defp remove_pool(pool, worker, engines, terminate, grace) do
+      monitor = Process.monitor(worker)
+
+      try do
+        if terminate.() == :ok and not Process.alive?(pool) do
+          receive do
+            {:DOWN, ^monitor, :process, ^worker, _} -> %{reaped: kill_alive(engines)}
+          after
+            grace -> cleanup_unconfirmed()
+          end
+        else
+          cleanup_unconfirmed()
+        end
+      catch
+        _, _ -> cleanup_unconfirmed()
+      after
+        Process.demonitor(monitor, [:flush])
       end
+    end
+
+    defp cleanup_unconfirmed do
+      {:error, Error.new(:cleanup_unconfirmed, :cleanup, "pool shutdown was not confirmed")}
     end
 
     # Public port introspection only: the ports connected to the worker and their
