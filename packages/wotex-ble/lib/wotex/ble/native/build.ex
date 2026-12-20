@@ -8,7 +8,7 @@ defmodule Wotex.BLE.Native.Build do
   touching the workspace. The target architecture reported by the C compiler
   must match the running BEAM; this task does not cross compile.
 
-  The builder downloads libdbus 1.16.2 over verified HTTPS, checks its pinned
+  The builder downloads libdbus 1.16.6 over verified HTTPS, checks its pinned
   archive digest, admits only its regular-file source tree and builds the shared
   `libdbus-1.so.3` library plus a private-bus `dbus-daemon` with CMake and Ninja.
   It compiles `wotex-ble-host` from the packaged C++17 sources against that
@@ -228,8 +228,8 @@ defmodule Wotex.BLE.Native.Build do
   defp artifacts do
     [
       "bin/build-command",
-      "downloads/dbus-1.16.2.tar.xz",
-      "downloads/dbus-1.16.2.tar",
+      "downloads/dbus-1.16.6.tar.xz",
+      "downloads/dbus-1.16.6.tar",
       "sources",
       @host,
       @guardian,

@@ -3,7 +3,7 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.2.0
+  version: 1.2.1
   owner: wotex-ble
   updated: 2026-12-20
 ---
@@ -453,9 +453,9 @@ Parser header: [nlohmann/json 3.11.3](https://raw.githubusercontent.com/nlohmann
 SHA-256 `9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6`.
 ## WBL-B04 — Native BlueZ owner
 
-Runtime links libdbus 1.16.2 from
-[dbus-1.16.2.tar.xz](https://dbus.freedesktop.org/releases/dbus/dbus-1.16.2.tar.xz),
-SHA-256 `0ba2a1a4b16afe7bceb2c07e9ce99a8c2c3508e5dec290dbb643384bd6beb7e2`.
+Runtime links libdbus 1.16.6 from
+[dbus-1.16.6.tar.xz](https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz),
+SHA-256 `b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a`.
 The exact software peer uses BlueZ 5.85 commit
 `2123ab772fbe97d1369fc9e179ea87c3469cf98f`, archive SHA-256
 `53a95c3dc9897f617b8bae0121d3f4c55c28a757bd48546c707bd2bbac45af0a`.
@@ -572,7 +572,7 @@ closing phase. Startup failure is reported only after this local cleanup;
 cancelled queries and late replies produce no callback. Integer libdbus timeouts round
 up to milliseconds, while the absolute deadline still rejects late success.
 
-The pinned libdbus 1.16.2 [connection API](https://dbus.freedesktop.org/doc/api/html/group__DBusConnection.html)
+The pinned libdbus 1.16.6 [connection API](https://dbus.freedesktop.org/doc/api/html/group__DBusConnection.html)
 defines the receive watermark. Its [transport dispatch condition](https://dbus.freedesktop.org/doc/api/html/dbus-transport_8c_source.html#l01129)
 defines the zero-FD-watermark behavior. The [Unix ancillary-data reader](https://dbus.freedesktop.org/doc/api/html/dbus-sysdeps-unix_8c_source.html#l00547)
 describes descriptor loss on truncation; the process-teardown requirement above

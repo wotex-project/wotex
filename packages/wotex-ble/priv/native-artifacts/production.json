@@ -12,7 +12,7 @@
   "sources": {
     "first_party": ["priv/bluez/native", "lib/wotex/ble/native", "lib/mix/tasks/wotex.ble.native.build.ex"],
     "upstream": [
-      {"name": "libdbus", "url": "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.2.tar.xz", "revision": "1.16.2", "sha256": "0ba2a1a4b16afe7bceb2c07e9ce99a8c2c3508e5dec290dbb643384bd6beb7e2"},
+      {"name": "libdbus", "url": "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz", "revision": "1.16.6", "sha256": "b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a"},
       {"name": "nlohmann-json", "url": "https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp", "revision": "3.11.3", "sha256": "9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6"}
     ]
   },

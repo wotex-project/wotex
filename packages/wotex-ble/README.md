@@ -237,7 +237,7 @@ unrelated, locked or failed one is refused.
 
 Native build (Linux only, no cross compilation). It needs `cmake`, `ninja`,
 `pkg-config`, `cc`, `c++`, `readelf` and `xz` on `PATH`, the Expat development
-files for libdbus, and network access to download the pinned libdbus 1.16.2
+files for libdbus, and network access to download the pinned libdbus 1.16.6
 archive. It writes the host, runtime guardian, private-bus `dbus-daemon`,
 shared libdbus and `native-manifest.json`. `test/native/Dockerfile` defines the
 Debian 12 image used for the recorded runs (`BEAM_LANE=lower` or `upper`).
@@ -267,7 +267,7 @@ tests (tag `interop`) need a completed native workspace:
 WOTEX_BLE_NATIVE_LANE=sanitizers mix pkg wotex-ble test test/wotex/ble/native_frame_test.exs
 WOTEX_BLE_NATIVE_WORKSPACE=/absolute/disposable/dir \
   mix pkg wotex-ble test --only interop test/interop/native_host_test.exs
-WOTEX_BLE_DBUS_SOURCE=/absolute/disposable/dir/sources/libdbus/dbus-1.16.2 \
+WOTEX_BLE_DBUS_SOURCE=/absolute/disposable/dir/sources/libdbus/dbus-1.16.6 \
 WOTEX_BLE_DBUS_BUILD=/absolute/disposable/dir/build/libdbus \
   mix pkg wotex-ble test --only interop test/interop/native_bus_test.exs
 ```

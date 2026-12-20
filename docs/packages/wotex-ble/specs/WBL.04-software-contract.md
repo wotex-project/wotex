@@ -3,9 +3,9 @@ spec:
   id: WBL.04
   title: "Complete BlueZ GATT central software profile"
   status: accepted
-  version: 1.1.13
+  version: 1.1.14
   owner: wotex-ble
-  updated: 2026-09-20
+  updated: 2026-12-20
 ---
 
 # WBL.04 Complete BlueZ GATT central software profile
@@ -377,7 +377,7 @@ the complete software profile. External qualification remains separate.
 | WBL-V12 | C09 stress/admission/matrix plus bridge EOF/log/corrupt-line faults | Bounded native/D-Bus/BEAM cleanup and no false success |
 
 Pin BlueZ to `2123ab772fbe97d1369fc9e179ea87c3469cf98f` and production
-libdbus 1.16.2 as .13. The independent GATT provider is a compiled C++17
+libdbus 1.16.6 as .13. The independent GATT provider is a compiled C++17
 application over GDBus/GIO, not the production libdbus client, and contains no
 Python runtime. Build BlueZ with its test and emulator tools. Use an isolated
 Linux VM with `CONFIG_BT_HCIVHCI` support and two virtual

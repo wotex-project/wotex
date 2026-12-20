@@ -83,13 +83,13 @@ defmodule Wotex.BLE.NativeBuildTest do
 
     defp decompress(archive) do
       tree = archive <> ".tree"
-      File.mkdir_p!(Path.join(tree, "dbus-1.16.2/dbus"))
-      File.write!(Path.join(tree, "dbus-1.16.2/COPYING"), "license")
-      File.write!(Path.join(tree, "dbus-1.16.2/dbus/dbus.h"), "header")
+      File.mkdir_p!(Path.join(tree, "dbus-1.16.6/dbus"))
+      File.write!(Path.join(tree, "dbus-1.16.6/COPYING"), "license")
+      File.write!(Path.join(tree, "dbus-1.16.6/dbus/dbus.h"), "header")
       tar = String.to_charlist(Path.rootname(archive))
 
       :ok =
-        :erl_tar.create(tar, [{~c"dbus-1.16.2", String.to_charlist(Path.join(tree, "dbus-1.16.2"))}])
+        :erl_tar.create(tar, [{~c"dbus-1.16.6", String.to_charlist(Path.join(tree, "dbus-1.16.6"))}])
 
       File.rm_rf!(tree)
       ok("")
@@ -235,7 +235,7 @@ defmodule Wotex.BLE.NativeBuildTest do
     refute File.exists?(Path.join(workspace, ".wotex-ble-build.lock"))
 
     assert manifest["upstream_sources"]["libdbus"]["sha256"] ==
-             "0ba2a1a4b16afe7bceb2c07e9ce99a8c2c3508e5dec290dbb643384bd6beb7e2"
+             "b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a"
 
     native = Path.join(@root, "priv/bluez/native")
     assert {:ok, files} = Source.file_hashes(native)

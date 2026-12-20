@@ -26,10 +26,10 @@ defmodule Wotex.BLE.NativeSourceTest do
 
     assert pin == %{
              "name" => "libdbus",
-             "version" => "1.16.2",
-             "url" => "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.2.tar.xz",
-             "sha256" => "0ba2a1a4b16afe7bceb2c07e9ce99a8c2c3508e5dec290dbb643384bd6beb7e2",
-             "root" => "dbus-1.16.2",
+             "version" => "1.16.6",
+             "url" => "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz",
+             "sha256" => "b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a",
+             "root" => "dbus-1.16.6",
              "license" => "AFL-2.1 OR GPL-2.0-or-later",
              "license_path" => "COPYING"
            }
@@ -39,8 +39,8 @@ defmodule Wotex.BLE.NativeSourceTest do
     assert {:error, :invalid_native_pins} = Source.pin(:native, "libdbus")
 
     for changed <- [
-          Map.put(pin, "url", "http://dbus.freedesktop.org/releases/dbus/dbus-1.16.2.tar.xz"),
-          Map.put(pin, "url", "https://example.test/dbus-1.16.2.tar.xz"),
+          Map.put(pin, "url", "http://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz"),
+          Map.put(pin, "url", "https://example.test/dbus-1.16.6.tar.xz"),
           Map.put(pin, "sha256", String.upcase(pin["sha256"])),
           Map.put(pin, "root", "../dbus"),
           Map.put(pin, "extra", "field"),
@@ -103,48 +103,48 @@ defmodule Wotex.BLE.NativeSourceTest do
 
   test "WBL-B01 archives admit only the finite pinned root tree", %{root: root} do
     input = Path.join(root, "input")
-    File.mkdir_p!(Path.join(input, "dbus-1.16.2/dbus"))
-    File.write!(Path.join(input, "dbus-1.16.2/dbus/dbus.h"), "header")
-    File.write!(Path.join(input, "dbus-1.16.2/configure"), "run")
-    File.chmod!(Path.join(input, "dbus-1.16.2/configure"), 0o755)
+    File.mkdir_p!(Path.join(input, "dbus-1.16.6/dbus"))
+    File.write!(Path.join(input, "dbus-1.16.6/dbus/dbus.h"), "header")
+    File.write!(Path.join(input, "dbus-1.16.6/configure"), "run")
+    File.chmod!(Path.join(input, "dbus-1.16.6/configure"), 0o755)
     archive = Path.join(root, "dbus.tar")
-    tar!(archive, input, ["dbus-1.16.2"])
+    tar!(archive, input, ["dbus-1.16.6"])
 
-    assert {:ok, entries} = Source.validate_archive(archive, "dbus-1.16.2")
+    assert {:ok, entries} = Source.validate_archive(archive, "dbus-1.16.6")
 
-    assert {"dbus-1.16.2/dbus/dbus.h", :regular, _} =
-             List.keyfind(entries, "dbus-1.16.2/dbus/dbus.h", 0)
+    assert {"dbus-1.16.6/dbus/dbus.h", :regular, _} =
+             List.keyfind(entries, "dbus-1.16.6/dbus/dbus.h", 0)
 
     assert {:error, :invalid_source_archive} = Source.validate_archive(archive, "other")
-    assert {:error, :invalid_source_archive} = Source.validate_archive(root, "dbus-1.16.2")
-    assert {:error, :invalid_source_archive} = Source.validate_archive(:archive, "dbus-1.16.2")
+    assert {:error, :invalid_source_archive} = Source.validate_archive(root, "dbus-1.16.6")
+    assert {:error, :invalid_source_archive} = Source.validate_archive(:archive, "dbus-1.16.6")
 
     destination = Path.join(root, "sources")
-    assert :ok = Source.extract(archive, destination, "dbus-1.16.2")
-    assert File.read!(Path.join(destination, "dbus-1.16.2/dbus/dbus.h")) == "header"
-    assert mode(Path.join(destination, "dbus-1.16.2/configure")) == 0o700
-    assert mode(Path.join(destination, "dbus-1.16.2/dbus/dbus.h")) == 0o600
-    assert mode(Path.join(destination, "dbus-1.16.2")) == 0o700
-    assert {:error, :invalid_source_archive} = Source.extract(archive, destination, "dbus-1.16.2")
-    assert {:error, :invalid_source_archive} = Source.extract(archive, "relative", "dbus-1.16.2")
-    assert {:error, :invalid_source_archive} = Source.extract(archive, :destination, "dbus-1.16.2")
+    assert :ok = Source.extract(archive, destination, "dbus-1.16.6")
+    assert File.read!(Path.join(destination, "dbus-1.16.6/dbus/dbus.h")) == "header"
+    assert mode(Path.join(destination, "dbus-1.16.6/configure")) == 0o700
+    assert mode(Path.join(destination, "dbus-1.16.6/dbus/dbus.h")) == 0o600
+    assert mode(Path.join(destination, "dbus-1.16.6")) == 0o700
+    assert {:error, :invalid_source_archive} = Source.extract(archive, destination, "dbus-1.16.6")
+    assert {:error, :invalid_source_archive} = Source.extract(archive, "relative", "dbus-1.16.6")
+    assert {:error, :invalid_source_archive} = Source.extract(archive, :destination, "dbus-1.16.6")
 
     File.ln_s!(Path.join(root, "outside"), Path.join(root, "linked-destination"))
 
     assert {:error, :invalid_source_archive} =
-             Source.extract(archive, Path.join(root, "linked-destination"), "dbus-1.16.2")
+             Source.extract(archive, Path.join(root, "linked-destination"), "dbus-1.16.6")
 
-    File.ln_s!("dbus/dbus.h", Path.join(input, "dbus-1.16.2/link"))
+    File.ln_s!("dbus/dbus.h", Path.join(input, "dbus-1.16.6/link"))
     linked = Path.join(root, "linked.tar")
-    tar!(linked, input, ["dbus-1.16.2"])
-    assert {:error, :invalid_source_archive} = Source.validate_archive(linked, "dbus-1.16.2")
+    tar!(linked, input, ["dbus-1.16.6"])
+    assert {:error, :invalid_source_archive} = Source.validate_archive(linked, "dbus-1.16.6")
 
-    File.rm!(Path.join(input, "dbus-1.16.2/link"))
+    File.rm!(Path.join(input, "dbus-1.16.6/link"))
     File.mkdir_p!(Path.join(input, "other"))
     File.write!(Path.join(input, "other/file"), "outside root")
     mixed = Path.join(root, "mixed.tar")
-    tar!(mixed, input, ["dbus-1.16.2", "other"])
-    assert {:error, :invalid_source_archive} = Source.validate_archive(mixed, "dbus-1.16.2")
+    tar!(mixed, input, ["dbus-1.16.6", "other"])
+    assert {:error, :invalid_source_archive} = Source.validate_archive(mixed, "dbus-1.16.6")
     refute File.exists?(Path.join(root, "mixed-output"))
   end
 
@@ -268,7 +268,7 @@ defmodule Wotex.BLE.NativeSourceTest do
       end)
 
     on_exit(fn -> Process.exit(pid, :kill) end)
-    "https://localhost:#{port}/dbus-1.16.2.tar.xz"
+    "https://localhost:#{port}/dbus-1.16.6.tar.xz"
   end
 
   defp request(socket, bytes) do

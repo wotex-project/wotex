@@ -1,9 +1,13 @@
 # BLE primary sources
 
 The selected software platform is BlueZ 5.85 commit
-`2123ab772fbe97d1369fc9e179ea87c3469cf98f`, with the libdbus 1.16.2 C API.
+`2123ab772fbe97d1369fc9e179ea87c3469cf98f`, with the libdbus 1.16.6 C API.
 [WBL.07](../specs/WBL.07-native-backend.md) records verified source archive hashes,
 compiler/runtime lanes and the separate permitted fixture dependencies.
+The pin includes the fixes in the [1.16.4 and 1.16.6 release notes](https://dbus.freedesktop.org/doc/NEWS).
+The [upstream checksum](https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz.sha256sum)
+and the [Debian source listing](https://packages.debian.org/source/trixie/mipsel/dbus)
+agree on the archive digest. Earlier build receipts describe their named pins.
 
 - [Bluetooth Core 6.3 ATT](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host/attribute-protocol--att-.html)
   and [GATT](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host/generic-attribute-profile--gatt-.html)

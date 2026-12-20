@@ -26,12 +26,12 @@ cleanup. Child statuses 0–123 are retained. Guardian statuses are 124 (deadlin
 receiver loss), 128 (other child termination) and 129 (incomplete cleanup).
 
 `native_bus_test.exs` compiles and runs `test/native/bus_test.cpp` through the
-guardian. The fixture starts its own private daemon and verifies libdbus 1.16.2
+guardian. The fixture starts its own private daemon and verifies libdbus 1.16.6
 connection ownership. It does not touch a system/session bus or require BlueZ.
 The explicitly selected fixture requires absolute `WOTEX_BLE_DBUS_SOURCE` and
 `WOTEX_BLE_DBUS_BUILD` directories from the pinned libdbus source/build. A
 `mix wotex.native.build` workspace supplies them as
-`sources/libdbus/dbus-1.16.2` and `build/libdbus`. Missing inputs fail the
+`sources/libdbus/dbus-1.16.6` and `build/libdbus`. Missing inputs fail the
 selected test. Invoke `mix test --only interop test/interop/native_bus_test.exs`.
 This component lane does not establish native GATT.
 

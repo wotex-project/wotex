@@ -264,8 +264,7 @@ public:
   explicit Bus(const std::string &address) {
     int major = 0, minor = 0, micro = 0;
     dbus_get_version(&major, &minor, &micro);
-    if (major != 1 || minor != 16 || micro != 2)
-      throw std::runtime_error("incompatible_backend");
+    if (major != 1 || minor != 16 || micro != 6) throw std::runtime_error("incompatible_backend");
     const bool local = address.rfind("unix:path=", 0) == 0 || address.rfind("unix:abstract=", 0) == 0;
     if (!local || address.back() == '=' || address.size() > 4096 || address.find("%00") != std::string::npos ||
         std::any_of(address.begin(), address.end(), [](unsigned char c) {

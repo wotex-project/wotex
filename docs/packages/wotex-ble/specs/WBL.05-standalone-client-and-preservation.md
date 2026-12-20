@@ -3,9 +3,9 @@ spec:
   id: WBL.05
   title: "Standalone central and protocol workflows"
   status: accepted
-  version: 1.2.0
+  version: 1.2.1
   owner: wotex-ble
-  updated: 2026-10-20
+  updated: 2026-12-20
 ---
 
 # WBL.05 Standalone central and protocol workflows
@@ -204,7 +204,7 @@ reject, timeout and wrong challenge ID. Inspect Agent registration count and
 native session count after owner death. Complete this workflow through the
 native API first, then the equivalent supported WoT cells. Neither a scripted
 D-Bus response nor an ExUnit fake replaces the virtual-controller lane. Pins
-remain BlueZ `2123ab772fbe97d1369fc9e179ea87c3469cf98f` and libdbus 1.16.2 from .13. The independent fixture provider is the
+remain BlueZ `2123ab772fbe97d1369fc9e179ea87c3469cf98f` and libdbus 1.16.6 from .13. The independent fixture provider is the
 compiled GDBus/GIO C++ peer from .13; it never supplies client IPC responses.
 
 The P07 receipt records three consecutive 16/16 runs in each supported BEAM

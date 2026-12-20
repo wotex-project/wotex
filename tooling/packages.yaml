@@ -317,13 +317,13 @@ packages:
         build: wotex.ble.native.build
         compile:
           - files: [priv/bluez/native/main.cpp, test/native/bus_test.cpp]
-            flags: [-std=c++17, "-I{package}/priv/bluez/native", "-I{workspace}/sources/libdbus/dbus-1.16.2", "-I{workspace}/build/libdbus"]
+            flags: [-std=c++17, "-I{package}/priv/bluez/native", "-I{workspace}/sources/libdbus/dbus-1.16.6", "-I{workspace}/build/libdbus"]
         test:
           - run: [mix, test, --only, interop, test/interop/native_bus_test.exs, test/interop/native_host_test.exs]
             env:
               MIX_ENV: test
               WOTEX_PATH_DEPS: "1"
-              WOTEX_BLE_DBUS_SOURCE: "{workspace}/sources/libdbus/dbus-1.16.2"
+              WOTEX_BLE_DBUS_SOURCE: "{workspace}/sources/libdbus/dbus-1.16.6"
               WOTEX_BLE_DBUS_BUILD: "{workspace}/build/libdbus"
               WOTEX_BLE_NATIVE_WORKSPACE: "{workspace}"
     # The components that compile without libdbus, then the SDK paths through
