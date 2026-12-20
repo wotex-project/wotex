@@ -222,6 +222,8 @@ Exercise both macOS and Linux packages on both hosts. Check the
 before attributing any result to a coordinator. The
 [UART evidence](../provenance/uart-interview-2026-12.md) records the
 three toolchains, exact inputs and observed results for the earlier ten cases.
+The [reporting evidence](../provenance/uart-reporting-2026-12.md) covers
+all sixteen cases across nine installations.
 
 ## Required for WZG.01 completion
 
