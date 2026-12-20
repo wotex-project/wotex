@@ -84,26 +84,43 @@ defmodule InstalledStoreTest do
   end
 
   @tag capture_log: true
-  test "forced owner death leaves an explicit hold and no automatic recovery", %{
-    host: host,
-    path: path
-  } do
+  test "losing the reply to a Property write leaves a hold without replay", context do
+    assert_interrupted_append(context, :writeproperty, "write.5", fn thing, request ->
+      ConsumedThing.write_property(thing, "temperature", 29, request)
+    end)
+  end
+
+  @tag capture_log: true
+  test "losing the reply to an Action invocation leaves a hold without replay", context do
+    assert_interrupted_append(context, :invokeaction, "record.5", fn thing, request ->
+      ConsumedThing.invoke_action(thing, "record", 29, request)
+    end)
+  end
+
+  defp assert_interrupted_append(%{host: host, path: path}, operation, id, dispatch) do
     instance = prepare(host, path, 5)
     assert :ok = open(instance, host.inputs)
     ready = step(instance, :ready)
     pid = ready.pid
     monitor = Process.monitor(pid)
-    thing = InstalledStore.thing(pid, ready.plan, fn -> host.inputs end)
+    parent = self()
 
-    write =
-      Task.async(fn ->
-        context =
-          Context.new!(request_id: "write.5", deadline: System.monotonic_time(:millisecond) + 1_000)
-
-        ConsumedThing.write_property(thing, "temperature", 29, context)
+    thing =
+      InstalledStore.thing(pid, ready.plan, fn ->
+        send(parent, {:dispatch, id})
+        host.inputs
       end)
 
-    assert_receive {:appended, ^pid, "write.5"}, 1_000
+    caller =
+      Task.async(fn ->
+        context =
+          Context.new!(request_id: id, deadline: System.monotonic_time(:millisecond) + 1_000)
+
+        dispatch.(thing, context)
+      end)
+
+    assert_receive {:dispatch, ^id}, 1_000
+    assert_receive {:appended, ^pid, ^id, ^operation}, 1_000
     Process.exit(pid, :kill)
     assert_receive {:DOWN, ^monitor, :process, ^pid, :killed}, 1_000
 
@@ -112,11 +129,11 @@ defmodule InstalledStoreTest do
               code: :transport_request_failed,
               class: :permanent,
               details: %{cause: %{code: :effect_unknown} = cause}
-            } = error} = Task.await(write)
+            } = error} = Task.await(caller)
 
     refute inspect(error) =~ "consumer-only-canary"
 
-    assert Wotex.Runtime.Retry.decision(:writeproperty, error.class,
+    assert Wotex.Runtime.Retry.decision(operation, error.class,
              idempotent?: true,
              max_attempts: 3
            ) == :stop
@@ -134,7 +151,8 @@ defmodule InstalledStoreTest do
     assert File.exists?(path <> ".lock")
     check_refusal(prepare(host, path, 1, "other"), host.inputs, :cleanup_unconfirmed)
     assert File.read!(path) == "local.store.1\n23\n29"
-    refute_received {:appended, _, _}
+    refute_received {:dispatch, _}
+    refute_received {:appended, _, _, _}
   end
 
   defp prepare(host, path, generation, id \\ "readings") do

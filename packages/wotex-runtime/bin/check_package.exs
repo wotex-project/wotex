@@ -218,7 +218,7 @@ defmodule Wotex.Runtime.Check.Package do
       environment
     )
 
-    unless File.read(Path.join(consumer, "suite-count")) == {:ok, "23"} do
+    unless File.read(Path.join(consumer, "suite-count")) == {:ok, "26"} do
       violation("incomplete or active archive consumer")
     end
 

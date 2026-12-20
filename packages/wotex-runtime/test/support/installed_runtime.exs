@@ -92,7 +92,8 @@ defmodule InstalledRuntime do
       "id" => "consumer.store",
       "kind" => "beam_adapter",
       "configuration_schema" => schema(),
-      "support" => [cell, Map.put(cell, "operation", "writeproperty")],
+      "support" =>
+        Enum.map(~w(readproperty writeproperty invokeaction), &Map.put(cell, "operation", &1)),
       "requires" => [],
       "permissions" => [permission],
       "limits" => Map.put(@limits, "startup_ms", 1000),

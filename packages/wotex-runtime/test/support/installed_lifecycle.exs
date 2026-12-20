@@ -51,30 +51,7 @@ defmodule InstalledLifecycleTest do
     old = ready(host, 3)
     candidate = ready(next, 4)
     refute candidate.supervisor == old.supervisor
-    parent = self()
-    token = make_ref()
-
-    pending =
-      Task.async(fn ->
-        caller = self()
-
-        inputs = fn ->
-          if self() != caller do
-            send(parent, {token, self()})
-
-            receive do
-              {^token, :continue} -> :ok
-            end
-          end
-
-          old.host.inputs
-        end
-
-        dispatch(old, "old", "1.2300", inputs)
-      end)
-
-    assert_receive {^token, worker}, 1_000
-    assert [^worker] = Task.Supervisor.children(old.supervisor)
+    {pending, worker} = paused_call(old, "old")
 
     {:ok, denied} = Policy.new(Map.put(next.inputs.policy.value, "security_status", "denied"))
 
@@ -95,7 +72,7 @@ defmodule InstalledLifecycleTest do
     assert fresh.value == %{"type" => "decimal", "coefficient" => "25", "exponent" => -1}
     assert [^worker] = Task.Supervisor.children(draining.supervisor)
 
-    send(worker, {token, :continue})
+    send(worker, {:current, old.host.inputs})
     assert {:ok, previous} = Task.await(pending)
     assert previous.request_id == "old"
     assert previous.instance_key == old.plan.instance_key
@@ -147,7 +124,109 @@ defmodule InstalledLifecycleTest do
     assert retire(step(restarted, :drain)).lifecycle.state == :stopped
   end
 
-  defp starting(host, generation) do
+  @tag capture_log: true
+  test "a consumer stops after two explicit restarts and never reuses a failed generation", %{
+    host: host
+  } do
+    pool = start_supervised!({DynamicSupervisor, strategy: :one_for_one, max_children: 1})
+    first = Map.put(ready(host, 7, pool), :restarts_left, 2)
+    stopped = lose_supervisor(first)
+
+    assert {:error, :stale_generation} = reopen(stopped, 7)
+    assert {:ok, %{restarts_left: 1} = second} = reopen(stopped, 8)
+    refute first.supervisor == second.supervisor
+
+    previous = lose_supervisor(second)
+    assert {:error, :stale_generation} = reopen(previous, 7)
+    assert {:ok, %{restarts_left: 0} = last} = reopen(previous, 9)
+    refute last.supervisor in [first.supervisor, second.supervisor]
+
+    exhausted = lose_supervisor(last)
+    assert {:error, :budget_exhausted} = reopen(exhausted, 10)
+    assert {:error, :budget_exhausted} = reopen(exhausted, 11)
+    assert DynamicSupervisor.which_children(pool) == []
+  end
+
+  test "revocation closes new work while an admitted worker checks current policy", %{host: host} do
+    route = ready(host, 10)
+    {pending, worker} = paused_call(route)
+    monitor = Process.monitor(worker)
+    {:ok, policy} = Policy.new(Map.put(host.inputs.policy.value, "security_status", "denied"))
+    draining = step(route, :revoke, :security_denied)
+    assert {:error, :instance_draining} = dispatch(draining, "later", "2")
+    assert [^worker] = Task.Supervisor.children(route.supervisor)
+
+    send(worker, {:current, %{host.inputs | policy: policy}})
+    assert {:error, %Error{code: :security_denied}} = Task.await(pending)
+    assert_receive {:DOWN, ^monitor, :process, ^worker, :normal}, 1_000
+    assert {:error, :instance_draining} = dispatch(draining, "after", "3")
+    assert retire(draining).lifecycle.state == :stopped
+  end
+
+  # This example's restart budget belongs to the consumer. It counts only
+  # attempts after confirmed cleanup. Runtime never schedules a restart.
+  defp reopen(%{lifecycle: %{state: :stopped}} = previous, generation) do
+    cond do
+      generation <= previous.plan.instance_key.generation ->
+        {:error, :stale_generation}
+
+      previous.restarts_left == 0 ->
+        {:error, :budget_exhausted}
+
+      true ->
+        candidate = ready(previous.host, generation, previous.pool)
+
+        assert {:error, %Error{code: :stale_generation}} =
+                 Lifecycle.transition(candidate.lifecycle, event(previous, :drain))
+
+        {:ok, Map.put(candidate, :restarts_left, previous.restarts_left - 1)}
+    end
+  end
+
+  defp lose_supervisor(route) do
+    {pending, worker} = paused_call(route)
+    supervisor = route.supervisor
+    supervisor_ref = Process.monitor(supervisor)
+    worker_ref = Process.monitor(worker)
+    Process.exit(supervisor, :kill)
+    assert_receive {:DOWN, ^supervisor_ref, :process, ^supervisor, :killed}, 1_000
+    assert_receive {:DOWN, ^worker_ref, :process, ^worker, :killed}, 1_000
+    assert {:error, %Error{code: :codec_unavailable}} = Task.await(pending)
+    # The monitor and supervisor may observe the death in either order.
+    # Retire any remaining child entry only after both DOWN messages.
+    assert DynamicSupervisor.terminate_child(route.pool, supervisor) in [:ok, {:error, :not_found}]
+    assert DynamicSupervisor.which_children(route.pool) == []
+    failed = step(route, :owner_lost, :owner_lost, :pending)
+    step(failed, :cleanup_confirmed, nil, :confirmed_local)
+  end
+
+  defp paused_call(route, id \\ "held") do
+    parent = self()
+    token = make_ref()
+
+    pending =
+      Task.async(fn ->
+        caller = self()
+
+        dispatch(route, id, "1.2300", fn ->
+          if self() == caller do
+            route.host.inputs
+          else
+            send(parent, {token, self()})
+
+            receive do
+              {:current, inputs} -> inputs
+            end
+          end
+        end)
+      end)
+
+    assert_receive {^token, worker}, 1_000
+    assert [^worker] = Task.Supervisor.children(route.supervisor)
+    {pending, worker}
+  end
+
+  defp starting(host, generation, pool \\ nil) do
     plan = InstalledRuntime.plan(host, generation)
     {:ok, lifecycle} = Lifecycle.new(plan)
     :ok = Admission.revalidate(plan.admission, host.inputs)
@@ -159,11 +238,17 @@ defmodule InstalledLifecycleTest do
         restart: :temporary
       )
 
-    Map.put(instance, :supervisor, start_supervised!(spec))
+    if pool do
+      {:ok, supervisor} = DynamicSupervisor.start_child(pool, spec)
+      assert [{:undefined, ^supervisor, :supervisor, _}] = DynamicSupervisor.which_children(pool)
+      Map.merge(instance, %{pool: pool, supervisor: supervisor})
+    else
+      Map.put(instance, :supervisor, start_supervised!(spec))
+    end
   end
 
-  defp ready(host, generation) do
-    instance = starting(host, generation)
+  defp ready(host, generation, pool \\ nil) do
+    instance = starting(host, generation, pool)
     assert {:ok, result} = decode(instance, "probe", "1.2300")
     assert result.value == %{"type" => "decimal", "coefficient" => "123", "exponent" => -2}
     assert {:error, %Error{code: :invalid_input}} = decode(instance, "refusal", "[1,]")

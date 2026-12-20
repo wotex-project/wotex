@@ -10,6 +10,7 @@ defmodule InstalledStore do
   alias Wotex.Runtime.Implementation.{Admission, Error}
 
   @href "local://readings/temperature"
+  @record_href "local://readings/record"
   @canary "consumer-only-canary"
 
   @spec start_link({Path.t(), pid()}) :: GenServer.on_start()
@@ -27,6 +28,18 @@ defmodule InstalledStore do
         "title" => "Local readings",
         "securityDefinitions" => %{"open" => %{"scheme" => "nosec"}},
         "security" => ["open"],
+        "actions" => %{
+          "record" => %{
+            "input" => %{"type" => "integer", "minimum" => -100, "maximum" => 100},
+            "forms" => [
+              %{
+                "href" => @record_href,
+                "op" => ["invokeaction"],
+                "contentType" => "application/json"
+              }
+            ]
+          }
+        },
         "properties" => %{
           "temperature" => %{
             "type" => "integer",
@@ -45,7 +58,7 @@ defmodule InstalledStore do
       BindingProfile.new(
         id: :local,
         schemes: ["local"],
-        operations: [:readproperty, :writeproperty],
+        operations: [:readproperty, :writeproperty, :invokeaction],
         media_types: ["application/json"]
       )
 
@@ -88,20 +101,23 @@ defmodule InstalledStore do
 
   def request(
         %{
-          resolved_href: @href,
-          operation: :writeproperty,
-          affordance_name: "temperature",
+          resolved_href: href,
+          operation: operation,
+          affordance_name: name,
           input: value
         } = request,
         %{credential: @canary},
         config
       )
-      when is_integer(value) and value in -100..100 do
+      when is_integer(value) and value in -100..100 and
+             ((href == @href and operation == :writeproperty and name == "temperature") or
+                (href == @record_href and operation == :invokeaction and name == "record")) do
+    false = inspect(request) =~ @canary
     remaining = Context.remaining_ms(request.deadline, System.monotonic_time(:millisecond))
     inputs = config.current.()
 
     if is_integer(remaining) and remaining > 0 do
-      write = {:write, config.key, inputs, request.deadline, request.request_id, value}
+      write = {:append, config.key, inputs, request.deadline, request.request_id, operation, value}
 
       try do
         GenServer.call(config.pid, write, remaining)
@@ -149,7 +165,7 @@ defmodule InstalledStore do
   end
 
   def handle_call(
-        {:write, key, inputs, deadline, id, value},
+        {:append, key, inputs, deadline, id, operation, value},
         _,
         %{plan: %{instance_key: key} = plan} = state
       ) do
@@ -157,7 +173,7 @@ defmodule InstalledStore do
          true <- System.monotonic_time(:millisecond) < deadline do
       # Hold the reply so the test can kill the owner after a real local append.
       File.write!(state.path, "\n#{value}", [:append, :sync])
-      send(state.owner, {:appended, self(), id})
+      send(state.owner, {:appended, self(), id, operation})
       {:noreply, state}
     else
       _ -> {:reply, {:error, :denied}, state}
