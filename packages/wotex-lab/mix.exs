@@ -163,7 +163,8 @@ defmodule WotexLab.MixProject do
       # Tarballs ship consumer usage rules but no specification Markdown;
       # specifications reach consumers through HexDocs.
       exclude_patterns: [~r{\Apriv/conformance/native/target(?:/|\z)}],
-      files: ~w(lib priv/fixtures priv/models priv/cookbooks priv/conformance priv/provenance
+      files:
+        ~w(lib priv/documentation/cohort.json priv/fixtures priv/models priv/cookbooks priv/conformance priv/provenance
         .formatter.exs mix.exs README.md usage-rules.md LICENSE NOTICE CHANGELOG.md)
     ]
   end

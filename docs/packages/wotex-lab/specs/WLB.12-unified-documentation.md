@@ -1,7 +1,14 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.12.0. Contract: accepted. Implementation status:
+Specification version: 0.12.1. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.12.1 includes the machine-readable source lock at the
+documented default path in the Lab archive. In fresh Mix and
+`Mix.install` consumers, load the twenty-three entries in declared
+order and compare the file with the exact source digest. The
+documentation checkout must remain unavailable. This check reads
+no remote repository and does not qualify a built publication.
 
 Version 0.12.0 extends the pinned publication browser check to the extracted
 Workbench. At 320 and 1280 CSS pixels compare articles, links, navigation,

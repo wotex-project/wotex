@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.9.22. Contract: accepted. Source status: the workspace
+Specification version: 0.9.23. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,12 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.9.23 requires the base archive to ship precisely
+`priv/documentation/cohort.json` in its documentation directory.
+Require the complete set of eleven checks in each installation,
+including the source lock digest, catalogue membership and absence
+of the documentation checkout. Refuse missing or repeated results.
 
 Version 0.9.22 checks the release and static readers together when the
 Workbench archive check receives both a pinned publication and `--browser`.

@@ -14,7 +14,10 @@ defmodule Wotex.Lab.Check.ArchiveConsumer do
 
   @base_packages [{:wotex, "wotex"}, {:wotex_nx, "wotex-nx"}, {:wotex_lab, "wotex-lab"}]
   @profile_packages ~w(wotex_runtime wotex_directory wotex_binding_http wotex_binding_mqtt wotex_conformance wotex_continuum exqlite req emqtt axon polaris exla fine xla explorer aws_signature table table_rex kino kino_explorer)a
-  @cohort ~w(lib/**/* priv/fixtures/**/* priv/provenance/**/*
+  @checks ~w(base_modules_present catalogue_digest catalogue_loaded documentation_absent
+             git_absent nx_reject nx_run profile_modules_absent td_malformed td_parse td_reject)
+  @catalogue "priv/documentation/cohort.json"
+  @cohort ~w(priv/documentation/cohort.json lib/**/* priv/fixtures/**/* priv/provenance/**/*
              bin/check_archive_consumer.exs bin/support/archive_repository.exs
              bin/support/child_environment.exs bin/support/work_directory.exs
              mix.exs mix.lock)
@@ -105,7 +108,21 @@ defmodule Wotex.Lab.Check.ArchiveConsumer do
     ~S'''
     valid = ~s({"@context":"https://www.w3.org/2022/wot/td/v1.1","id":"urn:wotex:archive:1","title":"Archive","security":["nosec_sc"],"securityDefinitions":{"nosec_sc":{"scheme":"nosec"}},"properties":{"temperature":{"type":"number","forms":[{"href":"loopback://archive/temperature"}]}}})
 
+    alias Wotex.Lab.Docs.Catalogue
+
     checks = %{
+      catalogue_digest:
+        Wotex.Lab.Evidence.Digest.file(Catalogue.default_path()) == {:ok, "EXPECTED_COHORT_DIGEST"},
+      catalogue_loaded:
+        (case Catalogue.load() do
+           {:ok, %{"profile" => "release", "sources" => sources}} ->
+             length(sources) == 23 and Enum.map(sources, & &1["id"]) == Catalogue.source_ids()
+
+           _ ->
+             false
+         end),
+      documentation_absent:
+        Wotex.Lab.Documentation.directory(Application.app_dir(:wotex_lab)) == :error,
       git_absent: System.find_executable("git") == nil,
       td_parse: match?({:ok, _}, Wotex.ThingDescription.parse(valid)),
       td_reject: match?({:error, [%{code: :schema_violation} | _]}, Wotex.ThingDescription.parse(~s({"title":"no context"}))),
@@ -146,6 +163,7 @@ defmodule Wotex.Lab.Check.ArchiveConsumer do
 
     IO.puts("ARCHIVE_CONSUMER_CHECKS " <> Enum.map_join(Enum.sort(checks), ",", fn {k, v} -> "#{k}=#{v}" end))
     '''
+    |> String.replace("EXPECTED_COHORT_DIGEST", Digest.file!(@catalogue))
   end
 
   defp mix_install_smoke(work, env) do
@@ -224,21 +242,12 @@ defmodule Wotex.Lab.Check.ArchiveConsumer do
   end
 
   defp parse_checks(output, marker, label) do
-    case Regex.run(~r/#{Regex.escape(marker)} (\S+)/, output) do
-      [_, checks] ->
-        checks
-        |> String.split(",")
-        |> Map.new(fn pair ->
-          [key, value] = String.split(pair, "=")
-          {key, value == "true"}
-        end)
-        |> tap(fn map ->
-          Enum.all?(map, fn {_, ok?} -> ok? end) ||
-            abort("#{label} checks failed: #{inspect(map)}")
-        end)
+    expected = Enum.map_join(@checks, ",", &(&1 <> "=true"))
 
-      nil ->
-        abort("#{label} produced no checks:\n#{output}")
+    case Regex.scan(~r/^#{Regex.escape(marker)} ([^\r\n]*)\r?$/m, output, capture: :all_but_first) do
+      [[^expected]] -> Map.new(@checks, &{&1, true})
+      [[checks]] -> abort("#{label} checks failed: #{checks}")
+      _ -> abort("#{label} requires one complete check result")
     end
   end
 
@@ -256,7 +265,10 @@ defmodule Wotex.Lab.Check.ArchiveConsumer do
         source_tree_digest: source_tree_digest,
         lock_digest: lock_digest,
         dependencies: resolved,
-        fixtures: %{"thermal/thing-description.json" => fixture_digest},
+        fixtures: %{
+          "thermal/thing-description.json" => fixture_digest,
+          "documentation/cohort.json" => Digest.file!(@catalogue)
+        },
         seed: 0,
         toolchain: Digest.toolchain(Nx.BinaryBackend),
         budgets: %{deadline_ms: @deadline_ms},

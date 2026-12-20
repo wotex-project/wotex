@@ -1,13 +1,15 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.12.0. Its explicit cohort contains all twenty-one registered packages, each
+0.12.1. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
 Source implementation, current qualification and published adoption are
 separate states. The Workbench uses DocShell 1.0.0 and Phoenix Assets 2.0.1
 from its lock. Check the locked dependency graph under both docs and test.
+Check the source lock digest and all twenty-three entries through
+both fresh base installations without a documentation checkout.
 For the archive check, preserve the digest of the root hosted manifest at
 build time. Supply that independent pin when staging a fresh copy. The
 generated fixture alone cannot prove full-corpus release adoption.

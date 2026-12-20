@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.37.3. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.37.4. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.37.4 joins WLB-C10 and WLB-C14 at the default catalogue
+path. Verify the pinned source lock through both base installations
+without the documentation tree. Reject any other documentation payload.
 
 Version 1.37.3 exercises WLB-C14 against the same extracted Workbench as
 WLB-C10 and WLB-C13. Use the complete pinned publication. Compare both

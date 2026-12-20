@@ -7,7 +7,7 @@ defmodule Wotex.Lab.Check.Package do
   @moduledoc false
 
   @required ~w(lib/wotex/lab.ex mix.exs README.md usage-rules.md LICENSE NOTICE CHANGELOG.md
-               priv/models/manifest.json priv/provenance/source-index.json
+               priv/models/manifest.json priv/documentation/cohort.json priv/provenance/source-index.json
                priv/provenance/source-cohort.json priv/provenance/wotex-lab-api.json
                priv/provenance/wotex-lab-compatibility.json
                priv/fixtures/thermal/thing-description.json
@@ -53,6 +53,11 @@ defmodule Wotex.Lab.Check.Package do
     Enum.each(files, fn file ->
       relative = Path.relative_to(file, source)
       Regex.match?(@excluded, relative) && abort("excluded archive content: #{relative}")
+
+      if String.starts_with?(relative, "priv/documentation/") and
+           relative != "priv/documentation/cohort.json" do
+        abort("unexpected documentation artifact: #{relative}")
+      end
 
       if String.starts_with?(relative, "priv/conformance/") and
            relative not in ~w(priv/conformance/native/Cargo.toml
