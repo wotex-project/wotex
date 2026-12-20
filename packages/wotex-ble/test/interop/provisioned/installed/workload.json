@@ -1,0 +1,33 @@
+{
+  "schema": "wotex.ble-check-workload@1",
+  "adapter": "/org/bluez/hci0",
+  "address": "02:00:00:00:00:01",
+  "type": "public",
+  "ownership": "borrowed",
+  "service": "0000180f-0000-1000-8000-00805f9b34fb",
+  "characteristic": "00002a19-0000-1000-8000-00805f9b34fb",
+  "path": "/org/bluez/hci0/dev_02_00_00_00_00_01/service0010/char0011",
+  "handle": 17,
+  "buses": [
+    "unix:path=/run/b06/allowed",
+    "unix:path=/run/b06/denied"
+  ],
+  "operations": [
+    "discover",
+    "health",
+    "read",
+    "write",
+    "command",
+    "subscribe",
+    "unsubscribe"
+  ],
+  "cases": [
+    "passive",
+    "refusal",
+    "single",
+    "multi",
+    "uncertain",
+    "replacement",
+    "retirement"
+  ]
+}

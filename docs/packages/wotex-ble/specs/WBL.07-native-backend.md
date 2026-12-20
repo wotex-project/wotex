@@ -3,7 +3,7 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.2.4
+  version: 1.2.5
   owner: wotex-ble
   updated: 2026-12-20
 ---
@@ -1117,3 +1117,25 @@ Require zero host recompilations and zero dependency changes during
 that switch. No independent consumer cost threshold has been supplied.
 Keep the existing selection. The private service cannot qualify
 physical GATT behavior, installed BlueZ permissions or a Mac.
+
+### Installed consumer checks
+
+Use the isolated installer and runner in `test/interop/provisioned/installed/`.
+Freeze the installer inputs separately from the launch decision. In a clean
+consumer install only the three pinned archives and the locked public
+dependencies, with no sibling switch, source checkout or network. Remount the
+installation, test code, decision and private bus directory read-only.
+Admit one independently pinned `wotex.bluez-check-approval@1` document
+for this workload. It must identify the active archives, dependency lock,
+assembly, descriptor, expiry and advisory observations. Require the
+isolated test disposition, blocked release and no exceptions.
+
+Keep the observer outside the notification receiver. Count guardian launches
+through the Port trace and confirm each live program's mappings separately.
+Require negative controls for an unmatched pin, expired decision and different
+archive set, followed by a positive control on the original peer. Reject a
+wrong discovery generation before dispatch. Fence the active subscription
+against copies of an earlier route, including copies retained across
+unsubscribe. Compare installed module bytes and local file identities before
+and after replacement. Do not equate admission, queue acceptance or a fixture
+mutation with a real device effect.

@@ -1,0 +1,92 @@
+{
+  "schema": "wotex.implementation@1",
+  "id": "wotex.ble.private-gatt",
+  "version": "1.0.0",
+  "kind": "native_host",
+  "api": {
+    "id": "wotex.ble.gatt",
+    "version": "1.0.0"
+  },
+  "binding": {
+    "id": "bluez.private",
+    "version": "1.0.0"
+  },
+  "entrypoint": "output/bin/wotex-ble-guardian",
+  "support": [
+    {
+      "direction": "consumed",
+      "scheme": "ble",
+      "operation": "readproperty",
+      "media_type": "application/octet-stream",
+      "security_scheme": "nosec"
+    },
+    {
+      "direction": "consumed",
+      "scheme": "ble",
+      "operation": "writeproperty",
+      "media_type": "application/octet-stream",
+      "security_scheme": "nosec"
+    },
+    {
+      "direction": "consumed",
+      "scheme": "ble",
+      "operation": "observeproperty",
+      "media_type": "application/octet-stream",
+      "security_scheme": "nosec"
+    },
+    {
+      "direction": "consumed",
+      "scheme": "ble",
+      "operation": "unobserveproperty",
+      "media_type": "application/octet-stream",
+      "security_scheme": "nosec"
+    }
+  ],
+  "requires": [],
+  "configuration_schema": {
+    "id": "wotex.ble.private-fixture",
+    "sha256": "15825fba9137ed869fdc3098ace547597b933dc3b39a9b21022d7eea0b079d59"
+  },
+  "permissions": [
+    {
+      "kind": "service",
+      "resource": "fixture.bluez",
+      "operations": [
+        "connect",
+        "discover",
+        "health",
+        "release"
+      ]
+    },
+    {
+      "kind": "device",
+      "resource": "fixture.battery",
+      "operations": [
+        "read",
+        "write",
+        "command",
+        "subscribe",
+        "unsubscribe"
+      ]
+    }
+  ],
+  "state": {
+    "scope": "consumer_instance",
+    "continuity": "explicit_loss",
+    "update_mode": "stop_reopen",
+    "format": null
+  },
+  "limits": {
+    "startup_ms": 5000,
+    "request_ms": 3000,
+    "shutdown_ms": 4000,
+    "inflight": 1,
+    "queued": 0,
+    "frame_bytes": 131072,
+    "queue_bytes": 1048576,
+    "stderr_bytes": 0,
+    "memory_bytes": 1073741824
+  },
+  "extensions": {},
+  "artifact": null
+}

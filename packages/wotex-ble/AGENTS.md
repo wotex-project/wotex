@@ -182,6 +182,13 @@ consumer behavior. The runner records archives, locks, source/peer/native build
 identities and removes its complete owned workspace on success or failure.
 The two consumer flags are mutually exclusive.
 
+The explicit Linux AArch64 comparison in `test/interop/provisioned/README.md`
+uses B01 outputs, an offline artifact cache, independent operator pins,
+private buses and a GDBus peer. Run the installed consumer with read-only
+inputs in a fresh, networkless process namespace. Do not attach a device or
+the system bus. Check the assembly, staging, rejection controls and each
+installed case separately from the virtual-controller lane.
+
 No sibling package depends on `wotex-ble`; it uses only the public APIs of
 `wotex` and `wotex-runtime`. Consumers call its public API, so list callers
 with `mix refs Wotex.BLE.Module fun` and the tests to run with
