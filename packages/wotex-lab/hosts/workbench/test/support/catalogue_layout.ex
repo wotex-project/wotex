@@ -22,7 +22,21 @@ defmodule WotexLabWorkbench.Test.CatalogueLayout do
         task.style.maxWidth = "none"
         task.style.boxSizing = "content-box"
       }
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      // A touch viewport can still report the previous width after two frames.
+      // Wait for each task's content box before checking the production labels.
+      await new Promise(resolve => {
+        const pending = new Set(tasks)
+        const observer = new ResizeObserver(entries => {
+          for (const entry of entries) {
+            if (entry.contentRect.width === #{width}) pending.delete(entry.target)
+          }
+          if (pending.size === 0) {
+            observer.disconnect()
+            requestAnimationFrame(resolve)
+          }
+        })
+        for (const task of tasks) observer.observe(task)
+      })
       return [innerWidth, tasks.map(task => {
         const style = getComputedStyle(task)
         const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)

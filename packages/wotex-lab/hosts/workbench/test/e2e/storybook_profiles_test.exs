@@ -68,10 +68,17 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookProfilesTest do
     :ok
   end
 
-  test "live and static examples retain identical seeded controls and local selection", %{
-    conn: conn,
-    port: port
-  } do
+  test "live and static examples retain identical seeded controls and local selection", ctx do
+    check_profiles(ctx, :keys)
+  end
+
+  @tag browser_context_opts: [is_mobile: true, has_touch: true, service_workers: "block"]
+  test "touch selection survives every task width with reduced motion on both surfaces", ctx do
+    command(ctx.conn.page_id, :emulate_media, %{reduced_motion: "reduce"})
+    check_profiles(ctx, :touch)
+  end
+
+  defp check_profiles(%{conn: conn, port: port}, mode) do
     frames =
       for {surface, url} <- [
             live: "/storybook/islands",
@@ -80,6 +87,14 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookProfilesTest do
           ] do
         conn = visit(conn, url)
         assert_has(conn, "[data-fixture-id] [data-wotex-connected=true]", count: 3)
+
+        if mode == :touch do
+          assert value(
+                   conn,
+                   "matchMedia('(pointer: coarse) and (prefers-reduced-motion: reduce)').matches"
+                 )
+        end
+
         watch_events(conn, surface)
         assert count(conn, surface) == 0
 
@@ -92,12 +107,11 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookProfilesTest do
           assert initial != []
           previous = count(conn, surface)
 
-          conn
-          |> press(scope <> " " <> source, key)
-          |> assert_has(scope <> " " <> focus)
+          select(conn, mode, id, scope, source, key)
+          assert_has(conn, scope <> " " <> focus)
 
           events = count(conn, surface)
-          assert events == previous + if(id == "data-grid", do: 2, else: 1)
+          assert events == previous + if(mode == :keys and id == "data-grid", do: 2, else: 1)
           selected = BrowserAccessibility.snapshot(conn.frame_id, scope)
           control = value(conn, "document.activeElement.dataset.wotexFocusKey")
           assert is_binary(control) and control != ""
@@ -119,6 +133,24 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookProfilesTest do
     assert [live, static] = frames
     assert live == static
     refute_received :external_request
+  end
+
+  defp select(conn, :keys, _, scope, source, key), do: press(conn, scope <> " " <> source, key)
+
+  defp select(conn, :touch, id, scope, source, _) do
+    target =
+      case id do
+        "data-grid" -> "[data-wotex-grid-cell='0:1']"
+        "navigation-tabs" -> "[role=tab]:nth-child(2)"
+        "reporting-chart" -> source
+      end
+
+    command(conn.frame_id, :tap, %{selector: scope <> " " <> target, strict: true, timeout: 5000})
+  end
+
+  defp command(guid, method, params) do
+    response = PlaywrightEx.send(%{guid: guid, method: method, params: params}, timeout: 5_000)
+    refute Map.has_key?(response, :error), inspect(response)
   end
 
   defp watch_events(conn, :live) do

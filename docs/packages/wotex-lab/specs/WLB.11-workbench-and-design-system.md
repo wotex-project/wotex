@@ -1,7 +1,14 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.34.6. Contract: accepted. Implementation status:
+Specification version: 0.34.7. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.34.7 extends the shared chart, grid and tab journeys to a
+coarse pointer with reduced motion. Tap the inspection control, the second
+grid cell and the second tab on both surfaces. Require a single selection
+event for each tap. Check each measured task width after its resize
+notification. Moving between profiles must preserve focus and selection
+without sending another event.
 
 Version 0.34.6 makes the handoff from the board to the public reader a
 full document request. Those routes belong to separate LiveView sessions.

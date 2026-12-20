@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.34.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.34.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.34.1 repeats the WLB-C13 live and static task comparisons
+with touch and reduced motion. Compare the selected controls, names,
+payloads and event counts after every measured resize in both directions.
 
 Version 1.34 extends WLB-C14 to the complete publication. Compare the
 built-in and static route sets, content identities and design contract.
