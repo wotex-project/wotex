@@ -161,6 +161,20 @@ and searches the generated Pagefind index with external requests blocked.
 A `/docs/` build also compares both readers' article contents, links and
 accessible names. A repository subpath exercises the static reader only.
 
+For the disposable Workbench archive check, use a trusted `/docs/` release
+publication. Pass the original SHA-256 pin of `.wotex/hosted-site.json`
+recorded by the producer, including the `sha256:` prefix. Run from the
+Lab package directory with a fresh absolute output path.
+
+```sh
+WOTEX_PATH_DEPS=1 mix run --no-start bin/check_workbench_archive.exs \
+  --documentation-root "$PUBLICATION" --hosted-digest "$HOSTED_DIGEST" \
+  --output "$OUTPUT"
+```
+
+With both publication flags omitted, the check builds a small fixture.
+A supplied pair must match. The check never substitutes a fixture on error.
+
 Biome owns frontend formatting and linting, including Svelte scripts and markup.
 The pinned configuration uses two-space indentation, a 100-column line width,
 semicolon-free JavaScript/TypeScript, braces on control flow, sorted imports and

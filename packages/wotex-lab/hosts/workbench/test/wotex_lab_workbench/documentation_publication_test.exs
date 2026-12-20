@@ -337,6 +337,82 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
     end
   end
 
+  @tag :tmp_dir
+  test "release staging admits only the pinned built-in reader", %{tmp_dir: root} do
+    source = Path.join(root, "docs")
+    output = Path.join(root, "staged")
+    fixture_docs(source, "/docs/")
+    pin = digest(File.read!(Path.join(source, ".wotex/hosted-site.json")))
+
+    assert :ok = Publication.stage_release(source, output, pin)
+    assert File.ls!(output) == [".wotex"]
+    assert File.read!(Path.join(output, ".wotex/site.etf")) == "hosted site"
+    assert File.read!(Path.join(output, ".wotex/cohort.json")) == "{}"
+    assert digest(File.read!(Path.join(output, ".wotex/hosted-site.json"))) == pin
+    [script] = Path.wildcard(Path.join(output, ".wotex/search/*/pagefind/pagefind.js"))
+    assert File.read!(script) == "index"
+
+    File.write!(script, "preceding")
+    assert {:error, :eexist} = Publication.stage_release(source, output, pin)
+    assert File.read!(script) == "preceding"
+  end
+
+  @tag :tmp_dir
+  test "release staging refuses a changed manifest, hidden bytes or symlink", %{tmp_dir: root} do
+    source = Path.join(root, "docs")
+    output = Path.join(root, "staged")
+    fixture_docs(source, "/docs/")
+    host = Path.join(source, ".wotex/hosted-site.json")
+    pin = digest(File.read!(host))
+    [script] = Path.wildcard(Path.join(source, ".wotex/search/*/pagefind/pagefind.js"))
+
+    names = ~w(site-manifest.json .wotex/hosted-site.json .wotex/site.etf .wotex/cohort.json)
+
+    for name <- [Path.relative_to(script, source) | names] do
+      file = Path.join(source, name)
+      original = File.read!(file)
+      File.write!(file, "changed")
+      assert {:error, _} = Publication.stage_release(source, output, pin)
+      refute File.exists?(output)
+      File.write!(file, original)
+    end
+
+    entry = Path.join(source, ".wotex/unlisted")
+    File.write!(entry, "surprise")
+    assert {:error, _} = Publication.stage_release(source, output, pin)
+    refute File.exists?(output)
+    File.rm!(entry)
+    File.rm!(script)
+    File.ln_s!(Path.join(source, "docs/pagefind/pagefind.js"), script)
+    assert {:error, _} = Publication.stage_release(source, output, pin)
+    refute File.exists?(output)
+  end
+
+  @tag :tmp_dir
+  test "release staging needs the root release profile, absolute paths and an independent pin",
+       %{tmp_dir: root} do
+    source = Path.join(root, "docs")
+    output = Path.join(root, "staged")
+    host = Path.join(source, ".wotex/hosted-site.json")
+    fixture_docs(source, "/wotex/docs/")
+    pin = digest(File.read!(host))
+    assert {:error, _} = Publication.stage_release(source, output, pin)
+
+    manifest = fixture_docs(source, "/docs/")
+    write_manifest(source, %{manifest | "profile" => "rolling"})
+    assert {:error, _} = Publication.stage_release(source, output, digest(File.read!(host)))
+    fixture_docs(source, "/docs/")
+
+    for bad_pin <- [pin, nil, "", "sha256:wrong"] do
+      assert {:error, _} = Publication.stage_release(source, output, bad_pin)
+    end
+
+    current = digest(File.read!(host))
+    assert {:error, _} = Publication.stage_release("docs", output, current)
+    assert {:error, _} = Publication.stage_release(source, "staged", current)
+    refute File.exists?(output)
+  end
+
   defp fixture_docs(root, base_path) do
     prefix = String.trim(base_path, "/")
     relative = prefix <> "/pagefind/pagefind.js"
@@ -392,7 +468,7 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
     metadata = %{
       "schema_version" => "wotex-built-in-documentation/v2",
       "site_schema" => "doc-shell-site/v1",
-      "profile" => "release",
+      "profile" => manifest["profile"],
       "generation_id" => "publication-test",
       "cohort_digest" => digest("cohort"),
       "artifact" => ".wotex/site.etf",

@@ -32,6 +32,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
   @cohort ~w(hosts/workbench/config/**/* hosts/workbench/lib/**/*
              hosts/workbench/tools/documentation/browser_fixture.exs
              hosts/workbench/tools/documentation/browser_fixture_support.exs
+             hosts/workbench/tools/documentation/stage_release.exs
              hosts/workbench/storybook/**/*
              hosts/workbench/priv/static/**/* hosts/workbench/priv/seeds.exs
              hosts/workbench/priv/seeds/**/*
@@ -46,7 +47,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
 
   @spec run([String.t()]) :: :ok
   def run(argv) do
-    {output, candidates} = options!(argv)
+    {output, candidates, selection} = options!(argv)
     root = Path.expand("..", __DIR__)
     host_source = Path.join(root, "hosts/workbench")
     work = Wotex.Lab.Check.WorkDirectory.create!(root, :workbench_archive)
@@ -72,7 +73,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
 
     admitted = local ++ public
     native = admit_native_artifacts(work, host_source)
-    documentation = build_documentation_fixture!(work, host_source, candidates)
+    documentation = stage_documentation!(work, host_source, candidates, selection)
     source_archive = build_source_archive(work, host_source, documentation, overrides)
     consumer = extract_source_archive(work, source_archive)
     registry = ArchiveRepository.build_registry!(work, tarballs)
@@ -95,7 +96,13 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
       run!(consumer, env, ["release", "--overwrite"], "Workbench release")
       archive = release_archive!(work, consumer)
       checks = extracted_smoke!(archive)
-      artifacts = export_artifacts(output, archive, source_archive)
+      hosted = Digest.file!(Path.join(documentation, ".wotex/hosted-site.json"))
+      kind = if selection == :fixture, do: "fixture", else: "release"
+
+      artifacts = [
+        "documentation:#{kind}:#{hosted}" | export_artifacts(output, archive, source_archive)
+      ]
+
       File.rm!(archive)
       elapsed = elapsed_ms(started)
 
@@ -124,10 +131,9 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     end
   end
 
-  defp build_documentation_fixture!(work, host_source, candidates) do
+  defp stage_documentation!(work, host_source, candidates, selection) do
     destination = Path.join(work, "documentation-fixture")
-    pagefind = Path.join(host_source, "node_modules/.bin/pagefind")
-    File.regular?(pagefind) || abort("Pagefind is absent from the Workbench asset toolchain")
+    arguments = documentation_arguments(host_source, destination, selection)
 
     environment = [
       {"MIX_ENV", "test"},
@@ -138,27 +144,36 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     {log, status} =
       System.cmd(
         "mix",
-        [
-          "run",
-          "--no-start",
-          "tools/documentation/browser_fixture.exs",
-          "--destination",
-          destination,
-          "--pagefind-executable",
-          pagefind,
-          "--build-only"
-        ],
+        ["run", "--no-start" | arguments],
         cd: host_source,
         env: environment,
         stderr_to_stdout: true
       )
 
-    status == 0 || abort("Workbench documentation fixture failed (#{status}):\n#{log}")
+    status == 0 || abort("Workbench documentation staging failed (#{status}):\n#{log}")
 
     File.regular?(Path.join(destination, ".wotex/site.etf")) ||
-      abort("Workbench documentation fixture omitted its hosted site")
+      abort("Workbench documentation staging omitted the hosted site")
 
     destination
+  end
+
+  defp documentation_arguments(host_source, destination, :fixture) do
+    pagefind = Path.join(host_source, "node_modules/.bin/pagefind")
+    File.regular?(pagefind) || abort("Pagefind is absent from the Workbench asset toolchain")
+
+    [
+      "tools/documentation/browser_fixture.exs",
+      "--destination",
+      destination,
+      "--pagefind-executable",
+      pagefind,
+      "--build-only"
+    ]
+  end
+
+  defp documentation_arguments(_, destination, {source, digest}) do
+    ["tools/documentation/stage_release.exs", source, destination, digest]
   end
 
   defp build_source_archive(work, host_source, documentation, candidates) do
@@ -459,6 +474,8 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
       OptionParser.parse(argv,
         strict: [
           output: :string,
+          documentation_root: :string,
+          hosted_digest: :string,
           update_sbom: :boolean,
           phoenix_assets_source: :string,
           doc_shell_source: :string
@@ -473,7 +490,18 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
         {:error, reason} -> abort(reason)
       end
 
-    {output_path!(Keyword.get(options, :output)), candidates}
+    selection = documentation_selection!(options[:documentation_root], options[:hosted_digest])
+    {output_path!(Keyword.get(options, :output)), candidates, selection}
+  end
+
+  defp documentation_selection!(nil, nil), do: :fixture
+
+  defp documentation_selection!(source, digest) do
+    (is_binary(source) and Path.type(source) == :absolute and is_binary(digest) and
+       Regex.match?(~r/\Asha256:[0-9a-f]{64}\z/, digest)) ||
+      abort("provide both an absolute --documentation-root and its pinned --hosted-digest")
+
+    {source, digest}
   end
 
   defp output_path!(nil), do: nil

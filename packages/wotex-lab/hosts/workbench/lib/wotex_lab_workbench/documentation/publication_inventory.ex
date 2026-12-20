@@ -37,6 +37,29 @@ defmodule WotexLabWorkbench.Documentation.PublicationInventory do
     end
   end
 
+  @doc false
+  @spec stage_hosted(Path.t(), Path.t(), [String.t()], String.t()) :: :ok | {:error, term()}
+  def stage_hosted(source, destination, files, digest) do
+    with {:ok, metadata} <- read(source, @hosted, 65_536),
+         ^digest <- Digest.bytes(metadata),
+         {:ok, limits} <- Limits.new(),
+         {:ok, static} <- read(source, @site, limits.max_file_bytes),
+         {:ok, %{"profile" => "release", "base_path" => "/docs/"} = manifest} <-
+           DocShell.Json.decode(static),
+         {:ok, hosted} <- hosted_entries(metadata, manifest, limits),
+         {:ok, entries} <- inventory(manifest, limits),
+         :ok <- check_routes(manifest, entries, limits),
+         {:ok, search} <- search_copies(manifest, entries),
+         expected = Map.merge(search, hosted),
+         true <- Enum.sort([@hosted | Map.keys(expected)]) == files,
+         :ok <- write(destination, @hosted, metadata) do
+      copy(source, destination, expected)
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :invalid_release_documentation}
+    end
+  end
+
   defp inventory(
          %{
            "schema_version" => "doc-shell-static-site/v1",

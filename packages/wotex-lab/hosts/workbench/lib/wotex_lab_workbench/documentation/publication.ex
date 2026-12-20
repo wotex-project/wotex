@@ -71,6 +71,40 @@ defmodule WotexLabWorkbench.Documentation.Publication do
 
   def publish(value, opts), do: {:error, {:invalid_documentation_publication_trees, value, opts}}
 
+  @doc """
+  Stages the built-in reader from a trusted root release publication.
+
+  Supply the SHA-256 digest of the original hosted manifest independently
+  of the files being staged. Only the exact hosted inventory is copied into
+  a new destination. The serialized site is not decoded during staging.
+  """
+  @spec stage_release(Path.t(), Path.t(), String.t()) :: :ok | {:error, term()}
+  def stage_release(source, destination, digest)
+      when is_binary(source) and is_binary(destination) and is_binary(digest) do
+    hosted = Path.join(source, ".wotex")
+
+    with true <- Path.type(source) == :absolute and Path.type(destination) == :absolute,
+         true <- Regex.match?(~r/\Asha256:[0-9a-f]{64}\z/, digest),
+         {:ok, %{type: :directory}} <- File.lstat(source),
+         {:ok, %{type: :directory}} <- File.lstat(hosted),
+         {:ok, files} <- walk(source, hosted),
+         :ok <- File.mkdir(destination) do
+      case PublicationInventory.stage_hosted(source, destination, files, digest) do
+        :ok ->
+          :ok
+
+        {:error, _} = error ->
+          File.rm_rf(destination)
+          error
+      end
+    else
+      {:error, reason} -> {:error, reason}
+      _ -> {:error, :invalid_release_documentation}
+    end
+  end
+
+  def stage_release(_, _, _), do: {:error, :invalid_release_documentation}
+
   defp build_and_publish(cohort, destination, workspace, base_path, storybook_base, opts) do
     docs_destination = Path.join(workspace, "documentation")
     storybook_destination = Path.join(workspace, "storybook")

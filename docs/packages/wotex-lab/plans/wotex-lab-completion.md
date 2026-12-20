@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.36.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.37.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.37.0 binds WLB-C14 to the same full reader tested by WLB-C10.
+Exercise the exact root release with an independent hosted-manifest pin.
+Refuse partial selection, other profiles and bases, changed files, symlinks
+and unlisted hosted inputs. Keep the fixture run separately identifiable.
 
 Version 1.36.1 requires WLB-C10 to exercise the exact Workbench release
 tar outside the checkout with bundled applications and runtime. Check the

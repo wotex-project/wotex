@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.9.19. Contract: accepted. Source status: the workspace
+Specification version: 0.9.20. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,13 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.9.20 adds an optional trusted release input to the Workbench
+gate under [WLB.12](WLB.12-unified-documentation.md). Select
+`--documentation-root` and `--hosted-digest` together. An invalid pair
+fails the run. With neither flag the gate builds its browser fixture.
+The input record distinguishes the two and includes the hosted manifest
+digest in either case.
 
 Version 0.9.19 requires the archive gate to boot the exact release tar
 from a new private directory with a cleared environment, a fresh home and

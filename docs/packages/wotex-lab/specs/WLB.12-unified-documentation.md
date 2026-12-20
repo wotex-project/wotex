@@ -1,7 +1,16 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.10.0. Contract: accepted. Implementation status:
+Specification version: 0.11.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.11.0 admits a complete release publication to the disposable
+Workbench archive check. Supply both the trusted absolute publication path
+and the SHA-256 digest of its original `.wotex/hosted-site.json`. Check the
+pin before interpreting the metadata, bind it to the static manifest and
+current Lab design, then copy only the verified built-in inventory. A
+rolling build, repository subpath, changed byte, extra hosted file or
+symbolic link cannot substitute for the root release. The default fixture
+and a pinned publication have separate evidence identities.
 
 Version 0.10.0 checks the exact files presented for publication, including
 the private copy of the search index and the hosted reader. Rebuild a
