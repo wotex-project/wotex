@@ -31,7 +31,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
         Endpoint.session_options()
       )
 
-    %{conn: conn, room: room, pending: pending, calls: calls(room)}
+    %{conn: conn, room: room, pending: pending, calls: calls(room), token: session.token}
   end
 
   test "keyboard review retains focus and scope across disconnect and every profile", ctx do
@@ -114,6 +114,27 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
     assert_has(conn, "#wl-run-panel-run-1", text: "No pending Action")
     assert [%{status: :cancelled, dispatch: nil}] = Room.runs(ctx.room)
     assert calls(ctx.room) == ctx.calls
+  end
+
+  test "a replacement room reusing the Run number does not inherit approval focus", ctx do
+    conn = review(ctx, @approve)
+    original = scope(conn)
+    assert original["review_id"] == ctx.pending.review_id
+    offline(conn)
+    assert {:ok, _} = Sessions.end_room(ctx.token, ctx.room)
+    {:ok, %{room: room}} = Sessions.admit(ctx.token, :run)
+    {:ok, replacement} = Room.start_run(room, "smart_room", ctx.pending.params)
+    assert replacement.id == ctx.pending.id
+    assert replacement.decision["id"] == ctx.pending.decision["id"]
+    before = calls(room)
+
+    reconnect(conn)
+    assert_has(conn, "#approval-title:focus")
+    assert_has(conn, @approve <> ":enabled")
+    assert scope(conn)["review_id"] == replacement.review_id
+    refute replacement.review_id == original["review_id"]
+    assert [^replacement] = Room.runs(room)
+    assert calls(room) == before
   end
 
   @tag browser_context_opts: [java_script_enabled: false]

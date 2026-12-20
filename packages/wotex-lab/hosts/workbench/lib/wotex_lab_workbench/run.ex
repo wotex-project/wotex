@@ -8,6 +8,10 @@ defmodule WotexLabWorkbench.Run do
   decision awaiting explicit approval, the dispatch outcome and effect once
   approved, and the evidence record with its digest. Nothing in a run is an
   authorization: the room's policy decides at dispatch time.
+
+  While a decision is pending, `review_id` identifies that review across
+  LiveView reconnects. Separate rooms may reuse the same Run and decision
+  numbers. The review identifier grants no permission.
   """
 
   @type status :: :completed | :failed | :awaiting_approval | :dispatched | :cancelled
@@ -29,6 +33,7 @@ defmodule WotexLabWorkbench.Run do
           cleanup: %{status: :ok | :failed, details: map()},
           proposal: map() | nil,
           decision: map() | nil,
+          review_id: String.t() | nil,
           dispatch: [String.t() | map()] | nil,
           effect: term(),
           record: Wotex.Lab.Evidence.Record.t() | nil,
@@ -54,6 +59,7 @@ defmodule WotexLabWorkbench.Run do
     cleanup: %{status: :ok, details: %{}},
     proposal: nil,
     decision: nil,
+    review_id: nil,
     dispatch: nil,
     effect: nil,
     record: nil,

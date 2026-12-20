@@ -104,6 +104,18 @@ defmodule WotexLabWorkbench.Room do
   @spec cancel_run(pid(), term()) :: {:ok, Run.t()} | {:error, Error.t()}
   def cancel_run(room, id), do: GenServer.call(room, {:cancel, id})
 
+  @doc """
+  Applies a Workbench review command to the original pending decision.
+
+  The opaque review identifier belongs to one Run in this room. Check it
+  and consume the command in the same mailbox turn, including after a
+  browser reconnect. Approval still requires the complete policy checks.
+  """
+  @spec review(pid(), String.t(), String.t(), :cancel | {:approve, map()}) ::
+          {:ok, Run.t()} | {:error, Error.t()}
+  def review(room, id, review_id, operation),
+    do: GenServer.call(room, {:review, id, review_id, operation}, @run_timeout)
+
   @typedoc "An HTTP control command admitted by `WotexLabWorkbench.Control`."
   @type control_command ::
           {:run, String.t(), keyword()}
@@ -370,11 +382,23 @@ defmodule WotexLabWorkbench.Room do
 
   def handle_call({:fetch_run, id}, _, state), do: {:reply, fetch_run_state(state, id), state}
 
+  def handle_call({:review, id, key, operation}, from, state) do
+    with true <- is_binary(key),
+         {:ok, %Run{status: :awaiting_approval, review_id: ^key}} <- fetch_run_state(state, id),
+         {:ok, command} <- review_command(id, operation) do
+      handle_call(command, from, state)
+    else
+      _ ->
+        {:reply, {:error, Error.new(:review_mismatch, :room, "Reopen the current Action review")},
+         state}
+    end
+  end
+
   def handle_call({:cancel, id}, _, state) do
     case fetch_run_state(state, id) do
       {:ok, %Run{status: :awaiting_approval} = run} ->
         Policy.revoke(state.policy, run.decision["id"])
-        run = %{run | status: :cancelled, decision: nil}
+        run = %{run | status: :cancelled, decision: nil, review_id: nil}
         state = %{state | runs: Map.put(state.runs, id, run), watermark: state.watermark + 1}
         {:reply, {:ok, run}, state}
 
@@ -392,6 +416,7 @@ defmodule WotexLabWorkbench.Room do
       run = %{
         run
         | status: outcome.status,
+          review_id: nil,
           dispatch: outcome.dispatch,
           effect: outcome.effect,
           error: if(outcome.error, do: error_view(outcome.error)),
@@ -691,6 +716,13 @@ defmodule WotexLabWorkbench.Room do
     :ok
   end
 
+  defp review_command(id, :cancel), do: {:ok, {:cancel, id}}
+
+  defp review_command(id, {:approve, approval}) when is_map(approval),
+    do: {:ok, {:approve, id, approval}}
+
+  defp review_command(_, _), do: :error
+
   defp control_command({:run, experiment_id, params}, from, state),
     do: handle_call({:run, experiment_id, params}, from, state)
 
@@ -755,6 +787,10 @@ defmodule WotexLabWorkbench.Room do
             assertions: result.assertions,
             proposal: result.proposal,
             decision: result[:decision],
+            review_id:
+              if(result[:decision],
+                do: Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
+              ),
             cleanup: %{status: :ok, details: %{disposable: true}}
         }
         |> Map.put(:record, nil)

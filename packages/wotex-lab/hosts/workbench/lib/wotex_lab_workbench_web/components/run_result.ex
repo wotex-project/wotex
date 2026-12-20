@@ -59,6 +59,7 @@ defmodule WotexLabWorkbenchWeb.Components.RunResult do
           class="wl-button wl-button-secondary"
           phx-click="cancel"
           phx-value-id={@run.id}
+          phx-value-review_id={@run.review_id}
         >Cancel run</button>
       </div>
       <div :if={@result_charts != []} class="wl-run-charts">

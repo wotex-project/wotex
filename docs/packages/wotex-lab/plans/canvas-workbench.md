@@ -1,8 +1,12 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.24.2. Status: iterative design review. Implementation: persistent
+Plan version: 0.25.0. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.25.0 keeps Action review tied to the pending decision. A new
+room may display the same Run number. It needs a fresh review, and
+an older tab cannot reuse its previous decision controls.
 
 Version 0.24.2 repeats a server workflow with and without the packaged
 islands. Read the extracted Vite manifest to identify lazy dependencies.

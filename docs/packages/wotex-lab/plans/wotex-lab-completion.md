@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.40.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.41.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.41.0 requires WLB-C13 to reject delayed review commands across
+room replacement, even when both rooms assign the same local identifiers.
+Exercise competing submissions, other sessions, other views, reconnects
+and decision retirement.
 
 Version 1.40.0 adds three installed Workbench checks to WLB-C10 when
 the operator supplies Maude. Keep engine absence, positive model results

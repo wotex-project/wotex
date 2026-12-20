@@ -418,17 +418,19 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
     reject_event(socket, Error.new(:invalid_parameters, :admission, "run form is malformed"))
   end
 
-  def handle_event("cancel", %{"id" => id}, socket) do
-    command(socket, :cancel, fn scope ->
-      with {:ok, _} <- Room.cancel_run(scope.room, id), do: {:ok, scope, nil}
-    end)
+  def handle_event("cancel", %{"id" => id, "review_id" => key} = params, socket)
+      when map_size(params) == 2 or
+             (map_size(params) == 3 and :erlang.map_get("value", params) == "") do
+    review(socket, id, key, :cancel, :cancel)
   end
 
-  def handle_event("approve", %{"run_id" => id} = approval, socket) do
-    command(socket, :approve, fn scope ->
-      with {:ok, _} <- Room.approve(scope.room, id, approval), do: {:ok, scope, nil}
-    end)
+  def handle_event("approve", %{"run_id" => id, "review_id" => key} = params, socket)
+      when map_size(params) == 6 do
+    review(socket, id, key, :approve, {:approve, Map.drop(params, ["run_id", "review_id"])})
   end
+
+  def handle_event(event, _, socket) when event in ["approve", "cancel"],
+    do: reject_review(socket)
 
   def handle_event("read", %{"thing" => thing, "property" => property}, socket) do
     handle_thing_operation(socket, "read", thing, property)
@@ -2061,6 +2063,30 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
       {:ok, scope, {:navigate, "/runs/#{run.id}"}}
     end
   end
+
+  defp review(
+         %{
+           assigns: %{
+             live_action: :run,
+             run_view: view,
+             run: %Run{id: id, status: :awaiting_approval, review_id: key}
+           }
+         } = socket,
+         id,
+         key,
+         action,
+         operation
+       )
+       when is_binary(key) and (view == :review or (view == :result and action == :cancel)) do
+    command(socket, action, fn scope ->
+      with {:ok, _} <- Room.review(scope.room, id, key, operation), do: {:ok, scope, nil}
+    end)
+  end
+
+  defp review(socket, _, _, _, _), do: reject_review(socket)
+
+  defp reject_review(socket),
+    do: reject_event(socket, Error.new(:review_mismatch, :room, "Reopen the current Action review"))
 
   defp command(socket, command, fun) do
     with {:ok, scope} <- Scope.admit(socket, command),

@@ -58,6 +58,7 @@ defmodule WotexLabWorkbenchWeb.Components.ActionApproval do
         <input type="hidden" name="revision" value={@decision["state_revision"]} />
         <input type="hidden" name="expires_at" value={@decision["expires_at"]} />
         <input type="hidden" name="run_id" value={@run.id} />
+        <input type="hidden" name="review_id" value={@run.review_id} />
         <p role="status" tabindex="-1">
           Reconnect to review this Action before approving or cancelling.
         </p>
@@ -73,6 +74,7 @@ defmodule WotexLabWorkbenchWeb.Components.ActionApproval do
             type="button"
             phx-click="cancel"
             phx-value-id={@run.id}
+            phx-value-review_id={@run.review_id}
           >Cancel run</button>
         </fieldset>
       </form>

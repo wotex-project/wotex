@@ -1,7 +1,22 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.35.2. Contract: accepted. Implementation status:
+Specification version: 0.36.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.36.0 binds approval and cancellation to one pending decision.
+The Workbench room creates an opaque review identifier for each grant.
+This identifier survives reconnects to that decision. It expires on
+dispatch, cancellation or room loss. A replacement room can reuse both
+the Run number and the policy's decision number. It MUST NOT accept
+a delayed command from the previous review.
+
+Only the selected Run's review may submit an approval. Its result and
+review may submit a cancellation. Each event must name the displayed Run
+and review identifier. Recheck the session and bind the operation to
+the current room. Inside the room, match the pending review and perform
+the ordinary policy or cancellation checks in one mailbox turn. The
+identifier grants no authority. The HTTP control ledger and evidence
+record formats are unchanged.
 
 Version 0.35.2 checks the extracted Workbench with local islands enabled and
 with their lazy modules blocked. In separate sessions run the thermal,
