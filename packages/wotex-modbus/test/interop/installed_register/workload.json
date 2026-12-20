@@ -1,0 +1,57 @@
+{
+  "schema": "wotex.register-check-workload@1",
+  "scope": "isolated-register-check",
+  "target": "linux-aarch64",
+  "languages": [
+    "cpp",
+    "rust"
+  ],
+  "controls": [
+    "scalar",
+    "beam"
+  ],
+  "widths": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "orders": [
+    "big",
+    "little"
+  ],
+  "scales": [
+    -32768,
+    -2,
+    0,
+    32767
+  ],
+  "signed": [
+    false,
+    true
+  ],
+  "cases": [
+    "digits",
+    "zero",
+    "trailing_zero",
+    "invalid_nibble",
+    "wrong_width",
+    "unsupported_format",
+    "negative_or_leading"
+  ],
+  "repeat": 2,
+  "concurrency": 1,
+  "criteria": {
+    "exact_results": true,
+    "max_inflight": 1,
+    "max_queued": 0,
+    "max_startup_ms": 5000,
+    "max_request_ms": 1000,
+    "max_cleanup_ms": 1000,
+    "max_native_address_space": 67108864,
+    "replacement_host_recompilations": 0,
+    "replacement_dependency_changes": 0
+  },
+  "consumer_cost_requirement": null,
+  "production_decision": "withhold"
+}

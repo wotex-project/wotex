@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.7.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.8.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -30,6 +30,14 @@ wrong user and ambient environment. Verify both address-space limits
 and the additional filter in each decoder. Require all eight stop and
 fault cases per program and independently observe both processes gone.
 Qualify a live consumer separately from reference assembly and replay.
+Run P08 from pinned archives and an independently approved isolated
+decision. Check the installed BEAM inventory, admission, independent
+channel ownership, process loss, revocation, stale generations and
+explicit cutover. Repeat the seven cases twice for all 128 configurations.
+Each of the three decimal implementations must return 960 canonical
+values and the same 832 refusals. Keep scalar outcomes, installed
+closure, performance and unsupported claims visible separately.
+No independent consumer cost target is implied.
 
 Graduate this library independently. Acceptance requires typed values and
 conversion, exact-revision protocol rules, Form mapping with extension

@@ -395,7 +395,8 @@ defmodule Wotex.Modbus.Check.Archive do
 
   @spec main() :: :ok
   def main do
-    {emit, selection} = ArchiveInputs.selection!(System.argv())
+    {optional, argv} = register_check!(System.argv())
+    {emit, selection} = ArchiveInputs.selection!(argv)
 
     source_root = File.cwd!()
 
@@ -416,7 +417,7 @@ defmodule Wotex.Modbus.Check.Archive do
         # Use the same path for explicit build/dependency directories on systems
         # where the temporary directory has an alias (macOS /var, for example).
         physical_work = File.cd!(work, fn -> File.cwd!() end)
-        verify(roots, physical_work, emit, selection)
+        verify(roots, physical_work, emit, selection, optional)
       catch
         :throw, {:violation, message} -> {:violation, message}
       after
@@ -433,7 +434,31 @@ defmodule Wotex.Modbus.Check.Archive do
     end
   end
 
-  defp verify(roots, work, emit, selection) do
+  # This is an explicit test operator input. The ordinary archive and
+  # --emit-exchange paths never load or invoke the live consumer.
+  defp register_check!(["--linux-register", path, sha, "--candidates" | pins]) do
+    with :absolute <- Path.type(path),
+         true <- Regex.match?(~r/\A[a-f0-9]{64}\z/, sha),
+         {:ok, %{type: :regular, size: size}} when size in 1..131_072 <- File.lstat(path),
+         {:ok, bytes} when is_binary(bytes) and byte_size(bytes) == size <-
+           File.open(path, [:read, :binary], &IO.binread(&1, size + 1)),
+         ^sha <- Base.encode16(:crypto.hash(:sha256, bytes), case: :lower) do
+      {{sha, bytes}, ["--candidates" | pins]}
+    else
+      _ -> raise ArgumentError, "invalid isolated register approval or pin"
+    end
+  end
+
+  defp register_check!(["--linux-register" | _]),
+    do:
+      raise(
+        ArgumentError,
+        "expected --linux-register FILE SHA256 --candidates DIR CORE RUNTIME MODBUS"
+      )
+
+  defp register_check!(args), do: {nil, args}
+
+  defp verify(roots, work, emit, selection, optional) do
     repository = Path.join(work, "repository")
     tarballs = Path.join(repository, "tarballs")
     unpacked = Path.join(work, "unpacked")
@@ -473,7 +498,7 @@ defmodule Wotex.Modbus.Check.Archive do
     lock_digest =
       with_registry(repository, work, fn repository_url ->
         write_consumer!(consumer)
-        exercise_consumer!(consumer, repository_url, repository, inputs, roots)
+        exercise_consumer!(consumer, repository_url, repository, inputs, roots, optional)
       end)
 
     IO.puts("wotex archive sha256: #{digest(Map.fetch!(archives, :wotex))}")
@@ -482,8 +507,26 @@ defmodule Wotex.Modbus.Check.Archive do
     IO.puts("consumer lock sha256: #{lock_digest}")
     IO.puts("candidate archives installed through an isolated Hex registry")
     report_exchange!(consumer, inputs, lock_digest, emit)
+    if optional, do: report_register!(consumer, inputs, lock_digest, optional)
 
     :ok
+  end
+
+  defp report_register!(consumer, inputs, lock, {pin, _}) do
+    path = Path.join(consumer, "register-check.json")
+    %{type: :regular, size: size} = File.lstat!(path)
+    true = size in 1..131_072
+    archives = Map.new(inputs, fn {name, file} -> {name, file["sha256"]} end)
+    bytes = File.read!(path)
+
+    %{
+      "schema" => "wotex.register-check-result@1",
+      "approved" => ^pin,
+      "archives" => ^archives,
+      "lock_sha256" => ^lock
+    } = JSON.decode!(bytes)
+
+    IO.write(["REGISTER_CHECK=", bytes, "\n"])
   end
 
   defp report_exchange!(consumer, inputs, lock_digest, emit) do
@@ -752,7 +795,7 @@ defmodule Wotex.Modbus.Check.Archive do
     File.write!(Path.join(consumer, "verify.exs"), @consumer_verification)
   end
 
-  defp exercise_consumer!(consumer, repository_url, repository, inputs, roots) do
+  defp exercise_consumer!(consumer, repository_url, repository, inputs, roots, optional) do
     hex_home = Path.join(consumer, ".hex")
     mix_home = Path.join(consumer, ".mix")
     File.mkdir_p!(hex_home)
@@ -783,9 +826,36 @@ defmodule Wotex.Modbus.Check.Archive do
     ArchiveInputs.installed!(consumer, inputs)
     run!("mix", ["compile", "--warnings-as-errors"], consumer, environment)
     run!("mix", ["run", "--no-start", "--no-compile", "verify.exs"], consumer, environment)
+
+    if optional do
+      ArchiveInputs.installed!(consumer, inputs)
+      before = digest(Path.join(consumer, "mix.lock"))
+      installed_register!(consumer, inputs, environment, optional)
+      ^before = digest(Path.join(consumer, "mix.lock"))
+    end
+
     ArchiveInputs.installed!(consumer, inputs)
     verify_installed_archives!(hex_home, inputs)
     digest(Path.join(consumer, "mix.lock"))
+  end
+
+  defp installed_register!(consumer, inputs, environment, {pin, bytes}) do
+    File.write!(Path.join(consumer, "approval.json"), bytes, [:binary, :exclusive])
+    File.cp!("test/interop/register/deployment.exs", Path.join(consumer, "deployment.exs"))
+
+    for source <- ~w(approval.exs admission.exs driver.exs measure.exs verify.exs workload.json) do
+      dest = if source == "verify.exs", do: "verify_linux.exs", else: source
+      File.cp!(Path.join("test/interop/installed_register", source), Path.join(consumer, dest))
+    end
+
+    pins = for app <- ~w(wotex wotex_runtime wotex_modbus), do: Map.fetch!(inputs[app], "sha256")
+
+    run!(
+      "mix",
+      ["run", "--no-start", "--no-compile", "verify_linux.exs", pin | pins],
+      consumer,
+      environment
+    )
   end
 
   defp consumer_environment(consumer, hex_home, mix_home, roots) do

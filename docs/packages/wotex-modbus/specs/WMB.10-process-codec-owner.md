@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.2.0
+  version: 1.3.0
   owner: wotex-modbus
   updated: 2026-12-20
 ---
@@ -402,3 +402,86 @@ check both PIDs after stop, abort, loss of the owner, custodian or
 child, a suspended child, an oversized frame and an extra frame.
 These are trusted software checks only. P04 still requires the live
 installed Host and independent cost and adoption evidence.
+
+## P08 — Live installed comparison
+
+Use only the P07 deployment and a fresh P05 consumer with all three
+candidate pins. Run the normal archive, installation, policy and
+exchange checks first. Run the live check in a new VM from the
+installed consumer, with the three candidate applications stopped.
+Build no dependency or native program inside this second invocation.
+
+```sh
+mix pkg wotex-modbus run --no-start bin/check_archive.exs \
+  --linux-register "$DECISION" "$DECISION_SHA256" \
+  --candidates "$DIRECTORY" "$CORE_SHA256" "$RUNTIME_SHA256" "$MODBUS_SHA256"
+```
+
+The operator supplies a separate absolute path to a regular JSON file
+of 1 to 131,072 bytes and the independently approved lowercase SHA-256
+of those exact bytes. Copy only verified bytes to the private consumer.
+This engineering check cannot issue approvals, resolve advisories,
+accept exceptions or qualify a release. No switch enables live
+execution in the library, ordinary archive check or R03 replay.
+
+The decision is a closed object. The
+[reader](../../../../packages/wotex-modbus/test/interop/installed_register/approval.exs)
+and [registration](../../../../packages/wotex-modbus/test/interop/installed_register/admission.exs)
+define the checked forms.
+
+| Field | Required input |
+|---|---|
+| `schema`, `scope` | `wotex.register-check-approval@1`, `isolated-register-check` |
+| `assembly_sha256` | Independent P07 pin for `assembly.json` |
+| `archive_sha256` | Exact checked digests keyed by `wotex`, `wotex_runtime`, `wotex_modbus` |
+| `workload_sha256` | SHA-256 of the fixed [workload](../../../../packages/wotex-modbus/test/interop/installed_register/workload.json) |
+| `descriptor_sha256` | The two WRT.04 descriptor digests keyed by `cpp` and `rust` |
+| `valid_until_ms` | Exclusive UTC Unix millisecond horizon |
+| `disposition`, `release`, `exceptions` | `isolated-software-check-only`, `blocked`, empty list |
+| `advisories` | OSV batch query entries, one per locked crate, JSON header and Ubuntu source in the component inventory. Each carries `database`, `observed_ms`, `query` and `result`, retaining source matches and modification times. |
+
+Independently pin both descriptor values. Use the same WMB.09 contract
+and configuration schema, immutable assembly identities, stateless
+message-boundary replacement and no permission grants. The entry points
+are `register-cpp` and `register-rust`. Require all five guarantees,
+zero stderr and the other P07 and C03 ceilings. A verified deployment
+includes the exact closure, legal record, component inventory and
+operator disposition. No synthetic P05 or P06 registration crosses
+into the live check.
+
+Start one private driver actor per Host. Monitor the owner before
+claim and the Host before acquisition. Reserve the channel and a single
+request slot before mailbox submission. A stop has its own slot.
+Observe the immutable deployment again and call
+`Plan.revalidate_native/3` with current inputs immediately before
+opening the fixed custodian. Check both actors again after verification.
+Use nonblocking submissions and never retry. Await actual reaping or
+report unconfirmed cleanup within the remaining Host budget.
+
+Refuse a mismatched pin, archive, descriptor, revoked decision, late
+result or stale generation. Exercise loss during opening, pending
+revocation, concurrent owners, blocked input, lost callers and loss
+of the owner, Host and driver. Observe the actual native processes
+gone. A refused candidate must leave the active route usable. Before
+changing the route, require a ready new generation and accepted
+`Lifecycle.replace/3`. Drain the old generation, verify local cleanup
+and reject its old Plan. Also exercise sequential replacement after
+confirmed retirement. Match the complete installed module inventory
+before and after replacement.
+
+Compare the scalar control and the registered BEAM, C++ and Rust
+paths using the pinned workload. Use all 128 combinations of width,
+ordering, sign and scale. For each combination issue the seven cases
+twice at concurrency one. Match literal decimal values and refusal
+codes for all three decoders. Record unsupported scalar widths and
+invalid nibbles accepted as ordinary integers. A scalar has no
+packed-decimal validation obligation.
+
+Record startup and per-call elapsed times, decode throughput, native
+resident high-water marks and the shared VM high-water mark. The
+native measure sums separately sampled custodian and child maxima
+before stop. It need not be a simultaneous peak. Include archive,
+installed module, lock, assembly, deployment, approval, descriptor
+and workload identities. Retain the result only after the entire
+consumer and post-installation checks succeed. Costs on an isolated
+test runner cannot establish an independent consumer's threshold.
