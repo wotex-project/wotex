@@ -38,7 +38,9 @@
       "NOTICE",
       "test/interop/native/register_limits.h",
       "test/interop/native/register_filter.c",
-      "test/interop/native/register_custodian.c"
+      "test/interop/native/register_custodian.c",
+      "test/interop/native/register_exchange.h",
+      "test/interop/native/register_faults.c"
     ],
     "upstream": [
       {

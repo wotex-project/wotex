@@ -100,11 +100,25 @@ defmodule Wotex.Modbus.Check.RegisterMeasure do
           end
 
         {calls, Enum.sum(Enum.map(instance.pids, &peak!/1))}
-      after
-        :ok = stop!(instance)
+      rescue
+        error ->
+          # A failed exchange can already have retired the Host. Preserve
+          # the primary failure even if an explicit stop now fails too.
+          cleanup_after_failure(instance)
+          reraise error, __STACKTRACE__
+      else
+        result ->
+          :ok = stop!(instance)
+          result
       end
 
     %{calls: calls, startup: startup, native: native, vm: peak!("self")}
+  end
+
+  defp cleanup_after_failure(instance) do
+    :ok = stop!(instance)
+  catch
+    _, _ -> IO.warn("register trial failed and explicit stop was unconfirmed")
   end
 
   defp start!(_, :scalar, config, _) do
@@ -169,9 +183,17 @@ defmodule Wotex.Modbus.Check.RegisterMeasure do
     key = instance.plan.instance_key
 
     case Codec.decode(instance.plan, input, metadata, context, instance.executor) do
-      {:ok, %{instance_key: ^key, value: ^expected}} when is_map(expected) -> :decimal
-      {:error, %Error{code: ^expected}} when is_atom(expected) -> expected
-      _ -> raise "register result mismatch"
+      {:ok, %{instance_key: ^key, value: ^expected}} when is_map(expected) ->
+        :decimal
+
+      {:error, %Error{code: ^expected}} when is_atom(expected) ->
+        expected
+
+      {:error, %Error{code: code}} when is_atom(code) ->
+        raise "register call #{seq} failed in generation #{key.generation} (#{code})"
+
+      _ ->
+        raise "register result mismatch"
     end
   end
 

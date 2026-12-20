@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.8.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.8.1. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -29,6 +29,10 @@ extra member, missing legal evidence, substituted closure or manifest,
 wrong user and ambient environment. Verify both address-space limits
 and the additional filter in each decoder. Require all eight stop and
 fault cases per program and independently observe both processes gone.
+Run the R04 pipe cases with the exact custodian loop. Require one watch
+per descriptor, complete replies, observed partial writes, deadline
+retirement on saturation and no abandoned child. Preserve the original
+exchange failure if a subsequent stop cannot be confirmed.
 Qualify a live consumer separately from reference assembly and replay.
 Run P08 from pinned archives and an independently approved isolated
 decision. Check the installed BEAM inventory, admission, independent

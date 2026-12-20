@@ -1,10 +1,12 @@
 defmodule Wotex.Modbus.Check.RegisterQualification do
   @moduledoc false
 
+  alias Wotex.Modbus.Check.RegisterInputs
   alias Wotex.Workspace.NativeArtifact.{Cache, Identity, Verifier}
 
   @spec check!(map(), map()) :: :ok
   def check!(input, %{descriptor: descriptor, identity: identity, target: target}) do
+    :ok = check_pipes!(input)
     archive = Path.join(input.work, "register.tar")
     cache = Path.join(input.work, "cache")
     build = identity.identity
@@ -40,5 +42,21 @@ defmodule Wotex.Modbus.Check.RegisterQualification do
     after
       File.rm_rf!(negative)
     end
+  end
+
+  # Exercise the actual custody loop with controlled private pipes. Keep
+  # all test code and its executable outside the verified payload.
+  defp check_pipes!(input) do
+    executable = Path.join(input.work, "register-faults")
+    source = Path.join(input.sources, "test/interop/native/register_faults.c")
+
+    RegisterInputs.tool!(
+      input,
+      "/usr/bin/gcc-13",
+      ~w(-std=c11 -O2 -Wall -Wextra -Werror -static) ++ [source, "-o", executable]
+    )
+
+    "register pipe checks passed\n" = RegisterInputs.tool!(input, executable, [])
+    Mix.shell().info("verified register pipe readiness and fault cleanup")
   end
 end

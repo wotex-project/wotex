@@ -3,7 +3,7 @@ spec:
   id: WMB.11
   title: "Independent register codec reference programs"
   status: accepted
-  version: 1.2.0
+  version: 1.2.1
   owner: wotex-modbus
   updated: 2026-12-20
 ---
@@ -126,6 +126,17 @@ The assembly does not fetch a missing toolchain or update the lock.
 mix run --no-start packages/wotex-modbus/test/interop/register/assemble.exs \
   --revision "$REVISION" --cargo-home "$CARGO_HOME" --workspace "$WORK"
 ```
+
+With `--qualify` before `--revision`, compile and run
+`test/interop/native/register_faults.c` outside the payload. Use the same
+exchange loop as the static custodian and a controlled local peer. Verify
+one watch per descriptor and 4,096 consecutive complete exchanges after
+the initial one. Observe bytes queued in a pipe smaller than a full frame
+before interrupting the owner and, separately, killing the reader. Exercise
+a silent peer, saturated output, diagnostics, a competing request, bytes
+after a reply and an unterminated full frame. In every case require
+retirement and reaping of the exact child. The harness has no authority
+to launch a decoder or qualify a deployment.
 
 Supply the full repository commit of the input snapshot. The workspace
 must be a new absolute directory. Use a fresh Cargo home seeded from

@@ -3,7 +3,7 @@ spec:
   id: WMB.10
   title: "Consumer-owned register process-codec execution"
   status: accepted
-  version: 1.3.0
+  version: 1.3.1
   owner: wotex-modbus
   updated: 2026-12-20
 ---
@@ -392,6 +392,13 @@ second. The Host enforces any earlier deadline. An idle one-byte
 zero packet requests immediate retirement. Early additional input
 during a pending exchange also retires the child.
 
+Watch a descriptor at most once in a single poll. In particular, waiting
+for a reply must suspend the separate check for unsolicited output on
+that same pipe. Otherwise a valid response arriving between the two
+observations can appear only in the second entry and cause retirement.
+Keep owner loss, competing input and diagnostics observable during
+blocked transfers. Reject hangup on the owner even with buffered input.
+
 After the canonical stop, allow at most 50 one-millisecond waits
 before escalation. On loss or fault kill and wait for the exact child.
 Status 0 requires clean stop with empty remaining pipes. Status 64
@@ -483,5 +490,7 @@ native measure sums separately sampled custodian and child maxima
 before stop. It need not be a simultaneous peak. Include archive,
 installed module, lock, assembly, deployment, approval, descriptor
 and workload identities. Retain the result only after the entire
-consumer and post-installation checks succeed. Costs on an isolated
+consumer and post-installation checks succeed. Preserve the first failure
+if a subsequent stop also fails. Report any unconfirmed cleanup separately.
+Costs on an isolated
 test runner cannot establish an independent consumer's threshold.

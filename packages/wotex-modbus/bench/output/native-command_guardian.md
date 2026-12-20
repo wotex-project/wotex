@@ -14,16 +14,16 @@ The command guardian of the software lane (`test/interop/native/command.c`, link
 
 |           ns/vector |            vector/s |    err% |     total | command guardian |
 |--------------------:|--------------------:|--------:|----------:|:----------------- |
-|               13.23 |       75,591,278.18 |    1.2% |      0.60 | `reject 8 invalid argument vectors` |
+|               13.65 |       73,281,861.82 |    1.4% |      0.57 | `reject 8 invalid argument vectors` |
 
 |          ns/command |           command/s |    err% |     total | command guardian |
 |--------------------:|--------------------:|--------:|----------:|:----------------- |
-|        2,285,077.19 |              437.62 |    3.2% |      2.93 | `baseline: the same command without the guardian` |
-|        5,865,565.87 |              170.49 |   12.9% |      2.90 | :wavy_dash: `run a command that exits at once` (Unstable with ~40.6 iters. Increase `minEpochIterations` to e.g. 406) |
-|        8,270,454.44 |              120.91 |   15.0% |      2.79 | :wavy_dash: `relay 64 KiB of output` (Unstable with ~30.7 iters. Increase `minEpochIterations` to e.g. 307) |
-|        9,812,023.63 |              101.92 |    6.5% |      3.04 | :wavy_dash: `relay 1 MiB of output` (Unstable with ~28.0 iters. Increase `minEpochIterations` to e.g. 280) |
-|       10,256,189.12 |               97.50 |    4.4% |      3.15 | `stop 1 MiB of output at a 64 KiB bound` |
-|       33,750,026.12 |               29.63 |    0.7% |      3.12 | `stop a waiting command at a 20 ms deadline` |
-|          899,124.34 |            1,112.19 |    1.6% |      2.96 | `acquire and release the fixture lock` |
+|        2,339,863.15 |              427.38 |    7.5% |      2.89 | :wavy_dash: `baseline: the same command without the guardian` (Unstable with ~110.0 iters. Increase `minEpochIterations` to e.g. 1100) |
+|        5,169,648.82 |              193.44 |   22.1% |      3.06 | :wavy_dash: `run a command that exits at once` (Unstable with ~52.6 iters. Increase `minEpochIterations` to e.g. 526) |
+|        6,447,932.69 |              155.09 |   16.6% |      2.38 | :wavy_dash: `relay 64 KiB of output` (Unstable with ~29.3 iters. Increase `minEpochIterations` to e.g. 293) |
+|       12,009,388.32 |               83.27 |    8.9% |      3.06 | :wavy_dash: `relay 1 MiB of output` (Unstable with ~23.2 iters. Increase `minEpochIterations` to e.g. 232) |
+|        9,682,072.23 |              103.28 |   14.2% |      2.98 | :wavy_dash: `stop 1 MiB of output at a 64 KiB bound` (Unstable with ~27.8 iters. Increase `minEpochIterations` to e.g. 278) |
+|       32,374,421.88 |               30.89 |    3.8% |      3.04 | `stop a waiting command at a 20 ms deadline` |
+|          672,153.55 |            1,487.76 |    6.8% |      3.07 | :wavy_dash: `acquire and release the fixture lock` (Unstable with ~420.9 iters. Increase `minEpochIterations` to e.g. 4209) |
 
 nanobench's columns: the time and the rate per unit, `err%` the median absolute percentage error across epochs, and `total` the seconds the benchmark ran. `:wavy_dash:` marks a result nanobench considers unstable.
