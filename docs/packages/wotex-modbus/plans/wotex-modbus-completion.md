@@ -1,6 +1,6 @@
 # Wotex Modbus completion contract
 
-Plan version: 1.5.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.6.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 The optional [independent codec references](../specs/WMB.11-independent-register-codecs.md)
@@ -17,6 +17,13 @@ to the new receipt. Verify the consumer has exited before starting
 playback. Preserve separate results for both sources. The
 [installed replay record](../provenance/executable-evidence.md#installed-host-replay-on-2026-12-19)
 identifies the checked archives and the two sets of exchanges.
+
+For the offline Linux reference assembly, match the admitted build
+identity and every payload member. Verify a fresh archive against the
+same source. Check the target against an empty system tree, repeat the
+build at a different path and reject a changed crate or C++ header.
+Retain the complete legal and component inventory in the payload.
+Qualify a live consumer separately from reference assembly and replay.
 
 Graduate this library independently. Acceptance requires typed values and
 conversion, exact-revision protocol rules, Form mapping with extension

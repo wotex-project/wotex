@@ -3,9 +3,9 @@ spec:
   id: WMB.11
   title: "Independent register codec reference programs"
   status: accepted
-  version: 1.0.3
+  version: 1.1.0
   owner: wotex-modbus
-  updated: 2026-12-19
+  updated: 2026-12-20
 ---
 
 # WMB.11 Independent register codec reference programs
@@ -26,7 +26,7 @@ header, SHA-256
 with its compatible MIT notice. Its first-party SHA-256 implementation follows
 [FIPS 180-4, August 2015](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf)
 and is checked against independent known answers; no certification claim.
-Rust pins serde 1.0.228, serde_json 1.0.145, base64 0.22.1 and sha2 0.10.9.
+Rust pins serde 1.0.228, serde_json 1.0.157, base64 0.22.1 and sha2 0.10.9.
 Cargo.lock records its complete dependency cohort and archive checksums.
 Cargo retrieves dependency sources and upstream notices into its external
 cache; this repository does not vendor them. No WoTEx native admission derives
@@ -105,3 +105,46 @@ production enforcement profile. Record executed cells separately. Linux loader
 closure, clean offline artifact adoption, escaped-descendant custody, memory/
 privilege limits, consumer costs and physical devices remain separate programme
 gates. Neither test presence nor a source build promotes those claims.
+
+## R04 — Offline Linux reference assembly
+
+Version 1.1.0 corrects the serde_json version in R01 to match Cargo.lock.
+Stage the Rust executable as `register-rust` alongside `register-cpp`.
+The previous build-directory path is private to Cargo. Recompute the build
+and payload identities. No wire field or library dependency changes.
+
+The `register-codec-reference` descriptor additionally defines an explicit
+`linux-aarch64` assembly. Run from the repository root in an isolated
+Ubuntu 24.04 build environment with GCC 13, Rust 1.97.1 and the locked
+Cargo archives already available. Use the pinned image and matching
+read-only system tools in `test/interop/register/linux.json`. The tooling
+checks the installed compiler, linker, headers and runtime library inputs
+before either language build. The image identity is an operator input.
+The assembly does not fetch a missing toolchain or update the lock.
+
+```sh
+mix run --no-start packages/wotex-modbus/test/interop/register/assemble.exs \
+  --revision "$REVISION" --cargo-home "$CARGO_HOME" --workspace "$WORK"
+```
+
+Supply the full repository commit of the input snapshot. The workspace
+must be a new absolute directory. Use a fresh Cargo home seeded from
+the locked archives, match each checksum and reject a changed vendored
+header. Compile offline. Install the two static programs, package and
+dependency notices, component versions, source digests and build record
+in the declared payload. Keep compiler intermediates out of that payload.
+
+Compute the canonical build identity from the admitted descriptor and
+the actual source inputs. Verify the archive with the native artifact
+verifier. Check the ELF closure against an empty system tree and require
+both exact AArch64 executables with no interpreter or shared dependencies.
+Any mismatched input, missing notice, verification failure or unresolved
+edge must prevent acceptance. Run twice in different fresh workspaces and
+compare the payloads. Pass `--qualify` before `--revision` to do this,
+admit the archive twice to an isolated local cache and reject a changed
+executable, a different build identity and a missing notice inventory.
+
+An adopter must independently select the exact
+transport digest, review the advisory results and verify the deployment
+before execution. Neither a reference build nor the ordinary R03 replay
+supplies a WMB.10 execution grant.

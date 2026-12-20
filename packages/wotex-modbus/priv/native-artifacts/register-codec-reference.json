@@ -32,7 +32,10 @@
       "mix.exs",
       "mix.lock",
       "test/wotex/modbus/register_native_codec_test.exs",
-      "priv/fixtures/register_codec"
+      "priv/fixtures/register_codec",
+      "test/interop/register",
+      "LICENSE",
+      "NOTICE"
     ],
     "upstream": [
       {
@@ -48,13 +51,20 @@
     "inputs": [
       "test/native/register_codec_cpp/dependencies.json",
       "test/native/register_codec_rust/Cargo.toml",
-      "test/native/register_codec_rust/Cargo.lock"
+      "test/native/register_codec_rust/Cargo.lock",
+      "test/interop/register/linux.json"
     ],
     "requirements": {
       "cpp": "c++17",
       "rust": "1.97.1",
       "cargo": "locked-offline",
-      "runtime": "stdio-reference-only"
+      "runtime": "stdio-reference-only",
+      "linux_aarch64_assembly": {
+        "linkage": "static",
+        "gcc": "13.3.0",
+        "binutils": "2.42",
+        "image": "sha256:e9301bad4a5e7238674db45a8cc00cb3a80310a037294fc6f8616d1ed9c0b796"
+      }
     },
     "container_digest": null
   },
@@ -63,10 +73,12 @@
     "options": {
       "only": "register_reference",
       "test_file": "test/wotex/modbus/register_native_codec_test.exs",
-      "workspace_environment": "WOTEX_REGISTER_CODECS_WORKSPACE"
+      "workspace_environment": "WOTEX_REGISTER_CODECS_WORKSPACE",
+      "linux_aarch64_assembly": "test/interop/register/assemble.exs"
     },
     "features": [
-      "independent-cpp-rust-codecs"
+      "independent-cpp-rust-codecs",
+      "offline-static-reference-assembly"
     ]
   },
   "qualification": {
@@ -77,6 +89,7 @@
     },
     "features": [
       "functional-wire-reference",
+      "static-assembly-repeat-and-cache",
       "no-os-enforcement-claim"
     ]
   },
@@ -88,7 +101,7 @@
       "required": true
     },
     {
-      "path": "rust-target/release/wotex-modbus-register-reference",
+      "path": "register-rust",
       "kind": "file",
       "mode": 493,
       "required": true
@@ -98,6 +111,18 @@
       "kind": "file",
       "mode": 420,
       "required": true
+    },
+    {
+      "path": "notices.json",
+      "kind": "file",
+      "mode": 420,
+      "required": false
+    },
+    {
+      "path": "components.json",
+      "kind": "file",
+      "mode": 420,
+      "required": false
     }
   ],
   "compatibility": {

@@ -1,0 +1,44 @@
+{
+  "schema": "wotex.register-linux-assembly-inputs@1",
+  "image": "hexpm/elixir:1.20.2-erlang-29.0.4-ubuntu-noble-20260730.1@sha256:e9301bad4a5e7238674db45a8cc00cb3a80310a037294fc6f8616d1ed9c0b796",
+  "ubuntu_24_04": {
+    "binutils": "2.42-4ubuntu2.12",
+    "gcc-13": "13.3.0-6ubuntu2~24.04.2",
+    "glibc": "2.39-0ubuntu8.13"
+  },
+  "rust_1_97_1": {
+    "rustc": {
+      "url": "https://static.rust-lang.org/dist/rustc-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "sha256": "b344b81f0cd4c2246c7da8b197fe7a339d7dd02bb15cb69b2524115d9c75224c"
+    },
+    "rust-std": {
+      "url": "https://static.rust-lang.org/dist/rust-std-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "sha256": "46aed8e63186350004d8ec6afca798811e6530b514352e5a8a26f3dc4939b3be"
+    },
+    "cargo": {
+      "url": "https://static.rust-lang.org/dist/cargo-1.97.1-aarch64-unknown-linux-gnu.tar.xz",
+      "sha256": "8f70bcaccea5ba4db187c3fd4d64e24592b4e16af513497201f5909d61691dbe"
+    }
+  },
+  "usr_sha256": {
+    "bin/as": "529cc0494d64b8275b7112be72de24cf7f9c00d9864cc4efd9300dc797568e00",
+    "bin/cc": "12e0b13fbf7cdf59370787d592b893331513482b1b4dd8a860f5bd96c9cd4cad",
+    "bin/g++-13": "9a03d440b5bab3db91104ff5d687f69c1d2035d350689e743bc679d8b2136407",
+    "bin/ld": "755462abeb2f5d661d2a0d5341d18981d093cf9228a606512edfc8a0616e11d8",
+    "bin/tar": "241a4105e9efc361cbb54aa314b7449540f85bd1d97637b4db2dae6191033dc5",
+    "include": "8f09ab0ced36373932b6faa1bb718803d8ed86ba7626e6c682cea69c41666beb",
+    "lib/aarch64-linux-gnu/crt1.o": "332a510b4afece51376517d3c9b3d5a210e27c38a73cf946bf0daac3dfc4e724",
+    "lib/aarch64-linux-gnu/crti.o": "93bb05d2d87f3464fd89a70d26d8ed29f0797e4b97a60786a2724a7e3ffbeba5",
+    "lib/aarch64-linux-gnu/crtn.o": "1c741c1f9499461b6f1e531e21fc5f86a216cc5d0c49d18bdcf97d7d922342d5",
+    "lib/aarch64-linux-gnu/libc.a": "0af1a93a63c336c8d4d6ef7f3210d075fbf145b2450cc0e86299c74ce8c14550",
+    "lib/aarch64-linux-gnu/libc_nonshared.a": "7a0595e07a7542493525a2fe4947272ab1840509d86d480ed6d239447c06d1ac",
+    "lib/aarch64-linux-gnu/libm.a": "ef04208a3193b841f94c6dd7cebc9afb881b654312ca1e288fa5327cfabe5819",
+    "lib/gcc/aarch64-linux-gnu/13": "d03de2102c47e2d06b591e20647c72457a149851d9e1a4bf87e6d0663e4ef842",
+    "libexec/gcc/aarch64-linux-gnu/13": "a469358052e722f548bb055bc5deed79d7c96cec6ff94e0ebb9fae91ff0edd5f",
+    "local/bin/cargo": "c5dcff701935f50505c9c5df7ee941a9de4f29d84ab91627c396848accef1808",
+    "local/bin/rustc": "a3d4dfcd867ddc1e7dca25f13f7236c72229a56f68aa511437c5bb72eb2dfe78",
+    "local/lib/libLLVM.so.22.1-rust-1.97.1-stable": "639f2d6b7e64b21decab15bb2851e62be84fac37d08fc2d921886ce72fd1e458",
+    "local/lib/librustc_driver-bb2b40829e117684.so": "b75cb062606785c56a4fe2d84f2adbcdd070284cb16445d6bc5f77ae3c081cbb",
+    "local/lib/rustlib/aarch64-unknown-linux-gnu/lib": "8a3d73736ea6ae51977110e826e0e4fe8158c40008989558e8edbcb56bc6e032"
+  }
+}

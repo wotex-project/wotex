@@ -40,7 +40,9 @@ defmodule Wotex.Modbus.RegisterNativeCodec do
       rust_target
     ])
 
-    rust = Path.join(rust_target, "release/wotex-modbus-register-reference")
+    rust = Path.join(workspace, "register-rust")
+    File.cp!(Path.join(rust_target, "release/wotex-modbus-register-reference"), rust)
+    Enum.each([cpp, rust], &File.chmod!(&1, 0o755))
     {compiler, 0} = System.cmd("c++", ["--version"], env: environment())
     {rustc, 0} = System.cmd("rustc", ["--version"], env: environment())
     {commit, 0} = System.cmd("git", ["rev-parse", "HEAD"], cd: package, env: environment())
