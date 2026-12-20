@@ -47,6 +47,14 @@ catalogue records implementation status separately.
 - Keep keys and counters in consumer-controlled custody. Do not clone a live
   coordinator or restore an old counter state. A 16-bit network address is
   only a route; use stable IEEE identity for durable device records.
+- For offline backup and restore, close serial owners and supply a qualified
+  `Wotex.Zigbee.Continuity.Store` with independent durable high-water records
+  and exclusive physical isolation. Use a separate permission per operation.
+  Reject stale locators, different builds or policies, missing keys and
+  exhausted counters. Restore consumes the locator. Inspect both outcome
+  and release, and reconcile any uncertainty without automatic retry.
+  Authorize rekey and re-enrollment separately when continuity is lost.
+  Keep both devices offline until one activation is independently authorized.
 - Use `Wotex.Zigbee.inspect_network/2` for bounded coordinator/network metadata.
   Retain both readings, their times, partial issues and matching/changed state.
   Reserved values and successful inspection do not establish a commissioned

@@ -35,6 +35,11 @@ defmodule Wotex.Zigbee.Error do
           | :network_mismatch
           | :credentials
           | :credential_denied
+          | :continuity_unconfirmed
+          | :stale_backup
+          | :counter_exhausted
+          | :isolation_unconfirmed
+          | :security_mismatch
 
   @type t :: %__MODULE__{kind: kind(), operation: atom()}
 

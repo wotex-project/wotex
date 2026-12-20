@@ -94,7 +94,7 @@ defmodule Wotex.Zigbee.Network.Snapshot do
       inputs = Enum.map(snapshot.readings, &Map.delete(&1, :value))
 
       case new(snapshot.owner_epoch, inputs, snapshot.issue) do
-        {:ok, rebuilt} -> rebuilt == snapshot
+        {:ok, rebuilt} -> rebuilt === snapshot
         _ -> false
       end
     else

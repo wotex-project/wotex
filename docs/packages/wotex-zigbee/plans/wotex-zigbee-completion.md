@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.11.0. The catalogue is authoritative for implementation status.
+Version: 1.12.0. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -143,6 +143,13 @@ satisfy backup/restore. `backup_boundary_test.exs` executes refusal at the
 ordinary host boundary; it supplies no successful snapshot/restore evidence.
 The exact firmware/build and its isolation/counter procedure remain necessary.
 
+The separate offline continuity port binds a consumer's one-use permission
+and current reservation to the expected source and target. The software
+gate exercises a simulated store with independent publish, consume and
+readback steps, counter comparisons, refusal of stale and concurrent work,
+caller loss, ambiguous commit and explicit rekey with enrollment pending.
+No built-in callback performs physical isolation or NV access.
+
 ### Independent serial fixture
 
 Run `mix pkg wotex-zigbee test test/wotex/zigbee/serial_pty_test.exs` on
@@ -221,14 +228,16 @@ three toolchains, exact inputs and observed results for the earlier ten cases.
    remote/broadcast scopes and actual enrollment/closure remain unqualified.
    Physical qualification, binding destinations and power-policy evidence
    remain outstanding.
-2. Implement network custody and backup/restore with key and counter
-   continuity, old-coordinator isolation, explicit permit-join and no silent
-   security downgrade. Exercise stale backups and concurrent coordinator
-   negatives before exposing administrative commands.
+2. Qualify an atomic offline store for the exact installed build, including
+   authenticated private snapshots, durable high-water records, isolation
+   of both devices, one-time import, crash recovery and independent radio
+   counter observations. Repeat stale and competing coordinator refusals
+   against that backend. Qualify install-code enforcement, closed joining
+   and separately authorized activation without a security downgrade.
 3. Qualify the implemented finite channel-migration workflow and its per-peer
    partial outcomes on real routers and sleepy devices. Qualify the implemented
    finite key-update/switch workflow and its separate per-device observations,
-   then implement explicit continuity recovery. Scripted migration/rotation
+   then qualify explicit offline rekey and separate peer re-enrollment. Scripted migration/rotation
    checks exercise manufacturer/header and malformed-value refusal, private
    key custody and failure cleanup; they establish no physical migration,
    key activation or counter continuity.

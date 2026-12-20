@@ -15,7 +15,7 @@ defmodule Wotex.Zigbee.PermitJoin do
   """
 
   alias Wotex.Zigbee.{Error, Frame}
-  alias Wotex.Zigbee.Network.Snapshot
+  alias Wotex.Zigbee.Network.{Identity, Snapshot}
 
   @enforce_keys [
     :coordinator_ieee,
@@ -56,8 +56,7 @@ defmodule Wotex.Zigbee.PermitJoin do
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = request) do
     map_size(request) == 8 and Enum.all?(@enforce_keys, &Map.has_key?(request, &1)) and
-      identity?(request.coordinator_ieee) and identity?(request.extended_pan_id) and
-      in_range?(request.pan_id, 0, 65_534) and in_range?(request.channel, 11, 26) and
+      Identity.valid?(request) and
       in_range?(request.duration_s, 0, 254) and request.tc_significance in [0, 1] and
       is_binary(request.correlation_id) and byte_size(request.correlation_id) in 1..64
   end
@@ -83,17 +82,7 @@ defmodule Wotex.Zigbee.PermitJoin do
   @doc "Checks expected identity against complete matching coordinator metadata, without granting authority."
   @spec matches_snapshot?(t(), Snapshot.t()) :: boolean()
   def matches_snapshot?(request, snapshot) do
-    if valid?(request) and Snapshot.valid?(snapshot) and snapshot.outcome == :observed and
-         snapshot.consistency == :matching do
-      [%{value: device}, %{value: network}] = snapshot.readings
-
-      device.coordinator_ieee == request.coordinator_ieee and device.network_address == 0 and
-        device.device_state == 9 and Bitwise.band(device.capabilities, 1) == 1 and
-        network.extended_pan_id == request.extended_pan_id and network.pan_id == request.pan_id and
-        network.channel == request.channel
-    else
-      false
-    end
+    valid?(request) and Identity.matches_snapshot?(request, snapshot)
   end
 
   @doc "Decodes a raw management response; it carries no duration or transaction token."
@@ -108,8 +97,6 @@ defmodule Wotex.Zigbee.PermitJoin do
   def indication(<<duration>>), do: {:ok, %{duration_s: duration}}
   def indication(_), do: failure(:invalid_frame)
 
-  defp identity?(<<value::64>>), do: value not in [0, 0xFFFFFFFFFFFFFFFF]
-  defp identity?(_), do: false
   defp in_range?(value, low, high), do: is_integer(value) and value >= low and value <= high
   defp failure(kind), do: {:error, %Error{kind: kind, operation: :permit_join}}
 end

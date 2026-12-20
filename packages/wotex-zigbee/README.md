@@ -358,7 +358,9 @@ owner after available observations; no retry, rollback or counter reset occurs.
 key or establish counter continuity. Qualify activation independently, then
 reopen and adopt fresh custody before further traffic.
 
-Backup and restore remain unsupported. The reviewed SDK saves key/counter
+### Offline backup and restore
+
+There is no built-in TI restore procedure. The reviewed SDK saves key/counter
 items separately, can defer saving, and applies a build-dependent restart
 increment. Those operations establish no atomic snapshot, current counter
 high-water or exclusion of another live coordinator. Raw NV reads/writes,
@@ -367,6 +369,41 @@ A supported backend needs an exact qualified firmware/build and complete
 private-state, isolation and counter procedure; a valid checksum is insufficient.
 The [persistence review](../../docs/packages/wotex-zigbee/decisions/pinned-sdk-persistence.md)
 records the source inputs and remaining evidence.
+
+`Wotex.Zigbee.Continuity` supplies the transaction checks for a separately
+qualified consumer adapter. This offline profile requires the same hardware
+model and revision, installed firmware and security policy, closed joining,
+install codes and unique link keys for up to 256 peers. Use a consumer
+custody process. Obtain an independent, operation-specific permission for
+each attempt and close the serial owners before reserving either device.
+
+```elixir
+alias Wotex.Zigbee.Continuity
+alias Wotex.Zigbee.Continuity.{Profile, Store}
+
+{:ok, source} = Profile.new(expected_profile)
+{:ok, store} = Store.new(adapter, private_handle)
+
+case Continuity.backup(store, source, permission, 5_000) do
+  {:ok, %{outcome: :stored, release: :confirmed, backup: locator}} -> {:stored, locator}
+  {:ok, receipt} -> {:reconcile_offline, receipt}
+  {:error, error} -> {:invalid, error}
+end
+```
+
+Store the locator separately from the privately sealed image. Supply the
+exact current locator and target profile to
+`Wotex.Zigbee.Continuity.restore/5`. Only the target serial identity may
+differ. The adapter must independently fence both devices, authenticate the
+snapshot and keep durable high-water records. It must commit the same stage
+once and reread the actual offline state. A successful restore consumes the
+locator. No automatic import, activation, retry or rollback occurs.
+
+If continuity is lost, obtain separate authorization for
+`Wotex.Zigbee.Continuity.rekey_and_reenroll/5`. This recovery requires a
+different extended PAN, fresh network key and empty peer inventory.
+Re-enrollment is still pending. Never automatically open joining or resume
+traffic on either coordinator. Reconcile ambiguous outcomes under isolation.
 
 ## Development
 

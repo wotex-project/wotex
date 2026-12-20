@@ -1,6 +1,6 @@
 # WZG.02 — Network continuity, interviews and ZCL
 
-Version: 0.16.2-target. The catalogue records implementation status separately.
+Version: 0.17.0-target. The catalogue records implementation status separately.
 
 ## Network identity and security
 
@@ -12,9 +12,9 @@ The [pinned SDK persistence review](../decisions/pinned-sdk-persistence.md)
 records separate/deferred NV saving, build-dependent counter increments and
 private-read access behavior. These sources do not establish an atomic image,
 a current high-water counter or old-coordinator isolation. Raw NV and reset
-commands remain outside ordinary admission; backup/restore is unsupported
-pending an exact qualified backend procedure. The negative command checks
-establish that boundary only, not successful restore or stale-image validation.
+commands remain outside ordinary admission. There is no built-in TI
+persistence procedure. The offline protocol below requires a separate,
+qualified consumer implementation.
 
 Channel migration, key rotation, network healing and leave/rejoin are separate finite administrative operations. No automatic factory reset, mass re-pair or security downgrade after transient loss. Return partial outcomes where some devices did not migrate.
 
@@ -27,7 +27,76 @@ Unknown and uninitialized values remain visible. Matching sequential metadata
 is not an atomic network image, credential/counter continuity or proof of
 commissioning, radio authentication or reachability. The workflow reads no
 keys or counters and performs no joining, reset or configuration change.
-Qualified key/counter custody and its backup/restore port remain required.
+Qualify the private key and counter inventory independently under isolation.
+
+### Offline custody and continuity
+
+**WZG2-02a.** Close all live serial owners. The offline port is
+`Wotex.Zigbee.Continuity.Store`. A consumer custody process supplies an
+adapter, opaque handle, separate one-use permission for the operation and
+a timeout of 1–60,000 ms. No operation uses raw host commands or starts a
+radio. Supplying a profile or snapshot locator grants no authority.
+
+`Wotex.Zigbee.Continuity.Profile` pins the TI CC26x2 family, exact model and
+revision, serial identity, version, firmware and policy digests, coordinator
+IEEE identity, extended PAN, PAN, channel and active network-key sequence.
+Compare live observations with `Wotex.Zigbee.Continuity.Profile.matches?/3`
+before shutdown when available. Require a pinned firmware observation and
+two complete matching metadata readings from the same epoch for this
+comparison. Copied decoded values must agree exactly with their raw bytes.
+The adapter must independently check the actual installed builds, private
+state, policy and target under isolation. The selected profile requires a
+closed network, install codes, no insecure fallback and unique peer keys.
+
+Reserve, prepare, commit and read back under a fresh attempt reference and
+one monotonic deadline. Reservation may shorten it. The adapter binds the
+caller and exact intent, excludes concurrent administration, isolates the
+source and keeps the target offline. A denied or ambiguous reservation
+cannot prepare. Preparation is private staging and observation only. Check
+the exact attempt, profiles, exclusive isolation, closed joining, qualified
+atomic procedure, security policy and independent durable generation before
+commit. At commit the adapter must atomically recheck all constraints and
+the unchanged staged contents and advance the generation once. Each store
+must fence expired reservations and dead callers independently of the host.
+
+Within custody only, use transaction-local references to compare private
+key identities. Require the active network transmit high-water value and,
+for every enrolled peer, the incoming network floor and both link-key
+counters. Admit up to 256 distinct nonreserved IEEE peer identities and
+unsigned 32-bit counters. Refuse missing keys, mismatched key associations,
+extra scopes, pending rotations and any unrepresented private state. No
+comparison value, key reference or counter appears in a public receipt.
+
+- `Wotex.Zigbee.Continuity.backup/4` requires one coherent snapshot with the
+  same inventory as the independent durable ledger and no smaller counters.
+  Publish an authenticated sealed artifact at the next generation only if
+  the generation and transmit counters leave room for a later import.
+  Return a locator containing the source profile, generation and SHA-256
+  of the sealed artifact after matching readback.
+- `Wotex.Zigbee.Continuity.restore/5` requires the exact authenticated
+  current locator. Only the target serial identity may differ. Reject an
+  old generation or a counter below the durable high-water record. Advance
+  every transmit counter strictly from the image, never decrease any
+  incoming floor and leave all counters below exhaustion. Never apply
+  a generic restart increment. Consume the image on commit.
+- `Wotex.Zigbee.Continuity.rekey_and_reenroll/5` is separate recovery under
+  its own permission. Preserve coordinator IEEE identity, chip, build and
+  security policy. Require a different extended PAN, a fresh network key,
+  an empty peer inventory and no image. Retire the old network and its
+  images. Actual peer re-enrollment requires separate authorization.
+
+After a commit attempt, require independent readback of the exact target,
+generation, disposition, locator, closed joining, isolation, security,
+resident inventory and durable watermark. The confirmed outcomes are
+`:stored`, `:restored_offline` and `:reenrollment_required`. Local malformed
+or incompatible inputs fail before dispatch. `:refused` means the port
+received no commit. Any ambiguous commit or readback yields `:unconfirmed`,
+without retry or rollback. Release only this attempt once after reservation
+was tried. Report release failure separately even after confirmed readback.
+Callbacks must honor deadlines and return promptly. Neither release nor
+successful readback permits physical activation or proves continuity on
+real devices. Keep both coordinators isolated until an independent consumer
+procedure authorizes a single activation.
 
 The local permit-join profile uses `Wotex.Zigbee.PermitJoin` and
 `Wotex.Zigbee.permit_join/4` under WZG1-04. The consumer explicitly selects
@@ -507,6 +576,12 @@ physical destinations, binding-table truth and qualified power policy.
 `network_test.exs` and `network_owner_test.exs` execute finite raw metadata
 inspection and partial/changed observations under WZG2-01. They do not qualify
 the key/counter continuity or restore requirements of WZG2-02/WZG2-T4.
+`continuity_test.exs` and `continuity_ledger_test.exs` exercise the offline
+port against a simulated store, including competing reservations, old,
+changed and consumed locators, post-snapshot use, key and counter changes,
+overflow, caller death, forced readback disagreement and explicit recovery.
+The simulated store supplies no physical isolation, sealed storage, power-loss
+durability or installed procedure evidence.
 `permit_join_test.exs` and `permit_join_owner_test.exs` execute the software
 subset of WZG2-T9: exact local request/indication fields, fresh expected-network
 checks, consumer custody authorization and refusal, finite horizons, distinct
@@ -524,7 +599,7 @@ peers without global success, record/source/header negatives, bounded tokens,
 authorization/settling budgets, queued expiry, caller loss, close/serial loss
 and redacted callback faults. Exact firmware, current update-ID/pacing and
 resident security qualification, real router/sleepy migration, physical key rotation
-and explicit continuity recovery remain required.
+and physical continuity recovery remain required.
 
 `key_rotation_test.exs` and `key_rotation_owner_test.exs` execute the finite
 key-update/switch software subset of WZG2-T7: exact SDK layouts, private key
@@ -533,4 +608,4 @@ partial results under one deadline. They exercise private callback misuse and
 redaction, absent adapters, delay reservation, late dispatch, caller loss,
 write faults, malformed metadata, source/header/record negatives and serial
 loss without implying activation. Installed key/counter behavior, distribution,
-physical per-device activation and explicit continuity recovery remain open.
+physical per-device activation and qualified continuity recovery remain open.

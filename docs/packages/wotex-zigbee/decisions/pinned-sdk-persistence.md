@@ -6,7 +6,7 @@ Reviewed backend: TI CC26x2 SDK 2.30.00.34, SWRA198 revision 1.14.
 The current host keeps raw NV reads/writes, coordinator address mutation and
 reset outside ordinary command admission. This review retains that boundary.
 The reviewed commands do not establish a complete safe backup/restore procedure;
-no export/import API, packed NV image or counter-continuity claim is adopted.
+no TI NV export/import API, packed image or counter-continuity claim is adopted.
 WZG2-02 and WZG2-T4 remain open.
 
 ## Exact inputs
@@ -68,6 +68,12 @@ no key fixture is stored. They check private-material exclusion from errors,
 owner state/dictionary and queued events, then execute a normal query to verify
 that refusal leaves the owner usable. They do not implement or validate a
 backup, stale-image watermark, isolation receipt or successful restore.
+
+The separate [offline custody protocol](../specs/WZG.02-network-zcl.md#offline-custody-and-continuity)
+allows a consumer adapter to stage an authenticated image and compare its
+private inventory with independent high-water records under isolation. The
+software tests exercise the host with a simulated adapter. They provide no
+qualification of the reviewed TI NV commands.
 
 A supported restore backend still needs an exact firmware/build and complete
 private inventory, a qualified quiesce/export/import sequence, durable snapshot
