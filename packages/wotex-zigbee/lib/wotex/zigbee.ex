@@ -33,6 +33,7 @@ defmodule Wotex.Zigbee do
     Downlinks,
     Error,
     Event,
+    Firmware,
     Handle,
     Interview,
     KeyRotation,
@@ -65,6 +66,16 @@ defmodule Wotex.Zigbee do
   @doc "Returns a handle from a negotiated, supervised owner."
   @spec handle(pid()) :: result(Handle.t())
   def handle(owner), do: Owner.handle(owner)
+
+  @doc """
+  Returns the live epoch's startup identity without another serial operation.
+
+  A `nil` SHA-256 means only the version tuple was checked. A digest records
+  the consumer verifier's matched observation at startup. Neither grants
+  network custody nor proves continuity after this owner ends.
+  """
+  @spec firmware(Handle.t()) :: result(Firmware.identity())
+  def firmware(handle), do: Owner.call(handle, :firmware, [])
 
   @doc "Stops this owner; closing the serial adapter invalidates its epoch."
   @spec close(Handle.t()) :: :ok | {:error, Error.t()}

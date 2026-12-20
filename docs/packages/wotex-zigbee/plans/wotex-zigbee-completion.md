@@ -1,9 +1,15 @@
 # Wotex Zigbee completion contract
 
-Version: 1.10.3. The catalogue is authoritative for implementation status.
+Version: 1.11.0. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
+- An optional firmware digest pin requires a fresh measurement from a
+  consumer verifier after version negotiation. The owner checks device,
+  version, epoch and image before issuing a handle. The verifier has a
+  one-use reply address and no copy of the expected digest in its challenge.
+  The original deadline and loss handling remain active. The installed
+  UART suite exercises matched and mismatched synthetic measurements.
 - TI CC26x2 SDK 2.30.00.34 ZNP Monitor/Test framing (SWRA198 revision 1.14),
   exact `SYS_VERSION` admission, one explicit owner and finite queues.
   Startup preserves one deadline through serial open/write/version delivery,
@@ -169,7 +175,7 @@ MIX_ENV=test mix pkg wotex-zigbee run --no-start bin/check_archive.exs --uart-co
 ```
 
 Supply an absolute path in `ARCHIVE` and the retained digest in `DIGEST`.
-Require the complete eleven-case suite with zero failures, skips or exclusions.
+Require the complete twelve-case suite with zero failures, skips or exclusions.
 Compare module sources, loaded code and driver bytes across each suite.
 Exercise both macOS and Linux packages on both hosts. Check the
 [installed evidence contract](../specs/WZG.03-hardware-evidence.md#required-lanes)
@@ -182,7 +188,7 @@ three toolchains, exact inputs and observed results for the earlier ten cases.
 1. Qualify the `Circuits.UART` adapter on macOS and a Nerves target against
    real coordinator hardware, including stable USB identity, exclusive
    ownership, reconnect and permission failure behavior.
-2. Pin the exact NCP firmware artifact and digest alongside the host API, then
+2. Qualify the verifier and pin the exact installed NCP artifact, then
    run real coordinator tests for startup, version drift, reset, USB removal,
    old-epoch rejection and recovery without implicit network formation.
 3. Qualify interview-derived IEEE-to-route custody and event-source matching.

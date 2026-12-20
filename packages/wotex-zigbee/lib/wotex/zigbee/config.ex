@@ -7,18 +7,22 @@ defmodule Wotex.Zigbee.Config do
   host API is TI CC26x2 SDK 2.30.00.34 with Monitor/Test revision 1.14,
   115200 baud and 8-N-1. The adapter decides how its host configures 8-N-1
   and optional RTS/CTS. No serial path is discovered automatically.
+  Supply a `Wotex.Zigbee.Firmware` pin to require independent measurement
+  before handle delivery. Omitting it checks the version tuple alone.
 
   Default bounds admit 4,096 buffered serial bytes, 128 queued indications
   and a 5,000 ms command deadline. Only one synchronous ZNP request is
   outstanding because SRSP frames carry no independent correlation token.
   """
 
-  alias Wotex.Zigbee.Error
+  alias Wotex.Zigbee.{Error, Firmware}
 
   @enforce_keys [:serial, :device_id, :expected_version]
+  @fields ~w(serial device_id expected_version firmware serial_options flow_control max_buffer_bytes max_events timeout_ms)a
   defstruct serial: nil,
             device_id: nil,
             expected_version: nil,
+            firmware: nil,
             serial_options: [],
             flow_control: :none,
             max_buffer_bytes: 4_096,
@@ -29,6 +33,7 @@ defmodule Wotex.Zigbee.Config do
           serial: module(),
           device_id: binary(),
           expected_version: {byte(), byte(), byte(), byte(), byte()},
+          firmware: Firmware.t() | nil,
           serial_options: keyword(),
           flow_control: :none | :rts_cts,
           max_buffer_bytes: 5..65_536,
@@ -39,10 +44,7 @@ defmodule Wotex.Zigbee.Config do
   @doc "Builds an inert coordinator configuration and rejects unknown options."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) when is_list(options) do
-    allowed =
-      ~w(serial device_id expected_version serial_options flow_control max_buffer_bytes max_events timeout_ms)a
-
-    if Keyword.keyword?(options) and Enum.all?(Keyword.keys(options), &(&1 in allowed)) and
+    if Keyword.keyword?(options) and Enum.all?(Keyword.keys(options), &(&1 in @fields)) and
          length(Keyword.keys(options)) == length(Enum.uniq(Keyword.keys(options))) do
       config = struct(__MODULE__, options)
       if valid?(config), do: {:ok, config}, else: invalid()
@@ -54,21 +56,27 @@ defmodule Wotex.Zigbee.Config do
   def new(_), do: invalid()
 
   @doc "Checks all fields of a configuration, including a copied or modified one."
-  @spec valid?(t()) :: boolean()
-  def valid?(%__MODULE__{} = config) do
-    is_atom(config.serial) and config.serial != nil and
+  @spec valid?(term()) :: boolean()
+  def valid?(%__MODULE__{} = config) when map_size(config) == length(@fields) + 1 do
+    Enum.all?(@fields, &Map.has_key?(config, &1)) and
+      valid_serial?(config.serial, config.serial_options) and
       is_binary(config.device_id) and byte_size(config.device_id) in 1..128 and
       valid_version?(config.expected_version) and
-      Keyword.keyword?(config.serial_options) and
-      Enum.all?(
-        Keyword.keys(config.serial_options),
-        &(&1 not in [:baud_rate, :data_bits, :stop_bits, :parity, :flow_control])
-      ) and
-      length(config.serial_options) == length(Enum.uniq(Keyword.keys(config.serial_options))) and
+      (is_nil(config.firmware) or Firmware.valid?(config.firmware)) and
       config.flow_control in [:none, :rts_cts] and
       in_range?(config.max_buffer_bytes, 5, 65_536) and
       in_range?(config.max_events, 1, 1_024) and
       in_range?(config.timeout_ms, 1, 60_000)
+  end
+
+  def valid?(_), do: false
+
+  defp valid_serial?(adapter, options) do
+    reserved = [:baud_rate, :data_bits, :stop_bits, :parity, :flow_control]
+
+    is_atom(adapter) and adapter not in [nil, false, true] and Keyword.keyword?(options) and
+      Enum.all?(Keyword.keys(options), &(&1 not in reserved)) and
+      length(options) == length(Enum.uniq(Keyword.keys(options)))
   end
 
   defp valid_version?(value) when is_tuple(value) and tuple_size(value) == 5 do

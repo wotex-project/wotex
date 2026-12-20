@@ -17,6 +17,8 @@ defmodule Wotex.Zigbee.Error do
           | :invalid_value
           | :unsupported_profile
           | :version_mismatch
+          | :firmware_unavailable
+          | :firmware_mismatch
           | :overload
           | :timeout
           | :coordinator_lost

@@ -90,6 +90,24 @@ exact values of the selected device and firmware. The network address in the
 example is a transient route, not durable device identity. The adapter does
 not create a network or reconnect automatically after USB loss.
 
+The example uses version-only admission. To require a particular image,
+construct `{:ok, pin} = Wotex.Zigbee.Firmware.new(verifier_pid, sha256)` and
+include `firmware: pin` in the configuration. Supply the approved image's
+32 raw digest bytes. An independent local consumer process receives
+`{:zigbee_firmware, challenge}` after each successful version exchange.
+Use a trusted measurement of the actual device and reply within the original
+startup deadline. A verifier can refuse with
+`Wotex.Zigbee.Firmware.reply(challenge, :unavailable)`.
+
+```elixir
+observation = %{device_id: observed_id, version: observed_version, sha256: measured_digest}
+:ok = Wotex.Zigbee.Firmware.reply(challenge, {:ok, observation})
+```
+
+`Wotex.Zigbee.firmware/1` returns the live epoch's startup identity. A
+`nil` digest means version-only admission. Matching the configured tuple
+does not measure an image. Qualify the measurement procedure separately.
+
 For AF traffic, construct `Wotex.Zigbee.DataRequest` with an interviewed
 eight-byte peer IEEE address, current `route_address`, endpoints, cluster,
 transaction, opaque `correlation_id` and finite `data`. Pass it to

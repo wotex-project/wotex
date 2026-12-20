@@ -8,6 +8,12 @@ catalogue records implementation status separately.
   identity before opening a new owner epoch. A coordinator reset ends the
   epoch even when the serial device stays connected. Reopen explicitly and
   verify network continuity before resuming work.
+- Pin the approved 32-byte SHA-256 with `Wotex.Zigbee.Firmware.new/2`
+  and supply `:firmware` when an exact image is required. Run the independent
+  verifier outside the waiting caller. Measure the installed image afresh
+  for each challenge and reply once before expiry. Refuse on unavailable
+  evidence. A `nil` digest from `Wotex.Zigbee.firmware/1` means version-only
+  admission. Never infer build flags or custody from the version tuple.
 - Start an owner explicitly with `Wotex.Zigbee.open/1` or under a consumer
   supervisor. Keep the serial device exclusively owned; close a handle after
   use. A stale handle cannot address a restarted owner.

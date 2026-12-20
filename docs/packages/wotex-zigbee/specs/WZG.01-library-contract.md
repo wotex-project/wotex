@@ -1,6 +1,6 @@
 # WZG.01 — Coordinator host boundary
 
-Version: 0.16.1-target. The catalogue records implementation status; hardware
+Version: 0.17.0-target. The catalogue records implementation status; hardware
 qualification is separate.
 
 ## NCP architecture
@@ -14,6 +14,37 @@ The public boundary is neutral: coordinator identity/capabilities, network opera
 **WZG1-02.** Start with one documented serial NCP backend. TI ZNP/Monitor-Test is the first host backend; EZSP over ASH is a separate potential backend, not a protocol synonym. Pin the exact NCP firmware, SDK/API version, serial parameters and supported commands. Open host control and vendor firmware licensing are distinct; the package must not claim full radio-stack source openness without evidence.
 
 Primary architecture references: [TI ZNP](https://software-dl.ti.com/simplelink/esd/simplelink_cc26x2_sdk/2.30.00.34/exports/docs/zstack/html/zigbee/znp_interface.html) and [Silicon Labs NCP overview](https://docs.silabs.com/zigbee/9.1.0/zigbee-coprocessors-overview/). The first host API uses the TI CC26x2 SDK 2.30.00.34 revision; exact coordinator firmware bytes remain consumer-configured and physical firmware qualification is outstanding.
+
+### Exact image admission
+
+**WZG1-02a.** A consumer that requires an exact image supplies
+`Wotex.Zigbee.Firmware.new/2` with a local verifier pid and the approved 32-byte SHA-256
+digest. Pass the resulting `:firmware` pin to `Wotex.Zigbee.Config.new/1`. Omission retains
+the version-only profile. The owner checks the entire configuration before
+opening the serial port, including copied values.
+
+Only after matching the five-byte version does the owner send the verifier
+`{:zigbee_firmware, challenge}`. Each new negotiation supplies the device
+identity, version, fresh owner epoch, one-use reply address and current
+monotonic startup deadline. Keep the approved digest out of the challenge.
+The verifier independently measures the installed image and replies through
+`Wotex.Zigbee.Firmware.reply/2` with the observed device, version and raw digest or
+`:unavailable`. It must have a trusted source for all three fields. This
+contract adds no MT query, firmware upload or readout capability.
+
+The owner continues processing resets, serial loss and caller loss while
+waiting. A verifier that exits before replying or denies measurement yields
+`:firmware_unavailable`. An observation with a different epoch, device,
+version, digest or shape yields `:firmware_mismatch`. The current startup
+deadline still applies, including any shorter ready wait. Release the port
+once on failure and never fall back to version-only admission. No observation
+may transfer to a reconnected device or a new epoch.
+
+`Wotex.Zigbee.firmware/1` returns the negotiated identity for a live handle
+without another write. A missing digest identifies version-only admission.
+A matched digest records the consumer verifier's assertion at startup. It
+does not establish the verifier's independence, continuing radio integrity,
+network custody or physical qualification.
 
 ## Serial ownership
 
@@ -495,10 +526,15 @@ WZG1-T9: separately authorized key update/switch with private one-use custody,
 source-pinned bytes, finite delays/deadline, distinct per-peer observations,
 redaction, partial failures and cleanup without an activation claim.
 
+WZG1-T10: exact firmware admission after version negotiation, with fresh
+per-epoch verification, bounded waiting, independent loss handling, stale
+reply refusal and explicit version-only identity.
+
 ## Implementation evidence
 
 | Boundary | Executed evidence | Remaining evidence |
 | --- | --- | --- |
+| Image pin | `firmware_test.exs` checks copied configuration, version-only identity, exact measurement, mismatch, denial, loss, shortened deadlines, duplicate and old replies. `serial_pty_test.exs` repeats version negotiation with a changed synthetic digest through the installed UART driver. | Consumer measurement trust, exact physical firmware, USB and build qualification. |
 | Serial adapter | `circuits_uart_test.exs` mocks the UART API and covers exact USB identity, post-open drift, open/write errors, owner cleanup and a `SYS_VERSION` handshake through `Wotex.Zigbee.Owner`. | A real coordinator on macOS and Nerves, unplug/replug, exclusive open and permissions on both hosts. |
 | Host protocol | `frame_test.exs`, `owner_test.exs`, `event_test.exs` and `zdo_test.exs` exercise the bounded software profile with an independently encoded simulated peer. | Exact firmware artifact, real NCP reset/recovery and physical endpoint evidence. |
 | Startup and teardown | `startup_test.exs` and `test/support/startup_serial.ex` exercise delayed serial open/write, queued version delivery, original and ready-caller loss, one ready waiter, shorter budgets, malformed input, redacted callback faults, immediate close on failed negotiation and one close attempt with an explicit failure result. Suspended callers exercise the version-to-ready gap, link-before-delivery, foreign handoff refusal and expiry within the original budget. Normal caller exit and linked adapter loss close once and preserve redacted pending failures. The owner tests cover queued calls and replies after process loss. `serial_pty_test.exs` checks idle and pending unlinked adapter loss with the real UART driver and a private pseudoterminal. | Qualified callback timing and cleanup on the physical serial hosts. |

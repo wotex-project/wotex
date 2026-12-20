@@ -4,7 +4,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
   use ExUnit.Case, async: false
 
   alias Wotex.Zigbee
-  alias Wotex.Zigbee.{Config, Error, Event, Handle, Interview, Reply, Routes, TestPtyUART}
+  alias Wotex.Zigbee.{Config, Error, Event, Firmware, Handle, Interview, Reply, Routes, TestPtyUART}
   alias Wotex.Zigbee.Interview.Result
   alias Wotex.Zigbee.Serial.CircuitsUART
 
@@ -151,6 +151,38 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     expect_line(peer, "version")
     assert_receive {:opening, serial, uart}
     released(peer, monitors([serial, uart], [:normal, :noproc]))
+  end
+
+  test "matching version on a reopened UART cannot substitute for the pinned image" do
+    for digest <- [<<1::256>>, <<2::256>>] do
+      peer = peer("owner_exit")
+
+      verifier =
+        Task.async(fn ->
+          assert_receive {:zigbee_firmware, challenge}, 3_000
+          assert %{device_id: "pty-coordinator", version: {2, 0, 3, 2, 0}} = challenge
+          refute Map.has_key?(challenge, :sha256)
+          observation = %{device_id: "pty-coordinator", version: {2, 0, 3, 2, 0}, sha256: digest}
+          assert :ok = Firmware.reply(challenge, {:ok, observation})
+          challenge.owner_epoch
+        end)
+
+      {:ok, pin} = Firmware.new(verifier.pid, <<1::256>>)
+      result = Zigbee.open(%{config() | firmware: pin})
+      epoch = Task.await(verifier)
+      expect_line(peer, "version")
+      assert_receive {:opening, serial, uart}
+
+      if digest == <<1::256>> do
+        assert {:ok, handle} = result
+        assert {:ok, %{owner_epoch: ^epoch, sha256: ^digest}} = Zigbee.firmware(handle)
+        assert :ok = Zigbee.close(handle)
+      else
+        assert {:error, %Error{kind: :firmware_mismatch}} = result
+      end
+
+      released(peer, monitors([serial, uart], [:normal, :noproc]))
+    end
   end
 
   test "a missing or mismatched response closes the epoch and never resends" do

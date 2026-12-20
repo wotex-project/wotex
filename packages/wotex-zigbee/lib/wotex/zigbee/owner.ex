@@ -62,6 +62,7 @@ defmodule Wotex.Zigbee.Owner do
     :queued,
     :binding,
     :network,
+    :firmware,
     :permit_join,
     :channel_migration,
     :key_rotation,
@@ -130,7 +131,7 @@ defmodule Wotex.Zigbee.Owner do
 
   def call(%Handle{owner: owner, epoch: epoch, timeout_ms: limit}, operation, args)
       when is_pid(owner) and is_reference(epoch) and is_integer(limit) and limit > 0 and
-             operation in [:close, :drain] and is_list(args) do
+             operation in [:close, :drain, :firmware] and is_list(args) do
     safe_call(owner, {operation, epoch, args}, limit + 100)
   end
 
@@ -177,6 +178,7 @@ defmodule Wotex.Zigbee.Owner do
     if mode == :opening, do: Process.flag(:trap_exit, true)
 
     with true <- Config.valid?(config),
+         true <- is_nil(config.firmware) or node(config.firmware.verifier) == node(),
          true <- Code.ensure_loaded?(config.serial),
          true <- function_exported?(config.serial, :open, 3),
          true <- function_exported?(config.serial, :write, 2),
@@ -262,6 +264,14 @@ defmodule Wotex.Zigbee.Owner do
 
   defp dispatch_call(:handle, _, state),
     do: {:reply, {:error, error(:coordinator_lost, :handle)}, state}
+
+  defp dispatch_call({:firmware, epoch, []}, _, state) do
+    cond do
+      epoch != state.epoch -> {:reply, {:error, error(:stale_handle, :firmware)}, state}
+      state.mode != :ready -> {:reply, {:error, error(:coordinator_lost, :firmware)}, state}
+      true -> {:reply, {:ok, firmware_identity(state)}, state}
+    end
+  end
 
   defp dispatch_call({:close, epoch, []}, _, state) do
     if epoch == state.epoch do
@@ -502,12 +512,24 @@ defmodule Wotex.Zigbee.Owner do
       do: serial_lost(state)
 
   def handle_info(:version_timeout, %{mode: :negotiating} = state) do
-    updated = fail_negotiation(state, :timeout)
-    if updated.mode == :failed, do: {:stop, :normal, updated}, else: {:noreply, updated}
+    negotiation_result(fail_negotiation(state, :timeout))
   end
 
   def handle_info(:version_timeout, %{mode: :awaiting_handoff} = state),
     do: {:noreply, fail_negotiation(state, :timeout)}
+
+  def handle_info(
+        {:zigbee_firmware_reply, address, epoch, observation},
+        %{mode: :negotiating, firmware_probe: {address, _}} = state
+      ) do
+    negotiation_result(verify_firmware(state, epoch, observation))
+  end
+
+  def handle_info(
+        {:DOWN, monitor, :process, verifier, _},
+        %{firmware_probe: {_, monitor}, config: %{firmware: %{verifier: verifier}}} = state
+      ),
+      do: negotiation_result(fail_negotiation(state, :firmware_unavailable))
 
   def handle_info(
         {:DOWN, monitor, :process, pid, _},
@@ -692,8 +714,11 @@ defmodule Wotex.Zigbee.Owner do
       payload != version_bytes(state.config.expected_version) ->
         fail_negotiation(state, :version_mismatch)
 
+      state.firmware_probe != nil ->
+        fail_negotiation(state, :invalid_frame)
+
       true ->
-        negotiate_handle(state)
+        request_firmware(state)
     end
   end
 
@@ -1016,6 +1041,7 @@ defmodule Wotex.Zigbee.Owner do
       close_attempted: false,
       epoch: make_ref(),
       mode: :negotiating,
+      firmware_probe: nil,
       version_timer: nil,
       version_deadline: deadline,
       startup_caller: caller,
@@ -1052,6 +1078,69 @@ defmodule Wotex.Zigbee.Owner do
 
   defp ready_caller_alive?(%{ready_waiter: nil}), do: true
   defp ready_caller_alive?(state), do: Process.alive?(elem(state.ready_waiter, 0))
+
+  defp request_firmware(%{config: %{firmware: nil}} = state), do: negotiate_handle(state)
+
+  defp request_firmware(state) do
+    verifier = state.config.firmware.verifier
+    monitor = Process.monitor(verifier)
+    address = :erlang.alias([:reply])
+
+    challenge = %{
+      device_id: state.config.device_id,
+      version: state.config.expected_version,
+      owner_epoch: state.epoch,
+      reply_to: address,
+      deadline_ms: state.version_deadline
+    }
+
+    send(verifier, {:zigbee_firmware, challenge})
+    %{state | firmware_probe: {address, monitor}}
+  end
+
+  defp verify_firmware(state, epoch, observation) do
+    expected = Map.delete(firmware_identity(state), :owner_epoch)
+
+    cond do
+      expired?(state.version_deadline) ->
+        fail_negotiation(state, :timeout)
+
+      not serial_alive?(state) or not Process.alive?(state.startup_caller) or
+          not ready_caller_alive?(state) ->
+        fail_negotiation(state, :coordinator_lost)
+
+      observation == :unavailable ->
+        fail_negotiation(state, :firmware_unavailable)
+
+      epoch != state.epoch or observation !== expected ->
+        fail_negotiation(state, :firmware_mismatch)
+
+      true ->
+        negotiate_handle(clear_probe(state))
+    end
+  end
+
+  defp firmware_identity(state) do
+    pin = state.config.firmware
+
+    %{
+      owner_epoch: state.epoch,
+      device_id: state.config.device_id,
+      version: state.config.expected_version,
+      sha256: pin && pin.sha256
+    }
+  end
+
+  defp clear_probe(%{firmware_probe: nil} = state), do: state
+
+  defp clear_probe(%{firmware_probe: {address, monitor}} = state) do
+    :erlang.unalias(address)
+    Process.demonitor(monitor, [:flush])
+    %{state | firmware_probe: nil}
+  end
+
+  defp negotiation_result(%{mode: :failed} = state), do: {:stop, :normal, state}
+  defp negotiation_result(state), do: {:noreply, state}
 
   defp negotiate_handle(%{handoff_pending: true, ready_waiter: nil} = state),
     do: %{state | mode: :awaiting_handoff}
@@ -1094,7 +1183,7 @@ defmodule Wotex.Zigbee.Owner do
     serial_close(state)
     mode = if state.ready_waiter, do: :failed, else: {:failed, kind}
     if mode != :failed, do: Process.send_after(self(), :failed_stop, 1_000)
-    %{clear_startup(state) | mode: mode, close_attempted: true, handoff_pending: false}
+    %{clear_startup(clear_probe(state)) | mode: mode, close_attempted: true, handoff_pending: false}
   end
 
   defp clear_startup(state) do
