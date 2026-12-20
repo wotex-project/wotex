@@ -160,9 +160,10 @@ release; automated agents do not invoke release tasks.
 ## Git authority
 
 Preserve unrelated changes. Limit each commit subject to 70 characters,
-including the GitOps/conventional prefix. Use a natural sentence without
-specification or work-package identifiers. Use the contributor's configured
-identity. No agent, tool or bot is author, committer or co-author. Omit
-"Generated with" attribution. Never configure,
-add, change or remove remotes; push; tag; publish; change visibility; or create
-equivalent remote state.
+including the GitOps/conventional prefix. Start the text after the prefix
+with a lowercase letter, as in `fix(runtime): reject stale handles`. Use a
+natural sentence without specification or work-package identifiers.
+Use the contributor's configured identity. No agent, tool or bot is author,
+committer or co-author. Omit "Generated with" attribution. Never configure,
+add, change or remove remotes; push; tag; publish; change visibility; or
+create equivalent remote state.
