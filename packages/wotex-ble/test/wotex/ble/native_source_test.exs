@@ -8,8 +8,13 @@ defmodule Wotex.BLE.NativeSourceTest do
   @native Path.expand("../../../priv/bluez/native", __DIR__)
 
   setup do
-    root = Path.join(System.tmp_dir!(), "wotex-ble-source-#{System.unique_integer([:positive])}")
-    File.mkdir_p!(root)
+    root =
+      Path.join(
+        System.tmp_dir!(),
+        "wotex-ble-source-#{System.pid()}-#{System.unique_integer([:positive])}"
+      )
+
+    File.mkdir!(root)
     on_exit(fn -> File.rm_rf!(root) end)
     %{root: root}
   end

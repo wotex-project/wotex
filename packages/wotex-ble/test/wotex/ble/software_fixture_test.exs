@@ -182,11 +182,11 @@ defmodule Wotex.BLE.SoftwareFixtureTest do
     root =
       Path.join(
         real_path(System.tmp_dir!()),
-        "wotex-ble-software-#{System.unique_integer([:positive])}"
+        "wotex-ble-software-#{System.pid()}-#{System.unique_integer([:positive])}"
       )
 
     checkout = Path.join(root, "checkout/wotex-ble")
-    File.mkdir_p!(root)
+    File.mkdir!(root)
     on_exit(fn -> File.rm_rf!(root) end)
     Process.delete(Docker)
     Process.delete({Docker, :calls})
