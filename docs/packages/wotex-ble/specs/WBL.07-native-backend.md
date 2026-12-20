@@ -3,7 +3,7 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.1.2
+  version: 1.2.0
   owner: wotex-ble
   updated: 2026-12-20
 ---
@@ -948,3 +948,96 @@ only the four declared names to their fixed atoms and invokes pure construction.
 The exact result is `accepted: true`, or `accepted: false` with the fixed code
 and field. The nonexistent fixture paths are intentional: accepted selector
 syntax proves no filesystem or executable availability.
+
+## WBL-B06 Installed BlueZ comparison
+
+The optional comparison has one target. It runs the production Linux
+AArch64 host on Ubuntu 24.04 with Elixir 1.20.2 and OTP 29.0.4. A
+consumer supplies the deployment, policy and the exact installed core,
+Runtime and BLE archives. The SDK and its guardian retain B02 and the
+existing four executable selectors. Neither the library nor a Thing
+Description can discover or install a provider.
+
+### Provisioning
+
+Build the source control with B01 from the same package tree. For
+the other arm provision the four production outputs with the native
+artifact foundation. Use the same architecture, system files and
+private service for both arms. Bind the first-party tree, upstream
+inputs, tools, build settings and relative paths. Verify the B01
+manifest and exact output modes before assembly. Keep absolute
+workspace paths out of portable records. Include an inventory of
+components and notices for the package, pinned JSON header, libdbus
+and system dependencies. Compare two assemblies, verify the artifact
+and exercise cache adoption and reuse offline.
+
+The deployed bundle is a dedicated read-only mount at `/opt/ble`.
+Every deployed payload entry is root-owned. The only executables are
+`output/bin/wotex-ble-host`, `output/bin/wotex-ble-guardian` and the
+fixture's `output/bin/dbus-daemon`. The library is
+`output/lib/libdbus-1.so.3`. Recheck every name, mode and digest
+against an independent pin. Reject additions, omissions, links,
+writable paths, unverified metadata and substitutions. The exact
+system closure contains the AArch64 interpreter, libc, libm, libgcc_s,
+libstdc++ and libexpat. Bind their resolved bytes, known system links
+and loader cache. Reject preload configuration, extra mounts on
+protected paths or a different loader route. Observe the actual host
+and guardian mappings and compare them to the approved set.
+
+### Ownership and policy
+
+Use one unprivileged consumer with no capabilities, no new privileges,
+a read-only system, private process namespace, no external network,
+no physical device and a checked memory ceiling of at most 1 GiB.
+The deployment and loader inputs must stay immutable against another
+process with the same UID. This is a trusted executable profile.
+The consumer owns startup, one outstanding operation per instance,
+one stream per instance and bounded drain. It may use only the private
+Unix bus, the exact service and the named fixture device. A separate
+GDBus peer owns the service, observes methods and emits notifications.
+No system bus, adapter scan, pairing or automatic reconnect is allowed.
+
+Use WRT.04 `native_host` records with an explicit local pin, the exact
+deployment and a current grant for the consumer's service and device
+operations. A check decision binds the archive set, workload,
+descriptor, advisory disposition and expiry. It cannot grant release
+approval. Independently reobserve the deployment before each open.
+Call `Plan.revalidate_native/3` at handoff. Preserve the owner,
+generation, trust horizon, policy and original deadline through the
+call to the persistent BlueZ backend. Check the actual resource and
+current grant again before dispatch. A revoked instance must stop
+accepting work. The package's existing startup checks still verify
+both files and both participants before launch.
+
+Use WRT.05 `consumer_instance`, `explicit_loss` and `stop_reopen`
+without a store. A candidate may be verified passively while the old
+route is active. No candidate open, discovery or health request may
+precede confirmed local release. Record a gap, establish a new
+generation and require a new explicit subscription. A failed open
+leaves the route stopped. Reject a stale handle, receipt or report.
+
+### Fixed experiment
+
+Freeze these cases and criteria before either run. Run every case
+with both source-built and offline-provisioned deployments in fresh
+installed consumers. Observe the peer and process table independently.
+
+| Case | Required observations |
+|---|---|
+| Passive load | Zero SDK or guardian starts and zero service operations through load, configuration and a denied grant |
+| Refusal | Wrong deployment, expired or revoked decision and missing privilege fail before acquisition. A real bus policy denial reaches no service method |
+| Single owner | Verify exact discovery, read bytes, acknowledged write and command selection. Each submitted write appears once with the selected mode |
+| Two owners | Distinct senders and notification handles. Losing one owner leaves the second usable. No disconnect of the borrowed link |
+| Unknown write | Withhold the reply after observing a mutation. Lose the session. Preserve the unknown effect through cleanup and reconnect. A late reply cannot settle a new operation |
+| Replacement | Refused candidate preserves the old route. Release precedes the next open. An observed stream gap separates generations. No old handle or report crosses it |
+| Retirement | After explicit close and owner loss observe zero owned processes, senders and subscriptions within the cleanup budget |
+
+Record commands, target, source and archive identities, build and
+payload digests, closure and loader mapping evidence, trust and
+policy revisions, method counts, cleanup results, elapsed build,
+install and opening times, and host memory observations. Compare
+the dependency lock and installed modules across a replacement.
+Require zero host recompilations and zero dependency changes during
+that switch. No independent consumer cost threshold has been supplied.
+Keep the existing selection. The private service cannot qualify
+physical GATT behavior, installed BlueZ permissions or a Mac.

@@ -1,6 +1,6 @@
 # Wotex BLE completion contract
 
-Plan version: 1.12.1. Package baseline: 0.1.0.
+Plan version: 1.13.0. Package baseline: 0.1.0.
 
 The [WBL.08 successor](../specs/WBL.08-write-modes-and-native-hosts.md) is partial.
 Its explicit BlueZ modes, command flag/current-MTU admission and native queue
@@ -152,6 +152,14 @@ APIs. Dependency artifacts and local source evidence remain separately identifie
 
 The [WBL.07 native backend contract](../specs/WBL.07-native-backend.md)
 requires a first-party compiled Port and Mix/ExUnit software tooling.
+For [B06](../specs/WBL.07-native-backend.md#wbl-b06-installed-bluez-comparison),
+compare the production host built from source with the same host
+installed from an exact, offline Linux AArch64 bundle. Require a
+closed loader inventory, independent operation counts, real bus
+denial, two owners, an uncertain write, a fenced stream gap and
+observed retirement. Record this software result separately from
+controller and device evidence.
+
 Verify the mode of every output against the production inventory. Check
 the exact loader paths in the native build and refuse missing, extra,
 unanchored, empty or duplicated paths before the ready probe.
