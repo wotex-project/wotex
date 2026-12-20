@@ -113,6 +113,7 @@ defmodule Wotex.BLE.NativeBusTest do
       <type>session</type><listen>unix:tmpdir=#{directory}</listen><auth>EXTERNAL</auth>
       <policy context="default">
         <allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/>
+        <deny send_path="/org/bluez/denied" send_member="GetManagedObjects"/>
       </policy>
     </busconfig>
     """)

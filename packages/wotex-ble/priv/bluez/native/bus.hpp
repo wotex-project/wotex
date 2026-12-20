@@ -200,11 +200,20 @@ private:
     else if (dbus_message_contains_unix_fds(reply.get())) error = failure_ = "invalid_response";
     else {
       const char *sender = dbus_message_get_sender(reply.get());
-      // NOLINTNEXTLINE(bugprone-branch-clone): distinct causes of the same invalid_response
-      if (!sender || pending->sender != sender) error = "invalid_response";
-      else if (dbus_message_get_type(reply.get()) == DBUS_MESSAGE_TYPE_ERROR) error = "remote_error";
-      else if (dbus_message_get_type(reply.get()) != DBUS_MESSAGE_TYPE_METHOD_RETURN ||
-               pending->signature != dbus_message_get_signature(reply.get())) error = "invalid_response";
+      const bool expected_sender = sender && pending->sender == sender;
+      // A bus policy rejection comes from the daemon before delivery to
+      // the pinned service. Its error name alone cannot identify the sender.
+      if (!unique_name_.empty() && dbus_message_has_sender(reply.get(), DBUS_SERVICE_DBUS) &&
+          dbus_message_has_destination(reply.get(), unique_name_.c_str()) &&
+          dbus_message_is_error(reply.get(), DBUS_ERROR_ACCESS_DENIED) &&
+          dbus_message_has_signature(reply.get(), "s"))
+        error = "not_authorized";
+      else if (expected_sender && dbus_message_get_type(reply.get()) == DBUS_MESSAGE_TYPE_ERROR)
+        error = "remote_error";
+      else if (!expected_sender ||
+               dbus_message_get_type(reply.get()) != DBUS_MESSAGE_TYPE_METHOD_RETURN ||
+               pending->signature != dbus_message_get_signature(reply.get()))
+        error = "invalid_response";
     }
     try { pending->callback({error, std::move(reply)}); }
     catch (...) { failure_ = "callback_failed"; }

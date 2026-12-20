@@ -3,7 +3,7 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.2.2
+  version: 1.2.3
   owner: wotex-ble
   updated: 2026-12-20
 ---
@@ -496,6 +496,18 @@ The single
 private connection supplies the unique sender for open, discovery, Agent1,
 ReadValue, WriteValue, StartNotify and StopNotify. It closes and unreferences
 only its own connection.
+
+A denial from the explicitly selected bus can precede delivery to
+BlueZ. For an active, unexpired pending call, map
+[`org.freedesktop.DBus.Error.AccessDenied`](https://dbus.freedesktop.org/doc/api/html/group__DBusProtocol.html)
+to `not_authorized` only on a descriptor-free error reply from
+`org.freedesktop.DBus` addressed to this connection's assigned unique
+name, with signature `s`. The [bus supplies the sender header](https://dbus.freedesktop.org/doc/dbus-specification.html#message-protocol-header-fields).
+The consumer must trust the selected bus. Keep the error body and
+name out of IPC. The same name from the selected service remains
+a remote error with no exported name. Accept normal replies only
+from the pending call's exact destination. Preserve the existing
+submission and uncertainty rules.
 
 The ObjectManager decoder admits at most 64 interfaces per object, 256
 properties per interface and 65536 aggregate dictionary entries, including

@@ -1,6 +1,6 @@
 # Wotex BLE completion contract
 
-Plan version: 1.13.2. Package baseline: 0.1.0.
+Plan version: 1.13.3. Package baseline: 0.1.0.
 
 The Linux build and software lanes use libdbus 1.16.6 as pinned in
 [WBL.07](../specs/WBL.07-native-backend.md). Rebuild each native workspace
@@ -162,7 +162,10 @@ compare the production host built from source with the same host
 installed from an exact, offline Linux AArch64 bundle. Require a
 closed loader inventory, independent operation counts, real bus
 denial, two owners, an uncertain write, a fenced stream gap and
-observed retirement. Record this software result separately from
+observed retirement. Exercise an actual bus policy refusal and the
+same error name sent by a service. Only the daemon denial may
+produce `not_authorized` from that name. Verify zero service calls
+for the denied discovery. Record this software result separately from
 controller and device evidence.
 
 Use the B06 assembly check to compare two bundles and their verified

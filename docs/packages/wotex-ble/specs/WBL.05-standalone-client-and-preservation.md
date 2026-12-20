@@ -3,14 +3,14 @@ spec:
   id: WBL.05
   title: "Standalone central and protocol workflows"
   status: accepted
-  version: 1.2.1
+  version: 1.2.2
   owner: wotex-ble
   updated: 2026-12-20
 ---
 
 # WBL.05 Standalone central and protocol workflows
 
-Specification version: `1.1.11`. Status: implemented. WBL-P01
+WBL-P01
 accepts the pure peer, target, UUID and value-codec boundary. WBL-P02 accepts the
 persistent native connection and paged discovery APIs. WBL-P03 accepts explicit
 pairing Agent decisions and cleanup. WBL-P04 accepts acknowledged read/write
@@ -154,7 +154,11 @@ Stable D-Bus name mapping is part of the public contract: `NotConnected` becomes
 `:busy`, `InvalidValueLength` becomes `:invalid_value_length`, `InvalidOffset`
 becomes `:invalid_offset`, and `ImproperlyConfigured` becomes
 `:improperly_configured`. `Failed` and unknown names become `:remote_error`.
-Names carry the bounded `org.bluez.Error.` prefix in error details; arbitrary
+A policy denial from the selected bus itself becomes `:not_authorized`
+with empty details under [B04](WBL.07-native-backend.md#wbl-b04-native-bluez-owner).
+A service returning the bus error name gets `:remote_error` with
+empty details. Neither response permits a retry or grants authority.
+BlueZ names carry the bounded `org.bluez.Error.` prefix in error details; arbitrary
 message strings are discarded. S03 fixes the optional wire `error.name` field,
 128-byte ASCII identifier limit, and sole public projection `details.dbus_name`. The local phase controls effect: validation
 failure is `:none`; submitted write timeout/disconnect is `:unknown`, with no

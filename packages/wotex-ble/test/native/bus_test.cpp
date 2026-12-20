@@ -561,6 +561,24 @@ static void exported_methods(Daemon &daemon) {
   blocked.close(); check(blocked.response_count() == 0 && blocked.export_count() == 0);
 }
 
+static void denied(Bus &sender, const std::string &destination) {
+  Message request(dbus_message_new_method_call(destination.c_str(), "/org/bluez/denied",
+                                               "org.freedesktop.DBus.ObjectManager",
+                                               "GetManagedObjects"));
+  bool complete = false;
+  check(sender.call(request.get(), "a{oa{sa{sv}}}", Clock::now() + std::chrono::seconds(1),
+                    [&](BusReply reply) {
+    check(reply.error && std::string(reply.error) == "not_authorized");
+    check(reply.message && dbus_message_has_sender(reply.message.get(), DBUS_SERVICE_DBUS));
+    check(dbus_message_has_destination(reply.message.get(), sender.unique_name().c_str()));
+    check(dbus_message_is_error(reply.message.get(), DBUS_ERROR_ACCESS_DENIED));
+    check(NativeFailure::from(reply).envelope() == Json({{"code", "not_authorized"}}));
+    complete = true;
+  }));
+  until(sender, [&] { return complete; });
+  check(sender.pending_count() == 0);
+}
+
 static void invariants(const std::string &address) {
   for (const auto &invalid : {"", "tcp:host=127.0.0.1,port=123", "unix:path=", "unix:path=,guid=00000000000000000000000000000000",
                               "unix:path=/tmp/x;unix:path=/tmp/y", "unix:path=/tmp/x,guid=x", "unix:path=/tmp/x,key=value",
@@ -573,6 +591,7 @@ static void invariants(const std::string &address) {
   Bus first(address), second(address);
   hello(first); hello(second);
   check(first.unique_name() != second.unique_name());
+  denied(first, second.unique_name());
   const auto first_name = first.unique_name();
   check(has_owner(second, first_name));
   const auto identity = id(first); check(id(second) == identity);
@@ -600,6 +619,17 @@ static void invariants(const std::string &address) {
   const auto deadline = Clock::now() + std::chrono::seconds(2);
   while (has_owner(second, first_name) && Clock::now() < deadline) {}
   check(!has_owner(second, first_name));
+  // An unrelated daemon error is not an authorization receipt.
+  Message orphan(dbus_message_new_method_call(
+      first_name.c_str(), "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"));
+  bool refused = false;
+  check(second.call(orphan.get(), "a{oa{sa{sv}}}", Clock::now() + std::chrono::seconds(1),
+                    [&](BusReply reply) {
+    check(reply.error && std::string(reply.error) == "invalid_response");
+    check(reply.message && dbus_message_has_sender(reply.message.get(), DBUS_SERVICE_DBUS));
+    refused = true;
+  }));
+  until(second, [&] { return refused; });
   check(id(second) == identity);
   bool malformed = false;
   check(second.call(request.get(), "", Clock::now() + std::chrono::seconds(1), [&](BusReply reply) {

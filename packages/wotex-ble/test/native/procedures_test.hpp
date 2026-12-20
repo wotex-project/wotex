@@ -447,6 +447,18 @@ inline void invariants(const std::string &bus_address) {
     }
   }
   {
+    // A service can use the same error name. Only a bus denial can
+    // change the classification, and arbitrary diagnostics stay private.
+    Fixture fixture(bus_address);
+    fixture.mode = "remote";
+    fixture.error_name = DBUS_ERROR_ACCESS_DENIED;
+    fixture.start("read", {{"address", address}});
+    fixture.until([&] { return bool(fixture.result); });
+    fixture.clean(true);
+    PROCEDURE_CHECK(fixture.result->failure &&
+                    fixture.result->failure->envelope() == Json({{"code", "remote_error"}}));
+  }
+  {
     Fixture fixture(bus_address); fixture.mode = "oversize"; fixture.start("read", {{"address", address}});
     fixture.until([&] { return bool(fixture.result); }); fixture.clean(false);
     PROCEDURE_CHECK(fixture.result->failure && fixture.result->failure->code() == "invalid_response" && fixture.result->value.is_null());
