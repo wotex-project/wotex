@@ -3,7 +3,8 @@
 Specification `WRT.04@1.2.0`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 The uppercase MUST, MUST NOT, SHOULD and MAY state obligations of this optional
-profile. The A07 pure values are implemented; binding qualification remains open. WRT.01–03 consumers remain
+profile. The A07 pure values are implemented. The Modbus deployment
+below covers a local pin on one native target. WRT.01–03 consumers remain
 usable without this profile or a descriptor. This is a WoTEx extension contract,
 not a W3C Thing Description field or standards-conformance claim.
 
@@ -371,8 +372,12 @@ These cases assume a private directory on a local filesystem with
 exclusive file creation and atomic same-directory rename. They do
 not qualify root rotation, uncooperative writers, network filesystems,
 power loss or a production feed.
-Native pre-spawn checks, immutable deployment and target enforcement
-qualification remain required.
+The [installed Modbus consumer](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-modbus/provenance/installed-register-2026-12.md)
+checked a read-only Linux AArch64 deployment and revalidated both
+locally pinned native decoders immediately before launch. Its enforcement
+checks apply only to that deployment. A verified feed needs separate
+evidence for the consumer's clock, root and update store.
+
 Fixtures/schema belong in `priv/` or `test/support/`, never
 runtime-readable `docs/`. One public-value test alone cannot prove safe spawn.
 

@@ -414,10 +414,14 @@ owner death, timeout cleanup, overload and current-policy/late-reply refusal.
 in `test/support/codec_wire_vectors.json`, malformed frames, UTF-8 fragmentation,
 coalescing, backing binary storage, pre-expansion refusal, single responses
 and exact size/depth/node limits. The isolated package consumer also
-exercises this public seam. These tests do not establish independent
-process-codec interoperability or consumer usefulness. Live handshake/exchange,
-native custody/enforcement and independent implementations remain open. The
-optional Modbus projection is specified separately by its owner in WMB.09.
+exercises this public seam.
+
+The [installed Modbus comparison](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-modbus/provenance/installed-register-2026-12.md)
+exercised the WMB.09 projection through a live handshake and exchange
+with independent C++ and Rust decoders on Linux AArch64. Both used
+enforced process and address-space limits. Each agreed with the
+trusted BEAM decoder on all 1,792 calls per archive set. The result
+leaves consumer cost acceptance and other targets open.
 
 The generic `JSON` decoder is implemented under its owned specification.
 `test/wotex/runtime/codec_json_test.exs` compares complete values/canonical bytes

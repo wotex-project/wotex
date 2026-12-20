@@ -49,9 +49,11 @@ acquire an SDK dependency or native process manager.
 
 WRT.04 at 1.2.0, WRT.05 at 1.2.0 and WRT.06 at 1.5.0 are optional contracts
 with specified APIs and receipt formats. WRT.04 admission, WRT.05 lifecycle values and WRT.06's trusted BEAM
-codec seam are implemented; their native and independent-consumer qualification
-remain open in the package
-catalogue. WoTEx is unreleased; existing WRT.01–03 APIs/defaults are not
+codec seam are implemented. The [installed Modbus comparison](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-modbus/provenance/installed-register-2026-12.md)
+exercises native pre-spawn checks, custody, process limits and replacement
+for two stateless Linux AArch64 decoders. Stateful deployment and
+independent consumer qualification remain open.
+WoTEx is unreleased. Existing WRT.01–03 APIs/defaults are not
 frozen. Revise their owning contracts and affected callers when the design
 requires a change. Optional delivery does not make descriptors mandatory or
 establish implemented bindings through documentation alone.

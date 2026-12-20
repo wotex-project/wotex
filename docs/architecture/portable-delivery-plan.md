@@ -1,14 +1,15 @@
 # Portable implementation delivery programme
 
-Plan `PD-P@1.5.6`, 2026-12-20. The original source review used
+Plan `PD-P@1.5.7`, 2026-12-20. The original source review used
 `c8c727a7c8c18fec82d80cc5ba88d246af3c67fc`. This revision targets
 [WRT.04 at 1.2.0](../packages/wotex-runtime/specs/WRT.04-implementation-admission.md),
 [WRT.05 at 1.2.0](../packages/wotex-runtime/specs/WRT.05-implementation-lifecycle.md)
 and [WRT.06 at 1.5.0](../packages/wotex-runtime/specs/WRT.06-bounded-codec.md).
 The [Runtime catalogue](../packages/wotex-runtime/specs/catalogue.yaml)
 records all three as partial. Admission and lifecycle values, the supervised
-BEAM executor and process framing have software evidence. Native enforcement
-and independent adoption still need evidence for each target.
+BEAM executor and process framing have software evidence. Linux AArch64
+native enforcement has been exercised for the two pinned Modbus decoders.
+Other bindings, targets and independent adoption require separate evidence.
 
 ## Reader and stream boundary
 
@@ -88,9 +89,12 @@ assigns these tests to WRT-C07–09. The stages above own the integration work.
    [WMB.11](../packages/wotex-modbus/specs/WMB.11-independent-register-codecs.md)
    for the C++ and Rust references. The
    [recorded replay](../packages/wotex-modbus/provenance/executable-evidence.md#installed-host-replay-on-2026-12-19)
-   compares completed exchanges. Before accepting a live process, repeat
-   the workload with an independently installed execution driver and
-   prove the resource limits and cleanup required by P04.
+   compares completed exchanges. The
+   [live installed comparison](../packages/wotex-modbus/provenance/installed-register-2026-12.md)
+   exercised both decoders on Linux AArch64 under the P07 limits.
+   Both matched the BEAM results. Both had higher median startup
+   and decode times. Keep the existing default. Production selection
+   still needs advisory review and an independent consumer requirement.
 3. **Qualify the stateful host separately.** First revise
    [WBL.07](../packages/wotex-ble/specs/WBL.07-native-backend.md) and its
    catalogue to identify a specific pre-provisioned target, the immutable

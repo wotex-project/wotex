@@ -1,5 +1,10 @@
 # Modbus executable evidence
 
+The [installed register comparison](installed-register-2026-12.md) records
+the live C++ and Rust checks on Linux AArch64. It covers decoder custody,
+replacement and the cost of the same workload on four paths. The TCP
+transport and replay checks below have separate source identities.
+
 The [TCP cohort receipt](software-tcp-v1.json) binds source commit
 `0c32a64b2c3a6f6813cd0d7976d5359b7585c8d3` to actual independent libmodbus responses,
 standalone/Runtime fixture assertions, malformed boundaries and software stress.

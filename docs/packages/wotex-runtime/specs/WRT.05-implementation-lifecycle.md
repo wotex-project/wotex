@@ -314,9 +314,11 @@ grant or kill it and verify that the other observation still advances.
 Repeat owner loss after registration and before returning the handle.
 Confirm handler removal before recording local cleanup.
 
-These cases exercise a shared BEAM service. Native guardian custody,
-descendant cleanup, physical daemon isolation and real device behavior
-require separate binding evidence.
+These cases exercise a shared BEAM service. The separate
+[installed Modbus consumer](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-modbus/provenance/installed-register-2026-12.md)
+checked custodian and child exit after owner, driver or Host loss. It
+also tested refused and accepted switches on Linux AArch64. Stateful
+daemon isolation and device behavior need their own binding evidence.
 
 | Requirement | Required cases |
 |---|---|
