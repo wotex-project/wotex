@@ -3,6 +3,8 @@ defmodule WotexLabWorkbenchWeb.E2E.ReviewExamplesTest do
 
   use PhoenixTest.Playwright.Case, async: false
 
+  import WotexLabWorkbench.Test.DocumentationBrowser, only: [command: 3, value: 2]
+
   alias PlaywrightEx.Frame
   alias WotexLabWorkbench.Storybook.DesignContract
   alias WotexLabWorkbench.Test.{BrowserAccessibility, CatalogueLayout}
@@ -192,15 +194,5 @@ defmodule WotexLabWorkbenchWeb.E2E.ReviewExamplesTest do
       selection = if id == "review-unknown", do: [id <> "-note", byte_size(id) - 1, byte_size(id)]
       [id, true, columns, true, selection]
     end
-  end
-
-  defp command(guid, method, params) do
-    response = PlaywrightEx.send(%{guid: guid, method: method, params: params}, timeout: 5_000)
-    refute Map.has_key?(response, :error), inspect(response)
-  end
-
-  defp value(conn, expression) do
-    assert {:ok, result} = Frame.evaluate(conn.frame_id, expression: expression, timeout: 5_000)
-    result
   end
 end

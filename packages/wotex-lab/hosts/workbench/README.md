@@ -109,7 +109,9 @@ artifacts. Open <http://localhost:4000/storybook/review> or choose
 share their payload digests. Expand a digest or enter a local note to check
 reflow. No example sends a decision to a room. The Phoenix Storybook
 manager is absent from production compilation, the router and the release
-dependency closure.
+dependency closure. In a narrow window, use **Open stories** to show the
+index. Press Escape to return to the same control. Use **Story view** to
+change views without opening the index.
 This host uses disposable room processes rather than Ash resources or a database.
 
 `WOTEX_PATH_DEPS=1` is the sole workspace switch. With it unset, dependencies

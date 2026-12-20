@@ -1,7 +1,21 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.0. Contract: accepted. Implementation status:
+Specification version: 0.37.1. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.1 extends keyboard and zoom checks to the Phoenix
+Storybook manager around both example pages. Preserve browser zoom.
+Name the search, theme, view and navigation controls and identify the
+page heading, navigation landmarks and main content. Reapply these
+semantics after a LiveView patch.
+
+The compact index opens with Enter, Space or touch. Its open and
+close controls have visible keyboard focus and at least 44 pixels
+in each dimension. Move focus inside the open index and keep the
+covered content inert. Escape or the close control restores focus to
+the opener. Release the covered area when the sidebar becomes persistent
+at a wide viewport. Check both example pages as complete documents
+at 320 and 1440 pixels. These rules apply to the development manager.
 
 Version 0.37.0 shares ten inert Action review examples across the
 Phoenix and static Storybook catalogues. Both read the same ordered set

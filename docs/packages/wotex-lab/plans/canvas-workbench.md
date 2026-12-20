@@ -1,8 +1,12 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.0. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.1. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.1 keeps both development catalogue pages operable by
+keyboard. Check names and focus for the index, zoom behavior and live
+navigation separately from interactions inside the example.
 
 Version 0.26.0 shows ten Action review states from the same Mix seed in
 both catalogues. The examples expose the proposal, revision, connection

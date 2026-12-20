@@ -178,3 +178,28 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The pinned manager renders both compact navigation actions as icons. */
+@media (width < 64rem) {
+  :is(#psb-breadcrumb-icon, #psb-close-sidebar-icon) [role="button"] {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    line-height: 44px;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  :is(#psb-breadcrumb-icon, #psb-close-sidebar-icon) [role="button"]:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  #psb-sidebar-title {
+    padding-inline-end: 44px;
+  }
+
+  #psb-close-sidebar-icon [role="button"] {
+    inset-block-start: 0.75rem;
+    inset-inline-end: 0.75rem;
+  }
+}
