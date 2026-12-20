@@ -110,7 +110,19 @@ defmodule Wotex.Modbus.RegisterNativeCodec do
   @spec installed!() :: {[[{binary(), binary() | nil}]], map()}
   def installed! do
     command = ~w(run --no-start --no-compile --no-deps-check bin/check_archive.exs --emit-exchange)
-    env = environment() ++ [{"MIX_ENV", "test"}, {"WOTEX_PATH_DEPS", "1"}]
+
+    # Mix may select a separate archive tree for every OTP release. Using
+    # the home directory fallback here can load an incompatible Hex build.
+    env =
+      environment()
+      |> Map.new()
+      |> Map.merge(%{
+        "MIX_ARCHIVES" => Mix.path_for(:archives),
+        "HEX_NO_UPDATE_CHECK" => "1",
+        "MIX_ENV" => "test",
+        "WOTEX_PATH_DEPS" => "1"
+      })
+      |> Map.to_list()
 
     case System.cmd("mix", command,
            cd: Path.expand("../..", __DIR__),
