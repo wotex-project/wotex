@@ -6,20 +6,36 @@ defmodule Wotex.Lab.Check.WorkbenchBrowser do
   @client_timeout 180_000
   @server_timeout 30_000
   @client_keys ~w(HOME PATH LANG LC_ALL MIX_HOME HEX_HOME PLAYWRIGHT_BROWSERS_PATH RUSTLER_PRECOMPILED_GLOBAL_CACHE_PATH)
+  @documentation ~w(viewport_320 viewport_1280 search)
   @journeys ~w(mounted fallback)
 
   # The release stays in its own extraction. Only the test client needs
   # access to the source project, Mix and the installed Chromium browser.
-  @spec run!(Path.t(), Path.t(), list(), String.t(), {Path.t(), keyword()}) :: {String.t(), 0}
-  def run!(root, release, environment, smoke, {host, sources}) do
+  @spec run!(
+          Path.t(),
+          Path.t(),
+          list(),
+          String.t(),
+          {Path.t(), keyword(), :fixture | {Path.t(), String.t()}}
+        ) :: {String.t(), 0}
+  def run!(root, release, environment, smoke, {host, sources, selection}) do
     script =
       smoke <>
         ~S'''
 
         true = Enum.all?(checks, fn {_, passed} -> passed end)
-        {:ok, _} = Task.start(fn -> Process.sleep(240_000); System.halt(1) end)
+        {:ok, _} = Task.start(fn -> Process.sleep(450_000); System.halt(1) end)
         IO.puts("WORKBENCH_ARCHIVE_PORT #{port}")
-        "stop\n" = IO.gets("")
+
+        case IO.gets("") do
+          "documentation\n" ->
+            0 = WotexLabWorkbench.Sessions.count()
+            IO.puts("WORKBENCH_DOCUMENTATION_INERT")
+            "stop\n" = IO.gets("")
+
+          "stop\n" ->
+            :ok
+        end
         '''
 
     port =
@@ -44,13 +60,19 @@ defmodule Wotex.Lab.Check.WorkbenchBrowser do
             match_dot: true
           )
 
-        client!(host, sources, number, manifest)
+        env = client_env(sources, number, manifest)
+        documentation = publication!(host, env, port, selection)
+        client!(host, env, "archive_journeys_test.exs", "workbench_archive", @journeys)
+        IO.puts("workbench archive: mounted and fallback browser journeys passed")
+        {checks <> documentation <> ",browser_mounted=true,browser_fallback=true", 0}
       after
-        if Port.info(port), do: Port.command(port, "stop\n")
-        :ok = stopped(port, deadline())
+        if Port.info(port) do
+          true = Port.command(port, "stop\n")
+          :ok = stopped(port, deadline())
+        else
+          raise "Workbench archive exited before shutdown"
+        end
       end
-
-      {checks <> ",browser_mounted=true,browser_fallback=true", 0}
     after
       if Port.info(port), do: Port.close(port)
     end
@@ -97,34 +119,73 @@ defmodule Wotex.Lab.Check.WorkbenchBrowser do
     end
   end
 
-  defp client!(host, sources, number, manifest) do
+  defp client_env(sources, number, manifest) do
+    ChildEnvironment.cleared()
+    |> Map.new()
+    |> Map.merge(Map.take(System.get_env(), @client_keys))
+    |> Map.merge(Map.new(RendererSources.environment(sources)))
+    |> Map.merge(%{
+      "MIX_ENV" => "test",
+      "WOTEX_PATH_DEPS" => "1",
+      "WOTEX_LAB_E2E" => "1",
+      "WOTEX_LAB_ARCHIVE_MANIFEST" => manifest,
+      "WOTEX_LAB_ARCHIVE_PORT" => Integer.to_string(number)
+    })
+  end
+
+  defp publication!(_, _, _, :fixture), do: ""
+
+  defp publication!(host, env, port, {root, digest}) do
     env =
-      ChildEnvironment.cleared()
-      |> Map.new()
-      |> Map.merge(Map.take(System.get_env(), @client_keys))
-      |> Map.merge(Map.new(RendererSources.environment(sources)))
-      |> Map.merge(%{
-        "MIX_ENV" => "test",
-        "WOTEX_PATH_DEPS" => "1",
-        "WOTEX_LAB_E2E" => "1",
-        "WOTEX_LAB_ARCHIVE_MANIFEST" => manifest,
-        "WOTEX_LAB_ARCHIVE_PORT" => Integer.to_string(number)
+      Map.merge(env, %{
+        "WOTEX_LAB_DOCUMENTATION" => "1",
+        "WOTEX_LAB_DOCUMENTATION_ARTIFACT" => root
       })
-      |> Map.to_list()
 
-    args =
-      ~w(test test/e2e/archive_journeys_test.exs --include workbench_archive --seed 0 --warnings-as-errors)
+    client!(
+      host,
+      env,
+      "documentation_publication_test.exs",
+      "documentation_publication",
+      @documentation
+    )
 
-    task = Task.async(fn -> System.cmd("mix", args, cd: host, env: env, stderr_to_stdout: true) end)
+    ^digest = Wotex.Lab.Evidence.Digest.file!(Path.join(root, ".wotex/hosted-site.json"))
+    true = Port.command(port, "documentation\n")
+    await_inert(port, deadline())
+    IO.puts("workbench archive: release and static readers agree without a session")
+    ",browser_readers=true,browser_search=true,browser_documentation_inert=true"
+  end
+
+  defp await_inert(port, deadline) do
+    receive do
+      {^port, {:data, {:eol, "WORKBENCH_DOCUMENTATION_INERT"}}} ->
+        :ok
+
+      {^port, {:data, _}} ->
+        await_inert(port, deadline)
+
+      {^port, {:exit_status, status}} ->
+        raise "Workbench failed its documentation check (#{status})"
+    after
+      remaining(deadline) -> raise "Workbench did not confirm the session count"
+    end
+  end
+
+  defp client!(host, env, file, tag, journeys) do
+    args = ["test", "test/e2e/" <> file, "--include", tag, "--seed", "0", "--warnings-as-errors"]
+
+    task =
+      Task.async(fn ->
+        System.cmd("mix", args, cd: host, env: Map.to_list(env), stderr_to_stdout: true)
+      end)
 
     case Task.yield(task, @client_timeout) || Task.shutdown(task, :brutal_kill) do
       {:ok, {output, 0}} ->
-        for name <- @journeys do
+        for name <- journeys do
           String.contains?(output, "WORKBENCH_JOURNEY #{name}") ||
             raise "Workbench archive did not exercise the #{name} journey"
         end
-
-        IO.puts("workbench archive: mounted and fallback browser journeys passed")
 
       {:ok, {output, status}} ->
         raise "Workbench browser check failed (#{status}):\n#{String.slice(output, -8_192..-1//1)}"

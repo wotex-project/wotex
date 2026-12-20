@@ -1,7 +1,14 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.11.0. Contract: accepted. Implementation status:
+Specification version: 0.12.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.12.0 extends the pinned publication browser check to the extracted
+Workbench. At 320 and 1280 CSS pixels compare articles, links, navigation,
+accessibility trees and rendered views across all source landing pages and
+the reference sample. Check Pagefind over loopback. The server must report
+zero sessions after the documentation tests. A fixture or a standalone
+source run cannot satisfy this release check.
 
 Version 0.11.0 admits a complete release publication to the disposable
 Workbench archive check. Supply both the trusted absolute publication path

@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.11.0. Its explicit cohort contains all twenty-one registered packages, each
+0.12.0. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -64,8 +64,10 @@ survives every failed combination.
 
 ## Remaining qualification
 
-1. Exercise the built-in reader in a fresh Workbench release without Git
-   or a source checkout. Keep this separate from the static archive checks.
+1. Run the Workbench archive check with a pinned root release and
+   `--browser`. Compare the extracted Workbench with the static publication
+   before either experiment session starts. Independently serve the fresh
+   static archive at each base path.
 2. Renew archive/release, SBOM, visual and accessibility receipts through their
    owning checks; preserve historical records until those checks succeed.
 3. Hand the inspected artifacts and deployment preflight to the maintainer.

@@ -43,6 +43,11 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
              bin/support/child_environment.exs bin/support/release_review.exs
              bin/support/renderer_sources.exs bin/support/workbench_browser.exs
              hosts/workbench/test/test_helper.exs hosts/workbench/test/e2e/archive_journeys_test.exs
+             hosts/workbench/test/e2e/documentation_publication_test.exs
+             hosts/workbench/test/support/browser_accessibility.ex
+             hosts/workbench/test/support/documentation_browser.ex
+             hosts/workbench/test/support/documentation_server.ex
+             hosts/workbench/test/support/reader_viewport.ex
              bin/support/work_directory.exs priv/provenance/workbench-bom.cdx.json
              priv/provenance/wotex-lab-api.json
              priv/provenance/wotex-lab-compatibility.json)
@@ -97,7 +102,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
       run!(consumer, env, ["compile", "--warnings-as-errors"], "Workbench compilation")
       run!(consumer, env, ["release", "--overwrite"], "Workbench release")
       archive = release_archive!(work, consumer)
-      browser = if browser?, do: {host_source, candidates}
+      browser = if browser?, do: {host_source, candidates, selection}
       checks = extracted_smoke!(archive, browser)
       hosted = Digest.file!(Path.join(documentation, ".wotex/hosted-site.json"))
       kind = if selection == :fixture, do: "fixture", else: "release"

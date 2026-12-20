@@ -38,7 +38,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
     assert publication["storybook_base_path"] ==
              String.replace_suffix(base, "/docs/", "/design-system/")
 
-    {:ok, {_, port}} = Endpoint.server_info(:http)
+    port = live_port(base)
     origins = serve!(root, port)
     check_generation(root, publication, docs)
 
@@ -93,6 +93,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
 
       refute Enum.any?(requests(), &String.contains?(&1, "pagefind"))
       assert Sessions.count() == count
+      archive_checked("viewport_#{width}")
     end
   end
 
@@ -125,6 +126,28 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
     end
 
     assert Sessions.count() == count
+    archive_checked("search")
+  end
+
+  # The archive runner also checks the session count inside the release VM.
+  defp live_port(base) do
+    case System.get_env("WOTEX_LAB_ARCHIVE_PORT") do
+      nil ->
+        {:ok, {_, port}} = Endpoint.server_info(:http)
+        port
+
+      value ->
+        assert base == "/docs/"
+        port = String.to_integer(value)
+        assert port in 1..65_535
+        port
+    end
+  end
+
+  defp archive_checked(check) do
+    if System.get_env("WOTEX_LAB_ARCHIVE_PORT") do
+      Mix.shell().info("WORKBENCH_JOURNEY #{check}")
+    end
   end
 
   defp check_generation(root, publication, docs) do

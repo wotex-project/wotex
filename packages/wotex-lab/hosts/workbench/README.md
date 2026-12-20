@@ -183,6 +183,12 @@ session mounts the islands. A second blocks the lazy modules listed in the
 release manifest and exercises the server controls. Both sessions export
 their own evidence before the launcher exits.
 
+With `--browser` and both publication flags, the client first compares
+the extracted Workbench reader with the static site at 320 and 1280 CSS
+pixels. It checks the real search index. The release confirms no session
+was created. A failed comparison prevents export. With the fixture only
+the two experiment journeys run.
+
 Biome owns frontend formatting and linting, including Svelte scripts and markup.
 The pinned configuration uses two-space indentation, a 100-column line width,
 semicolon-free JavaScript/TypeScript, braces on control flow, sorted imports and

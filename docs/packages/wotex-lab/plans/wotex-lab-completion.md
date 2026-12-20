@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.37.2. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.37.3. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.37.3 exercises WLB-C14 against the same extracted Workbench as
+WLB-C10 and WLB-C13. Use the complete pinned publication. Compare both
+readers, confirm lazy index access and check the release session count
+before starting the Workbench journeys.
 
 Version 1.37.2 connects WLB-C10 and WLB-C13 through the extracted Workbench.
 Run the optional Chromium check against that release. Both sessions must
