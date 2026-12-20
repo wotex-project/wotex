@@ -8,10 +8,10 @@ defmodule Wotex.BLE.Check.Provisioned.Identity do
   @apps [:wotex, :wotex_runtime, :wotex_ble]
   @mounts ~w(/consumer /decision /in /run/b06)
 
-  @spec begin!() :: pid()
-  def begin! do
+  @spec begin!(:pin | :updates) :: pid()
+  def begin!(mode \\ :pin) do
     "/consumer" = File.cwd!()
-    :ok = readonly!()
+    :ok = readonly!(mode)
     true = Enum.all?(~w(deps _build extracted), &File.dir?/1)
     nil = System.get_env("WOTEX_PATH_DEPS")
     {:error, :enoent} = File.lstat(".git")
@@ -33,18 +33,19 @@ defmodule Wotex.BLE.Check.Provisioned.Identity do
     observer
   end
 
-  defp readonly! do
-    children = Enum.map(@mounts, &(&1 <> "/"))
+  defp readonly!(mode) do
+    required = if mode == :updates, do: ["/authority" | @mounts], else: @mounts
+    children = Enum.map(required, &(&1 <> "/"))
 
     mounts =
       for line <- File.stream!("/proc/self/mountinfo"),
           [_, _, _, _, path, options | _] = String.split(line),
-          path in @mounts or String.starts_with?(path, children) do
+          path in required or String.starts_with?(path, children) do
         true = "ro" in String.split(options, ",")
         path
       end
 
-    @mounts = Enum.sort(mounts)
+    ^required = Enum.sort(mounts)
     :ok
   end
 

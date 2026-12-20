@@ -38,8 +38,11 @@ defmodule Wotex.BLE.Check.Provisioned.Owner do
       {:error, %{code: error}} when phase == :admitted ->
         {:error, error, step!(context, :revalidation_failed, error)}
 
-      {:error, _} ->
-        stopped(context, prior, initial, :artifact_unverified)
+      {:error, error} when phase == :admitted and is_atom(error) ->
+        {:error, error, step!(context, :revalidation_failed, error)}
+
+      {:error, error} ->
+        stopped(context, prior, initial, error)
     end
   end
 
@@ -50,7 +53,8 @@ defmodule Wotex.BLE.Check.Provisioned.Owner do
     next = {candidate.state, candidate.plan}
 
     # A pure lifecycle value can be copied. Consume each confirmed release once.
-    with {:ok, _, starting} <- Lifecycle.replace(old, next, Access.current(candidate)),
+    with {:ok, basis} <- Access.current(candidate),
+         {:ok, _, starting} <- Lifecycle.replace(old, next, basis),
          0 <- :atomics.get(candidate.permission, 2),
          :ok <- :atomics.compare_exchange(previous.permission, 2, 3, 4) do
       acquire(%{candidate | state: starting})
@@ -66,7 +70,7 @@ defmodule Wotex.BLE.Check.Provisioned.Owner do
     case Access.check(context, deployment) do
       :ok ->
         remaining =
-          min(deadline - Witness.now(), context.approval.expiry - System.system_time(:millisecond))
+          min(deadline - Witness.now(), horizon(context) - System.system_time(:millisecond))
 
         timeout = min(limits(context)["request_ms"], remaining)
 
@@ -287,7 +291,7 @@ defmodule Wotex.BLE.Check.Provisioned.Owner do
 
     with true <- :atomics.get(route.permission, 2) == 2,
          true <- allowed_resource?(config, operation, route),
-         true <- System.system_time(:millisecond) + route.session.timeout < route.approval.expiry,
+         true <- System.system_time(:millisecond) + route.session.timeout < horizon(route),
          true <- Atom.to_string(operation) in route.approval.workload["operations"] do
       Access.check(route, route.approval.deployment)
     else
@@ -352,6 +356,9 @@ defmodule Wotex.BLE.Check.Provisioned.Owner do
 
     %{context | state: state}
   end
+
+  defp horizon(context),
+    do: min(context.approval.expiry, context.plan.admission.value["valid_until_ms"])
 
   defp limits(context), do: context.plan.admission.value["limits"]
 end

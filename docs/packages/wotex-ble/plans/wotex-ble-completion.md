@@ -1,6 +1,6 @@
 # Wotex BLE completion contract
 
-Plan version: 1.14.0. Package baseline: 0.1.0.
+Plan version: 1.14.1. Package baseline: 0.1.0.
 
 The Linux build and software lanes use libdbus 1.16.6 as pinned in
 [WBL.07](../specs/WBL.07-native-backend.md). Rebuild each native workspace
@@ -190,7 +190,9 @@ Use a separate [B07](../specs/WBL.07-native-backend.md#wbl-b07-installed-update-
 run for verified updates. Test two actual signatures, unavailable trust,
 retained rollback state, advance during a live session, rejection at handoff,
 explicit replacement and revocation after a consumer restart. Keep release
-authority and operator key custody outside the package.
+authority and operator key custody outside the package. Compare the
+second receipt in the two fresh processes and confirm exactly three reads
+and no writes across the switch and restart.
 
 Verify the mode of every output against the production inventory. Check
 the exact loader paths in the native build and refuse missing, extra,

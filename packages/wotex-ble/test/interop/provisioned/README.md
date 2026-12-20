@@ -143,3 +143,59 @@ by case, method counts, launches, provenance and cleanup. File identities
 must stay unchanged within one installation. Inode numbers can differ
 between installations. Record timings and resident memory separately
 from functional acceptance.
+
+## Exercise verified updates
+
+Run [B07](../../../../../docs/packages/wotex-ble/specs/WBL.07-native-backend.md#wbl-b07-installed-update-decisions)
+separately after the local-pin comparison. Reuse its candidate installation,
+deployment, decision and isolation settings. Use a fresh private bus pair
+and peer for each consumer process. Run the operator commands in separate
+offline containers with no bus or peer access. Only the operator can write
+the new root-owned volume at `/authority`. Mount it read-only for each
+consumer and do not overlay files. Keep the approved pin and root digest
+outside that volume.
+
+First run the following command as the operator with the empty volume,
+starting in `/consumer`. The two independent ephemeral signing keys
+exist only in this process. Retain the printed public root digest as
+`ROOT_PIN`. The candidate metadata and the two public keys stay in the
+volume. Check that the process exits successfully before continuing.
+
+```sh
+elixir -pa '/consumer/_build/prod/lib/*/ebin' /in/updates/control.exs \
+  issue "$APPROVED_PIN"
+```
+
+With a fresh service, start the unprivileged consumer with the original
+decision digest and the separate root pin.
+
+```sh
+elixir -pa '/consumer/_build/prod/lib/*/ebin' /in/updates/check.exs \
+  advance "$APPROVED_PIN" "$ROOT_PIN"
+```
+
+Wait for `READY_FOR_VERIFIED_UPDATE`. This indicates that generation one
+has read the fixture. The consumer waits up to 45 seconds. While it waits,
+run the following as the operator with the same authority volume.
+
+```sh
+elixir -pa '/consumer/_build/prod/lib/*/ebin' /in/updates/control.exs \
+  advance "$APPROVED_PIN" "$ROOT_PIN"
+```
+
+Require both commands and the peer to exit successfully. Keep the authority
+volume, replace the service and run the next command in a fresh unprivileged
+consumer with the same read-only installation.
+
+```sh
+elixir -pa '/consumer/_build/prod/lib/*/ebin' /in/updates/check.exs \
+  restart "$APPROVED_PIN" "$ROOT_PIN"
+```
+
+Compare both `BLE_UPDATE` results. Require two guardian starts and reads
+for the switch, one each for the restart, no mutations, confirmed local
+cleanup and the same version-two receipt across processes. Check both
+peer exits and the installation and lock identities. Stop both pairs of
+owned daemons and discard the test volumes. The two signers, version
+store and clock used here are local test inputs. Neither the decision
+nor its exact version authorizes production use.

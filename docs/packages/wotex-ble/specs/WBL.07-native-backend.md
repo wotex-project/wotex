@@ -3,7 +3,7 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.3.0
+  version: 1.3.1
   owner: wotex-ble
   updated: 2026-12-20
 ---
@@ -1191,3 +1191,11 @@ Record each target, publication digest, policy revision, decision versions,
 signature threshold, negative controls, live observations and cleanup.
 The result does not qualify a production update service, key rotation,
 an independent hardware setup or a distribution decision.
+
+Use `test/interop/provisioned/updates/control.exs` for the separate
+provisioning commands. The first command binds both public signers to
+the initial target. The second publishes the next verified target during
+the live consumer check. Run `test/interop/provisioned/updates/check.exs`
+in two fresh client processes against the same read-only installation.
+Require the same version-two receipt digest after restart, two reads
+during replacement, one read after restart and no write operations.

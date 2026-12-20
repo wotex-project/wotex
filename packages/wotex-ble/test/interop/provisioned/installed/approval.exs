@@ -44,6 +44,7 @@ defmodule Wotex.BLE.Check.Provisioned.Approval do
     %{
       deployment: deployment,
       approved: sha,
+      trust: :local_pin,
       descriptor: descriptor,
       archives: archives,
       lock: lock,

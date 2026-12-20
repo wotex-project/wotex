@@ -26,11 +26,24 @@ defmodule Wotex.BLE.Check.Provisioned.Access do
 
   @spec new!(map(), String.t(), pos_integer(), :allowed | :denied) :: map()
   def new!(approval, id, generation, bus \\ :allowed) do
+    {:ok, context} = new(approval, id, generation, bus)
+    context
+  end
+
+  @spec new(map(), String.t(), pos_integer(), :allowed | :denied) :: tuple()
+  def new(approval, id, generation, bus \\ :allowed) do
     binding = observed(approval.deployment)
     descriptor = descriptor!(binding)
     true = descriptor.sha256 == approval.descriptor
-    inputs = inputs!(approval, binding, descriptor)
-    {:ok, admission} = Admission.new(descriptor, inputs)
+
+    with {:ok, trust} <- trust(approval),
+         inputs = inputs!(approval, binding, descriptor, trust),
+         {:ok, admission} <- Admission.new(descriptor, inputs) do
+      {:ok, context!(approval, id, generation, bus, inputs, admission)}
+    end
+  end
+
+  defp context!(approval, id, generation, bus, inputs, admission) do
     {:ok, key} = InstanceKey.new(%{consumer_scope: @scope, instance_id: id, generation: generation})
     config = fixture(approval.workload, bus)
 
@@ -62,7 +75,7 @@ defmodule Wotex.BLE.Check.Provisioned.Access do
     :ok = :atomics.compare_exchange(context.permission, 1, 0, if(why == :revoked, do: 1, else: 2))
   end
 
-  @spec current(map()) :: Inputs.t()
+  @spec current(map()) :: {:ok, Inputs.t()} | {:error, term()}
   def current(context) do
     inputs = context.inputs
 
@@ -74,12 +87,15 @@ defmodule Wotex.BLE.Check.Provisioned.Access do
       end
 
     {:ok, policy} = Policy.new(decision)
-    %{inputs | policy: policy, now_ms: System.system_time(:millisecond)}
+
+    with {:ok, trust} <- trust(context.approval) do
+      {:ok, %{inputs | trust: trust, policy: policy, now_ms: System.system_time(:millisecond)}}
+    end
   end
 
   @spec check(map(), map()) :: :ok | {:error, term()}
   def check(context, deployment) do
-    with :ok <- owner(context) do
+    with :ok <- owner(context), {:ok, inputs} <- current(context) do
       observed = observed(deployment)
 
       handoff = %{
@@ -92,7 +108,7 @@ defmodule Wotex.BLE.Check.Provisioned.Access do
         enforcement: @enforcement
       }
 
-      Plan.revalidate_native(context.plan, current(context), handoff)
+      Plan.revalidate_native(context.plan, inputs, handoff)
     end
   end
 
@@ -139,7 +155,31 @@ defmodule Wotex.BLE.Check.Provisioned.Access do
     descriptor
   end
 
-  defp inputs!(approval, binding, descriptor) do
+  defp trust(%{trust: :local_pin} = approval) do
+    Trust.new(%{
+      "schema" => "wotex.implementation-trust@1",
+      "mode" => "local_pin",
+      "approval_id" => approval.approved,
+      "scope" => @scope,
+      "descriptor_sha256" => approval.descriptor,
+      "deployment" => observed(approval.deployment).deployment,
+      "revision" => "local.1",
+      "valid_until_ms" => approval.expiry,
+      "update" => nil
+    })
+  end
+
+  defp trust(%{trust: {:verified_update, verify}}) when is_function(verify, 0) do
+    case verify.() do
+      {:ok, %Trust{value: %{"mode" => "verified_update"}}} = accepted -> accepted
+      {:error, _} = error -> error
+      _ -> {:error, :trust_unavailable}
+    end
+  end
+
+  defp trust(_), do: {:error, :trust_unavailable}
+
+  defp inputs!(approval, binding, descriptor, trust) do
     d = descriptor.value
     deploy = binding.deployment
     target = approval.deployment.assembly["target"]
@@ -161,19 +201,6 @@ defmodule Wotex.BLE.Check.Provisioned.Access do
         "enforcement" => @enforcement,
         "limits" => d["limits"],
         "codec_contract" => nil
-      })
-
-    {:ok, trust} =
-      Trust.new(%{
-        "schema" => "wotex.implementation-trust@1",
-        "mode" => "local_pin",
-        "approval_id" => approval.approved,
-        "scope" => @scope,
-        "descriptor_sha256" => descriptor.sha256,
-        "deployment" => deploy,
-        "revision" => "local.1",
-        "valid_until_ms" => approval.expiry,
-        "update" => nil
       })
 
     {:ok, policy} =
