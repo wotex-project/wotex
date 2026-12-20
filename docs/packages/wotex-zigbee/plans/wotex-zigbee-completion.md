@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.14.0. The catalogue is authoritative for implementation status.
+Version: 1.14.1. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -235,7 +235,9 @@ MIX_ENV=test mix pkg wotex-zigbee run --no-start bin/check_archive.exs --continu
 ```
 
 The consumer uses synthetic identities and private store files. It
-provides no mechanism for copying coordinator credentials.
+provides no mechanism for copying coordinator credentials. The
+[installed recovery results](../provenance/installed-recovery-2026-12.md)
+cover both suites on all nine combinations of archive and host.
 
 ## Required for WZG.01 completion
 
