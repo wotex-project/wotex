@@ -10,7 +10,7 @@
     {"name": "darwin-aarch64", "status": "unsupported", "reason": "BlueZ and libdbus production execution require Linux"}
   ],
   "sources": {
-    "first_party": ["priv/bluez/native", "lib/wotex/ble/native", "lib/mix/tasks/wotex.ble.native.build.ex"],
+    "first_party": ["priv/bluez/native", "lib/wotex/ble/native", "lib/mix/tasks/wotex.ble.native.build.ex", "test/interop/provisioned/assembly", "LICENSE", "NOTICE"],
     "upstream": [
       {"name": "libdbus", "url": "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz", "revision": "1.16.6", "sha256": "b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a"},
       {"name": "nlohmann-json", "url": "https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp", "revision": "3.11.3", "sha256": "9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6"}
@@ -18,13 +18,16 @@
   },
   "patches": [],
   "toolchain": {"inputs": ["priv/bluez/native/dependencies.json"], "requirements": {"c": "c11", "cpp": "c++17", "cmake": "required", "ninja": "required", "readelf": "required"}, "container_digest": null},
-  "build": {"task": "wotex.ble.native.build", "options": {"optimization": "release"}, "features": ["bluez", "libdbus", "runtime-guardian"]},
+  "build": {"task": "wotex.ble.native.build", "options": {"optimization": "release", "linux_aarch64_assembly": "test/interop/provisioned/assembly/assemble.exs"}, "features": ["bluez", "libdbus", "runtime-guardian"]},
   "qualification": {"task": "wotex.native.test", "options": {"suite": "libdbus"}, "features": ["interop", "native"]},
   "outputs": [
     {"path": "output/bin/wotex-ble-host", "kind": "file", "mode": 493, "required": true},
     {"path": "output/bin/wotex-ble-guardian", "kind": "file", "mode": 493, "required": true},
     {"path": "output/bin/dbus-daemon", "kind": "file", "mode": 493, "required": true},
-    {"path": "output/lib/libdbus-1.so.3", "kind": "file", "mode": 420, "required": true}
+    {"path": "output/lib/libdbus-1.so.3", "kind": "file", "mode": 420, "required": true},
+    {"path": "components.json", "kind": "file", "mode": 420, "required": false},
+    {"path": "notices.json", "kind": "file", "mode": 420, "required": false},
+    {"path": "source-build.json", "kind": "file", "mode": 420, "required": false}
   ],
   "compatibility": {"ipc": "wotex-ble-json-lines-v1", "otp": "27-or-newer"},
   "external_libraries": ["ld-linux-aarch64.so.1", "ld-linux-x86-64.so.2", "libc.so.6", "libexpat.so.1", "libgcc_s.so.1", "libm.so.6", "libstdc++.so.6"],

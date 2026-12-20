@@ -3,7 +3,7 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.2.1
+  version: 1.2.2
   owner: wotex-ble
   updated: 2026-12-20
 ---
@@ -970,6 +970,37 @@ workspace paths out of portable records. Include an inventory of
 components and notices for the package, pinned JSON header, libdbus
 and system dependencies. Compare two assemblies, verify the artifact
 and exercise cache adoption and reuse offline.
+
+The repository-only check uses the production inventory. Run it in the
+disposable Linux environment described by
+`test/interop/provisioned/assembly/linux.json` with the pinned tools,
+preinstalled dependencies, no network and a verified B01 workspace.
+The assembly process needs root ownership to reproduce the system file
+metadata inside that workspace. Keep it separate from the unprivileged
+consumer. Set `REVISION` to the full commit of the clean input tree and
+`NATIVE_SHA256` to the independently retained B01 manifest digest. Supply
+a fresh absolute `WORK` outside the checkout and the native workspace.
+
+```sh
+mix run --no-start packages/wotex-ble/test/interop/provisioned/assembly/assemble.exs \
+  --revision "$REVISION" --native "$NATIVE" \
+  --manifest-sha256 "$NATIVE_SHA256" --workspace "$WORK"
+```
+
+The check requires verified reuse of B01 before and after packaging.
+It produces `bluez.tar`, `closure.json` and `assembly.json`. The latter
+binds the revision, build, payload, transport and closure. An operator
+must approve its digest independently. The argument naming a revision
+does not authenticate the input tree. All four B01 outputs and the
+three comparison records `source-build.json`, `components.json` and
+`notices.json` are mandatory in this experiment. The records stay
+optional for ordinary B01 builds. The source record normalizes
+workspace paths and identifies the original manifest by digest.
+Compare two packages of that same build. Check the first adoption
+and reuse offline and require failures for a different build or
+target, a change to any payload file, a missing record or guardian,
+a changed library mode and an incomplete system closure. The cache
+holds verified material for staging. It conveys no launch authority.
 
 The deployed bundle is a dedicated read-only mount at `/opt/ble`.
 Every deployed payload entry is root-owned. The only executables are

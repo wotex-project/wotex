@@ -1,6 +1,6 @@
 # Wotex BLE completion contract
 
-Plan version: 1.13.1. Package baseline: 0.1.0.
+Plan version: 1.13.2. Package baseline: 0.1.0.
 
 The Linux build and software lanes use libdbus 1.16.6 as pinned in
 [WBL.07](../specs/WBL.07-native-backend.md). Rebuild each native workspace
@@ -164,6 +164,12 @@ closed loader inventory, independent operation counts, real bus
 denial, two owners, an uncertain write, a fenced stream gap and
 observed retirement. Record this software result separately from
 controller and device evidence.
+
+Use the B06 assembly check to compare two bundles and their verified
+system closures. Require the exact three comparison records alongside
+all four production files. Keep the approved assembly digest separate
+from the cache. Record the original B01 manifest digest and the test
+source revision. A successful assembly alone cannot qualify deployment.
 
 Verify the mode of every output against the production inventory. Check
 the exact loader paths in the native build and refuse missing, extra,

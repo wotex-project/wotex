@@ -1,0 +1,101 @@
+{
+  "architecture": "aarch64",
+  "base": "hexpm/elixir:1.20.2-erlang-29.0.4-ubuntu-noble-20260730.1@sha256:e9301bad4a5e7238674db45a8cc00cb3a80310a037294fc6f8616d1ed9c0b796",
+  "elixir": "1.20.2",
+  "otp": "29.0.4",
+  "schema": "wotex.ble-linux-inputs@1",
+  "system": {
+    "files": {
+      "/etc/ld.so.cache": {
+        "mode": 420,
+        "sha256": "ed7f8529147681b4c42e98952bead4782660df730cb6ee4162133a116551a9f4",
+        "size": 9732
+      },
+      "/usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1": {
+        "mode": 493,
+        "sha256": "acdf33063ca493829e874f3f458e6f4f7d5fbb7ced05837a10a09d246a277455",
+        "size": 203968
+      },
+      "/usr/lib/aarch64-linux-gnu/libc.so.6": {
+        "mode": 493,
+        "sha256": "6eed7e5389a9d692988c624d153b1b963a3d4a8759985b0d6db215c7514f7c4e",
+        "size": 1722920
+      },
+      "/usr/lib/aarch64-linux-gnu/libexpat.so.1.9.1": {
+        "mode": 420,
+        "sha256": "598f7d8ae4cbb6cf5b7a0971808658e6f4427f0314782a0dd1b1ba8b13d22984",
+        "size": 198720
+      },
+      "/usr/lib/aarch64-linux-gnu/libgcc_s.so.1": {
+        "mode": 420,
+        "sha256": "4b1fc3679b4d1a1881b53e8f86c68c204f36964719676f9caf367b44da547926",
+        "size": 133696
+      },
+      "/usr/lib/aarch64-linux-gnu/libm.so.6": {
+        "mode": 420,
+        "sha256": "5324b340093a58cb069cc81fca712b2c4adf8e18925b2839c507338f46a3df47",
+        "size": 591800
+      },
+      "/usr/lib/aarch64-linux-gnu/libstdc++.so.6.0.33": {
+        "mode": 420,
+        "sha256": "d7f319713aa3467b5692f82173ef1e3c79c5a797baad6cdd093e65cf880b0621",
+        "size": 2633224
+      }
+    },
+    "links": {
+      "/lib": "usr/lib",
+      "/usr/lib/aarch64-linux-gnu/libexpat.so.1": "libexpat.so.1.9.1",
+      "/usr/lib/aarch64-linux-gnu/libstdc++.so.6": "libstdc++.so.6.0.33",
+      "/usr/lib/ld-linux-aarch64.so.1": "aarch64-linux-gnu/ld-linux-aarch64.so.1"
+    },
+    "packages": {
+      "libc6": {
+        "copyright": "d3c95b56fa33e28b57860580f0baf4e4f4de2a268a2b80f1d031a5191bade265",
+        "version": "2.39-0ubuntu8.13"
+      },
+      "libexpat1": {
+        "copyright": "60919fe1a156395ff14511bb6ff79756c50ade2fff59ac60c9bae1d8a7fe6292",
+        "version": "2.6.1-2ubuntu0.9"
+      },
+      "libgcc-s1": {
+        "copyright": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+        "version": "14.2.0-4ubuntu2~24.04.2"
+      },
+      "libstdc++6": {
+        "copyright": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+        "version": "14.2.0-4ubuntu2~24.04.2"
+      }
+    }
+  },
+  "tar_sha256": "241a4105e9efc361cbb54aa314b7449540f85bd1d97637b4db2dae6191033dc5",
+  "tools": {
+    "c++": {
+      "path": "/usr/bin/c++",
+      "sha256": "9a03d440b5bab3db91104ff5d687f69c1d2035d350689e743bc679d8b2136407"
+    },
+    "cc": {
+      "path": "/usr/bin/cc",
+      "sha256": "12e0b13fbf7cdf59370787d592b893331513482b1b4dd8a860f5bd96c9cd4cad"
+    },
+    "cmake": {
+      "path": "/usr/bin/cmake",
+      "sha256": "05e8a03ddf5a5075139760bcf4fc5bb73112246c5cd796dc85854589cfa502cb"
+    },
+    "ninja": {
+      "path": "/usr/bin/ninja",
+      "sha256": "6e1421e278aab982b02cb43c68957ae8d3580444ad865323ff2823e243d7ed30"
+    },
+    "pkg-config": {
+      "path": "/usr/bin/pkg-config",
+      "sha256": "b21b58e97876992968c82d823d74034abbc6a4176f8c9d5f2e0400f343e73fc1"
+    },
+    "readelf": {
+      "path": "/usr/bin/readelf",
+      "sha256": "dc3017bf9b9e5714db73bae11490ad87925fec05fbc8372f832244b9cf813511"
+    },
+    "xz": {
+      "path": "/usr/bin/xz",
+      "sha256": "a64a0ec37778f6d256a5234ff0aa061ce595737ba18b4048e75faaa17c48ec6c"
+    }
+  }
+}
