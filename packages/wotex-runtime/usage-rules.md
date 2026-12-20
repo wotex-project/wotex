@@ -24,6 +24,9 @@ separately.
   admission against fresh inputs before execution. Fence the old generation
   until its resource cleanup is confirmed. Keep an uncertain write or Action
   outcome separate from that cleanup and never replay it automatically.
+- Before a native start, compare the driver's independent observations and
+  the owner's pinned plan with `Plan.revalidate_native/3`. Keep the verified
+  deployment immutable through execution.
 - Keep update verification and durable version state in the consumer.
   Serialize the final version check with publication of the approved
   receipt. Keep the last complete record readable during a failed update.

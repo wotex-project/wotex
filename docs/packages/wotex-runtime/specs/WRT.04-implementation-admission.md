@@ -1,6 +1,6 @@
 # WRT.04: Optional implementation admission
 
-Specification `WRT.04@1.1.6`. Package owner: `wotex_runtime`.
+Specification `WRT.04@1.2.0`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 The uppercase MUST, MUST NOT, SHOULD and MAY state obligations of this optional
 profile. The A07 pure values are implemented; binding qualification remains open. WRT.01–03 consumers remain
@@ -411,6 +411,7 @@ is never proof of trust. Execution revalidates against current trusted inputs.
 | `Admission.new/2` | Descriptor and Inputs -> admitted value after A04 in order |
 | `Admission.revalidate/2` | Admission and current Inputs -> `:ok` or structured error; rerun A04 and compare all bound identities, scope, target, permissions, limits and horizon, excluding only the new observation time |
 | `Plan.new/4` | Admission, non-secret JSON-compatible configuration map, InstanceKey, explicit pure schema-validator function -> validated plan |
+| `Plan.revalidate_native/3` | Plan, current Inputs and the binding observation below -> `:ok` or a structured refusal before native acquisition |
 | `InstanceKey.new/1` | Closed atom-keyed map `consumer_scope`, `instance_id`, `generation` under WRT.05 L01 -> validated instance key |
 | `Error.new/3` | Fixed code, fixed phase, closed atom-keyed details map `field`, `descriptor_sha256`, `instance_key` -> error; unknown/malformed construction input returns `invalid_admission_inputs` with null details |
 
@@ -505,6 +506,30 @@ and MUST be pure: no I/O, clocks, ambient state or code discovery. Malformed
 returns and raised/exited/thrown callbacks become `invalid_configuration`
 without the foreign reason. Plan construction invokes it once after generic
 bounds and exact schema-reference checks, before producing a plan.
+
+For a native plan, the binding can call `Plan.revalidate_native/3` at
+the last point before acquisition. Revalidate the retained plan, then
+run `Admission.revalidate/2` against current inputs. Propagate these
+refusals unchanged. A plan without a native artifact fails with
+`incompatible_binding`. Compare a closed atom-keyed observation containing
+exactly these fields, in order.
+
+| Field | Required match | Failure |
+|---|---|---|
+| `instance_key` | Owner's pinned InstanceKey equals the plan's key, including generation | `invalid_instance` or `stale_generation` for another generation of the same instance |
+| `plan_sha256` | Owner's pinned plan digest, including configuration | `identity_mismatch` |
+| `artifact`, `entrypoint` | Observed A02 artifact and executable relative path match the admitted descriptor exactly | `artifact_unverified` |
+| `closure_sha256` | Observed loader and dependency closure matches the current Verification | `artifact_unverified` |
+| `deployment_evidence_sha256` | Immutable deployment evidence matches the same Verification | `deployment_mutable` |
+| `enforcement` | Observed profile equals the registration, including the complete ordered guarantee list, and current policy contains all those guarantees | `enforcement_unavailable` |
+
+A missing or extra field fails with `invalid_admission_inputs`. Comparison
+failures have phase `execution` and disclose no observation values. The
+binding obtains observations from its own trusted verifier and owner.
+Copying fields from the descriptor or trusting a child's echo supplies
+no evidence. Runtime performs no filesystem lookup and starts no child.
+The binding must preserve immutable deployment, privileges, isolation and
+the original deadline through the actual handoff.
 
 `Error` has exactly `code`, `phase`, `class`, `field`, `descriptor_sha256`,
 `instance_key`. Identity/details may be null until validated. No general-purpose

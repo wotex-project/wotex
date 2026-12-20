@@ -1,6 +1,6 @@
 # Wotex Runtime completion contract
 
-Plan `WRT-C@1.6.12` governs package `wotex_runtime 0.1.0`. It defines durable
+Plan `WRT-C@1.7.0` governs package `wotex_runtime 0.1.0`. It defines durable
 requirements, not mutable approval or progress. Requirement changes need review
 and a plan revision; historical Git content remains immutable. The normative
 catalogue is `docs/packages/wotex-runtime/specs/catalogue.yaml`.
@@ -47,7 +47,7 @@ acquire an SDK dependency or native process manager.
 
 ## Optional implementation delivery
 
-WRT.04 at 1.1.6, WRT.05 at 1.1.4 and WRT.06 at 1.4.5 are optional contracts
+WRT.04 at 1.2.0, WRT.05 at 1.1.4 and WRT.06 at 1.4.5 are optional contracts
 with specified APIs and receipt formats. WRT.04 admission, WRT.05 lifecycle values and WRT.06's trusted BEAM
 codec seam are implemented; their native and independent-consumer qualification
 remain open in the package
@@ -74,6 +74,12 @@ the specification/catalogue first. Planned vectors and schemas are not executed
 evidence. Promote each specification only after its own complete obligation
 set and real integration pass; leave unavailable platform, independent
 adoption and physical evidence explicitly unproven.
+
+For a native activation, compare the independently observed entrypoint,
+deployment, closure and enforcement with the current decision and the
+owner's pinned plan and generation. Check each substitution separately
+before acquisition. A successful comparison still requires the binding
+to retain custody of the verified bytes through execution.
 
 Reject inconsistent admissions even when a test recomputes every affected
 record digest. Check that the schema validator receives no call. In an

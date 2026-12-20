@@ -49,7 +49,11 @@ must validate the signatures, root, validity, revocation and saved versions
 before supplying a decision. If installations can overlap, serialize
 the final version check and publication of the approved receipt. A failed
 update never selects a local pin.
-The binding owns native verification, isolation and process custody. Ordinary
+For a native start, call `Plan.revalidate_native/3` with the plan, current
+inputs and the binding's independent observation of the deployment. Supply
+the owner's pinned plan digest and instance key. Reject any substitution
+before acquiring a resource. The binding owns native verification, isolation
+and process custody. Ordinary
 ConsumedThing and ExposedThing use remains independent of descriptors.
 `Lifecycle.new/1` constructs a passive admitted instance. `Lifecycle.transition/2`
 applies generation-bound observations and keeps cleanup outcomes explicit.

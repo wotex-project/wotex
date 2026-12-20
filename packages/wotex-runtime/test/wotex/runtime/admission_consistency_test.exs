@@ -2,8 +2,124 @@ defmodule Wotex.Runtime.AdmissionConsistencyTest do
   @moduledoc false
 
   use ExUnit.Case, async: true
-  alias Wotex.Runtime.Implementation.{Admission, Error, JSON, Plan, Registration}
+
+  alias Wotex.Runtime.Implementation.{
+    Admission,
+    Error,
+    JSON,
+    Plan,
+    Policy,
+    Registration,
+    Verification
+  }
+
   alias Wotex.Runtime.TestSupport.ImplementationFactory, as: F
+
+  describe "native activation" do
+    setup do
+      descriptor = F.descriptor(F.native_map())
+
+      {:ok, receipt} =
+        Verification.new(Map.put(F.verification_map(descriptor), "closure_sha256", F.hash("1")))
+
+      inputs = %{F.inputs(descriptor) | verification: receipt}
+      {:ok, admission} = Admission.new(descriptor, inputs)
+      {:ok, plan} = Plan.new(admission, %{}, F.key(), fn _, _ -> :ok end)
+
+      observed = %{
+        plan_sha256: plan.sha256,
+        instance_key: F.key(),
+        artifact: F.native_map()["artifact"],
+        entrypoint: "bin/codec",
+        closure_sha256: F.hash("1"),
+        deployment_evidence_sha256: F.hash(),
+        enforcement: F.enforcement(descriptor)
+      }
+
+      {:ok, plan: plan, inputs: inputs, observed: observed}
+    end
+
+    test "only the pinned instance, executable and complete closure pass", ctx do
+      %{plan: plan, inputs: inputs, observed: observed} = ctx
+      assert :ok = Plan.revalidate_native(plan, %{inputs | now_ms: 101}, observed)
+
+      for {code, replacement} <- [
+            {:invalid_instance, %{observed | instance_key: nil}},
+            {:invalid_instance, %{observed | instance_key: %{F.key() | consumer_scope: "other"}}},
+            {:invalid_instance, %{observed | instance_key: %{F.key() | instance_id: "other"}}},
+            {:invalid_instance, %{observed | instance_key: %{F.key() | generation: 1.0}}},
+            {:stale_generation, %{observed | instance_key: F.key(2)}},
+            {:identity_mismatch, %{observed | plan_sha256: F.hash("f")}},
+            {:artifact_unverified, %{observed | entrypoint: "secret-canary"}},
+            {:artifact_unverified, %{observed | closure_sha256: F.hash("f")}},
+            {:deployment_mutable, %{observed | deployment_evidence_sha256: F.hash("f")}},
+            {:enforcement_unavailable, %{observed | enforcement: nil}}
+          ] do
+        assert {:error, %Error{code: ^code, phase: :execution} = error} =
+                 Plan.revalidate_native(plan, inputs, replacement)
+
+        refute inspect(error) =~ "secret-canary"
+      end
+
+      {:ok, changed_plan} =
+        Plan.new(plan.admission, %{"format" => 1}, F.key(), fn _, _ -> :ok end)
+
+      assert {:error, %Error{code: :identity_mismatch}} =
+               Plan.revalidate_native(changed_plan, inputs, observed)
+
+      for field <- Map.keys(observed.artifact) do
+        changed = put_in(observed, [:artifact, field], "secret-canary")
+
+        assert {:error, %Error{code: :artifact_unverified}} =
+                 Plan.revalidate_native(plan, inputs, changed)
+      end
+
+      for changed <- [
+            nil,
+            Map.put(observed, :path, "secret-canary")
+            | Enum.map(Map.keys(observed), &Map.delete(observed, &1))
+          ] do
+        assert {:error, %Error{code: :invalid_admission_inputs}} =
+                 Plan.revalidate_native(plan, inputs, changed)
+      end
+    end
+
+    test "rechecks the plan and all current decisions before matching observations", ctx do
+      %{plan: plan, inputs: inputs, observed: observed} = ctx
+
+      assert {:error, %Error{code: :invalid_configuration}} =
+               Plan.revalidate_native(%{plan | configuration: %{"other" => 1}}, inputs, observed)
+
+      assert {:error, %Error{code: :incompatible_binding}} =
+               Plan.revalidate_native(F.plan(), F.inputs(), observed)
+
+      {:ok, denied} = Policy.new(Map.put(inputs.policy.value, "security_status", "denied"))
+
+      assert {:error, %Error{code: :security_denied}} =
+               Plan.revalidate_native(plan, %{inputs | policy: denied}, nil)
+
+      {:ok, changed} =
+        Verification.new(Map.put(inputs.verification.value, "closure_sha256", F.hash("f")))
+
+      assert {:error, %Error{code: :stale_admission}} =
+               Plan.revalidate_native(plan, %{inputs | verification: changed}, %{
+                 observed
+                 | closure_sha256: F.hash("f")
+               })
+
+      {:ok, narrowed} =
+        Policy.new(
+          put_in(inputs.policy.value, ["enforcement", "guarantees"], ["immutable_deployment"])
+        )
+
+      current = %{inputs | policy: narrowed}
+      {:ok, admission} = Admission.new(plan.admission.descriptor, current)
+      {:ok, other} = Plan.new(admission, %{}, F.key(), fn _, _ -> :ok end)
+
+      assert {:error, %Error{code: :enforcement_unavailable}} =
+               Plan.revalidate_native(other, current, %{observed | plan_sha256: other.sha256})
+    end
+  end
 
   test "a recomputed identity cannot make an impossible observation time or native limit valid" do
     d = F.descriptor(F.native_map())
