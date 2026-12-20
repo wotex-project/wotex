@@ -3,7 +3,7 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.2.3
+  version: 1.2.4
   owner: wotex-ble
   updated: 2026-12-20
 ---
@@ -1026,6 +1026,39 @@ libstdc++ and libexpat. Bind their resolved bytes, known system links
 and loader cache. Reject preload configuration, extra mounts on
 protected paths or a different loader route. Observe the actual host
 and guardian mappings and compare them to the approved set.
+
+### Staging and independent observation
+
+For each arm supply a new, empty volume mounted at `/opt/ble` in a
+disposable provisioning container. Run one of these commands with no
+network and require a successful exit before exposing that volume.
+
+```sh
+stage=packages/wotex-ble/test/interop/provisioned/stage.exs
+mix run --no-start "$stage" --workspace "$WORK" --assembly-sha256 "$PIN" --source "$NATIVE"
+mix run --no-start "$stage" --workspace "$WORK" --assembly-sha256 "$PIN" --offline
+```
+
+The source arm reverifies B01 and copies the four runtime files directly
+from its outputs. The offline arm takes the verified cache entry. Both
+must match the approved manifest before and after transfer. Keep the two
+volumes separate. Discard a failed volume in full. Supply only the staged
+read-only volume to each installed consumer, with the approved assembly
+digest from the independent check decision. No build workspace is needed
+by the consumer.
+
+`Deployment.verify/1` checks the ten files, four directories starting at
+the mount, loader cache, six system libraries including the interpreter,
+four system links, closure and process restrictions. Run it in the private
+Linux namespace as UID and GID 65534. Check refusals for a different pin,
+UID, writable mount, nested mount, excessive memory ceiling, loader override,
+changed bytes of each deployed file, wrong mode or owner, added or missing
+entries and symbolic or hard links. Check the original again after the
+controls. `Processes.observe!/1` matches the Port owner and guardian to their
+actual OS processes, checks the host parent, compares every mapped file
+path and inode and records resident memory. Confirm both PIDs have gone
+after shutdown. Keep this observation separate from link ownership and
+physical device effects.
 
 ### Ownership and policy
 
