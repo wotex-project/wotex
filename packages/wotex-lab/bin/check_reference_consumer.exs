@@ -35,6 +35,10 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
   @large_tests ~w(--only reference_large_file
                   test/wotex_lab_workbench/hosted_investigation_test.exs
                   test/wotex_lab_workbench/documentation_publication_test.exs)
+  @formal_tests ~w(--only reference_formal
+                  test/wotex_lab_workbench/formal_test.exs
+                  test/wotex_lab_workbench/sessions_room_test.exs
+                  test/wotex_lab_workbench_web/workbench_live_test.exs)
   @images %{
     broker: "eclipse-mosquitto:2",
     grafana:
@@ -75,7 +79,8 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     work = Wotex.Lab.Check.WorkDirectory.create!(root, :reference)
     started = System.monotonic_time()
     identities = source_identities(root, host_source)
-    lanes = lanes()
+    engine = maude_engine()
+    lanes = lanes(engine)
     IO.puts("lanes: " <> Enum.map_join(lanes, ", ", fn {lane, on?} -> "#{lane}=#{on?}" end))
 
     checkout = checkout!(root, host_source, work)
@@ -111,7 +116,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       lab_graph = resolve!(lab_consumer, environment, "Lab")
       lab_resolved = inspect_graph!(lab_consumer, admitted, lab_graph, local_names)
       compile!(lab_consumer, environment, "Lab")
-      lab_result = suite!(runner, lab_consumer, environment ++ lab_lane_env(lanes), work)
+      lab_result = suite!(runner, lab_consumer, environment ++ lab_lane_env(lanes, engine), work)
       File.write!(Path.join(work, "lab-test-output.txt"), lab_result.output)
 
       workbench_graph = resolve!(workbench_consumer, environment, "Workbench")
@@ -153,6 +158,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       large_passed? =
         successful?(large_result, large_summary) and match?({:ok, %{tests: 2}}, large_summary)
 
+      formal = formal_suite!(runner, workbench_consumer, environment, work, engine)
       lab_summary = ReferenceSummary.parse(lab_result.output)
       workbench_summary = ReferenceSummary.parse(workbench_result.output)
       unchanged? = identities == source_identities(root, host_source) and source_cohort?()
@@ -175,6 +181,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
             large_result: large_result,
             large_summary: large_summary,
             large_passed?: large_passed?,
+            formal: formal,
             lab_summary: lab_summary,
             workbench_summary: workbench_summary,
             lab_resolved: lab_resolved,
@@ -189,7 +196,8 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       IO.puts("evidence retained at #{evidence}")
 
       (successful?(lab_result, lab_summary) and
-         successful?(workbench_result, workbench_summary) and large_passed? and unchanged?) ||
+         successful?(workbench_result, workbench_summary) and large_passed? and
+         formal.status in [:pass, :not_run] and unchanged?) ||
         abort("reference programme failed, emitted an invalid summary or changed source")
 
       IO.puts(
@@ -472,7 +480,38 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       ReferenceSummary.successful?(result.status, summary)
   end
 
-  defp lanes do
+  defp formal_suite!(_, _, _, _, nil) do
+    %{status: :not_run, fixtures: %{}, outcomes: %{}}
+  end
+
+  defp formal_suite!(runner, consumer, env, work, engine) do
+    env =
+      env ++ [{"WOTEX_LAB_MAUDE", engine.path}, {"WOTEX_LAB_REFERENCE_MAUDE_DIGEST", engine.digest}]
+
+    result = suite!(runner, consumer, env, work, @formal_tests)
+    File.write!(Path.join(work, "workbench-formal-test-output.txt"), result.output)
+    summary = ReferenceSummary.parse(result.output)
+    counts = counts(summary, result)
+    unchanged? = Digest.file(engine.path) == {:ok, engine.digest}
+
+    passed? = successful?(result, summary) and counts.tests == 3 and unchanged?
+
+    %{
+      status: suite_status(passed?),
+      fixtures: %{"maude" => engine.digest},
+      outcomes: %{
+        formal_tests: counts.tests,
+        formal_failures: counts.failures,
+        formal_excluded: counts.excluded,
+        formal_exit_status: counts.exit_status,
+        formal_output_bytes: counts.output_bytes,
+        formal_summary_valid: match?({:ok, _}, summary),
+        formal_engine_unchanged: unchanged?
+      }
+    }
+  end
+
+  defp lanes(engine) do
     docker = docker?()
     greptime = docker and image?(@images.greptime)
 
@@ -480,18 +519,18 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       broker: docker and image?(@images.broker),
       grafana: greptime and image?(@images.grafana),
       greptime: greptime,
-      maude: maude_path() != nil
+      maude: engine != nil
     }
   end
 
-  defp lab_lane_env(lanes) do
+  defp lab_lane_env(lanes, engine) do
     if(lanes.broker, do: [{"WOTEX_LAB_BROKER", "1"}], else: [{"WOTEX_LAB_BROKER", nil}]) ++
       if(lanes.greptime,
         do: [{"WOTEX_LAB_GREPTIME", "1"}],
         else: [{"WOTEX_LAB_GREPTIME", nil}]
       ) ++
       if(lanes.maude,
-        do: [{"WOTEX_LAB_MAUDE", maude_path()}],
+        do: [{"WOTEX_LAB_MAUDE", engine.path}],
         else: [{"WOTEX_LAB_MAUDE", nil}]
       )
   end
@@ -533,9 +572,11 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     )
   end
 
-  defp maude_path do
-    case System.get_env("WOTEX_LAB_MAUDE") do
-      path when is_binary(path) -> if File.regular?(path), do: path
+  defp maude_engine do
+    with path when is_binary(path) <- System.get_env("WOTEX_LAB_MAUDE"),
+         true <- File.regular?(path) do
+      %{path: Path.expand(path), digest: Digest.file!(path)}
+    else
       _ -> nil
     end
   end
@@ -633,7 +674,10 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     {:ok, lock_digest} = Digest.tree(root, ["mix.lock", "hosts/workbench/mix.lock"])
     lab_passed? = successful?(lab_result, lab_summary)
     workbench_passed? = successful?(workbench_result, workbench_summary)
-    passed? = lab_passed? and workbench_passed? and result.large_passed? and unchanged?
+
+    passed? =
+      lab_passed? and workbench_passed? and result.large_passed? and
+        result.formal.status in [:pass, :not_run] and unchanged?
 
     dependencies =
       admitted
@@ -662,6 +706,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         id: "WLB-C10:reference-consumer:workbench-large-files",
         status: suite_status(result.large_passed?)
       },
+      %{id: "WLB-C10:reference-consumer:workbench-formal", status: result.formal.status},
       %{id: "WLB-C10:reference-consumer:unchanged-source", status: suite_status(unchanged?)},
       %{id: "WLB-C10:reference-consumer:runner-containment", status: suite_status(passed?)},
       %{
@@ -688,7 +733,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         source_tree_digest: source_tree_digest,
         lock_digest: lock_digest,
         dependencies: dependencies,
-        fixtures: %{},
+        fixtures: result.formal.fixtures,
         seed: @seed,
         toolchain: Digest.toolchain(Nx.BinaryBackend),
         budgets: %{
@@ -706,31 +751,32 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
           "workbench-resolved:#{length(workbench_resolved)}"
         ],
         assertions: assertions,
-        outcomes: %{
-          checkout_tests: result.checkout.tests,
-          checkout_excluded: result.checkout.excluded,
-          lab_summary_valid: match?({:ok, _}, lab_summary),
-          workbench_summary_valid: match?({:ok, _}, workbench_summary),
-          lab_tests: lab.tests,
-          lab_failures: lab.failures,
-          lab_excluded: lab.excluded,
-          lab_exit_status: lab.exit_status,
-          lab_output_bytes: lab.output_bytes,
-          workbench_tests: workbench.tests,
-          workbench_failures: workbench.failures,
-          workbench_excluded: workbench.excluded,
-          workbench_exit_status: workbench.exit_status,
-          workbench_output_bytes: workbench.output_bytes,
-          large_summary_valid: match?({:ok, _}, result.large_summary),
-          large_tests: large.tests,
-          large_failures: large.failures,
-          large_excluded: large.excluded,
-          large_exit_status: large.exit_status,
-          large_output_bytes: large.output_bytes,
-          git_on_path: false,
-          source_artifacts: true,
-          archive_only_dependencies: true
-        },
+        outcomes:
+          Map.merge(result.formal.outcomes, %{
+            checkout_tests: result.checkout.tests,
+            checkout_excluded: result.checkout.excluded,
+            lab_summary_valid: match?({:ok, _}, lab_summary),
+            workbench_summary_valid: match?({:ok, _}, workbench_summary),
+            lab_tests: lab.tests,
+            lab_failures: lab.failures,
+            lab_excluded: lab.excluded,
+            lab_exit_status: lab.exit_status,
+            lab_output_bytes: lab.output_bytes,
+            workbench_tests: workbench.tests,
+            workbench_failures: workbench.failures,
+            workbench_excluded: workbench.excluded,
+            workbench_exit_status: workbench.exit_status,
+            workbench_output_bytes: workbench.output_bytes,
+            large_summary_valid: match?({:ok, _}, result.large_summary),
+            large_tests: large.tests,
+            large_failures: large.failures,
+            large_excluded: large.excluded,
+            large_exit_status: large.exit_status,
+            large_output_bytes: large.output_bytes,
+            git_on_path: false,
+            source_artifacts: true,
+            archive_only_dependencies: true
+          }),
         durations: %{gate_ms: elapsed},
         cleanup: %{
           status: if(passed?, do: :ok, else: :failed),

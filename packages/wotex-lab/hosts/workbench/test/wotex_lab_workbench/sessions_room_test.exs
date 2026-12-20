@@ -197,9 +197,6 @@ defmodule WotexLabWorkbench.SessionsRoomTest do
     assert dataset.rows > 0 and dataset.rows <= 100
     assert String.starts_with?(dataset.digest, "sha256:")
 
-    assert {:error, :unsupported} =
-             Room.verify(session.room, :no_simultaneous_heat_cool, :safe)
-
     snapshot = Room.snapshot(session.room)
     report = Report.build(snapshot)
     assert report["session"] == session.id
@@ -207,6 +204,33 @@ defmodule WotexLabWorkbench.SessionsRoomTest do
     assert {:ok, json} = Report.encode(report)
     assert byte_size(json) < 1_048_576
     assert Jason.decode!(json)["session"] == session.id
+  end
+
+  @tag :reference_formal
+  test "a model counterexample enters only its own report and grants no Action", %{
+    registry: registry
+  } do
+    {:ok, session} = Sessions.open(registry)
+    {:ok, session} = Sessions.admit(registry, session.token, :verify)
+    {:ok, other} = Sessions.open(registry)
+    {:ok, other} = Sessions.admit(registry, other.token, :verify)
+    result = Room.verify(session.room, :no_simultaneous_heat_cool, :broken_both)
+    snapshot = Room.snapshot(session.room)
+    report = Report.build(snapshot)
+
+    if System.get_env("WOTEX_LAB_MAUDE") do
+      assert {:ok, %{status: :counterexample, counterexample: [_ | _]} = trace} = result
+      assert snapshot.formal == [trace]
+      assert report["formal"] == [Wotex.Lab.Formal.Result.to_map(trace)]
+    else
+      assert result == {:error, :unsupported}
+      assert snapshot.formal == []
+      assert report["formal"] == []
+    end
+
+    assert snapshot.runs == []
+    assert %{decisions: [], refusals: []} = snapshot.policy
+    assert Room.snapshot(other.room).formal == []
   end
 
   test "session configuration, limits, themes and expiry fail explicitly", %{lab: lab} do

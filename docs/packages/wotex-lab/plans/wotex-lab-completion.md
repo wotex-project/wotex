@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.39.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.40.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.40.0 adds three installed Workbench checks to WLB-C10 when
+the operator supplies Maude. Keep engine absence, positive model results
+and counterexamples distinct in the reference record.
 
 Version 1.39.0 extends WLB-C14 to every generated route at both browser
 widths. Check the original output digest, distinct route partition and
@@ -396,6 +400,9 @@ package's spec, regression-test and verification workflow.
 The gates in WLB.08 are independent: foundation, package contents, base archive
 consumer, full-host Workbench archive, reference consumer, documentation
 distribution, general distribution, public candidate, stable API.
+Exercise the Workbench reference consumer without a formal engine. When
+Maude is supplied, independently check the admitted binary, bounded model
+results and session reports against the installed Workbench as well.
 Record exact commands, source tree/lock/artifact/schema/model digests,
 toolchains, resource envelope and claim dimensions. The source gates determine
 implementation status. Hosted adoption, publication, physical hardware and

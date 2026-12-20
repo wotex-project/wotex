@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.10.1. Contract: accepted. Source status: the workspace
+Specification version: 0.11.0. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,10 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.11.0 keeps the ordinary Workbench reference run independent of
+Maude. When the operator supplies the engine, it also exercises the installed
+Workbench with that exact engine in a separate process.
 
 Version 0.10.1 includes the publication batch helper in the inputs of
 the Workbench archive check. Keep its explicit release smoke sample
@@ -272,8 +276,19 @@ already provisioned image; a missing Greptime image no longer disables the
 broker lane or silently admits a database pull. No image is pulled by this
 admission step. The formal lane requires an explicitly supplied engine path. Clear inherited
 Lab settings before each child invocation and enable only the selected
-service inputs. The Lab invocation owns the formal lane. Exercise the
-Workbench's unsupported state without an operator-configured engine.
+service inputs. Keep the primary Workbench invocation free of an engine.
+Require explicit unsupported results and empty formal evidence there.
+
+When the operator supplies Maude, record its digest before the Lab suite.
+Use that engine for the Lab formal checks. Run a separate installed Workbench
+process with the engine and expected digest, the standard file limit and
+no other service lane. Require exactly three successful `:reference_formal`
+tests. Check the admitted engine and model identity, complete search in the
+safe model, the broken model's counterexample, isolation between sessions,
+unchanged Action decisions and the rendered and exported evidence. Verify
+the engine digest again after execution. Keep the digest in fixtures and
+the status and counts separate from the primary Workbench run. Without the
+engine record `not_run` for this additional check.
 The harness passes and records seed 1, requires one valid nonempty terminal
 ExUnit summary in addition to process exit success, and preserves failures and
 exclusions. Old-format totals are normalized to executed tests by subtracting

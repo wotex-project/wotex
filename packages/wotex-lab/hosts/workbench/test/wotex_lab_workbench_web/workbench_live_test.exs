@@ -540,22 +540,46 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLiveTest do
     {:ok, evidence, html} = live(recycle(conn), "/evidence")
     assert html =~ "Session report"
 
-    {property, _} = Enum.at(WotexLabWorkbench.Formal.properties(), 0)
-
-    html =
-      render_submit(element(evidence, "#formal-verify"), %{
-        "property" => Atom.to_string(property),
-        "variant" => "safe"
-      })
-
-    assert html =~ "unsupported"
-
     html = render_submit(element(evidence, "#investigation"), %{"prompt" => "status?"})
     assert html =~ "No investigation provider is configured"
 
     report = evidence_report(conn)
     assert [%{"rows" => rows}] = report["datasets"]
     assert rows > 0 and Map.fetch!(hd(report["runs"]), "experiment") == "window_anomaly"
+  end
+
+  @tag :reference_formal
+  test "the evidence page distinguishes model results from an unavailable engine", %{conn: conn} do
+    conn = get(conn, "/evidence") |> track_session()
+    {:ok, view, _} = live(recycle(conn), "/evidence")
+    render_click(element(view, "button[phx-click='start_room']"))
+
+    check = fn variant ->
+      render_submit(element(view, "#formal-verify"), %{
+        "property" => "no_simultaneous_heat_cool",
+        "variant" => variant
+      })
+    end
+
+    safe = check.("safe")
+
+    if System.get_env("WOTEX_LAB_MAUDE") do
+      assert safe =~ "verified_in_model · model thermal_control_v1"
+      assert check.("broken_both") =~ "counterexample · model thermal_control_v1"
+
+      assert [
+               %{"variant" => "safe", "status" => "verified_in_model", "counterexample" => nil},
+               %{
+                 "variant" => "broken_both",
+                 "status" => "counterexample",
+                 "counterexample" => [_ | _]
+               }
+             ] = evidence_report(conn)["formal"]
+    else
+      assert safe =~ "unsupported"
+      refute safe =~ "verified_in_model"
+      assert evidence_report(conn)["formal"] == []
+    end
   end
 
   defp canvas_event(view, id) do
