@@ -125,6 +125,25 @@ defmodule Wotex.Runtime.ImplementationAdmissionTest do
     end
   end
 
+  test "entrypoints cannot select a drive or URI scheme on any host" do
+    for path <- ["C:/bin/codec", "d:codec", "file:/opt/codec", "custom+v1:secret-canary"] do
+      value = Map.put(F.native_map(), "entrypoint", path)
+
+      assert {:error, %Error{code: :invalid_descriptor, phase: :parse} = error} =
+               Descriptor.decode(Jason.encode!(value))
+
+      refute inspect(error) =~ path
+      {:ok, digest} = JSON.digest(value)
+      copied = %Descriptor{value: value, sha256: digest}
+      assert {:error, %Error{code: :invalid_descriptor}} = Descriptor.to_map(copied)
+      assert {:error, %Error{code: :invalid_descriptor}} = Admission.new(copied, nil)
+    end
+
+    relative = Map.put(F.native_map(), "entrypoint", "bin/codec-v1")
+    assert {:ok, descriptor} = Descriptor.decode(Jason.encode!(relative))
+    assert {:ok, _} = Admission.new(descriptor, F.inputs(descriptor))
+  end
+
   test "SemVer grammar and compatibility follow independent version axes" do
     map = F.descriptor_map()
 

@@ -331,6 +331,7 @@ defmodule Wotex.Runtime.Implementation.Grammar do
 
   defp path?(value) do
     text?(value, 256) and not String.contains?(value, "\\") and
+      not Regex.match?(~r/\A[A-Za-z][A-Za-z0-9+.-]*:/, value) and
       not Regex.match?(~r/[\x00-\x1f\x7f]/, value) and
       case String.split(value, "/") do
         components when length(components) <= 16 ->

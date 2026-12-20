@@ -1,6 +1,6 @@
 # WRT.04: Optional implementation admission
 
-Specification `WRT.04@1.1.5`. Package owner: `wotex_runtime`.
+Specification `WRT.04@1.1.6`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 The uppercase MUST, MUST NOT, SHOULD and MAY state obligations of this optional
 profile. The A07 pure values are implemented; binding qualification remains open. WRT.01–03 consumers remain
@@ -132,6 +132,10 @@ bind to an exact deployed release/module registration. Native host and process
 codec entrypoints MUST name a verified executable regular payload file;
 absolute paths, empty/dot/dot-dot components, backslashes and symlinks fail.
 Paths containing NUL, C0 control characters or DEL also fail before file access.
+Reject a leading ASCII letter followed by zero or more ASCII letters, digits,
+`+`, `.` or `-` and a colon. This excludes URI schemes and drive prefixes
+on every host, including drive-relative paths. Apply the same rule to a
+retained descriptor before comparing receipts.
 An implementation's arguments and environment come only from its registered
 binding and explicit consumer configuration, never the descriptor.
 

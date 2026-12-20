@@ -1,8 +1,8 @@
 # Portable implementation delivery programme
 
-Plan `PD-P@1.5.0`, 2026-12-19. The original source review used
+Plan `PD-P@1.5.1`, 2026-12-20. The original source review used
 `c8c727a7c8c18fec82d80cc5ba88d246af3c67fc`. This revision targets
-[WRT.04 at 1.1.5](../packages/wotex-runtime/specs/WRT.04-implementation-admission.md),
+[WRT.04 at 1.1.6](../packages/wotex-runtime/specs/WRT.04-implementation-admission.md),
 [WRT.05 at 1.1.3](../packages/wotex-runtime/specs/WRT.05-implementation-lifecycle.md)
 and [WRT.06 at 1.4.4](../packages/wotex-runtime/specs/WRT.06-bounded-codec.md).
 The [Runtime catalogue](../packages/wotex-runtime/specs/catalogue.yaml)
