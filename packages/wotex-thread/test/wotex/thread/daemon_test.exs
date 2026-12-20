@@ -29,16 +29,40 @@ defmodule Wotex.Thread.DaemonTest do
     Task.await(task)
   end
 
-  test "timeouts close the socket and malformed configuration never creates a session" do
+  test "a short deadline closes the socket even if the send budget expires" do
     {path, task} =
       peer(fn socket ->
-        assert {:ok, _} = :gen_tcp.recv(socket, 0, 1000)
+        # The deadline starts before socket validation. A timeout may precede the send.
+        case :gen_tcp.recv(socket, 0, 1000) do
+          {:error, :closed} -> :ok
+          {:ok, "version\n"} -> assert {:error, :closed} = :gen_tcp.recv(socket, 0, 1000)
+        end
+      end)
+
+    assert {:ok, handle} = Daemon.connect(socket_path: path)
+    assert_timeout(handle, 10)
+    Task.await(task)
+  end
+
+  test "a silent peer receives exactly one command before the read times out" do
+    owner = self()
+
+    {path, task} =
+      peer(fn socket ->
+        send(owner, {:accepted, self()})
+        assert {:ok, "version\n"} = :gen_tcp.recv(socket, byte_size("version\n"), 1000)
         assert {:error, :closed} = :gen_tcp.recv(socket, 0, 1000)
       end)
 
     assert {:ok, handle} = Daemon.connect(socket_path: path)
-    assert {:error, %{code: :timeout}} = Daemon.request(handle, %{type: :version}, 10)
+    peer = task.pid
+    assert_receive {:accepted, ^peer}, 1000
+    assert_timeout(handle, 100)
     Task.await(task)
+  end
+
+  test "malformed configuration never creates a session" do
+    path = socket_path()
 
     for opts <- [
           [],
@@ -116,10 +140,20 @@ defmodule Wotex.Thread.DaemonTest do
     Task.await(task)
   end
 
-  defp peer(fun) do
-    path =
-      Path.join(System.tmp_dir!(), "wt-#{System.pid()}-#{System.unique_integer([:positive])}.sock")
+  defp assert_timeout(handle, timeout) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+    assert {:error, %{code: :timeout}} = Daemon.request(handle, %{type: :version}, timeout)
+    assert System.monotonic_time(:millisecond) >= deadline
+    assert Port.info(handle.socket) == nil
+    assert {:error, %{code: :transport_closed}} = Daemon.request(handle, %{type: :version}, 1000)
+  end
 
+  defp socket_path do
+    Path.join(System.tmp_dir!(), "wt-#{System.pid()}-#{System.unique_integer([:positive])}.sock")
+  end
+
+  defp peer(fun) do
+    path = socket_path()
     parent = self()
 
     task =
