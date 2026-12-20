@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.24.1. Status: iterative design review. Implementation: persistent
+Plan version: 0.24.2. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.24.2 repeats a server workflow with and without the packaged
+islands. Read the extracted Vite manifest to identify lazy dependencies.
+Keep the shared LiveSocket code available. Open the board, exercise all
+three experiments, return through Docs and compare the session evidence
+with the selected Runs.
 
 Version 0.24.1 checks the Thing inspector, history and analysis as the
 task container shrinks to 320 pixels and returns to expanded width. Keep

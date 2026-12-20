@@ -8,6 +8,7 @@ Code.require_file("support/archive_repository.exs", __DIR__)
 Code.require_file("support/release_review.exs", __DIR__)
 Code.require_file("support/renderer_sources.exs", __DIR__)
 Code.require_file("support/child_environment.exs", __DIR__)
+Code.require_file("support/workbench_browser.exs", __DIR__)
 
 defmodule Wotex.Lab.Check.WorkbenchArchive do
   @moduledoc false
@@ -40,14 +41,15 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
              hosts/workbench/package.json hosts/workbench/pnpm-lock.yaml
              bin/check_workbench_archive.exs bin/support/archive_repository.exs
              bin/support/child_environment.exs bin/support/release_review.exs
-             bin/support/renderer_sources.exs
+             bin/support/renderer_sources.exs bin/support/workbench_browser.exs
+             hosts/workbench/test/test_helper.exs hosts/workbench/test/e2e/archive_journeys_test.exs
              bin/support/work_directory.exs priv/provenance/workbench-bom.cdx.json
              priv/provenance/wotex-lab-api.json
              priv/provenance/wotex-lab-compatibility.json)
 
   @spec run([String.t()]) :: :ok
   def run(argv) do
-    {output, candidates, selection} = options!(argv)
+    {output, candidates, selection, browser?} = options!(argv)
     root = Path.expand("..", __DIR__)
     host_source = Path.join(root, "hosts/workbench")
     work = Wotex.Lab.Check.WorkDirectory.create!(root, :workbench_archive)
@@ -95,7 +97,8 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
       run!(consumer, env, ["compile", "--warnings-as-errors"], "Workbench compilation")
       run!(consumer, env, ["release", "--overwrite"], "Workbench release")
       archive = release_archive!(work, consumer)
-      checks = extracted_smoke!(archive)
+      browser = if browser?, do: {host_source, candidates}
+      checks = extracted_smoke!(archive, browser)
       hosted = Digest.file!(Path.join(documentation, ".wotex/hosted-site.json"))
       kind = if selection == :fixture, do: "fixture", else: "release"
 
@@ -340,7 +343,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     :ok
   end
 
-  defp extracted_smoke!(archive) do
+  defp extracted_smoke!(archive, browser) do
     work = Wotex.Lab.Check.WorkDirectory.create!(System.tmp_dir!(), :workbench_archive)
 
     try do
@@ -363,18 +366,18 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
           "HOME" => work,
           "LANG" => "en_US.UTF-8",
           "SECRET_KEY_BASE" => Base.url_encode64(:crypto.strong_rand_bytes(64)),
-          "PHX_HOST" => "localhost",
+          "PHX_HOST" => "127.0.0.1",
           "PORT" => "0"
         })
         |> Map.to_list()
 
-      release_smoke!(root, release, env)
+      release_smoke!(root, release, env, browser)
     after
       File.rm_rf!(work)
     end
   end
 
-  defp release_smoke!(root, release, env) do
+  defp release_smoke!(root, release, env, browser) do
     script = ~S'''
     endpoint = WotexLabWorkbenchWeb.Endpoint
     config = Application.fetch_env!(:wotex_lab_workbench, endpoint)
@@ -435,7 +438,11 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
     '''
 
     {output, status} =
-      System.cmd(release, ["eval", script], cd: root, env: env, stderr_to_stdout: true)
+      if browser do
+        Wotex.Lab.Check.WorkbenchBrowser.run!(root, release, env, script, browser)
+      else
+        System.cmd(release, ["eval", script], cd: root, env: env, stderr_to_stdout: true)
+      end
 
     status == 0 || raise "Workbench release smoke failed (#{status}):\n#{output}"
 
@@ -474,6 +481,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
       OptionParser.parse(argv,
         strict: [
           output: :string,
+          browser: :boolean,
           documentation_root: :string,
           hosted_digest: :string,
           update_sbom: :boolean,
@@ -491,7 +499,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
       end
 
     selection = documentation_selection!(options[:documentation_root], options[:hosted_digest])
-    {output_path!(Keyword.get(options, :output)), candidates, selection}
+    {output_path!(Keyword.get(options, :output)), candidates, selection, options[:browser] == true}
   end
 
   defp documentation_selection!(nil, nil), do: :fixture

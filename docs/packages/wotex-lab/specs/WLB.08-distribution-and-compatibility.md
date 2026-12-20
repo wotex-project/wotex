@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.9.20. Contract: accepted. Source status: the workspace
+Specification version: 0.9.21. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,12 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.9.21 adds `--browser` to the disposable Workbench archive check.
+Use the release's bundled runtime, the extracted static manifest and a
+fresh loopback port. An independent Chromium client must complete both
+the mounted and fallback journeys before the check accepts the archive.
+The default HTTP check remains available without browser dependencies.
 
 Version 0.9.20 adds an optional trusted release input to the Workbench
 gate under [WLB.12](WLB.12-unified-documentation.md). Select

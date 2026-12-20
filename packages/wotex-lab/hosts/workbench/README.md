@@ -175,6 +175,14 @@ WOTEX_PATH_DEPS=1 mix run --no-start bin/check_workbench_archive.exs \
 With both publication flags omitted, the check builds a small fixture.
 A supplied pair must match. The check never substitutes a fixture on error.
 
+Add `--browser` to run the Workbench Playwright tests against the extracted
+release. Install the same Chromium build used by the local browser suite.
+The client runs from the source project. The server runs from the private
+extraction with the bundled runtime and a temporary loopback port. One
+session mounts the islands. A second blocks the lazy modules listed in the
+release manifest and exercises the server controls. Both sessions export
+their own evidence before the launcher exits.
+
 Biome owns frontend formatting and linting, including Svelte scripts and markup.
 The pinned configuration uses two-space indentation, a 100-column line width,
 semicolon-free JavaScript/TypeScript, braces on control flow, sorted imports and

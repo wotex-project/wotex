@@ -1,7 +1,15 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.35.1. Contract: accepted. Implementation status:
+Specification version: 0.35.2. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.35.2 checks the extracted Workbench with local islands enabled and
+with their lazy modules blocked. In separate sessions run the thermal,
+window anomaly and smart room experiments, cancel the pending Action,
+load session history, check the disabled investigation controls and return
+from Docs. The downloaded evidence must identify exactly those three Runs.
+This extends local archive coverage. Hosted deployment, assistive technology
+and native design acceptance remain separate.
 
 Version 0.35.1 exercises the selected Thing, session history and analysis
 while the task narrows through both boundary pairs to 320 pixels and

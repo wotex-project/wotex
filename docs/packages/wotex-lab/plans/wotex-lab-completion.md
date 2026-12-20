@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.37.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.37.2. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.37.2 connects WLB-C10 and WLB-C13 through the extracted Workbench.
+Run the optional Chromium check against that release. Both sessions must
+use only the selected loopback origin, preserve the server controls and
+export the expected Run records. Verify that module failures exercise the
+fallback. Require a clean launcher exit before accepting the result.
 
 Version 1.37.1 extends WLB-C13 to cover reflow with a failed and a
 successful Property read, a completed history query and a partially edited
