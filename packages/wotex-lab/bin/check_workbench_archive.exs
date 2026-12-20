@@ -48,6 +48,7 @@ defmodule Wotex.Lab.Check.WorkbenchArchive do
              hosts/workbench/test/support/documentation_browser.ex
              hosts/workbench/test/support/documentation_server.ex
              hosts/workbench/test/support/reader_viewport.ex
+             hosts/workbench/test/support/publication_batches.ex
              bin/support/work_directory.exs priv/provenance/workbench-bom.cdx.json
              priv/provenance/wotex-lab-api.json
              priv/provenance/wotex-lab-compatibility.json)

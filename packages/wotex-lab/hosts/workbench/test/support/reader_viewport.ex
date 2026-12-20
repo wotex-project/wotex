@@ -3,6 +3,7 @@ defmodule WotexLabWorkbench.Test.ReaderViewport do
 
   import ExUnit.Assertions
 
+  alias PlaywrightEx.Frame
   alias WotexLabWorkbench.Test.DocumentationBrowser
 
   @type t :: %{png: binary(), buttons: [list()]}
@@ -32,25 +33,58 @@ defmodule WotexLabWorkbench.Test.ReaderViewport do
     assert left.buttons == right.buttons, "Copy buttons differ at #{label}"
 
     if left.png != right.png do
-      assert {:ok, result} =
-               PlaywrightEx.Frame.evaluate(conn.frame_id,
-                 expression: compare(),
-                 is_function: true,
-                 arg: [Base.encode64(left.png), Base.encode64(right.png), left.buttons],
-                 timeout: 10_000
-               )
-
+      result = compare_pixels(conn, left, right)
       assert result == true, "Different pixels at #{label} (#{inspect(result)})"
     end
 
     :ok
   end
 
+  # PlaywrightEx 0.15 writes the message length as a UTF-32 code point.
+  # Keep each frame below 0xD800, including the protocol envelope. A page
+  # navigation or a dropped part must fail the comparison.
+  defp compare_pixels(conn, left, right) do
+    key = "wotexReader" <> Base.encode16(:crypto.strong_rand_bytes(16))
+    assert true == evaluate(conn, "key => Reflect.set(window, key, ['', ''])", key)
+
+    try do
+      upload(conn, key, 0, left.png)
+      upload(conn, key, 1, right.png)
+      evaluate(conn, compare(), [key, left.buttons])
+    after
+      assert true == evaluate(conn, "key => delete window[key]", key)
+    end
+  end
+
+  defp upload(conn, key, index, png) do
+    encoded = Base.encode64(png)
+
+    for offset <- 0..(byte_size(encoded) - 1)//40_000 do
+      size = min(40_000, byte_size(encoded) - offset)
+      part = binary_part(encoded, offset, size)
+      append = "([key, i, part]) => (window[key][i] += part).length"
+      assert evaluate(conn, append, [key, index, part]) == offset + size
+    end
+  end
+
+  defp evaluate(conn, expression, arg) do
+    assert {:ok, result} =
+             Frame.evaluate(conn.frame_id,
+               expression: expression,
+               is_function: true,
+               arg: arg,
+               timeout: 10_000
+             )
+
+    result
+  end
+
   # Chromium can round a coverage blend up or down by one RGB level at an
   # antialiased edge. Keep alpha, the icon, straight edges and text exact.
   defp compare do
     """
-    async ([left, right, buttons]) => {
+    async ([key, buttons]) => {
+      const [left, right] = window[key]
       async function pixels(data) {
         const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0))
         const image = await createImageBitmap(new Blob([bytes], {type: 'image/png'}))

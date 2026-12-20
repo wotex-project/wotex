@@ -161,6 +161,40 @@ and searches the generated Pagefind index with external requests blocked.
 A `/docs/` build also compares both readers' article contents, links and
 accessible names. A repository subpath exercises the static reader only.
 
+For browser coverage of every article, verify the extracted publication's
+output digest independently and keep the tree unchanged. Use a new empty
+directory outside the source and publication for each set of results.
+Set `DIGEST` to that verified `sha256:` value and `RESULTS` to the absolute
+directory path. Use the same checkout and browser for every run. From
+the Workbench directory run the following in a disposable shell.
+
+```sh
+set -eu
+export WOTEX_PATH_DEPS=1 WOTEX_LAB_E2E=1 WOTEX_LAB_DOCUMENTATION=1
+export WOTEX_LAB_DOCUMENTATION_ARTIFACT="$PUBLICATION"
+export WOTEX_LAB_DOCUMENTATION_DIGEST="$DIGEST"
+export WOTEX_LAB_DOCUMENTATION_BATCH_DIR="$RESULTS"
+file=test/e2e/documentation_publication_test.exs
+total=$(elixir -e '
+  [path] = System.argv()
+  routes = JSON.decode!(File.read!(path))["routes"]
+  IO.write(Integer.to_string(div(length(routes) + 63, 64)))
+' "$PUBLICATION/site-manifest.json")
+i=1
+while [ "$i" -le "$total" ]; do
+  WOTEX_LAB_DOCUMENTATION_BATCH="$i" \
+    mix test "$file" --only documentation_batch --warnings-as-errors
+  i=$((i + 1))
+done
+mix test "$file" --only documentation_coverage --warnings-as-errors
+```
+
+Keep all test exit statuses alongside the result directory. Each batch
+checks at most 64 routes and writes one file per width without overwriting
+earlier results. The final check rejects any missing, extra or altered file.
+Use a fresh directory after a failed run. These local checks do not certify
+accessibility or demonstrate deployment.
+
 For the disposable Workbench archive check, use a trusted `/docs/` release
 publication. Pass the original SHA-256 pin of `.wotex/hosted-site.json`
 recorded by the producer, including the `sha256:` prefix. Run from the

@@ -495,6 +495,44 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
   end
 
   @tag :reader_geometry
+  test "pixel checks survive transport length boundaries", ctx do
+    conn = reader_at(ctx.conn, ctx.origins[:static])
+
+    [base, changed] =
+      value(conn, """
+      ['black', 'red'].map(color => {
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = color
+        ctx.fillRect(0, 0, 1, 1)
+        return canvas.toDataURL().split(',')[1]
+      })
+      """)
+      |> Enum.map(&%{png: Base.decode64!(&1), buttons: []})
+
+    for size <- [40_800, 850_000] do
+      extended = %{base | png: add_png_comment(base.png, size)}
+      assert :ok = ReaderViewport.assert_same(conn, extended, base, "matching")
+
+      assert_raise ExUnit.AssertionError, ~r/Different pixels/, fn ->
+        ReaderViewport.assert_same(conn, extended, changed, "changed")
+      end
+    end
+  end
+
+  # A valid ancillary chunk changes the transfer length without changing any pixel.
+  defp add_png_comment(png, size) do
+    offset = byte_size(png) - 12
+    <<image::binary-size(^offset), 0::32, "IEND", crc::32>> = png
+    data = "Comment\0" <> String.duplicate("x", size)
+    chunk = "tEXt" <> data
+
+    <<image::binary, byte_size(data)::32, chunk::binary, :erlang.crc32(chunk)::32, 0::32, "IEND",
+      crc::32>>
+  end
+
+  @tag :reader_geometry
   test "only one RGB level at matching rounded corners can vary", ctx do
     conn = reader_at(ctx.conn, ctx.origins[:static])
 

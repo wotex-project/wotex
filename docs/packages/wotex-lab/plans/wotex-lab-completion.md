@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.38.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.39.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.39.0 extends WLB-C14 to every generated route at both browser
+widths. Check the original output digest, distinct route partition and
+coverage of both widths for the same publication. Keep the WLB-C10
+release sample and its browser inputs independently identified.
 
 Version 1.38.0 requires WLB-C10 to distinguish checkout tests from
 the Git-free Lab and Workbench suites. Resolve exact local and locked

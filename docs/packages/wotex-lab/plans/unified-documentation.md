@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.12.1. Its explicit cohort contains all twenty-one registered packages, each
+0.13.0. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -51,6 +51,8 @@ hosts/workbench/test/wotex_lab_workbench/documentation_pagefind_index_test.exs
 hosts/workbench/test/wotex_lab_workbench/documentation_search_adapter_test.exs
 hosts/workbench/test/e2e/documentation_publication_test.exs
 hosts/workbench/test/support/documentation_browser.ex
+hosts/workbench/test/support/publication_batches.ex
+hosts/workbench/test/wotex_lab_workbench/publication_batches_test.exs
 bin/check_workbench_archive.exs
 ```
 
@@ -70,9 +72,13 @@ survives every failed combination.
    `--browser`. Compare the extracted Workbench with the static publication
    before either experiment session starts. Independently serve the fresh
    static archive at each base path.
-2. Renew archive/release, SBOM, visual and accessibility receipts through their
+2. Check both widths of every route using the Workbench's
+   `documentation_batch` cases. Use separate output directories and verified
+   publication digests for the two base paths. Check the complete set with
+   `documentation_coverage`. Retain the exit status of every run.
+3. Renew archive/release, SBOM, visual and accessibility receipts through their
    owning checks; preserve historical records until those checks succeed.
-3. Hand the inspected artifacts and deployment preflight to the maintainer.
+4. Hand the inspected artifacts and deployment preflight to the maintainer.
    Passing local checks neither deploys Pages nor establishes WCAG certification.
 
 Generated HTML, indexes and site trees are build artifacts and stay outside Git.

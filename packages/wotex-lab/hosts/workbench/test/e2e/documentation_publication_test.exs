@@ -9,14 +9,16 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
   alias Wotex.Lab.Docs.Catalogue
   alias WotexLabWorkbench.{Documentation, Sessions}
   alias WotexLabWorkbench.Documentation.DesignContract
-  alias WotexLabWorkbench.Test.{BrowserAccessibility, ReaderViewport}
+  alias WotexLabWorkbench.Test.{BrowserAccessibility, PublicationBatches, ReaderViewport}
   alias WotexLabWorkbenchWeb.Endpoint
 
   # Explicit file selection keeps this separate from the self-contained fixture.
   # A missing or incomplete publication must fail the requested run.
   @moduletag :e2e
   @moduletag :documentation
-  @moduletag :documentation_publication
+  # Use the same rasterizer throughout long sequences of reader comparisons.
+  @moduletag browser_launch_opts: [args: ["--disable-gpu-rasterization"]]
+  @moduletag browser_launch_timeout: 15_000
   @moduletag browser_context_opts: [service_workers: "block"]
   @moduletag timeout: 360_000
 
@@ -48,6 +50,8 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
     %{
       origins: surfaces,
       base: base,
+      batches: PublicationBatches.split!(docs["routes"]),
+      publication: publication["output_digest"],
       pages: examples(docs["routes"], base),
       cohort: docs["cohort_digest"]
     }
@@ -56,47 +60,35 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
   setup :offline
 
   for width <- [320, 1280] do
+    @tag :documentation_publication
     test "source entry points and reference pages at #{width} CSS pixels", ctx do
       width = unquote(width)
-      count = Sessions.count()
-      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
-
-      for page <- ctx.pages do
-        views =
-          for {kind, origin} <- ctx.origins do
-            conn =
-              ctx.conn
-              |> visit(origin <> page["route"])
-              |> assert_has("article", timeout: 15_000)
-
-            check_article(conn, page, ctx.cohort, width)
-            assert_header(conn, width)
-            BrowserAccessibility.audit(conn, {kind, page["route"], width})
-            assert_clean_browser()
-
-            {reader(conn), BrowserAccessibility.snapshot(conn.frame_id, "article"),
-             ReaderViewport.capture(conn)}
-          end
-
-        label = "#{page["route"]} at #{width}px"
-
-        case views do
-          [{_, _, _}] when ctx.base != "/docs/" ->
-            :ok
-
-          [{live, live_tree, live_view}, {static, static_tree, static_view}] ->
-            assert live == static, "Article differs at #{label}"
-            assert live_tree == static_tree, "Accessibility tree differs at #{label}"
-            ReaderViewport.assert_same(ctx.conn, live_view, static_view, label)
-        end
-      end
-
-      refute Enum.any?(requests(), &String.contains?(&1, "pagefind"))
-      assert Sessions.count() == count
+      assert_pages(ctx, ctx.pages, width)
       archive_checked("viewport_#{width}")
+    end
+
+    @tag :documentation_batch
+    @tag timeout: 900_000
+    test "all pages in the selected batch at #{width} CSS pixels", ctx do
+      width = unquote(width)
+      assert is_nil(System.get_env("WOTEX_LAB_ARCHIVE_PORT"))
+      index = String.to_integer(System.fetch_env!("WOTEX_LAB_DOCUMENTATION_BATCH"))
+
+      assert index in 1..length(ctx.batches)
+      pages = Enum.fetch!(ctx.batches, index - 1)
+      directory = results!(ctx)
+      assert_pages(ctx, pages, width)
+      :ok = PublicationBatches.record!(directory, ctx, index, width)
+      Mix.shell().info("Checked batch #{index}/#{length(ctx.batches)} at #{width}px")
     end
   end
 
+  @tag :documentation_coverage
+  test "browser checks cover the whole publication at both widths", ctx do
+    assert :ok = PublicationBatches.verify!(results!(ctx), ctx)
+  end
+
+  @tag :documentation_publication
   test "the published index answers a module query without external requests", ctx do
     count = Sessions.count()
 
@@ -127,6 +119,54 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
 
     assert Sessions.count() == count
     archive_checked("search")
+  end
+
+  defp results!(ctx) do
+    directory = System.fetch_env!("WOTEX_LAB_DOCUMENTATION_BATCH_DIR")
+    assert Path.type(directory) == :absolute
+    assert File.dir?(directory)
+    assert ctx.publication == System.fetch_env!("WOTEX_LAB_DOCUMENTATION_DIGEST")
+    assert Regex.match?(~r/\Asha256:[0-9a-f]{64}\z/, ctx.publication)
+    directory
+  end
+
+  defp assert_pages(ctx, pages, width) do
+    count = Sessions.count()
+    command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+
+    for page <- pages do
+      views =
+        for {kind, origin} <- ctx.origins do
+          conn =
+            ctx.conn
+            |> PhoenixTest.Playwright.visit(origin <> page["route"], timeout: 15_000)
+            |> assert_has("article", timeout: 15_000)
+
+          check_article(conn, page, ctx.cohort, width)
+          assert_header(conn, width)
+          BrowserAccessibility.audit(conn, {kind, page["route"], width})
+          assert_clean_browser()
+
+          {reader(conn), BrowserAccessibility.snapshot(conn.frame_id, "article"),
+           ReaderViewport.capture(conn)}
+        end
+
+      label = "#{page["route"]} at #{width}px"
+
+      case views do
+        [{_, _, _}] when ctx.base != "/docs/" ->
+          :ok
+
+        [{live, live_tree, live_view}, {static, static_tree, static_view}] ->
+          assert live == static, "Article differs at #{label}"
+          assert live_tree == static_tree, "Accessibility tree differs at #{label}"
+          ReaderViewport.assert_same(ctx.conn, live_view, static_view, label)
+      end
+
+      refute Enum.any?(requests(), &String.contains?(&1, "pagefind"))
+    end
+
+    assert Sessions.count() == count
   end
 
   # The archive runner also checks the session count inside the release VM.

@@ -14,6 +14,8 @@ documentation =
 ExUnit.start(
   exclude: [
     {:workbench_archive, true},
+    {:documentation_batch, true},
+    {:documentation_coverage, true},
     {:documentation_publication, true} | grafana ++ greptime ++ e2e ++ simulators ++ documentation
   ]
 )

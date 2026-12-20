@@ -1,7 +1,10 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.12.1. Contract: accepted. Implementation status:
+Specification version: 0.13.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.0 adds an explicit full-site browser check. Keep the
+landing-page, search and reference sample as an independent gate.
 
 Version 0.12.1 includes the machine-readable source lock at the
 documented default path in the Lab archive. In fresh Mix and
@@ -144,6 +147,21 @@ unchanged. These samples supplement the full route inventory and fixture
 journeys. Keep physical assistive technology and release installation as
 separate evidence.
 
+For full-site browser evidence, independently verify the combined publication
+digest before selecting a trusted extraction. Sort distinct routes by their
+UTF-8 bytes and divide them into consecutive batches of at most 64. Use the
+same reader, viewport, accessibility and offline assertions as the sample
+at both widths for every page. Select Chromium's
+[CPU rasterizer](https://github.com/chromium/chromium/blob/main/gpu/config/gpu_switches.cc)
+for both readers throughout a publication run. Require zero eager Pagefind requests and an
+unchanged session count. Each successful width records its complete ordered
+route list, batch index and count, cohort and publication digest in a fresh
+file. Reject missing, extra, reused or changed results. Require successful
+test exits for every batch and check the whole set against the original
+inventory. Repeat separately for a repository prefix. These checks cover
+the rendered viewport and document semantics. Assistive technology, detailed
+visual review below the viewport and hosted adoption remain separate.
+
 ## Implemented source and evidence boundary
 
 The Workbench pins its own Pagefind 1.5.2 build tool. A documentation build
@@ -178,7 +196,10 @@ Each theme must produce a distinct image for the same page and size.
 For each sampled publication page at the domain root, compare article
 content, the article accessibility tree, visible Copy button positions
 and the entire viewport at both widths. An exact image match passes
-immediately. Otherwise compare decoded pixels of equal-sized images.
+immediately. Otherwise transfer the PNGs in bounded parts and compare
+decoded pixels of equal-sized images. A failed transfer fails the check.
+Test message lengths that previously failed in the browser transport
+with equal pixels and with a changed pixel.
 In Chromium at device scale one, equivalent antialiased edges may differ
 by one code value per RGB channel inside the four 4-by-4 corner squares
 of the same 28-pixel Copy button with a four-pixel radius. Require
