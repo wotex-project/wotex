@@ -1,6 +1,6 @@
 # WZG.01 — Coordinator host boundary
 
-Version: 0.16.0-target. The catalogue records implementation status; hardware
+Version: 0.16.1-target. The catalogue records implementation status; hardware
 qualification is separate.
 
 ## NCP architecture
@@ -20,6 +20,16 @@ Primary architecture references: [TI ZNP](https://software-dl.ti.com/simplelink/
 **WZG1-03.** A consumer supplies a serial port implementation. One supervised owner holds the coordinator; no global auto-discovery or silent serial-path selection occurs. Match the configured hardware identity after USB reconnect and negotiate the protocol version before restoring network use. Only an explicit command may form, erase or replace a network.
 
 Handle fragmented/coalesced serial frames, invalid lengths/checksums, async indications and transport reset. Bound frame bytes, pending requests, report queues and deadlines. ZNP synchronous replies and later AF/ZDO confirmations are separate observations. EZSP implementations must implement their admitted ASH/version/recovery profile rather than assume an unframed serial stream. A timeout cannot be interpreted as a network reset request.
+
+A complete, checksummed `SYS_RESET_IND` (AREQ `0x4180` in the
+[TI ZNP exchange](https://software-dl.ti.com/simplelink/esd/simplelink_cc26x2_sdk/2.30.00.34/exports/docs/zstack/html/zigbee/znp_interface.html))
+from the active adapter ends the epoch even if the serial link remains open.
+The owner treats the command identity alone as loss of continuity, regardless
+of the reason or version bytes. It discards the entire decoded input batch
+before any reply can deliver a handle or cause another write. Pending callers
+receive `:coordinator_lost` through the usual loss path. Workflows keep only
+previously accepted evidence. Close once and require a fresh explicit open
+and negotiation. Never infer network formation, retry or issue a reset.
 
 Commands and workflows preserve the absolute caller deadline across
 queueing, serial writes and reply delivery. A valid SRSP queued past expiry cannot
@@ -471,7 +481,7 @@ available observations. Reopen and adopt fresh custody before later traffic.
 
 ## Acceptance
 
-WZG1-T1: constructor purity and unsupported backend/version errors. WZG1-T2: serial fragmentation, garbage, async reordering and finite budgets. WZG1-T3: command/reply versus later confirmation distinction. WZG1-T4: USB removal, stale handles and recovery without forming a new network. WZG1-T5: macOS and Nerves-compatible serial adapters exercise the same neutral contract. WZG1-T6: vendor profiles remain consumer-owned and no external home-automation daemon is required.
+WZG1-T1: constructor purity and unsupported backend/version errors. WZG1-T2: serial fragmentation, garbage, async reordering and finite budgets. WZG1-T3: command/reply versus later confirmation distinction. WZG1-T4: NCP reset during negotiation, idle use and pending work, USB removal, stale handles and recovery without forming a new network. WZG1-T5: macOS and Nerves-compatible serial adapters exercise the same neutral contract. WZG1-T6: vendor profiles remain consumer-owned and no external home-automation daemon is required.
 
 WZG1-T7: explicit local permit-join requires fresh expected-network metadata
 and current consumer credential authorization, with finite dispatch/window

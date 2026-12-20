@@ -69,6 +69,64 @@ defmodule Wotex.Zigbee.OwnerTest do
     assert {:ok, %{events: [], dropped: 0}} = Zigbee.drain_events(handle, 2)
   end
 
+  test "a reset in the version batch prevents handoff in either frame order" do
+    version = peer_frame(0x61, 2, <<2, 0, 3, 2, 0>>)
+    reset = peer_frame(0x41, 0x80, <<1, 2, 0, 3, 2, 0>>)
+
+    for batch <- [reset <> version, version <> reset] do
+      {:ok, config} =
+        config(timeout_ms: 1_000, serial_options: [test_pid: self(), drop_version: true])
+
+      {:ok, owner} = Owner.start(config)
+      assert_receive {:serial_open, peer, _}
+      assert_receive {:serial_write, <<0xFE, 0, 0x21, 2, _>>}
+      monitor = Process.monitor(peer)
+      waiter = Task.async(fn -> Owner.ready(owner, 1_000) end)
+      wait_ready_waiter(owner)
+      send(peer, {:inject, batch})
+      assert {:error, %Error{kind: :coordinator_lost, operation: :ready}} = Task.await(waiter)
+      assert_receive {:DOWN, ^monitor, :process, ^peer, :normal}
+      refute_received {:serial_write, _}
+    end
+  end
+
+  test "only a complete checksummed reset from the active adapter ends an idle epoch" do
+    {:ok, handle} = open(max_events: 1)
+    assert_receive {:serial_open, peer, _}
+    assert_receive {:serial_write, <<0xFE, 0, 0x21, 2, _>>}
+    owner = handle.owner
+    monitor = Process.monitor(owner)
+    reset = peer_frame(0x41, 0x80, <<>>)
+    <<head::binary-size(4), checksum>> = reset
+    other = peer_frame(0x41, 0x81, <<>>)
+    send(owner, {:zigbee_serial, self(), reset})
+
+    send(
+      owner,
+      {:zigbee_serial, peer, <<head::binary, Bitwise.bxor(checksum, 1)>> <> other <> head}
+    )
+
+    assert {:ok, ^handle} = Zigbee.handle(owner)
+    assert :sys.get_state(owner).event_count == 1
+    send(owner, {:zigbee_serial, peer, <<checksum>>})
+    assert_receive {:DOWN, ^monitor, :process, ^owner, :normal}
+    assert {:error, %Error{kind: :coordinator_lost}} = Zigbee.drain_events(handle, 1)
+    refute_received {:serial_write, _}
+  end
+
+  test "reset invalidates the outstanding command despite a matching synchronous reply" do
+    {:ok, handle} = open(timeout_ms: 1_000, serial_options: [test_pid: self(), drop_reply: true])
+    assert_receive {:serial_open, peer, _}
+    assert_receive {:serial_write, <<0xFE, 0, 0x21, 2, _>>}
+    work = Task.async(fn -> Zigbee.active_endpoints(handle, 0x1234, 1_000) end)
+    assert_receive {:serial_write, <<0xFE, 4, 0x25, 5, _::binary>>}
+    reset = peer_frame(0x41, 0x80, <<1, 2, 0, 3, 2, 0>>)
+    send(peer, {:inject, reset <> peer_frame(0x65, 5, <<0>>)})
+    assert {:error, %Error{kind: :coordinator_lost, operation: :command}} = Task.await(work)
+    assert {:error, %Error{kind: :coordinator_lost}} = Zigbee.handle(handle.owner)
+    refute_received {:serial_write, _}
+  end
+
   test "command timeout ends the epoch instead of reusing an uncorrelated SRSP" do
     {:ok, handle} = open(serial_options: [test_pid: self(), drop_reply: true])
     assert {:error, %Error{kind: :timeout}} = Zigbee.active_endpoints(handle, 0x1234, 20)

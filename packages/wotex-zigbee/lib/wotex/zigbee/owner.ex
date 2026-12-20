@@ -10,6 +10,8 @@ defmodule Wotex.Zigbee.Owner do
   death also ends a pending epoch. A local process returned as the serial
   port is monitored independently of the link and disconnection message.
   Pending work cannot outlive that adapter.
+  A checksummed `SYS_RESET_IND` ends the epoch even when the serial port
+  stays open. No reply in that input batch can advance an operation.
   Neither startup nor timeout forms or resets a Zigbee network. The serial
   adapter and supervision policy belong to the consumer.
 
@@ -629,19 +631,26 @@ defmodule Wotex.Zigbee.Owner do
   defp receive_bytes(state, chunk) do
     case Frame.feed(state.buffer, chunk, state.config.max_buffer_bytes) do
       {:ok, frames, buffer, faults} ->
-        updated =
-          Enum.reduce(
-            frames,
+        # A reply can trigger the next write, so check the entire decoded
+        # batch for SYS_RESET_IND before admitting even its first frame.
+        if Enum.any?(frames, &match?(%Frame{type: :areq, subsystem: 1, id: 0x80}, &1)) do
+          serial_lost(state)
+        else
+          accept_batch(
             %{state | buffer: buffer, framing_faults: state.framing_faults + faults},
-            &accept_frame/2
+            frames
           )
-
-        if updated.mode == :failed, do: {:stop, :normal, updated}, else: {:noreply, updated}
+        end
 
       {:error, _} ->
         fail_waiters(state, :overload)
         {:stop, :normal, state}
     end
+  end
+
+  defp accept_batch(state, frames) do
+    updated = Enum.reduce(frames, state, &accept_frame/2)
+    if updated.mode == :failed, do: {:stop, :normal, updated}, else: {:noreply, updated}
   end
 
   defp send_command(state, frame, deadline, from) do

@@ -71,6 +71,36 @@ defmodule Wotex.Zigbee.NetworkOwnerTest do
     assert :ok = Zigbee.close(handle)
   end
 
+  test "a reset discards the whole serial batch and preserves only prior readings" do
+    reset = wire(0x41, 0x80, <<0, 2, 0, 3, 2, 0>>)
+
+    for phase <- [:device_info, :network_info] do
+      {handle, peer} = open()
+      call = Task.async(fn -> Zigbee.inspect_network(handle, 1_000) end)
+      assert_receive {:serial_write, <<0xFE, 0, 0x27, 0, _>>}
+      monitor = Process.monitor(peer)
+
+      if phase == :device_info do
+        send(peer, {:inject, wire(0x67, 0, @device) <> reset})
+      else
+        send(peer, {:inject, wire(0x67, 0, @device)})
+        assert_receive {:serial_write, <<0xFE, 0, 0x25, 0x50, _>>}
+        send(peer, {:inject, reset <> wire(0x65, 0x50, @network)})
+      end
+
+      assert {:ok, %Snapshot{outcome: :partial, issue: :coordinator_lost} = snapshot} =
+               Task.await(call)
+
+      assert snapshot.owner_epoch == handle.epoch
+
+      assert Enum.map(snapshot.readings, & &1.payload) ==
+               if(phase == :device_info, do: [], else: [@device])
+
+      assert_receive {:DOWN, ^monitor, :process, ^peer, :normal}
+      refute_received {:serial_write, _}
+    end
+  end
+
   test "changed and uninitialized network metadata stays visible without opening or resetting" do
     {handle, peer} = open()
     call = Task.async(fn -> Zigbee.inspect_network(handle, 1_000) end)

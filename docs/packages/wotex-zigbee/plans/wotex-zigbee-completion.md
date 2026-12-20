@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.10.0. The catalogue is authoritative for implementation status.
+Version: 1.10.1. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -12,6 +12,9 @@ Version: 1.10.0. The catalogue is authoritative for implementation status.
   link before delivery and closes on normal or abnormal caller exit. Linked
   adapter loss fails pending operations with redacted cleanup. Explicit close
   reports failure and attempts acquired-port cleanup once.
+  `owner_test.exs` and `network_owner_test.exs` check a fragmented reset,
+  a full event queue, coalesced replies in both orders and partial inspection
+  without further dispatch. A reset requires a new owner and negotiation.
   A local serial pid has its own monitor. Test a killed unlinked adapter both
   idle and in a command, queued version delivery and queued dispatch after
   adapter loss, queued command admission after caller death, unrelated

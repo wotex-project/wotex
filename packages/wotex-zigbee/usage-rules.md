@@ -5,7 +5,9 @@ catalogue records implementation status separately.
 
 - Supply a `Wotex.Zigbee.SerialPort` adapter, exact hardware identity and
   exact five-byte firmware version. Match a reconnected adapter to that
-  identity before opening a new owner epoch.
+  identity before opening a new owner epoch. A coordinator reset ends the
+  epoch even when the serial device stays connected. Reopen explicitly and
+  verify network continuity before resuming work.
 - Start an owner explicitly with `Wotex.Zigbee.open/1` or under a consumer
   supervisor. Keep the serial device exclusively owned; close a handle after
   use. A stale handle cannot address a restarted owner.

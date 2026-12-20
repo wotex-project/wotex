@@ -63,36 +63,36 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode ZDO active endpoints</td>
-    <td style="white-space: nowrap; text-align: right">20.37 M</td>
-    <td style="white-space: nowrap; text-align: right">49.08 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7613.96%</td>
+    <td style="white-space: nowrap; text-align: right">22.08 M</td>
+    <td style="white-space: nowrap; text-align: right">45.29 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7239.53%</td>
     <td style="white-space: nowrap; text-align: right">42 ns</td>
-    <td style="white-space: nowrap; text-align: right">84 ns</td>
+    <td style="white-space: nowrap; text-align: right">83 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate AF data request</td>
-    <td style="white-space: nowrap; text-align: right">14.65 M</td>
-    <td style="white-space: nowrap; text-align: right">68.24 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3848.51%</td>
-    <td style="white-space: nowrap; text-align: right">42 ns</td>
+    <td style="white-space: nowrap; text-align: right">8.10 M</td>
+    <td style="white-space: nowrap; text-align: right">123.45 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4675.02%</td>
     <td style="white-space: nowrap; text-align: right">84 ns</td>
+    <td style="white-space: nowrap; text-align: right">208 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode ZCL attribute read</td>
-    <td style="white-space: nowrap; text-align: right">4.82 M</td>
-    <td style="white-space: nowrap; text-align: right">207.64 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4661.24%</td>
-    <td style="white-space: nowrap; text-align: right">84 ns</td>
-    <td style="white-space: nowrap; text-align: right">333 ns</td>
+    <td style="white-space: nowrap; text-align: right">6.76 M</td>
+    <td style="white-space: nowrap; text-align: right">147.97 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1791.45%</td>
+    <td style="white-space: nowrap; text-align: right">79.20 ns</td>
+    <td style="white-space: nowrap; text-align: right">300 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse 64-byte NCP indication</td>
-    <td style="white-space: nowrap; text-align: right">1.80 M</td>
-    <td style="white-space: nowrap; text-align: right">555.66 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;911.49%</td>
+    <td style="white-space: nowrap; text-align: right">1.84 M</td>
+    <td style="white-space: nowrap; text-align: right">543.86 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;852.22%</td>
     <td style="white-space: nowrap; text-align: right">417 ns</td>
     <td style="white-space: nowrap; text-align: right">792 ns</td>
   </tr>
@@ -109,26 +109,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode ZDO active endpoints</td>
-    <td style="white-space: nowrap;text-align: right">20.37 M</td>
+    <td style="white-space: nowrap;text-align: right">22.08 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate AF data request</td>
-    <td style="white-space: nowrap; text-align: right">14.65 M</td>
-    <td style="white-space: nowrap; text-align: right">1.39x</td>
+    <td style="white-space: nowrap; text-align: right">8.10 M</td>
+    <td style="white-space: nowrap; text-align: right">2.73x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode ZCL attribute read</td>
-    <td style="white-space: nowrap; text-align: right">4.82 M</td>
-    <td style="white-space: nowrap; text-align: right">4.23x</td>
+    <td style="white-space: nowrap; text-align: right">6.76 M</td>
+    <td style="white-space: nowrap; text-align: right">3.27x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse 64-byte NCP indication</td>
-    <td style="white-space: nowrap; text-align: right">1.80 M</td>
-    <td style="white-space: nowrap; text-align: right">11.32x</td>
+    <td style="white-space: nowrap; text-align: right">1.84 M</td>
+    <td style="white-space: nowrap; text-align: right">12.01x</td>
   </tr>
 
 </table>
@@ -150,13 +150,13 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">validate AF data request</td>
-    <td style="white-space: nowrap">40 B</td>
-    <td>0.21x</td>
+    <td style="white-space: nowrap">64 B</td>
+    <td>0.33x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">encode ZCL attribute read</td>
-    <td style="white-space: nowrap">280 B</td>
-    <td>1.46x</td>
+    <td style="white-space: nowrap">256 B</td>
+    <td>1.33x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">parse 64-byte NCP indication</td>

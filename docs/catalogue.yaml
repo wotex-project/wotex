@@ -496,7 +496,7 @@ packages:
     catalogue: "docs/packages/wotex-zigbee/specs/catalogue.yaml"
     specifications:
       - id: "WZG.01"
-        version: "0.16.0-target"
+        version: "0.16.1-target"
         implementation_status: "partial"
         path: "docs/packages/wotex-zigbee/specs/WZG.01-library-contract.md"
       - id: "WZG.02"
