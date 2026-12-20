@@ -48,21 +48,38 @@ alias Wotex.Lab.Scenario
 alias Wotex.Lab.Telemetry
 ```
 
-The design tokens a workbench on any host, including an embedded one,
-renders: versioned, JSON-compatible, with the same roles in both themes and
-a scoped stylesheet that pulls in no external asset.
+A Workbench or an embedded host can use the same semantic roles for the
+system, light, dark and high-contrast themes. Compare each theme's public
+override declarations with its own section of the scoped stylesheet.
 
 ```elixir
 tokens = DesignSystem.tokens()
 css = DesignSystem.stylesheet()
+groups = Map.keys(tokens) |> Enum.sort()
+roles = Map.keys(tokens["system"]) |> Enum.sort()
+same_roles? = Enum.all?(tokens, fn {_, theme} -> Enum.sort(Map.keys(theme)) == roles end)
+scoped? = css =~ ".wotex-lab[data-wotex-design-system]" and not (css =~ ":root") and not (css =~ "url(")
+
+every_token_emitted? =
+  Enum.all?(tokens, fn {group, theme} ->
+    scope = ".wotex-lab[data-wotex-design-system]"
+    selector = if group == "system", do: scope, else: scope <> ~s([data-wotex-theme="#{group}"])
+    [_, section] = String.split(css, selector <> ",", parts: 2)
+    [_, body] = String.split(section, "{", parts: 2)
+    [declarations | _] = String.split(body, "}", parts: 2)
+    {:ok, style} = DesignSystem.override_style(theme)
+
+    style
+    |> String.split(";", trim: true)
+    |> Enum.all?(fn rule -> declarations =~ (String.replace(rule, ":", ": ", global: false) <> ";") end)
+  end)
 
 %{
   version: DesignSystem.version(),
-  groups: Map.keys(tokens) |> Enum.sort(),
-  same_roles?: Enum.sort(Map.keys(tokens["light"])) == Enum.sort(Map.keys(tokens["dark"])),
-  scoped?: css =~ ".wotex-lab" and not (css =~ ":root") and not (css =~ "url("),
-  every_token_emitted?:
-    Enum.all?(tokens, fn {_group, group} -> Enum.all?(group, fn {name, value} -> css =~ "--wl-#{name}: #{value};" end) end)
+  groups: groups,
+  same_roles?: same_roles?,
+  scoped?: scoped?,
+  every_token_emitted?: every_token_emitted?
 }
 ```
 
@@ -173,7 +190,7 @@ public? = not (encoded =~ "/Users") and not (encoded =~ "/home") and not (encode
 
 | Check | Expectation |
 | --- | --- |
-| `tokens-both-themes` | Version `0.1.0`, groups `base`, `dark`, `light`, identical roles in both themes |
+| `tokens-both-themes` | Design system `0.5.0` with identical roles in `contrast`, `dark`, `light` and `system` |
 | `stylesheet-scoped` | Scoped to `.wotex-lab`, no `:root`, no `url(`, every token emitted |
 | `evidence-record-digest` | The canonical digest is stable across two equal records and the record reads back |
 | `archive-missing-stated` | Every dependency states `:missing`; an omitted field is `:archive_evidence_unstated` |
@@ -182,11 +199,9 @@ public? = not (encoded =~ "/Users") and not (encoded =~ "/home") and not (encode
 ```elixir
 %{
   "tokens-both-themes" =>
-    DesignSystem.version() == "0.1.0" and Map.keys(tokens) |> Enum.sort() == ["base", "dark", "light"] and
-      Enum.sort(Map.keys(tokens["light"])) == Enum.sort(Map.keys(tokens["dark"])),
-  "stylesheet-scoped" =>
-    css =~ ".wotex-lab" and not (css =~ ":root") and not (css =~ "url(") and
-      Enum.all?(tokens, fn {_group, group} -> Enum.all?(group, fn {name, value} -> css =~ "--wl-#{name}: #{value};" end) end),
+    DesignSystem.version() == "0.5.0" and groups == ~w(contrast dark light system) and
+      same_roles? and tokens["system"] == tokens["light"],
+  "stylesheet-scoped" => scoped? and every_token_emitted?,
   "evidence-record-digest" =>
     record_digest == again_digest and String.starts_with?(record_digest, "sha256:") and
       read_back.assertions == record.assertions and public?,
