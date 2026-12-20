@@ -59,7 +59,7 @@ defmodule WotexLabWorkbenchWeb.Components.ActionApproval do
         <input type="hidden" name="expires_at" value={@decision["expires_at"]} />
         <input type="hidden" name="run_id" value={@run.id} />
         <input type="hidden" name="review_id" value={@run.review_id} />
-        <p role="status" tabindex="-1">
+        <p role="status" aria-atomic="true" tabindex="-1">
           Reconnect to review this Action before approving or cancelling.
         </p>
         <fieldset class="wl-actions" aria-label="Action decision" disabled>

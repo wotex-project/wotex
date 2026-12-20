@@ -1,8 +1,13 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.25.0. Status: iterative design review. Implementation: persistent
+Plan version: 0.25.1. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.25.1 keeps an unanswered Action decision visible through
+compact, medium and expanded layouts. Name the pending operation and
+show that its outcome is unknown on disconnect. Reconnect to read the
+current Run without repeating the command.
 
 Version 0.25.0 keeps Action review tied to the pending decision. A new
 room may display the same Run number. It needs a fresh review, and

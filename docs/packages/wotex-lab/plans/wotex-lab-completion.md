@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.41.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.41.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.41.1 checks interrupted review replies under WLB-C13.
+Keep approval and cancellation distinct while their outcomes are unknown.
+Only an authoritative reply or a fresh room snapshot can end the wait.
 
 Version 1.41.0 requires WLB-C13 to reject delayed review commands across
 room replacement, even when both rooms assign the same local identifiers.

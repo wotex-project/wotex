@@ -149,6 +149,120 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
     assert_unchanged(ctx)
   end
 
+  for {control, event, result, word} <- [
+        {@approve, "approve", :dispatched, "Approval"},
+        {@cancel, "cancel", :cancelled, "Cancellation"}
+      ] do
+    @tag :interrupted_review
+    test "#{event} remains unknown after a lost reply until the room is current", ctx do
+      conn = review(ctx, unquote(control))
+      key = ctx.pending.review_id
+      assert scope(conn)["review_id"] == key
+
+      assert value(conn, """
+             (() => {
+               window.reviewPushes = []
+               document.addEventListener("phx:push", event => {
+                 if (["approve", "cancel"].includes(event.detail.event))
+                   window.reviewPushes.push([event.detail.ref, event.detail.event])
+               })
+               return true
+             })()
+             """)
+
+      :ok = :sys.suspend(ctx.room)
+
+      try do
+        assert value(conn, "document.querySelector('#{unquote(control)}').click() || true")
+        assert eventually_pending(ctx.room, key)
+        assert_has(conn, @notice, text: "Waiting")
+        assert_has(conn, @approve <> ":disabled")
+        assert_has(conn, @cancel <> ":disabled")
+        try_again(conn)
+        disconnect(conn)
+        assert_has(conn, @notice, text: unquote(word) <> " outcome unknown")
+
+        for {width, profile} <- @widths do
+          resize(conn, width, profile)
+          assert_has(conn, @notice, text: "Reconnect")
+          assert scope(conn)["review_id"] == key
+          assert_has(conn, @approve <> ":disabled")
+          assert_has(conn, @cancel <> ":disabled")
+        end
+      after
+        :ok = :sys.resume(ctx.room)
+      end
+
+      assert [%{status: unquote(result), review_id: nil} = run] = Room.runs(ctx.room)
+      after_command = calls(ctx.room)
+      unchanged = after_command == ctx.calls
+      assert unchanged == (unquote(result) == :cancelled)
+      reconnect(conn)
+      refute_has(conn, @form)
+      assert_has(conn, "#wl-run-panel-run-1", text: "No pending Action")
+      assert [^run] = Room.runs(ctx.room)
+      assert calls(ctx.room) == after_command
+      assert [[_, unquote(event)]] = value(conn, "Array.from(new Map(window.reviewPushes))")
+    end
+  end
+
+  @tag :interrupted_review
+  test "the result page cancels only once even if the reply is lost", ctx do
+    button = "#cancel-run-1 button"
+    notice = "#cancel-run-1 [role=status]"
+
+    conn =
+      ctx.conn
+      |> visit("/runs/run-1")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> assert_has(button <> ":enabled")
+      |> press(button, "Shift")
+
+    disconnect(conn)
+    assert_has(conn, button <> ":disabled")
+    assert_has(conn, notice <> ":focus", text: "Reconnect")
+    assert_unchanged(ctx)
+    reconnect(conn)
+    assert_has(conn, button <> ":enabled:focus")
+
+    :ok = :sys.suspend(ctx.room)
+
+    try do
+      assert value(conn, "document.querySelector('#{button}').click() || true")
+      assert eventually_pending(ctx.room, ctx.pending.review_id)
+      assert_has(conn, notice, text: "Waiting")
+      assert_has(conn, button <> ":disabled")
+      disconnect(conn)
+      assert_has(conn, notice, text: "Cancellation outcome unknown")
+      assert_has(conn, button <> ":disabled")
+    after
+      :ok = :sys.resume(ctx.room)
+    end
+
+    assert [%{status: :cancelled} = run] = Room.runs(ctx.room)
+    reconnect(conn)
+    refute_has(conn, button)
+    assert_has(conn, "#wl-run-result", text: "cancelled")
+    assert [^run] = Room.runs(ctx.room)
+    assert calls(ctx.room) == ctx.calls
+  end
+
+  defp eventually_pending(room, key, attempts \\ 100)
+  defp eventually_pending(_, _, 0), do: false
+
+  defp eventually_pending(room, key, attempts) do
+    {:messages, messages} = Process.info(room, :messages)
+
+    case Enum.filter(messages, &match?({:"$gen_call", _, {:review, _, ^key, _}}, &1)) do
+      [_] ->
+        true
+
+      [] ->
+        Process.sleep(10)
+        eventually_pending(room, key, attempts - 1)
+    end
+  end
+
   defp review(ctx, button) do
     ctx.conn
     |> visit(@review)
@@ -178,6 +292,11 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
   end
 
   defp assert_inert(conn, ctx) do
+    try_again(conn)
+    assert_unchanged(ctx)
+  end
+
+  defp try_again(conn) do
     assert value(conn, """
            (() => {
              const form = document.querySelector('#{@form}')
@@ -193,8 +312,6 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
              }
            })()
            """)
-
-    assert_unchanged(ctx)
   end
 
   defp assert_unchanged(ctx) do

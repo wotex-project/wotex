@@ -1,20 +1,53 @@
 import { createLiveViewHook } from "$lib/live-view-hook.ts"
 
 interface ApprovalHook {
-  el: HTMLFormElement
+  el: HTMLElement
   liveSocket: { isConnected: () => boolean }
   offline?: boolean
-  reviewFocus?: { decision: string; type: string }
+  pending?: { action: "approve" | "cancel"; decision: string }
+  onReviewPush?: (event: Event) => void
+  reviewFocus?: { decision: string; type?: string }
   guardDecision?: (event: Event) => void
 }
 
-const scope = (form: HTMLFormElement) =>
+const scope = (form: HTMLElement) =>
+  form.dataset.reviewId ??
   JSON.stringify(
     Array.from(form.querySelectorAll<HTMLInputElement>("input[type=hidden]"), (input) => [
       input.name,
       input.value,
     ]),
   )
+
+const reviewMessage = (hook: ApprovalHook, offline: boolean) => {
+  const pending = hook.pending
+  if (!pending) {
+    return hook.el.dataset.reviewId
+      ? "Reconnect to cancel this Run."
+      : "Reconnect to review this Action before approving or cancelling."
+  }
+  if (offline) {
+    const name = pending.action === "approve" ? "Approval" : "Cancellation"
+    return `${name} outcome unknown. Reconnect to check this Run.`
+  }
+  return pending.action === "approve"
+    ? "Waiting for the room to confirm approval."
+    : "Waiting for the room to confirm cancellation."
+}
+
+const restoreFocus = (hook: ApprovalHook, controls: HTMLFieldSetElement, notice: HTMLElement) => {
+  const previous = hook.reviewFocus
+  hook.reviewFocus = undefined
+  if (previous && document.activeElement === notice) {
+    const button = previous.type
+      ? controls.querySelector<HTMLButtonElement>(`button[type=${previous.type}]:enabled`)
+      : null
+    const fallback = hook.el.dataset.reviewId ? "wl-run-result" : "approval-title"
+    const target =
+      button && previous.decision === scope(hook.el) ? button : document.getElementById(fallback)
+    target?.focus()
+  }
+}
 
 const syncReview = (hook: ApprovalHook) => {
   const controls = hook.el.querySelector("fieldset")
@@ -23,10 +56,16 @@ const syncReview = (hook: ApprovalHook) => {
     return
   }
 
-  if (hook.offline || !hook.liveSocket.isConnected()) {
+  const offline = hook.offline || !hook.liveSocket.isConnected()
+  const pending = hook.pending
+  if (offline || pending) {
+    notice.textContent = reviewMessage(hook, offline)
     notice.hidden = false
     const focused = document.activeElement
-    if (focused instanceof HTMLButtonElement && controls.contains(focused)) {
+    if (pending && (focused === document.body || controls.contains(focused))) {
+      hook.reviewFocus = { decision: pending.decision }
+      notice.focus()
+    } else if (focused instanceof HTMLButtonElement && controls.contains(focused)) {
       hook.reviewFocus = { decision: scope(hook.el), type: focused.type }
       notice.focus()
     }
@@ -35,25 +74,42 @@ const syncReview = (hook: ApprovalHook) => {
   }
 
   controls.disabled = false
-  const previous = hook.reviewFocus
-  hook.reviewFocus = undefined
-  if (previous && document.activeElement === notice) {
-    const button = controls.querySelector<HTMLButtonElement>(
-      `button[type=${previous.type}]:enabled`,
-    )
-    const target =
-      button && previous.decision === scope(hook.el)
-        ? button
-        : document.getElementById("approval-title")
-    target?.focus()
-  }
+  restoreFocus(hook, controls, notice)
   notice.hidden = true
+}
+
+// LiveView reports the same submission on its submitter and its form. Observe
+// the form once for approval and only the clicked control for cancellation.
+const observePush = (hook: ApprovalHook, event: Event) => {
+  if (!(event instanceof CustomEvent) || hook.pending || hook.offline) {
+    return
+  }
+  const { event: action, loadingComplete } = event.detail ?? {}
+  const expected =
+    (action === "approve" && event.target === hook.el) ||
+    (action === "cancel" && event.target === hook.el.querySelector("button[type=button]"))
+  if (!expected || !(loadingComplete instanceof Promise)) {
+    return
+  }
+
+  const pending = { action, decision: scope(hook.el) }
+  hook.pending = pending
+  syncReview(hook)
+  // Rejoining replaces the snapshot. An old reply must never re-enable a
+  // disconnected, retired or subsequently submitted decision.
+  void loadingComplete.then(() => {
+    if (hook.pending === pending && !hook.offline && hook.liveSocket.isConnected()) {
+      hook.pending = undefined
+      syncReview(hook)
+    }
+  })
 }
 
 export const WotexActionApproval = createLiveViewHook<ApprovalHook>({
   mounted: (hook) => {
     hook.guardDecision = (event) => {
       if (
+        hook.pending ||
         hook.offline ||
         !hook.liveSocket.isConnected() ||
         (event.type === "submit" && !hook.el.querySelector("button[type=submit]:enabled"))
@@ -64,6 +120,8 @@ export const WotexActionApproval = createLiveViewHook<ApprovalHook>({
     }
     hook.el.addEventListener("click", hook.guardDecision, true)
     hook.el.addEventListener("submit", hook.guardDecision, true)
+    hook.onReviewPush = (event) => observePush(hook, event)
+    hook.el.addEventListener("phx:push", hook.onReviewPush)
     syncReview(hook)
   },
 
@@ -75,11 +133,16 @@ export const WotexActionApproval = createLiveViewHook<ApprovalHook>({
   },
 
   reconnected: (hook) => {
+    hook.pending = undefined
     hook.offline = false
     syncReview(hook)
   },
 
   destroyed: (hook) => {
+    hook.pending = undefined
+    if (hook.onReviewPush) {
+      hook.el.removeEventListener("phx:push", hook.onReviewPush)
+    }
     if (hook.guardDecision) {
       hook.el.removeEventListener("click", hook.guardDecision, true)
       hook.el.removeEventListener("submit", hook.guardDecision, true)

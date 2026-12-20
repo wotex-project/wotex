@@ -1,7 +1,23 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.36.0. Contract: accepted. Implementation status:
+Specification version: 0.36.1. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.36.1 distinguishes a lost reply from an idle offline Action
+review. When LiveView pushes an approval or a cancellation, keep both
+controls unavailable until the reply or a new connection's current
+snapshot. Name the operation while waiting. If the connection ends
+first, mark that operation's outcome unknown, retain the review identity
+and explain how to check the Run. Reflow and reconnection send no new
+command. An earlier reply cannot unlock a later review. The Run result page
+must also gate its separate cancellation control while waiting or offline.
+
+The interrupted-review browser tests hold the room at its command
+boundary. Check that the submitted review is waiting in the room before
+dropping the connection. Cross both task boundaries while disconnected,
+resume the room and compare the resulting Run and handler counts before
+and after reconnect. The browser sends exactly one command per case,
+including when a second submission is attempted while waiting.
 
 Version 0.36.0 binds approval and cancellation to one pending decision.
 The Workbench room creates an opaque review identifier for each grant.

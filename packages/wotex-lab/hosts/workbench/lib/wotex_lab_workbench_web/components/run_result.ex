@@ -24,7 +24,7 @@ defmodule WotexLabWorkbenchWeb.Components.RunResult do
     assigns = assign(assigns, result: RunPresentation.result(assigns.run), result_charts: charts)
 
     ~H"""
-    <div id="wl-run-result" class="wl-run-result wl-stack">
+    <div id="wl-run-result" tabindex="-1" class="wl-run-result wl-stack">
       <div class="wl-run-state">
         <.status_badge status={Run.state_text(@run)} kind={StatusBadge.kind_for(@run.status)} />
         <span class="wl-muted">{@run.duration_ms} ms</span>
@@ -54,13 +54,20 @@ defmodule WotexLabWorkbenchWeb.Components.RunResult do
       />
       <div :if={@run.status == :awaiting_approval} class="wl-actions">
         <.link patch={RunPresentation.path(@run, :review)} class="wl-button wl-button-primary">Review Action</.link>
-        <button
-          type="button"
-          class="wl-button wl-button-secondary"
-          phx-click="cancel"
-          phx-value-id={@run.id}
-          phx-value-review_id={@run.review_id}
-        >Cancel run</button>
+        <div id={"cancel-#{@run.id}"} phx-hook="WotexActionApproval" data-review-id={@run.review_id}>
+          <p role="status" aria-atomic="true" tabindex="-1">
+            Reconnect to cancel this Run.
+          </p>
+          <fieldset class="wl-actions" aria-label="Run cancellation" disabled>
+            <button
+              type="button"
+              class="wl-button wl-button-secondary"
+              phx-click="cancel"
+              phx-value-id={@run.id}
+              phx-value-review_id={@run.review_id}
+            >Cancel run</button>
+          </fieldset>
+        </div>
       </div>
       <div :if={@result_charts != []} class="wl-run-charts">
         <p :if={@analysed} class="wl-muted">Filtered analysis</p>
