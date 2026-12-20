@@ -53,9 +53,10 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilder do
   end
 
   defp base_path(path) when is_binary(path) do
-    if Regex.match?(~r|\A/(?:[a-zA-Z0-9._~-]+/)*\z|, path),
-      do: {:ok, path},
-      else: {:error, {:invalid_storybook_base_path, path}}
+    if Regex.match?(~r|\A/(?:[a-zA-Z0-9._~-]+/)*\z|, path) and
+         Enum.all?(String.split(path, "/"), &(&1 not in [".", ".."])),
+       do: {:ok, path},
+       else: {:error, {:invalid_storybook_base_path, path}}
   end
 
   defp base_path(path), do: {:error, {:invalid_storybook_base_path, path}}
@@ -94,16 +95,29 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilder do
 
   defp adopt(artifact, destination, base_path) do
     with {:ok, artifact} <- existing_directory(artifact, :storybook_artifact),
-         {:ok, manifest} <- read_manifest(artifact),
-         :ok <- validate_manifest(manifest, base_path),
-         {:ok, files} <- validate_tree(artifact),
-         {:ok, digest} <- tree_digest(artifact, List.delete(files, @manifest)),
-         true <- digest == manifest["output_digest"],
-         {:ok, _} <- File.cp_r(artifact, destination) do
+         {:ok, manifest} <- verify_artifact(artifact, base_path),
+         {:ok, _} <- File.cp_r(artifact, destination),
+         {:ok, ^manifest} <- verify_artifact(destination, base_path) do
       {:ok, %{destination: destination, manifest: manifest}}
     else
-      false -> {:error, :storybook_artifact_digest_mismatch}
+      {:ok, _} -> {:error, :storybook_manifest_changed}
       {:error, reason, path} -> {:error, {:storybook_artifact_copy_failed, path, reason}}
+      {:error, _} = error -> error
+    end
+  end
+
+  defp verify_artifact(root, base_path) do
+    with {:ok, files} <- validate_tree(root),
+         {:ok, manifest} <- read_manifest(root),
+         :ok <- validate_manifest(manifest, base_path),
+         {:ok, count} <- story_count(root),
+         true <- manifest["story_count"] === count,
+         true <- manifest["file_count"] === length(files) - 1,
+         {:ok, digest} <- tree_digest(root, List.delete(files, @manifest)),
+         true <- digest == manifest["output_digest"] do
+      {:ok, manifest}
+    else
+      false -> {:error, :storybook_artifact_digest_mismatch}
       {:error, _} = error -> error
     end
   end
@@ -156,7 +170,7 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilder do
 
     with {:ok, bytes} <- File.read(path),
          {:ok, %{"version" => version, "devDependencies" => dependencies} = package} <-
-           JSON.decode(bytes),
+           DocShell.Json.decode(bytes),
          true <- is_binary(version) and is_map(dependencies),
          storybook when is_binary(storybook) <- dependencies["storybook"] do
       {:ok, Map.take(package, ["name", "version"]) |> Map.put("storybook_version", storybook)}
@@ -304,7 +318,7 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilder do
 
   defp story_count(destination) do
     with {:ok, bytes} <- File.read(Path.join(destination, "index.json")),
-         {:ok, %{"entries" => entries}} <- JSON.decode(bytes),
+         {:ok, %{"entries" => entries}} <- DocShell.Json.decode(bytes),
          true <- is_map(entries) and map_size(entries) > 0 do
       {:ok, map_size(entries)}
     else
@@ -365,7 +379,7 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilder do
   defp read_manifest(root) do
     with {:ok, bytes} <- File.read(Path.join(root, @manifest)),
          true <- byte_size(bytes) <= 1_048_576,
-         {:ok, manifest} <- JSON.decode(bytes),
+         {:ok, manifest} <- DocShell.Json.decode(bytes),
          true <- is_map(manifest) do
       {:ok, manifest}
     else
@@ -381,6 +395,9 @@ defmodule WotexLabWorkbench.Documentation.StorybookBuilder do
          true <- manifest["base_path"] == base_path,
          true <- manifest["entrypoint"] == "index.html",
          true <- manifest["index"] == "index.json",
+         true <- manifest["output_digest_algorithm"] == "sha256-path-nul-content-v1",
+         true <- is_binary(manifest["source_revision"]),
+         true <- Regex.match?(~r/\A[0-9a-f]{40}\z/, manifest["source_revision"]),
          true <- digest?(manifest["output_digest"]),
          true <- manifest["design_system"] == contract do
       :ok

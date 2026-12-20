@@ -3,7 +3,7 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
 
   use ExUnit.Case, async: false
 
-  alias WotexLabWorkbench.Documentation.Publication
+  alias WotexLabWorkbench.Documentation.{DesignContract, Publication}
   alias WotexLabWorkbench.Test.DocumentationServer
 
   test "combines separately manifested trees at root and repository subpaths" do
@@ -51,15 +51,6 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
       site = Path.join(root, "public")
       fixture_docs(docs, base)
       fixture_storybook(storybook, design)
-      File.write!(Path.join(docs, "404.html"), "absent")
-
-      for {path, content} <- [
-            {Path.join(docs, String.trim(base, "/")), "reader asset"},
-            {storybook, "component asset"}
-          ] do
-        File.mkdir!(Path.join(path, "assets"))
-        File.write!(Path.join(path, "assets/app.js"), content)
-      end
 
       assert {:ok, _} =
                Publication.publish(
@@ -132,14 +123,90 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
     assert File.read!(Path.join(destination, "preceding-publication")) == "complete"
   end
 
-  test "a full documentation manifest uses the producer's per-file ceiling" do
-    root = temporary_path("publication-large-manifest")
+  @tag :tmp_dir
+  test "a changed producer file cannot replace the last complete publication", %{tmp_dir: root} do
     docs = Path.join(root, "docs")
     storybook = Path.join(root, "storybook")
     destination = Path.join(root, "public")
     fixture_docs(docs, "/docs/")
     fixture_storybook(storybook, "/design-system/")
-    on_exit(fn -> File.rm_rf(root) end)
+    [search] = Path.wildcard(Path.join(docs, ".wotex/search/*/pagefind/pagefind.js"))
+
+    for path <- [
+          Path.join(docs, "docs/start/index.html"),
+          Path.join(docs, "docs/pagefind/pagefind.js"),
+          search,
+          Path.join(docs, ".wotex/site.etf"),
+          Path.join(docs, ".wotex/cohort.json"),
+          Path.join(storybook, "assets/app.js"),
+          Path.join(storybook, "index.json")
+        ] do
+      original = File.read!(path)
+      File.write!(path, :binary.copy("x", byte_size(original)))
+      assert_retained(docs, storybook, destination)
+      File.write!(path, original)
+      File.rm!(path)
+      assert_retained(docs, storybook, destination)
+      File.write!(path, original)
+    end
+
+    for source <- [docs, storybook] do
+      File.write!(Path.join(source, "unlisted.txt"), "extra")
+      assert_retained(docs, storybook, destination)
+      File.rm!(Path.join(source, "unlisted.txt"))
+    end
+  end
+
+  @tag :tmp_dir
+  test "preflight binds routes, indexed bytes, producer counts and design identity", %{
+    tmp_dir: root
+  } do
+    docs = Path.join(root, "docs")
+    storybook = Path.join(root, "storybook")
+    destination = Path.join(root, "public")
+    manifest = fixture_docs(docs, "/docs/")
+    stories = fixture_storybook(storybook, "/design-system/")
+    [route] = manifest["routes"]
+    [entry | rest] = manifest["files"]
+
+    for invalid <- [
+          Map.delete(manifest, "files"),
+          Map.put(manifest, "routes", [route, route]),
+          Map.put(manifest, "routes", [%{route | "file" => entry["path"]}]),
+          Map.put(manifest, "files", [entry | manifest["files"]]),
+          Map.put(manifest, "files", [%{entry | "size" => entry["size"] + 1} | rest]),
+          Map.put(manifest, "files", [%{entry | "path" => "../outside"} | rest]),
+          put_in(manifest, ["search", "digests", "pagefind/pagefind.js"], digest("other")),
+          Map.put(manifest, "cohort_digest", digest("other")),
+          Map.put(manifest, "generation_id", "other")
+        ] do
+      write_manifest(docs, invalid)
+      assert_retained(docs, storybook, destination)
+    end
+
+    write_manifest(docs, manifest)
+
+    for {key, value} <- [
+          {"design_system", %{}},
+          {"output_digest_algorithm", "unknown"},
+          {"file_count", stories["file_count"] + 1},
+          {"story_count", 2},
+          {"source_revision", "main"}
+        ] do
+      bytes = JSON.encode!(Map.put(stories, key, value))
+      write_file(storybook, "storybook-manifest.json", bytes)
+      assert_retained(docs, storybook, destination)
+    end
+  end
+
+  @tag :tmp_dir
+  test "a large route table must describe real files, even when its digest matches", %{
+    tmp_dir: root
+  } do
+    docs = Path.join(root, "docs")
+    storybook = Path.join(root, "storybook")
+    manifest = fixture_docs(docs, "/docs/")
+    fixture_storybook(storybook, "/design-system/")
 
     routes =
       for index <- 1..16_000 do
@@ -149,23 +216,79 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
           "id" => "wotex_lab:documentation/publication/member-#{index}",
           "route" => route,
           "file" => String.trim_leading(route, "/") <> "index.html",
-          "content_digest" => "sha256:" <> String.duplicate("a", 64)
+          "content_digest" => digest("page")
         }
       end
 
-    manifest_path = Path.join(docs, "site-manifest.json")
+    write_manifest(docs, %{manifest | "routes" => routes})
+    assert File.stat!(Path.join(docs, "site-manifest.json")).size > 4_194_304
+    assert_retained(docs, storybook, Path.join(root, "public"))
+  end
 
-    manifest =
-      manifest_path
-      |> File.read!()
-      |> JSON.decode!()
-      |> Map.put("routes", routes)
+  @tag :tmp_dir
+  test "ambiguous manifests and unsafe output locations cannot replace a site", %{tmp_dir: root} do
+    docs = Path.join(root, "docs")
+    storybook = Path.join(root, "storybook")
+    destination = Path.join(root, "public")
+    fixture_docs(docs, "/docs/")
+    fixture_storybook(storybook, "/design-system/")
+    sources = %{documentation: docs, storybook: storybook}
 
-    bytes = JSON.encode!(manifest)
+    for file <- [
+          Path.join(docs, "site-manifest.json"),
+          Path.join(docs, ".wotex/hosted-site.json"),
+          Path.join(storybook, "storybook-manifest.json")
+        ] do
+      original = File.read!(file)
+      File.write!(file, String.replace_prefix(original, "{", ~s({"schema_version":"ambiguous",)))
+      assert_retained(docs, storybook, destination)
+      File.write!(file, original)
+    end
+
+    for base <- ["/../docs/", "/a/./docs/"] do
+      assert {:error, {:invalid_documentation_publication_base, ^base}} =
+               Publication.publish(sources, destination: destination, base_path: base)
+    end
+
+    alias_path = Path.join(root, "alias")
+    File.ln_s!(destination, alias_path)
+
+    assert {:error, {:invalid_existing_documentation_publication, ^alias_path}} =
+             Publication.publish(sources, destination: alias_path)
+
+    assert File.ls!(destination) == ["preceding-publication"]
+  end
+
+  defp assert_retained(docs, storybook, destination) do
+    write_file(destination, "preceding-publication", "complete")
+
+    assert {:error, _} =
+             Publication.publish(%{documentation: docs, storybook: storybook},
+               destination: destination,
+               base_path: "/docs/"
+             )
+
+    assert File.ls!(destination) == ["preceding-publication"]
+    assert File.read!(Path.join(destination, "preceding-publication")) == "complete"
+    assert Path.wildcard(Path.join(Path.dirname(destination), ".wotex-documentation-stage-*")) == []
+  end
+
+  test "a full documentation manifest uses the producer's per-file ceiling" do
+    root = temporary_path("publication-large-manifest")
+    docs = Path.join(root, "docs")
+    storybook = Path.join(root, "storybook")
+    destination = Path.join(root, "public")
+    fixture_storybook(storybook, "/design-system/")
+    on_exit(fn -> File.rm_rf(root) end)
+
+    # Keep the byte ceiling test independent of the number of filesystem
+    # entries. The content digest covers the canonical JSON value.
+    manifest = fixture_docs(docs, "/docs/")
+    bytes = String.duplicate(" ", 4_194_304) <> JSON.encode!(manifest)
+    write_file(docs, "site-manifest.json", bytes)
     {:ok, limits} = DocShell.Presentation.Limits.new()
     assert byte_size(bytes) > 4_194_304
     assert byte_size(bytes) < limits.max_file_bytes
-    File.write!(manifest_path, bytes)
 
     assert {:ok, published} =
              Publication.publish(
@@ -215,30 +338,114 @@ defmodule WotexLabWorkbench.Documentation.PublicationTest do
   end
 
   defp fixture_docs(root, base_path) do
-    File.mkdir_p!(Path.join([root, String.trim(base_path, "/"), "start"]))
-    File.write!(Path.join([root, String.trim(base_path, "/"), "start", "index.html"]), "docs")
+    prefix = String.trim(base_path, "/")
+    relative = prefix <> "/pagefind/pagefind.js"
+    digests = %{"pagefind/pagefind.js" => digest("index")}
+    {:ok, "sha256:" <> namespace} = DocShell.Json.Canonical.digest(digests)
 
-    File.write!(
-      Path.join(root, "site-manifest.json"),
-      JSON.encode!(%{
-        "base_path" => base_path,
-        "cohort_digest" => "sha256:" <> String.duplicate("a", 64)
-      })
-    )
+    routes =
+      [
+        %{
+          "id" => "lab:start",
+          "route" => base_path <> "start/",
+          "file" => prefix <> "/start/index.html",
+          "content_digest" => digest("page")
+        }
+      ]
+
+    files =
+      for {path, bytes} <- [
+            {"404.html", "absent"},
+            {"robots.txt", ""},
+            {relative, "index"},
+            {prefix <> "/assets/app.js", "reader asset"}
+            | Enum.map(routes, &{&1["file"], "docs"})
+          ] do
+        write_file(root, path, bytes)
+        %{"path" => path, "digest" => digest(bytes), "size" => byte_size(bytes)}
+      end
+
+    manifest = %{
+      "schema_version" => "doc-shell-static-site/v1",
+      "manifest_file" => "site-manifest.json",
+      "base_path" => base_path,
+      "generation_id" => "publication-test",
+      "profile" => "release",
+      "cohort_digest" => digest("cohort"),
+      "routes" => routes,
+      "redirects" => [],
+      "files" => files,
+      "search" => %{"digests" => digests, "path" => "/" <> relative}
+    }
+
+    write_file(root, ".wotex/site.etf", "hosted site")
+    write_file(root, ".wotex/cohort.json", "{}")
+    write_file(root, ".wotex/search/#{namespace}/pagefind/pagefind.js", "index")
+    write_manifest(root, manifest)
+    manifest
+  end
+
+  defp write_manifest(root, manifest) do
+    {:ok, design} = DesignContract.current()
+    {:ok, static_digest} = DocShell.Json.Canonical.digest(manifest)
+
+    metadata = %{
+      "schema_version" => "wotex-built-in-documentation/v2",
+      "site_schema" => "doc-shell-site/v1",
+      "profile" => "release",
+      "generation_id" => "publication-test",
+      "cohort_digest" => digest("cohort"),
+      "artifact" => ".wotex/site.etf",
+      "artifact_digest" => digest("hosted site"),
+      "catalogue_digest" => digest("{}"),
+      "static_manifest_digest" => static_digest,
+      "design_system" => design
+    }
+
+    write_file(root, ".wotex/hosted-site.json", JSON.encode!(metadata))
+    write_file(root, "site-manifest.json", JSON.encode!(manifest))
   end
 
   defp fixture_storybook(root, base_path) do
-    File.mkdir_p!(root)
-    File.write!(Path.join(root, "index.html"), "storybook")
+    files = [
+      {"assets/app.js", "component asset"},
+      {"iframe.html", "frame"},
+      {"index.html", "storybook"},
+      {"index.json", JSON.encode!(%{"entries" => %{"story" => %{}}})}
+    ]
 
-    File.write!(
-      Path.join(root, "storybook-manifest.json"),
-      JSON.encode!(%{
-        "schema_version" => "wotex-storybook-artifact/v1",
-        "base_path" => base_path,
-        "design_system" => %{"token_digest" => "sha256:" <> String.duplicate("b", 64)}
-      })
-    )
+    input =
+      for {path, content} <- files do
+        write_file(root, path, content)
+        [path, <<0>>, content, <<0>>]
+      end
+
+    {:ok, design} = DesignContract.current()
+
+    manifest = %{
+      "schema_version" => "wotex-storybook-artifact/v1",
+      "base_path" => base_path,
+      "design_system" => design,
+      "entrypoint" => "index.html",
+      "index" => "index.json",
+      "source_revision" => String.duplicate("a", 40),
+      "file_count" => length(files),
+      "story_count" => 1,
+      "output_digest_algorithm" => "sha256-path-nul-content-v1",
+      "output_digest" => digest(input)
+    }
+
+    write_file(root, "storybook-manifest.json", JSON.encode!(manifest))
+    manifest
+  end
+
+  defp digest(bytes),
+    do: "sha256:" <> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
+
+  defp write_file(root, relative, bytes) do
+    path = Path.join(root, relative)
+    File.mkdir_p!(Path.dirname(path))
+    File.write!(path, bytes)
   end
 
   defp temporary_path(name) do

@@ -12,7 +12,12 @@ defmodule WotexLabWorkbench.Documentation.Publication do
   separate 4 MiB ceiling. Both reads remain bounded before JSON decoding.
   """
 
-  alias WotexLabWorkbench.Documentation.{Build, CommandEnvironment, StorybookBuilder}
+  alias WotexLabWorkbench.Documentation.{
+    Build,
+    CommandEnvironment,
+    PublicationInventory,
+    StorybookBuilder
+  }
 
   @schema "wotex-documentation-publication/v1"
   @manifest "publication-manifest.json"
@@ -38,7 +43,13 @@ defmodule WotexLabWorkbench.Documentation.Publication do
 
   def run(value, opts), do: {:error, {:invalid_documentation_publication, value, opts}}
 
-  @doc "Combines two already built trees and activates the result atomically."
+  @doc """
+  Combines two completed producer trees after checking their declared files.
+
+  Documentation must include the v2 hosted manifest from the same build.
+  Storybook must match its index, output digest and Lab design contract.
+  A mismatch leaves the active publication in place.
+  """
   @spec publish(map(), keyword()) :: {:ok, map()} | {:error, term()}
   def publish(%{documentation: docs, storybook: storybook}, opts)
       when is_binary(docs) and is_binary(storybook) and is_list(opts) do
@@ -108,10 +119,16 @@ defmodule WotexLabWorkbench.Documentation.Publication do
          {:ok, storybook_manifest} <- manifest(storybook, "storybook-manifest.json"),
          :ok <- validate_manifests(docs_manifest, storybook_manifest, base_path, storybook_base),
          :ok <- no_collisions(docs_files, storybook_files, storybook_relative),
-         {:ok, _} <- File.cp_r(docs, stage),
+         :ok <- PublicationInventory.stage(docs, stage, docs_files, docs_manifest),
          storybook_target = Path.join(stage, storybook_relative),
          :ok <- File.mkdir_p(Path.dirname(storybook_target)),
-         {:ok, _} <- File.cp_r(storybook, storybook_target),
+         {:ok, adopted} <-
+           StorybookBuilder.run(
+             artifact: storybook,
+             destination: storybook_target,
+             base_path: storybook_base
+           ),
+         true <- adopted.manifest == storybook_manifest,
          {:ok, combined_files} <- tree(stage),
          {:ok, output_digest} <- tree_digest(stage, combined_files),
          publication_manifest =
@@ -133,7 +150,7 @@ defmodule WotexLabWorkbench.Documentation.Publication do
          storybook_manifest: storybook_manifest
        }}
     else
-      {:error, reason, path} -> {:error, {:documentation_publication_copy_failed, path, reason}}
+      false -> {:error, :storybook_manifest_changed}
       {:error, _} = error -> error
     end
   end
@@ -158,7 +175,9 @@ defmodule WotexLabWorkbench.Documentation.Publication do
       not File.dir?(Path.dirname(path)) ->
         {:error, {:missing_documentation_publication_parent, Path.dirname(path)}}
 
-      File.exists?(path) and not File.dir?(path) ->
+      Path.basename(path) in ["", ".", "..", "/"] or
+        match?({:ok, %{type: :symlink}}, File.lstat(path)) or
+          (File.exists?(path) and not File.dir?(path)) ->
         {:error, {:invalid_existing_documentation_publication, path}}
 
       true ->
@@ -174,7 +193,8 @@ defmodule WotexLabWorkbench.Documentation.Publication do
   end
 
   defp paths(base_path) when is_binary(base_path) do
-    if Regex.match?(~r|\A/(?:[a-zA-Z0-9._~-]+/)*docs/\z|, base_path) do
+    if Regex.match?(~r|\A/(?:[a-zA-Z0-9._~-]+/)*docs/\z|, base_path) and
+         Enum.all?(String.split(base_path, "/"), &(&1 not in [".", ".."])) do
       segments = Path.split(String.trim(base_path, "/"))
       prefix = Enum.drop(segments, -1)
       storybook = "/" <> Enum.join(Enum.concat(prefix, ["design-system"]), "/") <> "/"
@@ -241,7 +261,7 @@ defmodule WotexLabWorkbench.Documentation.Publication do
     with {:ok, stat} <- File.lstat(path),
          true <- stat.type == :regular and stat.size <= maximum,
          {:ok, bytes} <- read_manifest(path, maximum),
-         {:ok, value} <- JSON.decode(bytes),
+         {:ok, value} <- DocShell.Json.decode(bytes),
          true <- is_map(value) do
       {:ok, value}
     else

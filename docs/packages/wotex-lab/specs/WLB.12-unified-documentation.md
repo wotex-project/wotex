@@ -1,7 +1,12 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.9.9. Contract: accepted. Implementation status:
+Specification version: 0.10.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.10.0 checks the exact files presented for publication, including
+the private copy of the search index and the hosted reader. Rebuild a
+version 1 hosted manifest with the current producer before combining it
+with a new site. Previously activated trees remain readable.
 
 Version 0.9.9 preserves keyboard return across the 840-pixel navigation
 breakpoint in both readers. Start with focus on API or Packages. After
@@ -576,6 +581,25 @@ These files are generated from the same accepted pages. A separate hand-edited
 machine corpus is forbidden.
 
 ## Publication
+
+Before activation, check both producers in a private staging directory.
+The DocShell manifest lists each static file once with a size and digest.
+Each page and redirect must resolve to its own declared output under the
+selected base. Reject dot segments in the base and ambiguous JSON keys.
+Admit only the declared files, the manifests, the hosted site and catalogue,
+and the exact search copies derived from the static search digests.
+
+The producer writes `wotex-built-in-documentation/v2` to
+`.wotex/hosted-site.json`. It binds the reader and catalogue bytes,
+the canonical static manifest digest and the Lab design contract to
+the same generation, profile and cohort. Check the bytes before writing
+them to the new tree, without evaluating the hosted site. A second
+producer cannot supply a different design contract. Verify Storybook's
+index count, file count, source revision format, local assets, byte
+budgets and output digest on both sides of the copy. A stale input or
+failed copy must leave the preceding publication in place. These checks
+establish consistency within the trusted build, without authenticating
+a producer or authorizing a deployment.
 
 The public output is an ordinary static directory. The reference deployment is
 GitHub Pages through a custom Actions workflow because public repositories can

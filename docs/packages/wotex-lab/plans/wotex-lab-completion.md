@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.35.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.36.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.36.0 requires WLB-C14 to compare both producer manifests
+against the staged publication. Exercise missing and changed page,
+search, catalogue, hosted site and Storybook bytes. Reject unlisted files,
+conflicting route identities, mismatched design contracts and ambiguous
+manifests. Verify that every refusal preserves the preceding tree.
 
 Version 1.35.0 requires WLB-C13 to exercise a pending Action in a
 disconnected browser. Cross the 599/600 and 839/840 pixel boundaries

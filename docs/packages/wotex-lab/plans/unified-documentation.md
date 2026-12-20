@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.9.9. Its explicit cohort contains all twenty-one registered packages, each
+0.10.0. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -53,6 +53,11 @@ DocShell owns extraction, the portable model, indexing and static export.
 Phoenix Assets owns its shared renderers. Lab owns membership, source
 admission, product composition and publication. At publication time the
 Workbench orders Pagefind filter tables without rebuilding the search index.
+`PublicationInventory` checks the v2 hosted manifest, the two search
+copies, the catalogue and the declared route files before activation.
+The publisher admits Storybook through its ordinary artifact checks.
+Exercise both producers with altered files and check that the prior tree
+survives every failed combination.
 
 ## Remaining qualification
 

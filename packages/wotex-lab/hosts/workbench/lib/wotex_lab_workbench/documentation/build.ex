@@ -308,11 +308,15 @@ defmodule WotexLabWorkbench.Documentation.Build do
              {:minor_version, 2}
            ]),
          {:ok, cohort_bytes} <- canonical(catalogue),
+         {:ok, static_digest} <- DocShell.Json.Canonical.digest(manifest),
          :ok <- File.write(path, bytes, [:binary, :exclusive, :sync]),
          :ok <- File.write(cohort_path, cohort_bytes, [:binary, :exclusive, :sync]),
          {:ok, metadata_bytes} <-
            canonical(%{
-             "schema_version" => "wotex-built-in-documentation/v1",
+             "schema_version" => "wotex-built-in-documentation/v2",
+             "catalogue_digest" => digest(cohort_bytes),
+             "static_manifest_digest" => static_digest,
+             "design_system" => site.metadata["design_system"],
              "site_schema" => site.schema_version,
              "profile" => site.profile,
              "generation_id" => site.generation_id,

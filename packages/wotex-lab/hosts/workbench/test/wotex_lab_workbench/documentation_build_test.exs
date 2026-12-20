@@ -121,6 +121,21 @@ defmodule WotexLabWorkbench.Documentation.BuildTest do
         assert built.manifest["base_path"] == base_path
         assert {:ok, contract} = WotexLabWorkbench.Documentation.DesignContract.current()
         assert built.site.metadata["design_system"] == contract
+
+        metadata =
+          destination
+          |> Path.join(".wotex/hosted-site.json")
+          |> File.read!()
+          |> JSON.decode!()
+
+        assert metadata["schema_version"] == "wotex-built-in-documentation/v2"
+        assert metadata["design_system"] == contract
+
+        assert {:ok, metadata["static_manifest_digest"]} ==
+                 DocShell.Json.Canonical.digest(built.manifest)
+
+        assert metadata["catalogue_digest"] ==
+                 Wotex.Lab.Evidence.Digest.file!(Path.join(destination, ".wotex/cohort.json"))
       end
     end
 

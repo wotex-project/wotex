@@ -137,6 +137,12 @@ The tests use a local fixture and block external requests. They leave the
 public site unchanged. Explicit local renderer and DocShell source overrides
 remain available for separate development checks.
 
+Build both documentation views from the same generation. The publication
+check requires `.wotex/hosted-site.json` version 2. Rebuild older producer
+trees before combining them with a new catalogue. Keep the hidden files
+and both search copies intact. A changed file or unmatched Storybook
+manifest stops activation and leaves the previous site in place.
+
 To check a complete local publication, point the Workbench at the
 absolute path of a trusted tree produced by `mix wotex_lab.docs.build`.
 Include its hidden `.wotex` directory when extracting a local archive.
