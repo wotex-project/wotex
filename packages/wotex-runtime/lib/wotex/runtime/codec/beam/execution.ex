@@ -5,13 +5,13 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
 
   @typep gate :: (-> :ok | {:error, Error.t()})
 
-  @doc "Executes trusted decoder work under one deadline and bounded task cleanup."
-  @spec run(pid(), pos_integer(), non_neg_integer(), (gate() -> term()), (term() -> term())) ::
+  @doc "Executes trusted decoder work until an absolute monotonic millisecond deadline."
+  @spec run(pid(), integer(), non_neg_integer(), (gate() -> term()), (term() -> term())) ::
           term()
-  def run(supervisor, budget, cleanup_ms, work, accept) do
+  def run(supervisor, deadline_ms, cleanup_ms, work, accept) do
     owner = self()
     token = make_ref()
-    {timer, relay, relay_ref, alias} = deadline(owner, token, budget)
+    {timer, relay, relay_ref, alias} = deadline(owner, token, deadline_ms)
 
     check_entry = fn -> entry(owner, timer, relay) end
 
@@ -50,7 +50,7 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
     end
   end
 
-  defp deadline(owner, token, budget) do
+  defp deadline(owner, token, deadline_ms) do
     alias = :erlang.alias()
 
     {relay, monitor} =
@@ -65,7 +65,7 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
 
     # Timer cancellation does not prove its notification has arrived. The alias
     # drops any notification still in flight when this call finishes.
-    {Process.send_after(relay, {token, :expired}, budget), relay, monitor, alias}
+    {Process.send_after(relay, {token, :expired}, deadline_ms, abs: true), relay, monitor, alias}
   end
 
   defp await(custodian, monitor, token, cleanup_ms, {relay, relay_ref}) do

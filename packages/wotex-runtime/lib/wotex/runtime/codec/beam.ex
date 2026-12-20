@@ -4,7 +4,8 @@ defmodule Wotex.Runtime.Codec.Beam do
 
   Supply a separate local supervisor with `max_children: 1` for each instance,
   the installed decoder and exact contract, and current-input/clock callbacks.
-  One budget includes supervised startup, decoding and output admission.
+  One budget includes initial callbacks, supervised startup, decoding and
+  output admission. Consumer callbacks must return promptly.
   Check the VM timer again at decoder entry. The clock at output must be
   at least the worker's entry sample, including submillisecond precision.
   Stalled startup and owner loss retain bounded custody; unresolved cleanup is
@@ -37,8 +38,12 @@ defmodule Wotex.Runtime.Codec.Beam do
   defp admitted_decode(input, metadata, call, config) do
     with :ok <- Codec.validate_request(input, metadata, call),
          :ok <- configuration(config, call),
+         ceiling = System.monotonic_time(:millisecond) + request_limit(call),
+         {:ok, start, budget} <- budget(call, config.now.()),
+         deadline = min(ceiling, System.monotonic_time(:millisecond) + budget),
+         :ok <- unexpired(deadline),
          :ok <- Admission.revalidate(call.plan.admission, config.current_inputs.()),
-         {:ok, start, budget} <- budget(call, config.now.()) do
+         :ok <- unexpired(deadline) do
       work = fn check_entry ->
         with :ok <- Admission.revalidate(call.plan.admission, config.current_inputs.()),
              entry = config.now.(),
@@ -50,7 +55,7 @@ defmodule Wotex.Runtime.Codec.Beam do
 
       cleanup_ms = min(1000, call.plan.admission.value["limits"]["shutdown_ms"])
 
-      Execution.run(config.task_supervisor, budget, cleanup_ms, work, fn
+      Execution.run(config.task_supervisor, deadline, cleanup_ms, work, fn
         {:entered, entry, returned} ->
           result = output(returned, call)
 
@@ -86,8 +91,14 @@ defmodule Wotex.Runtime.Codec.Beam do
     end
   end
 
+  defp unexpired(deadline) do
+    if System.monotonic_time(:millisecond) < deadline, do: :ok, else: failure(:deadline_exceeded)
+  end
+
+  defp request_limit(call), do: min(1000, call.plan.admission.value["limits"]["request_ms"])
+
   defp budget(call, now) do
-    maximum = min(1000, call.plan.admission.value["limits"]["request_ms"])
+    maximum = request_limit(call)
 
     case {clock?(now), Context.remaining_ms(call.context.deadline, now)} do
       {true, :infinity} ->

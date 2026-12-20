@@ -68,47 +68,47 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">record start</td>
-    <td style="white-space: nowrap; text-align: right">303.21 K</td>
-    <td style="white-space: nowrap; text-align: right">3.30 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;425.15%</td>
-    <td style="white-space: nowrap; text-align: right">2.67 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">5.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">272.33 K</td>
+    <td style="white-space: nowrap; text-align: right">3.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;399.88%</td>
+    <td style="white-space: nowrap; text-align: right">2.92 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">7.04 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">bind configuration</td>
-    <td style="white-space: nowrap; text-align: right">18.89 K</td>
-    <td style="white-space: nowrap; text-align: right">52.93 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;12.92%</td>
-    <td style="white-space: nowrap; text-align: right">51.25 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">74.08 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">20.17 K</td>
+    <td style="white-space: nowrap; text-align: right">49.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;9.25%</td>
+    <td style="white-space: nowrap; text-align: right">48.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">62.13 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">admit</td>
-    <td style="white-space: nowrap; text-align: right">15.41 K</td>
-    <td style="white-space: nowrap; text-align: right">64.89 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.43%</td>
-    <td style="white-space: nowrap; text-align: right">63.83 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">83.08 &micro;s</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">refuse revoked policy</td>
-    <td style="white-space: nowrap; text-align: right">10.00 K</td>
-    <td style="white-space: nowrap; text-align: right">100.03 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.83%</td>
-    <td style="white-space: nowrap; text-align: right">99.79 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">121.05 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">15.09 K</td>
+    <td style="white-space: nowrap; text-align: right">66.27 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7.77%</td>
+    <td style="white-space: nowrap; text-align: right">65.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">82.93 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">revalidate</td>
-    <td style="white-space: nowrap; text-align: right">9.39 K</td>
-    <td style="white-space: nowrap; text-align: right">106.49 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.46%</td>
-    <td style="white-space: nowrap; text-align: right">106.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">128.03 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">9.00 K</td>
+    <td style="white-space: nowrap; text-align: right">111.08 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.90%</td>
+    <td style="white-space: nowrap; text-align: right">110.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">136.18 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">refuse revoked policy</td>
+    <td style="white-space: nowrap; text-align: right">8.88 K</td>
+    <td style="white-space: nowrap; text-align: right">112.56 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.55%</td>
+    <td style="white-space: nowrap; text-align: right">109.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">141.50 &micro;s</td>
   </tr>
 
 </table>
@@ -123,32 +123,32 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">record start</td>
-    <td style="white-space: nowrap;text-align: right">303.21 K</td>
+    <td style="white-space: nowrap;text-align: right">272.33 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">bind configuration</td>
-    <td style="white-space: nowrap; text-align: right">18.89 K</td>
-    <td style="white-space: nowrap; text-align: right">16.05x</td>
+    <td style="white-space: nowrap; text-align: right">20.17 K</td>
+    <td style="white-space: nowrap; text-align: right">13.5x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">admit</td>
-    <td style="white-space: nowrap; text-align: right">15.41 K</td>
-    <td style="white-space: nowrap; text-align: right">19.67x</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">refuse revoked policy</td>
-    <td style="white-space: nowrap; text-align: right">10.00 K</td>
-    <td style="white-space: nowrap; text-align: right">30.33x</td>
+    <td style="white-space: nowrap; text-align: right">15.09 K</td>
+    <td style="white-space: nowrap; text-align: right">18.05x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">revalidate</td>
-    <td style="white-space: nowrap; text-align: right">9.39 K</td>
-    <td style="white-space: nowrap; text-align: right">32.29x</td>
+    <td style="white-space: nowrap; text-align: right">9.00 K</td>
+    <td style="white-space: nowrap; text-align: right">30.25x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">refuse revoked policy</td>
+    <td style="white-space: nowrap; text-align: right">8.88 K</td>
+    <td style="white-space: nowrap; text-align: right">30.65x</td>
   </tr>
 
 </table>
@@ -179,13 +179,13 @@ Memory Usage
     <td>29.3x</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">refuse revoked policy</td>
-    <td style="white-space: nowrap">120.63 KB</td>
-    <td>45.55x</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">revalidate</td>
     <td style="white-space: nowrap">131.73 KB</td>
     <td>49.74x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">refuse revoked policy</td>
+    <td style="white-space: nowrap">120.63 KB</td>
+    <td>45.55x</td>
   </tr>
 </table>

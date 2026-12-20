@@ -32,5 +32,7 @@ separately.
   remaining budget again before dispatch and reply acceptance.
 - Run each trusted BEAM decoder under its own local Task.Supervisor with
   one child. Supply a nondecreasing clock of one kind throughout each
-  call. Include only the current descriptor and instance identities in
+  call. Return promptly from clock and admission callbacks. Both consume
+  the initial request budget and the caller cannot interrupt them.
+  Include only the current descriptor and instance identities in
   executor errors, or omit both. A typed decoder result grants no authority.

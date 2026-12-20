@@ -1,6 +1,6 @@
 # WRT.06: Bounded, inert codec profile
 
-Specification `WRT.06@1.4.4`. Package owner: `wotex_runtime`.
+Specification `WRT.06@1.4.5`. Package owner: `wotex_runtime`.
 Contract: accepted optional specification; implementation status: `partial`.
 This optional profile defines deterministic decoding of explicit bytes and
 metadata into inert typed values. It is not a transport, device enrollment,
@@ -150,6 +150,14 @@ admission before worker start and before accepting output. Clock mismatch or
 backwards movement refuses execution; equality at the original deadline or
 effective decode budget is expired. The budget is the minimum of remaining
 Context time, 1,000 milliseconds and admitted request_ms.
+
+Start charging the request ceiling on the VM monotonic clock before
+the first consumer clock callback. At that sample intersect the ceiling
+with the remaining Context time, then read current inputs. This charges
+the first wait once even if the consumer clock advanced. Check the
+absolute VM deadline after each initial callback and refuse expired work
+with `deadline_exceeded` before submitting startup. Consumer callbacks
+must return promptly. The caller cannot interrupt a blocked callback.
 
 The worker checks the original VM timer after current-input and clock
 callbacks, immediately before entering the decoder. A paused caller and

@@ -74,29 +74,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode typed value</td>
-    <td style="white-space: nowrap; text-align: right">1805.49 K</td>
-    <td style="white-space: nowrap; text-align: right">0.55 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;819.73%</td>
-    <td style="white-space: nowrap; text-align: right">0.50 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">0.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1622.90 K</td>
+    <td style="white-space: nowrap; text-align: right">0.62 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;747.00%</td>
+    <td style="white-space: nowrap; text-align: right">0.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.83 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">pure JSON</td>
-    <td style="white-space: nowrap; text-align: right">597.80 K</td>
-    <td style="white-space: nowrap; text-align: right">1.67 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;411.92%</td>
-    <td style="white-space: nowrap; text-align: right">1.38 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">2.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">536.71 K</td>
+    <td style="white-space: nowrap; text-align: right">1.86 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;380.20%</td>
+    <td style="white-space: nowrap; text-align: right">1.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.71 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">registered BEAM</td>
-    <td style="white-space: nowrap; text-align: right">1.74 K</td>
-    <td style="white-space: nowrap; text-align: right">574.66 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.94%</td>
-    <td style="white-space: nowrap; text-align: right">570.04 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">666.85 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.75 K</td>
+    <td style="white-space: nowrap; text-align: right">570.11 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.63%</td>
+    <td style="white-space: nowrap; text-align: right">568.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">635.25 &micro;s</td>
   </tr>
 
 </table>
@@ -111,20 +111,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode typed value</td>
-    <td style="white-space: nowrap;text-align: right">1805.49 K</td>
+    <td style="white-space: nowrap;text-align: right">1622.90 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">pure JSON</td>
-    <td style="white-space: nowrap; text-align: right">597.80 K</td>
+    <td style="white-space: nowrap; text-align: right">536.71 K</td>
     <td style="white-space: nowrap; text-align: right">3.02x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">registered BEAM</td>
-    <td style="white-space: nowrap; text-align: right">1.74 K</td>
-    <td style="white-space: nowrap; text-align: right">1037.54x</td>
+    <td style="white-space: nowrap; text-align: right">1.75 K</td>
+    <td style="white-space: nowrap; text-align: right">925.23x</td>
   </tr>
 
 </table>
@@ -151,8 +151,8 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">registered BEAM</td>
-    <td style="white-space: nowrap">506.43 KB</td>
-    <td>317.76x</td>
+    <td style="white-space: nowrap">507.41 KB</td>
+    <td>318.38x</td>
   </tr>
 </table>
 
@@ -174,29 +174,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode typed value</td>
-    <td style="white-space: nowrap; text-align: right">1842.39 K</td>
-    <td style="white-space: nowrap; text-align: right">0.54 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;880.58%</td>
-    <td style="white-space: nowrap; text-align: right">0.50 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">0.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1630.00 K</td>
+    <td style="white-space: nowrap; text-align: right">0.61 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;731.10%</td>
+    <td style="white-space: nowrap; text-align: right">0.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.79 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">pure JSON</td>
-    <td style="white-space: nowrap; text-align: right">3.11 K</td>
-    <td style="white-space: nowrap; text-align: right">321.40 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.36%</td>
-    <td style="white-space: nowrap; text-align: right">319.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">353.07 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">3.18 K</td>
+    <td style="white-space: nowrap; text-align: right">314.06 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.32%</td>
+    <td style="white-space: nowrap; text-align: right">308.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">347.17 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">registered BEAM</td>
-    <td style="white-space: nowrap; text-align: right">1.12 K</td>
-    <td style="white-space: nowrap; text-align: right">894.56 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.57%</td>
-    <td style="white-space: nowrap; text-align: right">893.71 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">996.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.14 K</td>
+    <td style="white-space: nowrap; text-align: right">879.64 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.16%</td>
+    <td style="white-space: nowrap; text-align: right">875.85 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">961.86 &micro;s</td>
   </tr>
 
 </table>
@@ -211,20 +211,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode typed value</td>
-    <td style="white-space: nowrap;text-align: right">1842.39 K</td>
+    <td style="white-space: nowrap;text-align: right">1630.00 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">pure JSON</td>
-    <td style="white-space: nowrap; text-align: right">3.11 K</td>
-    <td style="white-space: nowrap; text-align: right">592.15x</td>
+    <td style="white-space: nowrap; text-align: right">3.18 K</td>
+    <td style="white-space: nowrap; text-align: right">511.92x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">registered BEAM</td>
-    <td style="white-space: nowrap; text-align: right">1.12 K</td>
-    <td style="white-space: nowrap; text-align: right">1648.12x</td>
+    <td style="white-space: nowrap; text-align: right">1.14 K</td>
+    <td style="white-space: nowrap; text-align: right">1433.82x</td>
   </tr>
 
 </table>
@@ -251,8 +251,8 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">registered BEAM</td>
-    <td style="white-space: nowrap">506.45 KB</td>
-    <td>334.15x</td>
+    <td style="white-space: nowrap">507.43 KB</td>
+    <td>334.8x</td>
   </tr>
 </table>
 
@@ -274,29 +274,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode typed value</td>
-    <td style="white-space: nowrap; text-align: right">2.49 K</td>
-    <td style="white-space: nowrap; text-align: right">401.80 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;11.40%</td>
-    <td style="white-space: nowrap; text-align: right">380.96 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">518.59 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.23 K</td>
+    <td style="white-space: nowrap; text-align: right">448.03 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.38%</td>
+    <td style="white-space: nowrap; text-align: right">438.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">593.46 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">pure JSON</td>
-    <td style="white-space: nowrap; text-align: right">1.92 K</td>
-    <td style="white-space: nowrap; text-align: right">520.41 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.98%</td>
-    <td style="white-space: nowrap; text-align: right">494.67 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">662.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.73 K</td>
+    <td style="white-space: nowrap; text-align: right">579.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;11.38%</td>
+    <td style="white-space: nowrap; text-align: right">572.88 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">759.67 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">registered BEAM</td>
     <td style="white-space: nowrap; text-align: right">0.43 K</td>
-    <td style="white-space: nowrap; text-align: right">2346.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.47%</td>
-    <td style="white-space: nowrap; text-align: right">2336.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">2523.68 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2337.68 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.60%</td>
+    <td style="white-space: nowrap; text-align: right">2333.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2560.63 &micro;s</td>
   </tr>
 
 </table>
@@ -311,20 +311,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode typed value</td>
-    <td style="white-space: nowrap;text-align: right">2.49 K</td>
+    <td style="white-space: nowrap;text-align: right">2.23 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">pure JSON</td>
-    <td style="white-space: nowrap; text-align: right">1.92 K</td>
-    <td style="white-space: nowrap; text-align: right">1.3x</td>
+    <td style="white-space: nowrap; text-align: right">1.73 K</td>
+    <td style="white-space: nowrap; text-align: right">1.29x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">registered BEAM</td>
     <td style="white-space: nowrap; text-align: right">0.43 K</td>
-    <td style="white-space: nowrap; text-align: right">5.84x</td>
+    <td style="white-space: nowrap; text-align: right">5.22x</td>
   </tr>
 
 </table>

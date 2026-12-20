@@ -314,6 +314,41 @@ defmodule Wotex.Runtime.CodecBeamTest do
     end
   end
 
+  test "the first clock callback consumes the admitted request ceiling" do
+    plan = bounded_plan(40)
+    delayed = delay_first(config(plan), :now)
+    assert_no_entry(plan, delayed, nil)
+  end
+
+  test "current inputs consume a shorter Context even when the clock stands still" do
+    plan = bounded_plan(500)
+    delayed = delay_first(config(plan), :current_inputs)
+    assert_no_entry(plan, delayed, 140)
+  end
+
+  defp delay_first(config, field) do
+    samples = :atomics.new(1, [])
+    stationary = %{config | now: fn -> 100 end}
+    original = Map.fetch!(stationary, field)
+
+    Map.put(stationary, field, fn ->
+      if :atomics.add_get(samples, 1, 1) == 1, do: Process.sleep(70)
+      original.()
+    end)
+  end
+
+  defp assert_no_entry(plan, config, deadline) do
+    input = "notify:" <> List.to_string(:erlang.pid_to_list(self()))
+    context = Context.new!(request_id: "request", deadline: deadline)
+
+    assert {:error, %Error{code: :deadline_exceeded}} =
+             Codec.decode(plan, input, %{}, context, {Beam, config})
+
+    refute_received {:codec_entered, _}
+    assert Task.Supervisor.children(config.task_supervisor) == []
+    refute_received {_, :expired}
+  end
+
   test "the VM budget also covers output admission when the supplied clock has not advanced" do
     plan = bounded_plan(200)
     c = config(plan)
