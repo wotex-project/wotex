@@ -42,6 +42,7 @@ defmodule Wotex.BLE.Native.Build do
   @guardian "output/bin/wotex-ble-guardian"
   @daemon "output/bin/dbus-daemon"
   @library "output/lib/libdbus-1.so.3"
+  @modes [{@host, 0o755}, {@guardian, 0o755}, {@daemon, 0o755}, {@library, 0o644}]
   @ready ~s({"backend":"bluez-native","event":"ready","revision":"2123ab772fbe97d1369fc9e179ea87c3469cf98f","version":1}\n)
   @build_sources [
                    Path.expand("../../../mix/tasks/wotex.ble.native.build.ex", __DIR__)
@@ -76,9 +77,12 @@ defmodule Wotex.BLE.Native.Build do
       paths = paths(workspace, native, pin)
       identity = identity(paths, tools, pin, files, revision)
 
-      Workspace.run(workspace, identity, artifacts(), fn ->
-        build(paths, tools, pin, architecture, operations)
-      end)
+      builder = fn -> build(paths, tools, pin, architecture, operations) end
+
+      with {:ok, result} <- Workspace.run(workspace, identity, artifacts(), builder),
+           :ok <- verify_modes(workspace) do
+        {:ok, result}
+      end
     end
   end
 
@@ -143,27 +147,43 @@ defmodule Wotex.BLE.Native.Build do
   @doc false
   @spec elf(binary()) :: {:ok, map()} | {:error, :invalid_native_artifact}
   def elf(output) when is_binary(output) do
-    case Regex.run(~r/^\s*Machine:\s*(.+)$/m, output) do
-      [_, machine] ->
-        {:ok,
-         %{
-           "elf_machine" => String.trim(machine),
-           "needed_libraries" =>
-             Enum.map(
-               Regex.scan(~r/\(NEEDED\)\s+Shared library: \[([^\]]+)\]/, output),
-               &Enum.at(&1, 1)
-             ),
-           "runpath" =>
-             single(~r/\((?:RUNPATH|RPATH)\)\s+Library r(?:un)?path: \[([^\]]+)\]/, output),
-           "soname" => single(~r/\(SONAME\)\s+Library soname: \[([^\]]+)\]/, output)
-         }}
-
+    with [_, machine] <- Regex.run(~r/^\s*Machine:\s*(.+)$/m, output),
+         {:ok, runpath} <- runpath(output) do
+      {:ok,
+       %{
+         "elf_machine" => String.trim(machine),
+         "needed_libraries" =>
+           Enum.map(
+             Regex.scan(~r/\(NEEDED\)\s+Shared library: \[([^\]]+)\]/, output),
+             &Enum.at(&1, 1)
+           ),
+         "runpath" => runpath,
+         "soname" => single(~r/\(SONAME\)\s+Library soname: \[([^\]]+)\]/, output)
+       }}
+    else
       _ ->
         {:error, :invalid_native_artifact}
     end
   end
 
   def elf(_), do: {:error, :invalid_native_artifact}
+
+  # Missing RUNPATH is valid only for the guardian. Never treat a legacy,
+  # empty, duplicated or malformed dynamic tag as a missing search path.
+  defp runpath(output) do
+    case Regex.scan(~r/\((?:RUNPATH|RPATH)\)[^\n]*/, output) do
+      [] -> {:ok, nil}
+      [[entry]] -> parse_runpath(entry)
+      _ -> :error
+    end
+  end
+
+  defp parse_runpath(entry) do
+    case Regex.run(~r/^\(RUNPATH\)\s+Library runpath: \[([^\]\n]+)\]\s*$/, entry) do
+      [_, value] -> {:ok, value}
+      _ -> :error
+    end
+  end
 
   defp single(pattern, output) do
     case Regex.scan(pattern, output) do
@@ -261,7 +281,8 @@ defmodule Wotex.BLE.Native.Build do
       "-DCMAKE_C_COMPILER=#{tools["cc"]["path"]}",
       "-DPKG_CONFIG_EXECUTABLE=#{tools["pkg-config"]["path"]}",
       "-DCMAKE_BUILD_TYPE=Release",
-      "-DCMAKE_BUILD_RPATH_USE_ORIGIN=ON",
+      "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON",
+      "-DCMAKE_INSTALL_RPATH=$ORIGIN/../lib",
       "-DDBUS_BUILD_TESTS=OFF",
       "-DDBUS_ENABLE_DOXYGEN_DOCS=OFF",
       "-DDBUS_ENABLE_XML_DOCS=OFF",
@@ -308,6 +329,7 @@ defmodule Wotex.BLE.Native.Build do
          {:ok, _, logs} <- run.([:configure, :compile], logs),
          :ok <- install_libraries(paths),
          {:ok, _, logs} <- run.([:host, :guardian], logs),
+         :ok <- set_modes(paths.workspace),
          {:ok, binaries, logs} <- audit(paths, tools, operations, logs),
          {:ok, probe, logs} <- probe(paths, tools, operations, logs) do
       {:ok,
@@ -425,13 +447,36 @@ defmodule Wotex.BLE.Native.Build do
          {:ok, %File.Stat{type: :regular}} <- File.lstat(Path.join(library_directory, name)),
          {:ok, %File.Stat{type: :regular}} <- File.lstat(Path.join(paths.build, "bin/dbus-daemon")),
          :ok <- File.cp(Path.join(library_directory, name), paths.library),
-         :ok <- File.chmod(paths.library, 0o644),
-         :ok <- File.cp(Path.join(paths.build, "bin/dbus-daemon"), paths.daemon),
-         :ok <- File.chmod(paths.daemon, 0o755) do
+         :ok <- File.cp(Path.join(paths.build, "bin/dbus-daemon"), paths.daemon) do
       :ok
     else
       _ -> {:error, :invalid_native_artifact}
     end
+  end
+
+  defp set_modes(workspace) do
+    Enum.reduce_while(@modes, :ok, fn {relative, mode}, :ok ->
+      path = Path.join(workspace, relative)
+
+      with {:ok, %File.Stat{type: :regular}} <- File.lstat(path),
+           :ok <- File.chmod(path, mode) do
+        {:cont, :ok}
+      else
+        _ -> {:halt, {:error, :invalid_native_artifact}}
+      end
+    end)
+  end
+
+  defp verify_modes(workspace) do
+    valid? =
+      Enum.all?(@modes, fn {relative, mode} ->
+        case File.lstat(Path.join(workspace, relative)) do
+          {:ok, %File.Stat{type: :regular, mode: actual}} -> Bitwise.band(actual, 0o7777) == mode
+          _ -> false
+        end
+      end)
+
+    if valid?, do: :ok, else: {:error, :build_manifest_mismatch}
   end
 
   defp audit(paths, tools, operations, logs) do
@@ -460,7 +505,7 @@ defmodule Wotex.BLE.Native.Build do
   defp admitted_binaries({:ok, binaries, logs}) do
     binaries = Enum.reverse(binaries)
     by_purpose = Map.new(binaries, &{&1["purpose"], &1})
-    host = by_purpose["sdk_host"]
+    clients = [by_purpose["sdk_host"], by_purpose["private_bus_fixture"]]
 
     cond do
       Enum.any?(binaries, fn binary ->
@@ -468,10 +513,13 @@ defmodule Wotex.BLE.Native.Build do
       end) ->
         {:error, :python_runtime_dependency}
 
-      not Enum.all?(binaries, &relative_runpath?(&1["runpath"])) ->
+      Enum.any?(binaries, &absolute_runpath?(&1["runpath"])) ->
         {:error, :absolute_runpath}
 
-      "libdbus-1.so.3" not in host["needed_libraries"] or host["runpath"] != "$ORIGIN/../lib" ->
+      not Enum.all?(binaries, &exact_runpath?/1) ->
+        {:error, :invalid_native_artifact}
+
+      Enum.any?(clients, &("libdbus-1.so.3" not in &1["needed_libraries"])) ->
         {:error, :invalid_native_artifact}
 
       by_purpose["runtime_library"]["soname"] != "libdbus-1.so.3" ->
@@ -484,15 +532,13 @@ defmodule Wotex.BLE.Native.Build do
 
   defp admitted_binaries(error), do: error
 
-  # Build-tree absolute runpaths would let a deployed library resolve from the
-  # build machine's paths. Only origin-relative search entries are admitted.
-  defp relative_runpath?(nil), do: true
+  defp absolute_runpath?(nil), do: false
 
-  defp relative_runpath?(runpath) do
-    runpath
-    |> String.split(":", trim: true)
-    |> Enum.all?(&String.starts_with?(&1, "$ORIGIN"))
-  end
+  defp absolute_runpath?(runpath),
+    do: Enum.any?(String.split(runpath, ":"), &String.starts_with?(&1, "/"))
+
+  defp exact_runpath?(%{"purpose" => "runtime_guardian", "runpath" => path}), do: is_nil(path)
+  defp exact_runpath?(binary), do: binary["runpath"] == "$ORIGIN/../lib"
 
   defp probe(paths, tools, operations, logs) do
     step = %{

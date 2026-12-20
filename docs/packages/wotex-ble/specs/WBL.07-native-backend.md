@@ -3,9 +3,9 @@ spec:
   id: WBL.07
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.1.1
+  version: 1.1.2
   owner: wotex-ble
-  updated: 2026-12-19
+  updated: 2026-12-20
 ---
 
 # WBL.07 Native backend, build and IPC contract
@@ -87,7 +87,11 @@ below its pinned root.
 
 CMake and Ninja build the shared `libdbus-1.so.3` and the private-bus fixture
 `dbus-daemon` with tests, documentation, systemd, GLib, X11 and pkg-config
-output disabled and origin-relative build runpaths. The host is compiled from
+output disabled. Set
+[`CMAKE_BUILD_WITH_INSTALL_RPATH`](https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_WITH_INSTALL_RPATH.html)
+to `ON` and
+[`CMAKE_INSTALL_RPATH`](https://cmake.org/cmake/help/latest/variable/CMAKE_INSTALL_RPATH.html)
+to the literal `$ORIGIN/../lib`. The host is compiled from
 `main.cpp` with `-std=c++17 -O2 -Wall -Wextra -Werror -pedantic` and runpath
 `$ORIGIN/../lib`; the runtime guardian is compiled from `custody.c` as C11.
 Every command after bootstrap runs through the packaged `build_command.c`
@@ -95,9 +99,12 @@ guardian with an explicit `HOME`, `LC_ALL`, `PATH` and `TMPDIR` environment, a
 finite deadline of at most 600 seconds and a retained log.
 
 Outputs are `output/bin/wotex-ble-host`, `output/bin/wotex-ble-guardian`,
-`output/lib/libdbus-1.so.3` and `output/bin/dbus-daemon`. The audit rejects a
-Python runtime dependency, an absolute runpath, a host without
-`libdbus-1.so.3` through `$ORIGIN/../lib` and a library with another soname. The
+`output/lib/libdbus-1.so.3` and `output/bin/dbus-daemon`. The executables have mode `0755` and the shared library has mode `0644`.
+The SDK host, daemon and shared library each carry exactly one `RUNPATH`
+equal to `$ORIGIN/../lib`. The guardian carries none. Reject legacy
+`RPATH`, multiple entries, empty components, other paths, a Python runtime
+dependency, a host or daemon missing `libdbus-1.so.3` and a library with
+another soname. The
 host then starts once with closed input and must emit exactly the pinned ready
 frame and exit with status 1. The manifest records `advisory_scan:
 "not_performed"`; advisory review remains a separate release obligation. A

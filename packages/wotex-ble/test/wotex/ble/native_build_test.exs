@@ -118,9 +118,9 @@ defmodule Wotex.BLE.NativeBuildTest do
     defp elf(:audit_guardian, _), do: readelf(["libc.so.6"], nil, nil)
 
     defp elf(:audit_daemon, _),
-      do: readelf(["libdbus-1.so.3", "libexpat.so.1", "libc.so.6"], "$ORIGIN/../lib:", nil)
+      do: readelf(["libdbus-1.so.3", "libexpat.so.1", "libc.so.6"], "$ORIGIN/../lib", nil)
 
-    defp elf(:audit_library, _), do: readelf(["libc.so.6"], "$ORIGIN:", "libdbus-1.so.3")
+    defp elf(:audit_library, _), do: readelf(["libc.so.6"], "$ORIGIN/../lib", "libdbus-1.so.3")
 
     @spec readelf([String.t()], String.t() | nil, String.t() | nil) :: binary()
     def readelf(needed, runpath, soname) do
@@ -245,7 +245,8 @@ defmodule Wotex.BLE.NativeBuildTest do
     assert manifest["environment_allowlist"] == ~w(HOME LC_ALL PATH TMPDIR)
     assert manifest["toolchain"]["target_triple"] == "aarch64-linux-gnu"
     assert manifest["toolchain"]["executables"]["xz"]["path"] == "/fake/bin/xz"
-    assert "-DCMAKE_BUILD_RPATH_USE_ORIGIN=ON" in manifest["arguments"]["configure"]
+    assert "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON" in manifest["arguments"]["configure"]
+    assert "-DCMAKE_INSTALL_RPATH=$ORIGIN/../lib" in manifest["arguments"]["configure"]
     assert "-Wl,-rpath,$ORIGIN/../lib" in manifest["arguments"]["host"]
 
     assert Enum.map(manifest["binaries"], &{&1["path"], &1["purpose"]}) == [
@@ -262,6 +263,9 @@ defmodule Wotex.BLE.NativeBuildTest do
 
     assert Enum.at(manifest["binaries"], 3)["soname"] == "libdbus-1.so.3"
     assert File.read!(Path.join(workspace, "output/lib/libdbus-1.so.3")) == "library"
+
+    assert Bitwise.band(File.stat!(Path.join(workspace, "output/lib/libdbus-1.so.3")).mode, 0o777) ==
+             0o644
 
     assert Bitwise.band(File.stat!(Path.join(workspace, "output/bin/dbus-daemon")).mode, 0o777) ==
              0o755
@@ -309,6 +313,61 @@ defmodule Wotex.BLE.NativeBuildTest do
     assert {:error, :unrecognized_build_workspace} = Build.run(workspace, Operations)
   end
 
+  test "reuse rejects changed output modes without rerunning the build", %{root: root} do
+    workspace = Path.join(root, "permissions")
+    assert {:ok, %{manifest: manifest}} = Build.run(workspace, Operations)
+    calls = Operations.calls()
+
+    for binary <- manifest["binaries"] do
+      output = Path.join(workspace, binary["path"])
+      expected = if binary["purpose"] == "runtime_library", do: 0o644, else: 0o755
+      assert Bitwise.band(File.stat!(output).mode, 0o7777) == expected
+      File.chmod!(output, 0o700)
+      assert {:error, :build_manifest_mismatch} = Build.run(workspace, Operations)
+      assert Bitwise.band(File.stat!(output).mode, 0o7777) == 0o700
+      File.chmod!(output, expected)
+    end
+
+    assert {:ok, %{reused: true}} = Build.run(workspace, Operations)
+    assert Operations.calls() == calls
+  end
+
+  test "only the exact loader paths reach the ready probe", %{root: root} do
+    for {runpath, index} <-
+          Enum.with_index([
+            nil,
+            "",
+            ":",
+            "$ORIGIN/../lib:",
+            ":$ORIGIN/../lib",
+            "$ORIGIN/../lib::",
+            "$ORIGIN/../lib:$ORIGIN/../lib",
+            "$ORIGIN/../../lib",
+            "$ORIGIN_other"
+          ]) do
+      workspace = Path.join(root, "bad-search-#{index}")
+      report = Operations.readelf(["libdbus-1.so.3", "libc.so.6"], runpath, nil)
+      configure(elf: %{audit_daemon: report})
+      assert {:error, _} = Build.run(workspace, Operations)
+      refute File.exists?(Path.join(workspace, "native-manifest.json"))
+    end
+
+    paths = Operations.readelf(["libc.so.6"], "$ORIGIN/../lib", nil)
+    assert {:error, :invalid_native_artifact} = Build.elf(paths <> paths)
+    assert {:error, :invalid_native_artifact} = Build.elf(String.replace(paths, "RUNPATH", "RPATH"))
+    configure(elf: %{audit_guardian: paths})
+
+    assert {:error, :invalid_native_artifact} =
+             Build.run(Path.join(root, "guardian-path"), Operations)
+
+    configure(elf: %{audit_daemon: paths})
+
+    assert {:error, :invalid_native_artifact} =
+             Build.run(Path.join(root, "missing-dbus"), Operations)
+
+    refute :ready_probe in Operations.calls()
+  end
+
   test "WBL-B01 failed steps retain diagnostics and a lock that prevents reuse", %{root: root} do
     failures = [
       {[target: "x86_64-linux-gnu"], {:error, :target_architecture_mismatch}},
@@ -332,8 +391,11 @@ defmodule Wotex.BLE.NativeBuildTest do
        ], {:error, :absolute_runpath}},
       {[elf: %{audit_host: Operations.readelf(["libc.so.6"], "$ORIGIN/../lib", nil)}],
        {:error, :invalid_native_artifact}},
-      {[elf: %{audit_library: Operations.readelf(["libc.so.6"], nil, "libdbus-1.so.4")}],
-       {:error, :invalid_native_artifact}},
+      {[
+         elf: %{
+           audit_library: Operations.readelf(["libc.so.6"], "$ORIGIN/../lib", "libdbus-1.so.4")
+         }
+       ], {:error, :invalid_native_artifact}},
       {[elf: %{audit_guardian: "not an ELF report"}], {:error, :invalid_native_artifact}},
       {[commands: %{ready_probe: {:error, :command_failed, %{output: "{}\n", exit_status: 1}}}],
        {:error, :invalid_ready_probe}},
