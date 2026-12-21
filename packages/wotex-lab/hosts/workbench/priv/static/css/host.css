@@ -1177,14 +1177,14 @@ fieldset.wl-actions {
 }
 
 .wotex-lab[data-wotex-theme="contrast"] {
-  --wl-color-soft: #000;
-  --wl-color-raised: #000;
-  --wl-color-accent-soft: #000;
-  --wl-color-success-soft: #000;
-  --wl-color-warning-soft: #000;
-  --wl-color-danger-soft: #000;
-  --wl-border-subtle: #fff;
-  --wl-border-strong: #fff;
+  --wl-color-soft: var(--wl-color-panel);
+  --wl-color-raised: var(--wl-color-panel);
+  --wl-color-accent-soft: var(--wl-color-panel);
+  --wl-color-success-soft: var(--wl-color-panel);
+  --wl-color-warning-soft: var(--wl-color-panel);
+  --wl-color-danger-soft: var(--wl-color-panel);
+  --wl-border-subtle: var(--wl-color-border);
+  --wl-border-strong: var(--wl-color-border);
   --wl-shadow-soft: none;
   --wl-shadow-panel: none;
 }
@@ -1686,7 +1686,8 @@ fieldset.wl-actions {
 }
 .wl-thing-source {
   max-width: 100%;
-  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: 8px;
   border-radius: 4px;
   background: var(--wl-color-bg);

@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.5. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.6. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.6 checks the WLB.11 Thing inspector, pending Run status
+and invalid registration in the browser. Confirm that keyboard access
+exposes the full Thing Description, long lines wrap without changing
+the text, and status and error text use legible high-contrast colors.
 
 Version 1.44.5 checks WLB-C14 at 320 and 1280 CSS pixels. Exercise
 empty and unavailable searches in both readers, verify the status

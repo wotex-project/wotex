@@ -1,7 +1,22 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.7. Contract: accepted. Implementation status:
+Specification version: 0.37.8. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.8 checks Sources, Run status and failed Thing Description
+registration in `hosts/workbench/test/e2e/inspection_appearance_test.exs`.
+Open a Thermostat's Sources from the keyboard. Display the entire pretty
+printed Thing Description as text. Wrap long lines without changing the
+underlying text or adding a nested scroll area. Keep the viewport free
+of horizontal overflow. Opening Sources must not invoke a Thing handler.
+
+In high contrast, use the semantic surface and border tokens for status
+and error backgrounds and outlines. Check the visible label of a Run
+awaiting approval and the alert for invalid JSON. Changing appearance
+must not dispatch an Action. Rejecting invalid input must leave the
+room's Things intact. Exercise the Run and Sources at 1440, 840, 839,
+600, 599 and 320 CSS pixels and return to 1440. Check the registration
+alert at 1440 and 320. Run axe-core on each state.
 
 Version 0.37.7 checks the empty and connected boards in
 `hosts/workbench/test/e2e/board_appearance_test.exs`. At viewport widths

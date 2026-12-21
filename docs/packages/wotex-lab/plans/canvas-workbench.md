@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.5. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.6. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.6 keeps long Thing Description lines readable within
+the inspector. Show the original JSON when a user copies the wrapped
+text. Use the high-contrast palette for status labels and registration
+errors, including the surfaces behind them. Check the actual colors,
+viewport bounds and unchanged room state.
 
 Version 0.26.5 checks the compact board control on an empty canvas and
 after starting the room. Keep the approved mark at 28 by 20 pixels.
