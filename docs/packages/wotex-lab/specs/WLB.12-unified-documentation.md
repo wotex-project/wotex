@@ -1,7 +1,12 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.5. Contract: accepted. Implementation status:
+Specification version: 0.13.6. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.6 adds a separate Firefox comparison of full document
+height across the Workbench reader and two static base paths.
+Each run selects one appearance using the reader controls. Chromium
+viewport checks and their pixel acceptance rules stay unchanged.
 
 Version 0.13.5 gives each published page a distinct document title.
 Put the article name first. Distinguish API members by kind and module,
@@ -225,8 +230,33 @@ route list, batch index and count, cohort and publication digest in a fresh
 file. Reject missing, extra, reused or changed results. Require successful
 test exits for every batch and check the whole set against the original
 inventory. Repeat separately for a repository prefix. These checks cover
-the rendered viewport and document semantics. Assistive technology, detailed
-visual review below the viewport and hosted adoption remain separate.
+the rendered viewport and document semantics.
+
+For a separate full-height comparison, select the two independently
+verified extractions of the same cohort, one at the domain root and
+one below the repository prefix. In
+`hosts/workbench/test/e2e/documentation_height_test.exs`, pair every
+route and page identity after removing the prefix. Check the content
+digest for the selected base path. Use the same Firefox process and
+900-pixel viewport height for each group of three views. Select Light,
+Dark or Contrast on each origin and verify the selection after each
+navigation. Cover both widths and all routes for each appearance.
+
+Wait for fonts and two paint frames. Check the document height before
+and after capture, reject horizontal overflow and capture the entire
+vertical extent from the top in adjacent strips of at most 4,096 CSS
+pixels. At device scale one, require the expected PNG dimensions and
+identical SHA-256 digests of the PNG bytes from all three views.
+Apply no pixel tolerance. Require the same offline and session checks
+as for the viewport. Keep a separate result directory per appearance.
+Bind the batch records to both publication digests, the cohort, browser,
+appearance, width and ordered root routes. A viewport result cannot
+satisfy this check.
+
+This comparison covers the painted document at its initial scroll
+position. Test scrollable controls, keyboard interaction, assistive
+technology and design references separately. Hosted adoption requires
+deployment evidence.
 
 ## Implemented source and evidence boundary
 

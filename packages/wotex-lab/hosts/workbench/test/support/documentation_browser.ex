@@ -30,27 +30,34 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
 
     Application.put_all_env(wotex_lab_workbench: settings)
 
+    [live: "http://127.0.0.1:#{live_port}", static: serve_static!(directory)]
+  end
+
+  @doc "Serves one independent publication on a loopback listener."
+  @spec serve_static!(Path.t()) :: String.t()
+  def serve_static!(directory) do
     server =
       start_supervised!(
         {Bandit,
-         plug: {DocumentationServer, directory}, ip: {127, 0, 0, 1}, port: 0, startup_log: false}
+         plug: {DocumentationServer, directory}, ip: {127, 0, 0, 1}, port: 0, startup_log: false},
+        id: {DocumentationServer, directory}
       )
 
-    {:ok, {_, static_port}} = ThousandIsland.listener_info(server)
-
-    [live: "http://127.0.0.1:#{live_port}", static: "http://127.0.0.1:#{static_port}"]
+    {:ok, {_, port}} = ThousandIsland.listener_info(server)
+    "http://127.0.0.1:#{port}"
   end
 
   @doc "Reports browser errors and limits document requests to the selected local readers."
   @spec offline(map()) :: :ok
   def offline(%{conn: conn, origins: origins}) do
     owner = self()
-    :ok = PlaywrightEx.subscribe(conn.page_id)
-    :ok = PlaywrightEx.subscribe(conn.context_id)
+    ids = playwright_ids(conn)
+    :ok = PlaywrightEx.subscribe(ids.page_id)
+    :ok = PlaywrightEx.subscribe(ids.context_id)
 
     {:ok, _} =
       BrowserContext.route(
-        conn.context_id,
+        ids.context_id,
         "**/*",
         fn route, request ->
           uri = URI.parse(request.url)
@@ -146,22 +153,40 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
   @doc "Captures the settled viewport as PNG bytes."
   @spec viewport_png(PhoenixTest.Playwright.t()) :: binary()
   def viewport_png(conn) do
-    assert {:ok, _} = PlaywrightEx.Page.mouse_move(conn.page_id, x: 1, y: 1, timeout: 5_000)
+    page = settle(conn)
+    assert {:ok, png} = PlaywrightEx.Page.screenshot(page, timeout: 5_000)
+    assert <<137, "PNG", 13, 10, 26, 10, _::binary>> = bytes = Base.decode64!(png)
+    bytes
+  end
+
+  @doc "Returns the page ID after parking the pointer and waiting for fonts and two frames."
+  @spec settle(PhoenixTest.Playwright.t()) :: PlaywrightEx.guid()
+  def settle(conn) do
+    page = playwright_ids(conn).page_id
+    assert {:ok, _} = PlaywrightEx.Page.mouse_move(page, x: 1, y: 1, timeout: 5_000)
 
     assert value(conn, """
            document.fonts.ready.then(() => new Promise(resolve =>
              requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))
            """)
 
-    assert {:ok, png} = PlaywrightEx.Page.screenshot(conn.page_id, timeout: 5_000)
-    assert <<137, "PNG", 13, 10, 26, 10, _::binary>> = bytes = Base.decode64!(png)
-    bytes
+    page
+  end
+
+  # unwrap/2 calls its callback synchronously and returns the original session.
+  defp playwright_ids(conn) do
+    ref = make_ref()
+    PhoenixTest.Playwright.unwrap(conn, &send(self(), {ref, &1}))
+    assert_received {^ref, ids}
+    ids
   end
 
   @doc "Evaluates a bounded read of the current reader state."
   @spec value(PhoenixTest.Playwright.t(), String.t()) :: term()
   def value(conn, expression) do
-    assert {:ok, result} = Frame.evaluate(conn.frame_id, expression: expression, timeout: 5_000)
+    assert {:ok, result} =
+             Frame.evaluate(playwright_ids(conn).frame_id, expression: expression, timeout: 5_000)
+
     result
   end
 

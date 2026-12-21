@@ -55,4 +55,28 @@ defmodule WotexLabWorkbench.Test.PublicationBatchesTest do
     File.cp!(Path.join(directory, "1-1280.json"), Path.join(directory, "1-320.json"))
     assert_raise ArgumentError, ~r/mismatch/, fn -> PublicationBatches.verify!(directory, ctx) end
   end
+
+  test "a full-height comparison binds both publications and the chosen theme", %{
+    tmp_dir: directory
+  } do
+    ctx = %{
+      batches: PublicationBatches.split!([%{"route" => "/docs/start/"}]),
+      cohort: "cohort",
+      publication: "root",
+      full_height: %{prefix: "alternate", theme: "dark"}
+    }
+
+    for width <- [320, 1280], do: PublicationBatches.record!(directory, ctx, 1, width)
+    assert :ok = PublicationBatches.verify!(directory, ctx)
+
+    for changed <- [
+          Map.delete(ctx, :full_height),
+          put_in(ctx.full_height.theme, "light"),
+          put_in(ctx.full_height.prefix, "different")
+        ] do
+      assert_raise ArgumentError, ~r/mismatch/, fn ->
+        PublicationBatches.verify!(directory, changed)
+      end
+    end
+  end
 end

@@ -66,6 +66,17 @@ defmodule WotexLabWorkbench.Test.PublicationBatches do
       "routes" => Enum.map(pages, &Map.fetch!(&1, "route"))
     }
 
-    {"#{index}-#{width}.json", JSON.encode!(body)}
+    {"#{index}-#{width}.json", JSON.encode!(qualify(body, ctx))}
   end
+
+  defp qualify(body, %{full_height: %{theme: theme, prefix: prefix}}) do
+    Map.merge(body, %{
+      "schema" => "wotex.documentation-height-batch@1",
+      "prefixed_publication" => prefix,
+      "theme" => theme,
+      "browser" => "firefox"
+    })
+  end
+
+  defp qualify(body, _), do: body
 end

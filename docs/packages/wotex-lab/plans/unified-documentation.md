@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.13.5. Its explicit cohort contains all twenty-one registered packages, each
+0.13.6. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -91,7 +91,9 @@ survives every failed combination.
    static archive at each base path.
 2. Check both widths of every route using the Workbench's
    `documentation_batch` cases. Use separate output directories and verified
-   publication digests for the two base paths. Check the complete set with
+   publication digests for the two base paths. Separately compare the
+   full document height in Firefox across all three mounts in Light,
+   Dark and Contrast. Check each complete set with
    `documentation_coverage`. Retain the exit status of every run.
 3. Renew archive/release, SBOM, visual and accessibility receipts through their
    owning checks; preserve historical records until those checks succeed.

@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.27. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.28. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.28 adds the WLB-C14 full-height Firefox check. Compare
+the entire document across the built-in reader and both static base
+paths at each width in three appearances. Keep these records separate
+from the Chromium viewport and accessibility checks.
 
 Version 1.44.27 checks WLB-C13 history deadlines with the store
 unresponsive during snapshot retrieval or query admission. Verify

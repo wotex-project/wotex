@@ -202,6 +202,27 @@ earlier results. The final check rejects any missing, extra or altered file.
 Use a fresh directory after a failed run. These local checks do not certify
 accessibility or demonstrate deployment.
 
+To compare the entire painted document in Firefox, use two independently
+verified extractions of the same cohort. Keep `PUBLICATION` and `DIGEST`
+set to the root build. Set `PREFIXED` to the absolute path of the static
+build under a repository prefix and `PREFIXED_DIGEST` to its output pin.
+Run the loop above with the following changes before `i=1`. Set `RESULTS`
+to a fresh empty directory for this check. Repeat with `dark` and
+`contrast`, using a separate result directory each time.
+
+```sh
+export WOTEX_LAB_E2E_BROWSER=firefox
+export WOTEX_LAB_DOCUMENTATION_PREFIXED_ARTIFACT="$PREFIXED"
+export WOTEX_LAB_DOCUMENTATION_PREFIXED_DIGEST="$PREFIXED_DIGEST"
+export WOTEX_LAB_DOCUMENTATION_THEME=light
+export WOTEX_LAB_DOCUMENTATION_BATCH_DIR="$RESULTS"
+file=test/e2e/documentation_height_test.exs
+```
+
+The check compares contiguous PNG strips from Workbench and both static
+mounts. All three must agree exactly. Keep the two original Chromium
+runs for accessibility, viewport and semantic coverage.
+
 For the disposable Workbench archive check, use a trusted `/docs/` release
 publication. Pass the original SHA-256 pin of `.wotex/hosted-site.json`
 recorded by the producer, including the `sha256:` prefix. Run from the
