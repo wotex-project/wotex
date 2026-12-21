@@ -14,48 +14,48 @@
     "mix.exs",
     "mix.lock",
     "README.md",
-    "CLAUDE.md"
+    "AGENTS.md"
   ],
   "packages": [
     {
       "package": "wotex",
-      "files": 40,
-      "sha256": "39a4ea6415e82f457fc840743973db8d3d5e6d74f32ba71166197f6cbdc69d6b"
+      "files": 41,
+      "sha256": "ea537248d79c1c8c17e86dfde2f2a7f6aa899da940961089a9d36ccb3424107a"
     },
     {
       "package": "wotex_runtime",
-      "files": 47,
-      "sha256": "a5e9e6f63ac77095ec3783025633d0989f56b3ff259389127d3a2665739d68e0"
+      "files": 106,
+      "sha256": "5cb41442a19cde23be33c46c2c29f24776dfb9ee08fda5f4bd2c3d7d3140e6d7"
     },
     {
       "package": "wotex_binding_http",
       "files": 38,
-      "sha256": "8f29720b37b70aacf52aec9d006bdec1fceb93d9a160934ba258fa16f45098de"
+      "sha256": "40bd59634e67cea5085f6c81ee27841200e3b4e891cc3a3f1de245b0cf2b09ff"
     },
     {
       "package": "wotex_binding_mqtt",
-      "files": 45,
-      "sha256": "21cd46770440375238f2e20fbc61e0ff1c72fc37bff950e337a57252e9785b1f"
+      "files": 51,
+      "sha256": "9ed91c5449d8641dc60f6f3e93808ef90b4882cfc22b7d47941f8f2eef3c601f"
     },
     {
       "package": "wotex_directory",
       "files": 68,
-      "sha256": "c2ee0dc0ad2e1f526aa65afce5e804e46dc7b959e178ba7e73fb08f0ed621007"
+      "sha256": "883493aae1accf47974ec0614268603adda5b6449a7ad65ea5ee9bfba1a52318"
     },
     {
       "package": "wotex_continuum",
       "files": 107,
-      "sha256": "a44b3b7bf585e224fb9c0d780754573316b94349b1e41a30c96393e9967457f4"
+      "sha256": "4fb46dc137bb437e7c55361bc56b2e0ae532bedb994db519a732373f9a4555ae"
     },
     {
       "package": "wotex_conformance",
       "files": 89,
-      "sha256": "4a285e1757b873b76228ffaa3519590451c8da0bc838c2f769eabd168f2f747b"
+      "sha256": "d8b71679a99d4e7b047978c9781e775328b61429748a7e46d7fc3f1a895e3f4b"
     },
     {
       "package": "wotex_nx",
       "files": 42,
-      "sha256": "b4d907e79b2da31dbe3910b6ac3e97a3e0f42d6c71d1c3d6dbced7d5e5154cef"
+      "sha256": "9321468902738e3cb485ea9ccc61becc53a30ca29ddac3b432693ba9e2cb970d"
     }
   ]
 }
