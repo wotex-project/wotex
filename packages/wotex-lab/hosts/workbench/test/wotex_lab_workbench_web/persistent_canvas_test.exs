@@ -6,6 +6,50 @@ defmodule WotexLabWorkbenchWeb.PersistentCanvasTest do
   alias WotexLabWorkbench.{Room, Sessions}
   alias WotexLabWorkbenchWeb.Plugs.SessionToken
 
+  test "only an explicit room transition can announce a start or end", %{conn: conn} do
+    conn = get(conn, "/") |> track_session()
+    token = get_session(conn, SessionToken.key())
+    {:ok, view, _} = live(recycle(conn), "/")
+    refute_push_event(view, "wotex:room-changed", _, 0)
+
+    render_click(view, "start_room", %{"profile" => "unknown"})
+    refute_push_event(view, "wotex:room-changed", _, 0)
+    assert {:ok, %{room: nil}} = Sessions.verify(token)
+
+    render_click(view, "start_room")
+    assert_push_event(view, "wotex:room-changed", %{state: "started"})
+    assert {:ok, %{room: room}} = Sessions.verify(token)
+
+    render_click(view, "start_room")
+    refute_push_event(view, "wotex:room-changed", _, 0)
+    assert {:ok, %{room: ^room}} = Sessions.verify(token)
+    assert Room.runs(room) == []
+
+    {:ok, second, _} = live(recycle(conn), "/")
+    refute_push_event(second, "wotex:room-changed", _, 0)
+    render_click(second, "end_room")
+    assert_push_event(second, "wotex:room-changed", %{state: "ended"})
+    refute Process.alive?(room)
+
+    render_click(view, "end_room")
+    refute_push_event(view, "wotex:room-changed", _, 0)
+    render_click(second, "end_room")
+    refute_push_event(second, "wotex:room-changed", _, 0)
+    assert {:ok, %{room: nil}} = Sessions.verify(token)
+  end
+
+  test "a Run that starts a room implicitly has no separate start notice", %{conn: conn} do
+    conn = get(conn, "/") |> track_session()
+    token = get_session(conn, SessionToken.key())
+    {:ok, view, _} = live(recycle(conn), "/experiments")
+    assert {:ok, %{room: nil}} = Sessions.verify(token)
+    render_hook(view, "run", %{"experiment_id" => "thermal", "params" => %{}})
+    assert_patch(view, "/runs/run-1")
+    assert {:ok, %{room: room}} = Sessions.verify(token)
+    assert [%{id: "run-1"}] = Room.runs(room)
+    refute_push_event(view, "wotex:room-changed", _, 0)
+  end
+
   test "a new LiveView advances generation and resync retains its declared capabilities", %{
     conn: conn
   } do

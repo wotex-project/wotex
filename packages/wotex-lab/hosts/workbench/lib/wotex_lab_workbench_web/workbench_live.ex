@@ -359,12 +359,14 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   end
 
   def handle_event("start_room", %{"profile" => id}, socket) do
-    command(socket, {:start_room, id}, fn scope -> {:ok, scope, nil} end)
+    start_room(socket, {:start_room, id})
   end
 
   def handle_event("end_room", _, socket) do
+    room = socket.assigns.scope.room
+
     with {:ok, scope} <- Scope.verify(socket),
-         {:ok, session} <- Sessions.end_room(scope.token, socket.assigns.scope.room) do
+         {:ok, session} <- Sessions.end_room(scope.token, room) do
       socket =
         socket
         |> stop_observations()
@@ -373,14 +375,14 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
         |> refresh()
         |> revise_islands()
 
-      {:noreply, socket}
+      {:noreply, if(is_pid(room), do: room_notice(socket, "ended"), else: socket)}
     else
       {:error, error} -> reject_event(socket, error)
     end
   end
 
   def handle_event("start_room", _, socket) do
-    command(socket, :start_room, fn scope -> {:ok, scope, nil} end)
+    start_room(socket, :start_room)
   end
 
   def handle_event(event, %{"experiment_id" => id, "params" => raw}, socket)
@@ -951,6 +953,14 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
         </div>
         <h1 class="wl-sr-only">Lab room</h1>
         <span
+          id="wl-room-status"
+          role="status"
+          aria-atomic="true"
+          class="wl-sr-only"
+          phx-hook="WotexRoomNotice"
+          phx-update="ignore"
+        ></span>
+        <span
           id="wl-pin-status"
           role="status"
           aria-atomic="true"
@@ -1004,7 +1014,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
                     do: RunPresentation.path(@run, :result),
                     else: experiment_path(@run)
                 }
-                return_label={if @run_view == :result, do: "Back to experiment", else: "Back to result"}
+                return_label={run_return_label(@run, @run_view)}
               >
                 <.run_view
                   run={@run}
@@ -1430,6 +1440,10 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   defp experiment_label("window_anomaly"), do: "Anomaly"
   defp experiment_label("smart_room"), do: "Smart room"
   defp experiment_label(_), do: "Experiment"
+
+  defp run_return_label(nil, _), do: "Back to experiments"
+  defp run_return_label(_, :result), do: "Back to experiment"
+  defp run_return_label(_, _), do: "Back to result"
 
   defp experiment_path(%Run{experiment: id}),
     do: "/experiments?" <> Query.encode(%{"experiment" => id})
@@ -2168,6 +2182,17 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   defp reject_review(socket),
     do: reject_event(socket, Error.new(:review_mismatch, :room, "Reopen the current Action review"))
 
+  defp start_room(socket, command) do
+    effect = if is_nil(socket.assigns.scope.room), do: :room_started
+    command(socket, command, fn scope -> {:ok, scope, effect} end)
+  end
+
+  defp room_notice(socket, state) do
+    socket
+    |> assign(:sidebar_open, false)
+    |> push_event("wotex:room-changed", %{state: state})
+  end
+
   defp command(socket, command, fun) do
     with {:ok, scope} <- Scope.admit(socket, command),
          true <- is_pid(scope.room) and Process.alive?(scope.room),
@@ -2561,6 +2586,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   defp refresh_thing_stats(socket, _), do: socket
 
   defp apply_effect(socket, nil), do: socket
+  defp apply_effect(socket, :room_started), do: room_notice(socket, "started")
   defp apply_effect(socket, {:assign, key, value}), do: assign(socket, key, value)
 
   defp apply_effect(socket, {:session_metrics, metrics, query}),

@@ -1,7 +1,15 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.18. Contract: accepted. Implementation status:
+Specification version: 0.37.19. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.19 announces a successful explicit room start or end in a
+polite status region. Close the board menu and replace lost focus on
+its button or inside the open panel. Keep an existing field or row
+destination and respect a later keyboard choice while a reply is
+pending. A failed request, a duplicate or an implicit start from a
+different command must not announce a transition. When a Run disappears
+its back link leads to Experiments and names that destination.
 
 Version 0.37.18 disables CSS transitions on Workbench and Storybook
 controls when the browser requests reduced motion. A short nonzero

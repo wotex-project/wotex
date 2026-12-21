@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.18. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.19. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.19 checks room status and keyboard focus after explicit
+start and end commands. Cover a delayed reply, a refused profile,
+duplicate commands, a stale room and a simulated peer. Check the
+destination of the Run back link after the room ends.
 
 Version 1.44.18 checks reduced motion on the board, live examples
 and every published Storybook story. Compare the board menu title

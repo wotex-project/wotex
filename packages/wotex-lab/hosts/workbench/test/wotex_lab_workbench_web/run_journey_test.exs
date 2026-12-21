@@ -163,6 +163,9 @@ defmodule WotexLabWorkbenchWeb.RunJourneyTest do
     assert {:ok, missing, html} = live(recycle(conn), "/runs/run-999?view=review")
     assert html =~ "unknown_run"
     refute has_element?(missing, "form[phx-submit='approve']")
+    refute has_element?(missing, "a[aria-label='Back to result']")
+    render_click(element(missing, "a[aria-label='Back to experiments']"))
+    assert_patch(missing, "/experiments")
     assert Room.runs(room) == before
   end
 

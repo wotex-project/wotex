@@ -1,6 +1,7 @@
 import { createLiveViewHook } from "$lib/live-view-hook.ts"
 import "$lib/islands/design-system.css"
 import { WotexActionApproval, WotexRunFocus } from "$lib/action-approval.ts"
+import { WotexRoomNotice } from "$lib/board-notice.ts"
 import { WotexDocumentationLink } from "$lib/documentation-link.ts"
 import { WotexExperimentRun } from "$lib/experiment-run.ts"
 import { WotexLabSvelteIsland } from "$lib/islands/hook.ts"
@@ -204,6 +205,7 @@ if (window.Phoenix && window.LiveView && csrf) {
       WotexRunFocus,
       WotexExperimentRun,
       WotexPinNotice,
+      WotexRoomNotice,
       WotexPropertyRead,
       WotexThingRegistration,
       WotexBoardSearch,

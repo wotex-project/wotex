@@ -42,6 +42,8 @@ defmodule WotexLabWorkbenchWeb.E2E.ModbusRoomsTest do
       |> visit("/")
       |> click_button("Board menu")
       |> click_button("Start Zone controller")
+      |> assert_has("#wl-room-status", text: "Room started.")
+      |> assert_has("#wl-board-toggle:focus[aria-expanded=false]")
       |> assert_has(".svelte-flow__node[data-id='thing-actuator']")
 
     {:ok, %{room: room, room_profile: "zone"}} = Sessions.verify(token)
@@ -117,6 +119,9 @@ defmodule WotexLabWorkbenchWeb.E2E.ModbusRoomsTest do
     conn
     |> click_button("Board menu")
     |> click_button("End room")
+    |> assert_has("#wl-room-status", text: "Room ended.")
+    |> assert_has("#wl-board-toggle[aria-expanded=false]")
+    |> assert_has("#wl-run-panel a:focus[aria-label='Back to experiments'][href='/experiments']")
     |> refute_has(".svelte-flow__node")
     |> click_button("Board menu")
     |> click_button("Start Zone controller")

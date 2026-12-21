@@ -1,8 +1,17 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.16. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.17. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.17 checks keyboard room transitions on the empty board,
+in each starting panel and from the board menu. Expect “Room started.”
+or “Room ended.” after the server reply. The board menu closes. Keep
+focus on its button when there is no panel. In Experiments, Metrics
+and Session report, check Close panel. Connections focuses the first
+connection and Add Thing Description focuses the JSON field. If a
+reviewed Run disappears, check the return link to Experiments.
+Confirm that tabbing away before the start reply preserves focus.
 
 Version 0.26.16 checks the board menu title during a theme change.
 With reduced motion, choose dark, high contrast, dark and then light
