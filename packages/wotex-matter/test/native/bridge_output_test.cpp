@@ -11,6 +11,7 @@
 #include <limits>
 #include <new>
 #include <poll.h>
+#include <sys/resource.h>
 #include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
@@ -33,13 +34,13 @@ void operator delete[](void *memory, std::size_t) noexcept { std::free(memory); 
 namespace wotex::matter {
 struct BridgeOutputOwnerTestAccess {
   static bool Writing(BridgeOutputOwner &owner) {
-    std::lock_guard<std::mutex> lock(owner.mutex_);
+    std::scoped_lock lock(owner.admission_mutex_, owner.writer_mutex_);
     for (const auto &slot : owner.slots_)
       if (slot.state == BridgeOutputOwner::SlotState::Writing) return true;
     return false;
   }
   static std::size_t Bytes(BridgeOutputOwner &owner, BridgeOutputOwner::Kind kind) {
-    std::lock_guard<std::mutex> lock(owner.mutex_);
+    std::scoped_lock lock(owner.admission_mutex_, owner.writer_mutex_);
     const auto begin = kind == BridgeOutputOwner::Kind::Request ? 0 : owner.kRequestCapacity;
     const auto end = kind == BridgeOutputOwner::Kind::Request ? owner.kRequestCapacity
                                                               : owner.slots_.size();
@@ -48,19 +49,39 @@ struct BridgeOutputOwnerTestAccess {
     return result;
   }
   static void Exhaust(BridgeOutputOwner &owner) {
-    std::lock_guard<std::mutex> lock(owner.mutex_);
+    std::scoped_lock lock(owner.admission_mutex_, owner.writer_mutex_);
     owner.next_ = std::numeric_limits<std::uint64_t>::max();
   }
   static std::size_t ObservationCharge(BridgeOutputOwner &owner) {
-    std::lock_guard<std::mutex> lock(owner.mutex_);
+    std::scoped_lock lock(owner.admission_mutex_, owner.writer_mutex_);
     std::size_t result = 0;
     for (std::size_t i = owner.kRequestCapacity + owner.kControlCapacity; i < owner.slots_.size();
          ++i)
       if (owner.slots_[i].state != BridgeOutputOwner::SlotState::Free) ++result;
     return result;
   }
+  static void Idle(BridgeOutputOwner &owner, int wake) {
+    std::atomic<bool> stop{false};
+    assert(!owner.Take(stop, wake));
+  }
+  static void PauseWriter(BridgeOutputOwner &owner) {
+    std::unique_lock<std::mutex> writer(owner.writer_mutex_);
+    auto submitting = std::async(std::launch::async, [&] {
+      for (std::size_t i = 0; i < owner.kRequestCapacity; ++i)
+        if (owner.Push(BridgeOutputOwner::Kind::Request, "request\n") !=
+            BridgeOutputOwner::Admission::Accepted)
+          return false;
+      return owner.Push(BridgeOutputOwner::Kind::Request, "overflow\n") ==
+          BridgeOutputOwner::Admission::Full &&
+          owner.Push(BridgeOutputOwner::Kind::Control, "control\n") ==
+          BridgeOutputOwner::Admission::Accepted;
+    });
+    const auto done = submitting.wait_for(std::chrono::seconds(3));
+    writer.unlock();
+    assert(done == std::future_status::ready && submitting.get());
+  }
   static BridgeOutputOwner::Admission Busy(BridgeOutputOwner &owner) {
-    std::lock_guard<std::mutex> lock(owner.mutex_);
+    std::lock_guard<std::mutex> lock(owner.admission_mutex_);
     auto result = BridgeOutputOwner::Admission::Accepted;
     std::thread contender([&] { result = owner.Push(BridgeOutputOwner::Kind::Control, "test\n"); });
     contender.join();
@@ -116,6 +137,111 @@ struct Fixture {
   }
 };
 std::string Maximum() { return std::string(Output::kMaximumRequestFrameBytes - 1, 'r') + '\n'; }
+
+void WriterDoesNotCompete() {
+  Fixture fixture;
+  BridgeOutputOwnerTestAccess::PauseWriter(fixture.output);
+  assert(BridgeOutputOwnerTestAccess::Bytes(fixture.output, Kind::Request) ==
+         Output::kRequestCapacity * 8);
+  assert(BridgeOutputOwnerTestAccess::Bytes(fixture.output, Kind::Control) == 8);
+  fixture.output.Close();
+}
+
+void ReusedSlotsStayOrdered() {
+  Fixture fixture;
+  int descriptors[2];
+  assert(pipe(descriptors) == 0);
+  std::atomic<bool> stop{false};
+  State terminal = State::Open;
+  std::thread writer([&] { terminal = fixture.output.Run(descriptors[1], stop); });
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  // One previous frame can still be charged on return from read. Each
+  // new batch fits without waiting for that slot or retrying any push.
+  for (unsigned batch = 0; batch < 64; ++batch) {
+    std::string expected;
+    for (unsigned i = 0; i < Output::kRequestCapacity - 1; ++i) {
+      const auto frame = std::to_string(batch) + "-" + std::to_string(i) + "\n";
+      assert(fixture.output.Push(Kind::Request, frame) == Admission::Accepted);
+      expected += frame;
+    }
+    std::string received;
+    while (received.size() < expected.size()) {
+      assert(std::chrono::steady_clock::now() < deadline);
+      pollfd readable{descriptors[0], POLLIN, 0};
+      assert(poll(&readable, 1, 100) >= 0);
+      if (!(readable.revents & POLLIN)) continue;
+      std::array<char, 128> bytes{};
+      const auto count = read(descriptors[0], bytes.data(), bytes.size());
+      assert(count > 0);
+      received.append(bytes.data(), static_cast<std::size_t>(count));
+    }
+    assert(received == expected);
+  }
+  fixture.output.Close();
+  writer.join();
+  assert(terminal == State::Ended && fixture.sink.closed == 1);
+  assert(close(descriptors[0]) == 0 && close(descriptors[1]) == 0);
+}
+
+void WakeBeforePoll() {
+  // Exercise the exact gap between the last empty scan and poll, without
+  // scheduling races or a timing threshold. The producer posts only once.
+  for (const bool saturated : {false, true}) {
+    Fixture fixture;
+    int wake[2];
+    assert(pipe(wake) == 0);
+    for (const int descriptor : wake) assert(fcntl(descriptor, F_SETFL, O_NONBLOCK) == 0);
+    if (saturated) {
+      std::array<char, 512> padding{};
+      while (write(wake[1], padding.data(), padding.size()) > 0) {}
+      while (write(wake[1], padding.data(), 1) > 0) {}
+      assert(errno == EAGAIN || errno == EWOULDBLOCK);
+    }
+    BridgeOutputOwnerTestAccess::Idle(fixture.output, wake[1]);
+    assert(fixture.output.Push(Kind::Request, "request\n") == Admission::Accepted);
+    assert(fixture.output.Push(Kind::Control, "control\n") == Admission::Accepted);
+    pollfd signal{wake[0], POLLIN, 0};
+    assert(poll(&signal, 1, 0) == 1 && signal.revents == POLLIN);
+    if (!saturated) {
+      std::array<char, 2> pulses{};
+      assert(read(wake[0], pulses.data(), pulses.size()) == 1);
+    }
+    fixture.output.Close();
+    assert(fixture.sink.closed == 1);
+    for (const int descriptor : wake) assert(close(descriptor) == 0);
+  }
+}
+
+void WakePipeUnavailable() {
+  int descriptors[2];
+  assert(pipe(descriptors) == 0);
+  const int flags = fcntl(descriptors[1], F_GETFL);
+  assert(flags >= 0);
+  const auto child = fork();
+  assert(child >= 0);
+  if (child == 0) {
+    {
+      Fixture fixture;
+      std::atomic<bool> stop{false};
+      assert(fixture.output.Push(Kind::Request, "request\n") == Admission::Accepted);
+      struct rlimit limit{};
+      assert(getrlimit(RLIMIT_NOFILE, &limit) == 0);
+      limit.rlim_cur = 0;
+      assert(setrlimit(RLIMIT_NOFILE, &limit) == 0);
+      assert(fixture.output.Run(descriptors[1], stop) == State::Write);
+      assert(fixture.sink.closed == 1 &&
+             fixture.output.Push(Kind::Control, "later\n") == Admission::Closed);
+    }
+    std::_Exit(0);
+  }
+  int status = 0;
+  assert(waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 0);
+  assert(fcntl(descriptors[1], F_GETFL) == flags);
+  assert(close(descriptors[1]) == 0);
+  char byte;
+  assert(read(descriptors[0], &byte, 1) == 0);
+  assert(close(descriptors[0]) == 0);
+}
 
 void AdmissionBounds() {
   Fixture fixture;
@@ -485,6 +611,10 @@ void ActiveObservationFinish() {
 
 int main() {
   std::signal(SIGPIPE, SIG_IGN);
+  WakePipeUnavailable();
+  WriterDoesNotCompete();
+  WakeBeforePoll();
+  ReusedSlotsStayOrdered();
   AdmissionBounds();
   Blocked(true, false);
   Blocked(false, false);

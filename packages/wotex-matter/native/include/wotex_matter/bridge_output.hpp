@@ -5,8 +5,8 @@
 
 #include <array>
 #include <atomic>
-#include <condition_variable>
 #include <cstdint>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -90,25 +90,41 @@ class BridgeOutputOwner final {
     std::string frame;
     std::uint64_t identity{0};
     std::size_t bytes{0};
-    SlotState state{SlotState::Free};
+    // Only the producer writes a free or reserved slot. Publishing Queued
+    // transfers the frame and identity to the single writer. A producer
+    // cannot reuse the slot until the writer publishes Free.
+    std::atomic<SlotState> state{SlotState::Free};
+
+    void Discard() noexcept {
+      std::string{}.swap(frame);
+      identity = 0;
+      bytes = 0;
+      state.store(SlotState::Free);
+    }
   };
   struct Pending {
     std::size_t slot;
     std::uint64_t identity;
     std::string frame;
   };
-  std::optional<std::size_t> First(std::size_t begin, std::size_t end) const;
-  std::optional<Pending> Take(const std::atomic<bool> &stop);
+  std::optional<std::size_t> First(std::size_t begin, std::size_t end, std::uint64_t through) const;
+  std::optional<std::size_t> Select() const;
+  void Notify();
+  std::optional<Pending> Take(const std::atomic<bool> &stop, int signal);
   bool Release(Pending &pending);
   State End(State state);
   bool Closed();
 
   BridgeHandoffOwner &custody_;
   BridgeOutputSink &sink_;
-  std::mutex mutex_;
-  std::condition_variable changed_;
+  // Producers serialize admission. The writer never takes this mutex to
+  // select, poll, write or retire a frame. Finish and state transitions
+  // acquire both locks before discarding slots or changing shared state.
+  std::mutex admission_mutex_;
+  std::mutex writer_mutex_;
+  std::atomic<int> waiting_{-1};
   std::array<Slot, kRequestCapacity + kControlCapacity + kObservationCapacity> slots_;
-  std::uint64_t next_{0};
+  std::atomic<std::uint64_t> next_{0};
   std::uint64_t terminal_{0};
   State state_{State::Open};
   bool running_{false};

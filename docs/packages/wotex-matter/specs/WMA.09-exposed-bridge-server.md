@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.41.0-target.
+Version: 0.42.0-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -372,7 +372,14 @@ or releasing custody. Result correlation grants no consumer policy authority.
 Outbound request delivery MUST use an explicitly started, exclusively owned
 writer, separate from the SDK callback and input reader. SDK output admission
 MUST copy bounded frame bytes without waiting for a queue mutex or descriptor.
-Refusal MUST retain no bytes; an already admitted request MUST be explicitly
+Selecting, writing or retiring another frame MUST NOT make a free slot
+busy. Concurrent producers may refuse admission without waiting. Reusing an
+earlier slot during selection MUST NOT let a later request overtake it.
+A frame published between the writer's empty scan and its idle wait MUST
+leave a wake pending. Wake notifications may coalesce and MUST NOT
+carry frame bytes or consume frame credit. Failure to create the wake
+channel MUST close custody before any output is sent.
+Refusal MUST retain no bytes. An already admitted request MUST be explicitly
 resolved or closed, without silently retrying or granting Success.
 
 The output owner MUST bound requests to sixteen frames of at most 262144 bytes

@@ -1,6 +1,6 @@
 # Exposed bridge delivery plan
 
-Version: 1.40.0. This plan covers the WMA.09 server target. The controller
+Version: 1.41.0. This plan covers the WMA.09 server target. The controller
 contract remains separate. The catalogue records execution status.
 
 The pure endpoint registry now allocates monotonically, tombstones removed
@@ -414,7 +414,18 @@ executes exact frame limits, malformed bytes, allocation/lock/capacity refusal,
 copied ownership, concurrent producers, active credit, reserved controls,
 ordering without byte interleaving, idle/blocked loss, cancellation, flag
 restoration, duplicate-run refusal, custody-lock ordering and fatal missing
-close. Three additional installed-provider cases fill the final output slot
+close. Hold the writer mutex and submit sixteen requests without retry.
+Refuse a seventeenth request as full and admit a control. Hold the producer
+mutex separately to verify a busy refusal. With the writer running, compare
+64 batches of 15 distinct request frames with the exact bytes read from the
+pipe. Each batch leaves space for a previous frame that the writer has
+sent but has yet to retire. Publish after an empty scan and before the
+writer polls. Require one readable wake for two frames. Repeat with an
+already full wake pipe. In a separate process, deny descriptor allocation
+and require a write failure, one closure notification, no emitted bytes
+and unchanged descriptor flags.
+
+Three additional installed-provider cases fill the final output slot
 inside actual SDK read admission, then wait under the SDK stack lock while an
 independent pipe writer closes on explicit closure, cancellation or consumer
 loss. The native builder runs them in normal and ASan/UBSan builds. Their opaque

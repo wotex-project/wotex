@@ -1,6 +1,6 @@
 # Exposed bridge software profile
 
-Version: 1.37.0. Finite WMA.09 implementation target. The
+Version: 1.38.0. Finite WMA.09 implementation target. The
 [catalogue](../specs/catalogue.yaml) records implementation separately.
 Model generation, native storage, internal SDK server lifecycle and dynamic
 endpoint bindings, bounded BEAM consumer execution and explicit BEAM process
@@ -219,7 +219,24 @@ This input foundation supplies no consumer-facing Port startup or authenticated
 execution integration.
 
 Internal output uses one explicitly started writer and nonblocking SDK
-try-lock admission. Sixteen request frames of at most 262144 bytes and four
+try-lock admission. Producers use a separate admission mutex. The writer
+never takes it to choose or retire a frame. Publication transfers the
+complete frame to the writer. A slot remains charged until the writer
+discards its bytes and marks it free. Each selection pass considers only
+identities issued by the start of that pass. This prevents a frame in a
+later slot from overtaking a new frame in a slot already scanned. Finish
+and closure synchronize with both sides before discarding work.
+
+The running writer owns one private nonblocking pipe. Before selecting
+a frame it arms the write end for one wake. Publication either precedes
+the scan or posts a byte that stays readable until the writer polls.
+Further publications can share that wake. A full pipe already has a
+wake pending. The 50 ms poll bound still checks cancellation and
+consumer loss, including after an interrupted signal. Both ends close
+after admission stops. A failed setup terminates output with a write
+failure, discards pending frames and leaves the caller's flags intact.
+
+Sixteen request frames of at most 262144 bytes and four
 reserved control frames of at most 512 bytes include final LF; CR, NUL, embedded
 LF and excess length are refused before copying. JSON/schema/role validation
 belongs to the selected encoder. An active frame keeps its slot and byte credit
