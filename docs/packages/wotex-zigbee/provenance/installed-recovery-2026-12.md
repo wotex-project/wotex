@@ -1,5 +1,78 @@
 # Zigbee installed recovery evidence
 
+## Manufacturer-specific responses
+
+On 2026-12-21, `packages/wotex-zigbee` at
+`f2de589ac19c4db28ba28a138da84786bb394b15`, package tree
+`97532aeef9d0d8c99948dfcf4cd3f7a0b49a4f53`, passed the package suite and the installed
+[request identity](../specs/WZG.01-library-contract.md) and recovery checks.
+
+The independent Python peer verified the complete AF requests on the
+pseudoterminal. The requests addressed Basic endpoints 3 and 5 in opposite
+ZCL directions with manufacturer code `0x1042`. For each, the consumer
+decoded three well-formed responses and rejected all three for this request.
+One reflected the sender's direction, one carried `0x1043` and one carried
+the preceding ZCL sequence. Only the matching response established a
+reported 60-second timeout for the selected record. The test checked the
+APS confirmation separately. No event was lost. The correlation string
+stayed local to the consumer.
+
+| Host | Elixir / OTP | Hex | Package | Installed recovery | Installed UART |
+| --- | --- | --- | ---: | ---: | ---: |
+| macOS arm64, Darwin 27.2.0 | 1.18.4 / 27.3.4.18 | 2.5.1 | 416 | 39 | 51 |
+| macOS arm64, Darwin 27.2.0 | 1.20.2 / 29.0.4 | 2.5.1 | 416 | 39 | 51 |
+| Linux arm64, 6.8.0-147-generic | 1.20.2 / 29.0.4 | 2.8.0 | 416 | 39 | 51 |
+
+Each package result includes one doctest. On each host, the commands
+[below](#reproduction) ran 13 recovery cases and 17 UART cases from
+each of the three archives. All nine pairs passed both suites. The
+63 files, 59 Zigbee modules and eight UART modules were accounted for
+on every installation. All three archive and driver digests matched
+the prior run. Only these input digests changed.
+
+| Input | SHA-256 |
+| --- | --- |
+| `bin/check_archive.exs` | `08f7f2b975dab68e1aab28b0e48534fd97130ce136c8c9c20160a731731d33ab` |
+| `test/support/znp_pty.py` | `a483f19b2890ca67340c36a65165d1c8d88863736847d9c203c193be4dc5bf86` |
+| `test/wotex/zigbee/serial_pty_test.exs` | `629da95cc4e15865c09a38f1ab0a8b7e792539b4e336cbe9c140843aeae1893b` |
+
+### Raspberry Pi 4 software check
+
+A separate disposable Mix consumer unpacked each verified archive,
+selected the extracted library as a production path dependency and
+pinned Nerves 1.15.0, `nerves_system_rpi4` 2.1.2 and the aarch64
+15.3.1 toolchain. With `MIX_TARGET=rpi4`, `MIX_ENV=prod` and the
+verified dependencies cached, `mix deps.get --check-locked` and
+`mix compile --warnings-as-errors` passed offline on macOS arm64.
+All three builds produced the same ARM64 driver from Circuits.UART 1.7.0
+and elixir_make 0.10.1.
+
+The Linux arm64 guest ran all three sets of cross-compiled modules and
+drivers. It used the system's Erlang/OTP 29.0.6 runtime, dynamic loader
+and libraries, with Elixir 1.20.2 and Python 3.12.3. Each suite ran
+in a fresh container without a network or mounted hardware, as UID 65532
+with a read-only root and a temporary working directory. The harness
+changed only the compilation source roots in `test/support/archive_helper.exs`
+to match this consumer. It verified the installed modules and driver
+before and after each suite. The tests and peer were unchanged.
+Each build passed all 17 UART and 13 recovery cases.
+
+| Cross-build input or output | SHA-256 |
+| --- | --- |
+| `nerves_system_rpi4-portable-2.1.2-94A75F6.tar.gz` | `45583454a59cdbdc9f1c6fdef3c8a9ee86d627d407095e19f4f40bc6c4ffcd68` |
+| `nerves_toolchain_aarch64_nerves_linux_gnu-darwin_arm-15.3.1-C0D130A.tar.xz` | `8565bc6c0965b5cb54a843b827e5031136ac71b15673e57751a1fdddfbd45991` |
+| `libc.so.6` | `fff8bb8be45d0e6285704c204f4d377c949beffe598a6e4ded6c2fa1c5dbf73c` |
+| `ld-linux-aarch64.so.1` | `ed961cc2cb7bb6985e2ea7e2e4dc10ba811e8f4a2491708f595930a1582f1a17` |
+| `beam.smp` | `a6e98774fc46c39da88be29ecbd7b2106b5293551ef15f4ebbabc178306165f5` |
+| `circuits_uart` | `60bb3c2be7bb45d2d800a3efe1731fcd8ecbacac4506be59fd5d78778adb2fb9` |
+
+These runs used the guest kernel and synthetic peers. Firmware boot,
+USB identity, resident policy, physical counters and radio behavior
+still require the named hardware. The test makes no claim about the
+meaning of a manufacturer's attributes.
+
+## Earlier offline recovery check
+
 On 2026-12-20 the independent consumers exercised
 [offline recovery](../specs/WZG.02-network-zcl.md#installed-offline-store-exercise)
 and [UART reporting](../specs/WZG.03-hardware-evidence.md#reporting-observations)
