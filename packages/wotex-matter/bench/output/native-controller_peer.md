@@ -15,10 +15,10 @@ Benchmark suite executing on the following system:
     <td style="white-space: nowrap">VirtualApple @ 2.50GHz</td>
   </tr><tr>
     <th style="white-space: nowrap">Number of Available Cores</th>
-    <td style="white-space: nowrap">18</td>
+    <td style="white-space: nowrap">8</td>
   </tr><tr>
     <th style="white-space: nowrap">Available Memory</th>
-    <td style="white-space: nowrap">15.66 GB</td>
+    <td style="white-space: nowrap">17.53 GB</td>
   </tr><tr>
     <th style="white-space: nowrap">Elixir Version</th>
     <td style="white-space: nowrap">1.20.2</td>
@@ -62,57 +62,57 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">write_attribute OccupiedHeatingSetpoint</td>
-    <td style="white-space: nowrap; text-align: right">684.50</td>
-    <td style="white-space: nowrap; text-align: right">1.46 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;11.27%</td>
-    <td style="white-space: nowrap; text-align: right">1.45 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.88 ms</td>
+    <td style="white-space: nowrap">read_attribute OnOff</td>
+    <td style="white-space: nowrap; text-align: right">153.93</td>
+    <td style="white-space: nowrap; text-align: right">6.50 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.48%</td>
+    <td style="white-space: nowrap; text-align: right">6.27 ms</td>
+    <td style="white-space: nowrap; text-align: right">9.03 ms</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">read_attribute OnOff</td>
-    <td style="white-space: nowrap; text-align: right">562.05</td>
-    <td style="white-space: nowrap; text-align: right">1.78 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;16.22%</td>
-    <td style="white-space: nowrap; text-align: right">1.81 ms</td>
-    <td style="white-space: nowrap; text-align: right">2.31 ms</td>
+    <td style="white-space: nowrap">write_attribute OccupiedHeatingSetpoint</td>
+    <td style="white-space: nowrap; text-align: right">145.30</td>
+    <td style="white-space: nowrap; text-align: right">6.88 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.45%</td>
+    <td style="white-space: nowrap; text-align: right">6.67 ms</td>
+    <td style="white-space: nowrap; text-align: right">9.91 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">invoke_command OnOff Toggle</td>
-    <td style="white-space: nowrap; text-align: right">246.99</td>
-    <td style="white-space: nowrap; text-align: right">4.05 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;46.04%</td>
-    <td style="white-space: nowrap; text-align: right">3.93 ms</td>
-    <td style="white-space: nowrap; text-align: right">7.15 ms</td>
+    <td style="white-space: nowrap; text-align: right">53.27</td>
+    <td style="white-space: nowrap; text-align: right">18.77 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;52.05%</td>
+    <td style="white-space: nowrap; text-align: right">20.72 ms</td>
+    <td style="white-space: nowrap; text-align: right">29.88 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">Toggle until its OnOff subscription report</td>
-    <td style="white-space: nowrap; text-align: right">184.33</td>
-    <td style="white-space: nowrap; text-align: right">5.43 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;13.50%</td>
-    <td style="white-space: nowrap; text-align: right">5.35 ms</td>
-    <td style="white-space: nowrap; text-align: right">7.21 ms</td>
+    <td style="white-space: nowrap; text-align: right">35.33</td>
+    <td style="white-space: nowrap; text-align: right">28.31 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;17.11%</td>
+    <td style="white-space: nowrap; text-align: right">27.21 ms</td>
+    <td style="white-space: nowrap; text-align: right">54.09 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_paths Descriptor of two endpoints (8 paths)</td>
-    <td style="white-space: nowrap; text-align: right">140.38</td>
-    <td style="white-space: nowrap; text-align: right">7.12 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.43%</td>
-    <td style="white-space: nowrap; text-align: right">7.02 ms</td>
-    <td style="white-space: nowrap; text-align: right">8.16 ms</td>
+    <td style="white-space: nowrap; text-align: right">29.94</td>
+    <td style="white-space: nowrap; text-align: right">33.40 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7.39%</td>
+    <td style="white-space: nowrap; text-align: right">32.38 ms</td>
+    <td style="white-space: nowrap; text-align: right">42.35 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">discover_endpoints</td>
-    <td style="white-space: nowrap; text-align: right">70.54</td>
-    <td style="white-space: nowrap; text-align: right">14.18 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.97%</td>
-    <td style="white-space: nowrap; text-align: right">14.14 ms</td>
-    <td style="white-space: nowrap; text-align: right">15.62 ms</td>
+    <td style="white-space: nowrap; text-align: right">13.16</td>
+    <td style="white-space: nowrap; text-align: right">76.01 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2.66%</td>
+    <td style="white-space: nowrap; text-align: right">75.93 ms</td>
+    <td style="white-space: nowrap; text-align: right">83.54 ms</td>
   </tr>
 
 </table>
@@ -126,39 +126,39 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">write_attribute OccupiedHeatingSetpoint</td>
-    <td style="white-space: nowrap;text-align: right">684.50</td>
+    <td style="white-space: nowrap">read_attribute OnOff</td>
+    <td style="white-space: nowrap;text-align: right">153.93</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">read_attribute OnOff</td>
-    <td style="white-space: nowrap; text-align: right">562.05</td>
-    <td style="white-space: nowrap; text-align: right">1.22x</td>
+    <td style="white-space: nowrap">write_attribute OccupiedHeatingSetpoint</td>
+    <td style="white-space: nowrap; text-align: right">145.30</td>
+    <td style="white-space: nowrap; text-align: right">1.06x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">invoke_command OnOff Toggle</td>
-    <td style="white-space: nowrap; text-align: right">246.99</td>
-    <td style="white-space: nowrap; text-align: right">2.77x</td>
+    <td style="white-space: nowrap; text-align: right">53.27</td>
+    <td style="white-space: nowrap; text-align: right">2.89x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">Toggle until its OnOff subscription report</td>
-    <td style="white-space: nowrap; text-align: right">184.33</td>
-    <td style="white-space: nowrap; text-align: right">3.71x</td>
+    <td style="white-space: nowrap; text-align: right">35.33</td>
+    <td style="white-space: nowrap; text-align: right">4.36x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_paths Descriptor of two endpoints (8 paths)</td>
-    <td style="white-space: nowrap; text-align: right">140.38</td>
-    <td style="white-space: nowrap; text-align: right">4.88x</td>
+    <td style="white-space: nowrap; text-align: right">29.94</td>
+    <td style="white-space: nowrap; text-align: right">5.14x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">discover_endpoints</td>
-    <td style="white-space: nowrap; text-align: right">70.54</td>
-    <td style="white-space: nowrap; text-align: right">9.7x</td>
+    <td style="white-space: nowrap; text-align: right">13.16</td>
+    <td style="white-space: nowrap; text-align: right">11.7x</td>
   </tr>
 
 </table>

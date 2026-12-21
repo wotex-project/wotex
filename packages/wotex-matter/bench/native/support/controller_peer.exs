@@ -4,14 +4,16 @@
 # persistent controller through the public API and measures that API end to
 # end: the BEAM client, the Port, the first-party controller host, the
 # connectedhomeip controller and the peer over the container network.
+Code.require_file("../../../test/support/software/controller_port.exs", __DIR__)
 Code.require_file("../../../test/support/software/peer.exs", __DIR__)
 
 defmodule Wotex.Matter.Bench.ControllerPeerRun do
   @moduledoc false
 
   alias Wotex.Matter
-  alias Wotex.Matter.{AttributeReport, Native, SoftwarePeer}
+  alias Wotex.Matter.{AttributeReport, Native, SoftwareControllerPort, SoftwarePeer}
 
+  @listen_port 5701
   @fabric 1
   @node 0x1234
   @discriminator 3840
@@ -51,6 +53,8 @@ defmodule Wotex.Matter.Bench.ControllerPeerRun do
       )
 
     try do
+      SoftwareControllerPort.available!(@listen_port)
+
       {:ok, session} =
         Matter.connect(
           client: Native,
@@ -59,6 +63,8 @@ defmodule Wotex.Matter.Bench.ControllerPeerRun do
           authority: :generate_root,
           timeout: 60_000,
           executable: "/artifacts/bin/wotex-matter-host",
+          executable_sha256: System.fetch_env!("WOTEX_MATTER_BENCH_HOST_SHA256"),
+          listen_port: @listen_port,
           storage_path: Path.join(controller, "store"),
           vendor_id: 0xFFF1,
           fabric_id: @fabric,
@@ -67,6 +73,10 @@ defmodule Wotex.Matter.Bench.ControllerPeerRun do
         )
 
       try do
+        {:links, links} = Process.info(session.handle.pid, :links)
+        [port] = Enum.filter(links, &is_port/1)
+        {:os_pid, child} = Port.info(port, :os_pid)
+        SoftwareControllerPort.bound!(@listen_port, child)
         benchmark(session)
       after
         :ok = Matter.disconnect(session)

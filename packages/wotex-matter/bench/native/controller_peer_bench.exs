@@ -27,7 +27,7 @@ defmodule Wotex.Matter.Bench.ControllerPeer do
     root = Path.expand("../..", __DIR__)
     workspace = System.fetch_env!("WOTEX_MATTER_BENCH_WORKSPACE")
     run = Path.join(System.fetch_env!("WOTEX_MATTER_BENCH_SCRATCH"), "run")
-    verify(root, workspace)
+    %{"files" => %{"bin/wotex-matter-host" => host_digest}} = verify(root, workspace)
     File.mkdir_p!(Path.join(run, "dependency-bootstrap"))
     File.cp!(Path.join(root, "mix.lock"), Path.join(run, "dependency-bootstrap/mix.lock"))
     name = "wotex-matter-bench-" <> Base.encode16(:crypto.strong_rand_bytes(6), case: :lower)
@@ -44,6 +44,7 @@ defmodule Wotex.Matter.Bench.ControllerPeer do
 
       inside(context, "benchmark", ["sh", "-c", stderr, "sh", "mix", "run", @script], 1_800_000,
         env: %{
+          "WOTEX_MATTER_BENCH_HOST_SHA256" => host_digest,
           "WOTEX_BENCH_OUTPUT" => "/run/report.md",
           "WOTEX_BENCH_TITLE" => System.fetch_env!("WOTEX_BENCH_TITLE"),
           "WOTEX_BENCH_DESCRIPTION" => System.fetch_env!("WOTEX_BENCH_DESCRIPTION")
