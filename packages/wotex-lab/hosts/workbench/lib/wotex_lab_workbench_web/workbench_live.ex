@@ -1526,7 +1526,12 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
       code="unknown_run"
       message="This run is not in the current session."
     />
-    <div :if={@run} class="wl-run-context">
+    <div
+      :if={@run}
+      id={"wl-run-context-#{@run.id}-#{@view}"}
+      class="wl-run-context"
+      phx-hook={@view in [:review, :result] && "WotexRunFocus"}
+    >
       <%= case @view do %>
         <% :result -> %>
           <.run_result
@@ -1560,7 +1565,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
             remaining_ms={@run.decision["expires_at"] - @now}
           />
           <div :if={@run.status != :awaiting_approval} class="wl-stack">
-            <.status_badge status={Run.state_text(@run)} kind={StatusBadge.kind_for(@run.status)} />
+            <.run_status run={@run} />
             <p>No pending Action.</p>
             <.link patch={RunPresentation.path(@run, :result)} class="wl-button wl-button-secondary">Return to result</.link>
           </div>

@@ -1749,6 +1749,10 @@ fieldset.wl-actions {
   margin: 0;
   font-size: 11px;
 }
+#wl-run-status {
+  width: fit-content;
+  margin: 0;
+}
 .wl-run-state {
   display: flex;
   align-items: center;

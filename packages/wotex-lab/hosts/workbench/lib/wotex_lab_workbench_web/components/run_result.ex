@@ -8,6 +8,19 @@ defmodule WotexLabWorkbenchWeb.Components.RunResult do
   alias WotexLabWorkbenchWeb.Components.StatusBadge
 
   attr(:run, :any, required: true)
+
+  @doc "Names the current Run and status when the last decision control disappears."
+  @spec run_status(map()) :: Phoenix.LiveView.Rendered.t()
+  def run_status(assigns) do
+    ~H"""
+    <h3 id="wl-run-status" tabindex="-1">
+      <span class="wl-sr-only">{RunPresentation.title(@run, :result)}, {@run.id}, </span>
+      <.status_badge status={Run.state_text(@run)} kind={StatusBadge.kind_for(@run.status)} />
+    </h3>
+    """
+  end
+
+  attr(:run, :any, required: true)
   attr(:charts, :list, required: true)
   attr(:chart_links, :list, required: true)
   attr(:analysed, :boolean, default: false)
@@ -26,7 +39,7 @@ defmodule WotexLabWorkbenchWeb.Components.RunResult do
     ~H"""
     <div id="wl-run-result" tabindex="-1" class="wl-run-result wl-stack">
       <div class="wl-run-state">
-        <.status_badge status={Run.state_text(@run)} kind={StatusBadge.kind_for(@run.status)} />
+        <.run_status run={@run} />
         <span class="wl-muted">{@run.duration_ms} ms</span>
       </div>
       <section :if={is_nil(@run.error)} aria-label={@result.label} class="wl-run-outcome">

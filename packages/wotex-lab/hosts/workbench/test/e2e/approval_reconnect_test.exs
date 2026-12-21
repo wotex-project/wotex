@@ -56,6 +56,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
     |> press(@approve, "Enter")
     |> refute_has(@form)
 
+    assert_outcome(conn, :dispatched)
     assert [%{status: :dispatched}] = Room.runs(ctx.room)
     after_dispatch = calls(ctx.room)
     refute after_dispatch == ctx.calls
@@ -104,6 +105,23 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
     assert_unchanged(ctx)
   end
 
+  test "a finished review leaves focus on the panel control the user chose", ctx do
+    conn = review(ctx, @cancel)
+    offline(conn)
+    back = "#wl-run-panel-run-1 [aria-label='Back to result']"
+
+    conn
+    |> press(back, "Shift")
+    |> assert_has(back <> ":focus")
+
+    assert {:ok, %{status: :cancelled}} = Room.cancel_run(ctx.room, ctx.pending.id)
+    reconnect(conn)
+    refute_has(conn, @form)
+    assert_has(conn, back <> ":focus")
+    assert [%{status: :cancelled, dispatch: nil}] = Room.runs(ctx.room)
+    assert calls(ctx.room) == ctx.calls
+  end
+
   test "a decision revoked by another view disappears without replay on reconnect", ctx do
     conn = review(ctx, @approve)
     offline(conn)
@@ -112,6 +130,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
     reconnect(conn)
     refute_has(conn, @form)
     assert_has(conn, "#wl-run-panel-run-1", text: "No pending Action")
+    assert_outcome(conn, :cancelled)
     assert [%{status: :cancelled, dispatch: nil}] = Room.runs(ctx.room)
     assert calls(ctx.room) == ctx.calls
   end
@@ -200,6 +219,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
       reconnect(conn)
       refute_has(conn, @form)
       assert_has(conn, "#wl-run-panel-run-1", text: "No pending Action")
+      assert_outcome(conn, unquote(result))
       assert [^run] = Room.runs(ctx.room)
       assert calls(ctx.room) == after_command
       assert [[_, unquote(event)]] = value(conn, "Array.from(new Map(window.reviewPushes))")
@@ -243,6 +263,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
     reconnect(conn)
     refute_has(conn, button)
     assert_has(conn, "#wl-run-result", text: "cancelled")
+    assert_outcome(conn, :cancelled)
     assert [^run] = Room.runs(ctx.room)
     assert calls(ctx.room) == ctx.calls
   end
@@ -261,6 +282,28 @@ defmodule WotexLabWorkbenchWeb.E2E.ApprovalReconnectTest do
         Process.sleep(10)
         eventually_pending(room, key, attempts - 1)
     end
+  end
+
+  defp assert_outcome(conn, status) do
+    label = "Smart room result, run-1, #{status}"
+    target = "#wl-run-panel-run-1 h3#wl-run-status"
+
+    for {width, profile} <- [{320, "compact"} | @widths] do
+      resize(conn, width, profile)
+      assert_has(conn, target <> ":focus", text: label)
+      assert {"heading", label} in BrowserAccessibility.snapshot(conn.frame_id, target)
+
+      assert value(conn, """
+             (() => {
+               const heading = document.activeElement
+               const {left, top, width, height} = heading.getBoundingClientRect()
+               const center = document.elementFromPoint(left + width / 2, top + height / 2)
+               return width > 0 && height > 0 && heading.contains(center)
+             })()
+             """)
+    end
+
+    BrowserAccessibility.audit(conn, {:review_outcome, status})
   end
 
   defp review(ctx, button) do

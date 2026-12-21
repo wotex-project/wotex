@@ -1,7 +1,14 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.5. Contract: accepted. Implementation status:
+Specification version: 0.37.6. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.6 keeps the current Run in focus when its decision controls
+disappear. If the approval or cancellation controls or their notice held
+focus, move it to the Run status heading in that same view. The heading
+names the result, Run identifier and current state. Preserve any other
+focus choice. A restored connection reports the room's current state.
+It cannot submit a decision or infer whether a device changed.
 
 Version 0.37.5 describes the keyboard controls on the focused canvas
 subject. Enter or Space opens the editor for a connection and selects

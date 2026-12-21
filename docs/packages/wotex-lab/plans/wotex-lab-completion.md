@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.2. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.3. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.3 checks WLB-C13 when a review ends. Verify the spoken
+result, Run identifier and state after a missing reply. Test an approval,
+a cancellation from either view and a decision made in another view.
+Preserve the user's choice of another control and the single submission.
 
 Version 1.44.2 checks WLB-C13 canvas directions against the actual
 shortcuts before and after a disconnect. Verify that Delete preserves

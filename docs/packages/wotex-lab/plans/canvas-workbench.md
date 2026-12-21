@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.3. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.4. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.4 follows an Action decision through a lost reply. Listen
+for the waiting notice, the unknown outcome and the current Run status
+on reconnect. Verify keyboard focus on the status heading in both the
+review and result views. If the user chose Back to result while offline,
+keep focus on that link. Do not replay the decision.
 
 Version 0.26.3 checks each focusable subject's accessible name and
 description. Start a room and tab to a connection. Confirm the editor

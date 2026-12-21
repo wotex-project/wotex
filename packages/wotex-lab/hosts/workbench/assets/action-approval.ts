@@ -1,5 +1,32 @@
 import { createLiveViewHook } from "$lib/live-view-hook.ts"
 
+interface RunFocusHook {
+  el: HTMLElement
+  reviewFocused?: boolean
+}
+
+const reviewSelector = "[phx-hook=WotexActionApproval]"
+
+// Keep the target local to one Run and view. The form itself has already
+// disappeared by the time LiveView calls its destroyed hook.
+export const WotexRunFocus = createLiveViewHook<RunFocusHook>({
+  beforeUpdate: (hook) => {
+    hook.reviewFocused = hook.el.querySelector(reviewSelector)?.contains(document.activeElement)
+  },
+
+  updated: (hook) => {
+    const restore = hook.reviewFocused
+    hook.reviewFocused = false
+    if (
+      restore &&
+      document.activeElement === document.body &&
+      !hook.el.querySelector(reviewSelector)
+    ) {
+      hook.el.querySelector<HTMLElement>("#wl-run-status")?.focus()
+    }
+  },
+})
+
 interface ApprovalHook {
   el: HTMLElement
   liveSocket: { isConnected: () => boolean }
