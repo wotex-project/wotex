@@ -189,6 +189,90 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     check_reflow(ctx, 840, 839)
   end
 
+  @tag :navigation_focus
+  test "a focused drawer link follows the matching section across the header boundary", ctx do
+    for {_, origin} <- ctx.origins do
+      menu = "[data-doc-nav-toggle]"
+
+      ctx.conn
+      |> navigation_width(839)
+      |> reader_at(origin)
+      |> key("Tab")
+      |> key("Tab")
+      |> assert_focus(menu)
+      |> key("Enter")
+      |> key("Tab")
+      |> assert_focus(".doc-drawer-sections [data-doc-index=api]")
+      |> navigation_width(840)
+      |> assert_focus(".doc-primary-nav [data-doc-index=api]")
+      |> navigation_width(839)
+      |> assert_focus(menu <> "[aria-expanded=false]")
+
+      assert_clean_browser()
+    end
+  end
+
+  @tag :navigation_focus
+  test "the Appearance disclosure retains a visible keyboard target when the rail closes", ctx do
+    for {_, origin} <- ctx.origins do
+      theme = ".doc-reader-settings button[data-doc-theme-value=system]"
+
+      ctx.conn
+      |> navigation_width(840)
+      |> reader_at(origin)
+      |> press(".doc-reader-settings > summary", "Enter")
+      |> key("Tab")
+      |> assert_focus(theme)
+      |> navigation_width(839)
+      |> assert_focus("[data-doc-nav-toggle][aria-expanded=false]")
+      |> navigation_width(840)
+      |> assert_focus(theme)
+
+      assert_clean_browser()
+    end
+  end
+
+  @tag :navigation_focus
+  test "a hidden trigger restores the remembered link only until the reader moves on", ctx do
+    for {_, origin} <- ctx.origins do
+      primary = ".doc-primary-nav [data-doc-index=packages]"
+      toggle = "[data-doc-nav-toggle]"
+
+      ctx.conn
+      |> navigation_width(840)
+      |> reader_at(origin)
+      |> key("Tab")
+      |> key("Tab")
+      |> key("Tab")
+      |> key("Tab")
+      |> key("Tab")
+      |> assert_focus(primary)
+      |> navigation_width(839)
+      |> assert_focus(toggle)
+      |> navigation_width(840)
+      |> assert_focus(primary)
+      |> navigation_width(839)
+      |> assert_focus(toggle)
+      |> key("Tab")
+      |> assert_focus(".doc-brand")
+      |> navigation_width(840)
+      |> assert_focus(".doc-brand")
+      |> navigation_width(839)
+      |> assert_focus(".doc-brand")
+      |> key("Shift+Tab")
+      |> assert_focus(toggle)
+      |> navigation_width(840)
+      |> assert_focus(".doc-primary-nav a[aria-current=page]")
+
+      assert_clean_browser()
+    end
+  end
+
+  defp navigation_width(conn, width) do
+    command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 760}})
+    conn
+  end
+
   defp check_reflow(ctx, from, to) do
     menu = "[data-doc-nav-toggle]"
 
@@ -199,7 +283,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       drawer = ".doc-drawer-sections [data-doc-index=#{section}]"
       target = if to == 840, do: link, else: menu
 
-      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: from, height: 760}})
+      navigation_width(ctx.conn, from)
       conn = reader_at(ctx.conn, origin)
 
       conn
@@ -230,7 +314,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
         |> assert_focus(@input)
       end
 
-      command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: to, height: 760}})
+      navigation_width(conn, to)
 
       if panel == :catalogue do
         value(conn, "history.back()")

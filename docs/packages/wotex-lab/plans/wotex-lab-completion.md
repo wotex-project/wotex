@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.31. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.32. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.32 requires visible keyboard focus as WLB-C14
+navigation moves between the header, rail and drawer. Verify
+the spoken expansion and link order, including rapid Tab, on
+the Workbench and static sites.
 
 Version 1.44.31 requires the WLB-C14 reader to offer a single
 navigation tree with working keyboard controls during either

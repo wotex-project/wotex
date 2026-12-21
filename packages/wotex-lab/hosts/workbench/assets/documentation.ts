@@ -60,6 +60,12 @@ const visibleOrigin = (root: HTMLElement, source: HTMLElement | null) => {
   if (source.getClientRects().length) {
     return source
   }
+  if (source.matches("[data-doc-nav-toggle]")) {
+    return (
+      root.querySelector<HTMLAnchorElement>(".doc-primary-nav a[aria-current]") ??
+      root.querySelector<HTMLAnchorElement>(".doc-primary-nav a")
+    )
+  }
   if (source.closest(".doc-primary-nav, [data-doc-nav]")) {
     const menu = root.querySelector<HTMLElement>("[data-doc-nav-toggle]")
     if (menu?.getClientRects().length) {
@@ -77,6 +83,61 @@ const visibleOrigin = (root: HTMLElement, source: HTMLElement | null) => {
   return null
 }
 
+// WebKit can coalesce a pair of media query changes while still moving
+// focus into the narrow layout. Check the rendered controls on resize.
+const followNavigation = (
+  root: HTMLElement,
+  menu: HTMLButtonElement,
+  dismiss: () => void,
+  signal: AbortSignal,
+) => {
+  let displaced: HTMLElement | null = null
+  let railSource: HTMLElement | null = null
+
+  root.addEventListener(
+    "focusout",
+    (event) => {
+      // Some browsers blur a hidden control before dispatching resize.
+      const target = event.target
+      displaced =
+        !event.relatedTarget && target instanceof HTMLElement && !target.getClientRects().length
+          ? target
+          : null
+      if (target === menu && !displaced) {
+        railSource = null
+      }
+    },
+    { signal },
+  )
+
+  window.addEventListener(
+    "resize",
+    () => {
+      const active = document.activeElement === document.body ? displaced : document.activeElement
+      displaced = null
+      const wide = !menu.getClientRects().length
+      if (wide) {
+        dismiss()
+      }
+      if (
+        !(active instanceof HTMLElement) ||
+        !root.contains(active) ||
+        active.getClientRects().length
+      ) {
+        return
+      }
+      if (!wide && active.closest(".doc-primary-nav, [data-doc-nav]")) {
+        railSource = active
+        menu.focus({ preventScroll: true })
+      } else if (wide && (active === menu || active.closest(".doc-drawer-sections"))) {
+        const previous = active === menu && railSource ? railSource : active
+        visibleOrigin(root, previous)?.focus()
+      }
+    },
+    { signal },
+  )
+}
+
 // Phoenix Assets owns the search and navigation state. The compact reader
 // restores the keyboard origin when its inline panels replace one another.
 const mountReaderFocus = (root: HTMLElement, signal: AbortSignal) => {
@@ -89,11 +150,45 @@ const mountReaderFocus = (root: HTMLElement, signal: AbortSignal) => {
   if (menu && drawer) {
     const expanded = () => menu.getAttribute("aria-expanded") === "true"
 
+    let pending: number | null = null
+
+    const cancelEntry = () => {
+      if (pending !== null) {
+        window.clearTimeout(pending)
+        pending = null
+      }
+    }
+
+    const enter = () => {
+      cancelEntry()
+      drawer.querySelector<HTMLAnchorElement>(".doc-drawer-sections a")?.focus()
+    }
+
+    // Let the accessibility tree report expansion before focus moves.
+    // Otherwise Orca can send focus back to the button after reading the link.
     const menuObserver = new MutationObserver(() => {
+      cancelEntry()
       if (expanded()) {
-        drawer.querySelector<HTMLAnchorElement>(".doc-drawer-sections a")?.focus()
+        const origin = document.activeElement
+        pending = window.setTimeout(() => {
+          pending = null
+          if (expanded() && document.activeElement === origin) {
+            enter()
+          }
+        }, 150)
       }
     })
+    menu.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === "Tab" && !event.shiftKey && pending !== null && expanded()) {
+          // A fast Tab should advance from the first link even during the delay.
+          enter()
+        }
+      },
+      { signal },
+    )
+    signal.addEventListener("abort", cancelEntry, { once: true })
     menuObserver.observe(menu, { attributes: true, attributeFilter: ["aria-expanded"] })
     signal.addEventListener("abort", () => menuObserver.disconnect(), { once: true })
 
@@ -116,7 +211,7 @@ const mountReaderFocus = (root: HTMLElement, signal: AbortSignal) => {
       },
       { signal },
     )
-    window.matchMedia("(min-width: 840px)").addEventListener("change", dismiss, { signal })
+    followNavigation(root, menu, dismiss, signal)
   }
 
   if (!search || !trigger) {

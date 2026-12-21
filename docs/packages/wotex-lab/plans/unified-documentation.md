@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.13.8. Its explicit cohort contains all twenty-one registered packages, each
+0.13.9. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -34,6 +34,13 @@ verify the count after the initial query and a correction.
 Repeat with the index module unavailable. Verify that only the settled status is
 announced. Closing and reopening search must preserve its current
 query without a stale announcement.
+
+With both modules enabled, alternate between 839 and 840 CSS
+pixels while focused on a section, a theme option and the closed
+menu. Check the visible destination in both directions. Move to
+the brand link to rule out a stale return. Open the drawer with
+Enter or Space and verify the spoken expansion, first link and
+next link. Repeat with Tab immediately after opening.
 
 Check the native navigation on the Workbench and static sites with
 scripting disabled and with each reader module withheld separately.

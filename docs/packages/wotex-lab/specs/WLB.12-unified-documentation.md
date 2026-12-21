@@ -1,7 +1,19 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.8. Contract: accepted. Implementation status:
+Specification version: 0.13.9. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.9 keeps keyboard focus visible when the reader crosses
+840 CSS pixels. When the rail closes, move focus from a hidden link
+or appearance control to Browse documentation. On widening, return
+to that control if the reader has stayed on the trigger. Otherwise
+keep the new focus or follow the selected section into the header.
+
+Announce expansion before moving focus to the first drawer link.
+Allow 150 ms for the state change. A quick Tab must still reach
+the second link. Cancel the move if the drawer closes, the reader
+moves focus elsewhere or the page unmounts. Routes and search
+results are unchanged.
 
 Version 0.13.8 shares one documentation tree between native and
 enhanced navigation. If scripting is disabled or either reader
