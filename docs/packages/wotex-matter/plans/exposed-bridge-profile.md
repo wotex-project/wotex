@@ -60,7 +60,7 @@ binds actual SDK command/response, timer/retirement and fresh-process results.
 
 ## Installed software inputs
 
-Use the [installed bridge check](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/live/README.md)
+Use the [installed bridge check](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/live/installed-bridge.md)
 only with a verified software workspace and separately pinned archives.
 Its fixed projection contains both build manifests, the two public test
 anchors, chip-tool, both controller programs, both bridge programs and both
@@ -81,7 +81,7 @@ different clock.
 
 ### Independent software controller
 
-Use the [independent controller check](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/independent/README.md)
+Use the [independent controller check](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/independent/independent-controller.md)
 with the same installed consumer. Select Matter.js 0.18.2 on Node.js
 26.15.1 for Linux x86-64. Keep the controller, lock, offline installation
 and runtime on a separate read-only mount. Check its exact file inventory

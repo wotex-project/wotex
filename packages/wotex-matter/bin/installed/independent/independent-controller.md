@@ -10,7 +10,7 @@ to the test. Nothing connects to a home network or a physical device.
 
 Use the unprivileged Linux x86-64 environment, private network, verified
 application installation, approved binaries, mounts and clean process
-environment in the [live check](../live/README.md). Add this directory to
+environment in the [live check](../live/installed-bridge.md). Add this directory to
 the trusted harness at `/harness/installed/independent`. Keep the exact
 harness revision and the runtime image digest. Use a fresh private PID
 namespace for each run. Keep the two test participants alone on the network,

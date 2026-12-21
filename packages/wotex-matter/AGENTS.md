@@ -345,12 +345,12 @@ mix pkg wotex-matter run bin/check_p03_native.exs   # also check_p04..p07_native
 mix pkg wotex-matter run bin/check_p03_advisories.exs  # also check_p02_advisories.exs
 ```
 
-The installed bridge check in `bin/installed/live/README.md` is a separate
+The installed bridge check in `bin/installed/live/installed-bridge.md` is a separate
 explicit software lane. Run `mix pkg wotex-matter test bin/archive_members_test.exs --no-start`
 for archive identity changes. Keep the existing six synthetic consumer cases.
 The live lane requires pinned archives, a matching software build, private
 test state and a dedicated isolated network. Keep raw SDK logs private.
-The independent check in `bin/installed/independent/README.md` also needs
+The independent check in `bin/installed/independent/independent-controller.md` also needs
 a separately pinned offline Matter.js installation. Keep test trust,
 controller state and dependencies outside the package archive.
 
