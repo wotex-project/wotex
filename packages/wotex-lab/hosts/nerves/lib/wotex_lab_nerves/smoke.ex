@@ -4,9 +4,9 @@ defmodule WotexLabNerves.Smoke do
 
   The smoke runs the binary-backend thermal example and performs two reads
   across replacement loopback Thing processes. It never invokes an Action,
-  opens a listener or discovers a device. The returned evidence marks boot as
-  passed only on the compiled `:rpi4` target; a host run stays truthful and
-  records that hardware boot was not run.
+  opens a listener or discovers a device. The record identifies the build
+  target. It leaves boot unobserved, including when a guest runs the
+  Raspberry Pi 4 code. Record physical boot separately on the device.
   """
 
   alias Wotex.{Lab, ThingDescription}
@@ -16,6 +16,7 @@ defmodule WotexLabNerves.Smoke do
   alias Wotex.Lab.Reference.Thing
   alias Wotex.Runtime.{BindingProfile, ConsumedThing, Context, Result}
 
+  @target Mix.target()
   @fixture "priv/fixtures/thermal/thing-description.json"
   @source_root Path.expand("../..", __DIR__)
   @source_files [
@@ -124,7 +125,6 @@ defmodule WotexLabNerves.Smoke do
   end
 
   defp evidence(thermal, before_restart, after_restart) do
-    target = Application.fetch_env!(:wotex_lab_nerves, :target)
     fixture = Application.app_dir(:wotex_lab, @fixture)
 
     Record.new(%{
@@ -138,9 +138,9 @@ defmodule WotexLabNerves.Smoke do
       seed: 42,
       toolchain: Digest.toolchain(Nx.BinaryBackend),
       budgets: %{deadline_ms: 5_000, max_children: 8},
-      inputs: ["fixture:thermal/thing-description.json", "target:#{target}"],
+      inputs: ["fixture:thermal/thing-description.json", "target:#{@target}"],
       assertions: [
-        %{id: "WLB-C10:rpi4-boot", status: if(target == :rpi4, do: :pass, else: :not_run)},
+        %{id: "WLB-C10:rpi4-boot", status: :not_run},
         %{id: "WLB-C03:thermal-binary", status: assertion(thermal.proposal.input == 22.0)},
         %{
           id: "WLB-C10:loopback-reconnect",
@@ -148,8 +148,8 @@ defmodule WotexLabNerves.Smoke do
         }
       ],
       outcomes: %{
-        target: Atom.to_string(target),
-        hardware: if(target == :rpi4, do: "compiled-target", else: "not-run"),
+        target: Atom.to_string(@target),
+        hardware: "not-run",
         proposal: thermal.proposal.input,
         read_before_restart: before_restart,
         read_after_restart: after_restart

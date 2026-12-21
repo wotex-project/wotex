@@ -59,7 +59,11 @@ The smoke uses `Nx.BinaryBackend`, returns an inert thermal Action proposal and
 reads a simulated Property through two separately owned loopback Thing
 processes. It invokes no Action and opens no socket. Its evidence carries the
 compiled target, source/lock digests, dependency archive checksums where present
-and cleanup state. The rpi4 boot assertion is `:not_run` on a host build.
+and cleanup state. The smoke always leaves the boot assertion at
+`:not_run` and the hardware outcome at `"not-run"`. This includes an
+`:rpi4` build running in a guest. A runtime configuration change cannot
+alter the recorded build target. Record physical boot separately with
+the board identity, firmware digest and observed startup result.
 
 The checked-in target source and host test do not claim a prebuilt image,
 offline boot, physical reconnect or on-device result. Those require a released

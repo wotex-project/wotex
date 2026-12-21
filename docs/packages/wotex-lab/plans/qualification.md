@@ -140,6 +140,10 @@ Build the declared `rpi4` firmware from released or verified candidate
 dependencies. Record the Nerves system and toolchain, firmware digest, licenses
 and `fwup` result. On named hardware, test offline boot, the inert startup
 contract, operator-invoked smoke, reconnect behavior and cleanup.
+Record the observed boot result separately with the board identity
+and the firmware digest. Retain the smoke's unmodified record alongside
+it. A compiled target, two successful loopback reads and a thermal
+proposal cannot establish that the board booted.
 
 Host-target tests and firmware assembly are source or artifact evidence. They
 do not claim a physical boot. This additional deployment qualification is

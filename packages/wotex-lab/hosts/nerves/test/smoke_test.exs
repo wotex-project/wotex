@@ -12,6 +12,20 @@ defmodule WotexLabNerves.SmokeTest do
     refute List.keymember?(Application.started_applications(), :nerves_bootstrap, 0)
   end
 
+  test "a runtime target setting cannot turn a host smoke into a device boot" do
+    key = :wotex_lab_nerves
+    original = Application.fetch_env!(key, :target)
+    on_exit(fn -> Application.put_env(key, :target, original) end)
+    Application.put_env(key, :target, :rpi4)
+
+    assert {:ok, %{evidence: evidence}} = Smoke.run()
+    assert [%{id: "WLB-C10:rpi4-boot", status: :not_run} | rest] = evidence.assertions
+    assert Enum.all?(rest, &(&1.status == :pass))
+    assert %{target: "host", hardware: "not-run"} = evidence.outcomes
+    assert "target:host" in evidence.inputs
+    refute "target:rpi4" in evidence.inputs
+  end
+
   test "host cohort exercises the target code without claiming hardware boot" do
     assert {:ok,
             %{

@@ -61,8 +61,8 @@ defmodule Wotex.Lab.Check.NervesSource do
     String.contains?(smoke, "Nx.BinaryBackend") || abort("smoke lacks the binary backend")
     !String.contains?(smoke, "invoke_action") || abort("smoke contains an Action dispatch")
 
-    String.contains?(smoke, "status: if(target == :rpi4, do: :pass, else: :not_run)") ||
-      abort("host smoke does not preserve the hardware non-claim")
+    String.contains?(smoke, ~s(%{id: "WLB-C10:rpi4-boot", status: :not_run})) ||
+      abort("the numerical and loopback smoke cannot establish physical boot")
 
     digest = :crypto.hash(:sha256, source) |> Base.encode16(case: :lower)
     IO.puts("Nerves source: rpi4 target, locked toolchain and inert host smoke sha256:#{digest}")

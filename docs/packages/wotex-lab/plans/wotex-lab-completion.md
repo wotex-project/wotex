@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.16. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.17. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.17 separates the WLB-C10 smoke from physical boot.
+Change the runtime target of a host build. Check that the input and
+outcome still identify the host. A cross-compiled smoke identifies
+`rpi4` but must also leave boot unrun. Both builds retain the thermal
+proposal, the two loopback readings and the cleanup check.
 
 Version 1.44.16 checks WLB.11 focus after pinning a result from the Run
 panel, a composed metric query or an investigation. Confirm the pin

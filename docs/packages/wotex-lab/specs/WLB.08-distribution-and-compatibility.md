@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.12.0. Contract: accepted. Source status: the workspace
+Specification version: 0.12.1. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,11 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.12.1 records the Mix target at compile time. The smoke tests
+the numerical result and the two loopback reads. It cannot observe
+physical boot. A runtime configuration change or execution of the target
+code in a guest must leave the boot check unrun.
 
 Version 0.12.0 checks the exact generated client during local artifact
 assembly. Before packaging, render all six files from the OpenAPI
@@ -491,9 +496,12 @@ boot starts one eight-child Lab instance but no experiment, listener,
 discovery, model or effect. `WotexLabNerves.Smoke.run/0` is operator-invoked:
 it runs the BinaryBackend thermal baseline and reads a simulated Property
 through two separately owned loopback Thing processes, returning a public
-evidence record without invoking an Action. Its boot assertion is `not_run` on
-the host target and can pass only in an rpi4-compiled release. The checked-in
-host test and `bin/check_nerves_source.exs` prove this source contract. Released
+evidence record without invoking an Action. The smoke records its compiled target,
+`hardware: "not-run"` and `:not_run` for `WLB-C10:rpi4-boot`. A host
+test changes the runtime setting to `:rpi4` and checks that the build
+identity and both outcomes stay unchanged. Only a separate physical
+qualification record can report a successful boot. Bind that observation
+to the tested board and firmware digest in the qualification runbook. Released
 package resolution, firmware adoption, offline boot, physical reconnect and a
 recorded on-target smoke remain separate qualification claims.
 
