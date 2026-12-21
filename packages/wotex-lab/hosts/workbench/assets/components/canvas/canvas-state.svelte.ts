@@ -109,8 +109,8 @@ export const createCanvasState = ({
     menu = {
       kind,
       id,
-      x: Math.max(8, Math.min(x - bounds.left, bounds.width - 208)),
-      y: Math.max(8, Math.min(y - bounds.top, bounds.height - 244)),
+      x: x - bounds.left,
+      y: y - bounds.top,
     }
     if (kind === "node") {
       nodes = nodes.map((node) => ({
@@ -627,6 +627,16 @@ export const createCanvasState = ({
     return object
   }
 
+  const coveringPanelClose = (target: Element) => {
+    const { x, y, width, height } = target.getBoundingClientRect()
+    // The menu is still mounted until the next Svelte update.
+    return document
+      .elementsFromPoint(x + width / 2, y + height / 2)
+      .find((element) => !element.closest(".wl-canvas-context"))
+      ?.closest("aside")
+      ?.querySelector<HTMLElement>("[data-canvas-close]")
+  }
+
   const restoreFocus = () => {
     let target: HTMLElement | SVGElement | null = focusOrigin?.element ?? null
     if (target && !target.isConnected) {
@@ -638,6 +648,11 @@ export const createCanvasState = ({
             '.wl-canvas-tools [aria-label="Connections"]:not(:disabled)',
           )
         : null
+    }
+    const close = target && coveringPanelClose(target)
+    if (close) {
+      close.focus()
+      return
     }
     const destination = target ?? document.getElementById("wl-board-toggle")
     destination?.focus({

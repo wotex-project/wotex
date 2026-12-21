@@ -1,8 +1,15 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.11. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.12. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.12 keeps the active menu above the board controls and
+inspector. Open the Actuator inspector, then its actions on a wide
+board. Resize with Inspect focused and check each item under the
+pointer before choosing Sources. Escape from the reopened menu must
+leave Sources open. Focus the covering panel's close control when
+the opener is obscured, or the opener when it remains visible.
 
 Version 0.26.11 announces explicit reads beside their Property.
 The last read and a later live observation are separate. Preserve focus

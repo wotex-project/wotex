@@ -80,8 +80,8 @@
   role="menu"
   tabindex="-1"
   aria-label={label}
-  style:left={`${x}px`}
-  style:top={`${y}px`}
+  style:--wl-menu-x={`${x}px`}
+  style:--wl-menu-y={`${y}px`}
   onkeydown={move}
   oncontextmenu={preventSecondMenu}
 >

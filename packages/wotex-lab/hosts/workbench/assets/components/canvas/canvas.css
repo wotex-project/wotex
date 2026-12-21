@@ -167,9 +167,15 @@
   filter: invert(1);
 }
 .wl-canvas-context {
+  --wl-menu-width: 200px;
   position: absolute;
-  z-index: 10;
-  width: 200px;
+  /* Keep the active menu above the inspector and board toggle through reflow. */
+  z-index: 50;
+  top: clamp(8px, var(--wl-menu-y), 100% - 244px);
+  left: clamp(8px, var(--wl-menu-x), 100% - var(--wl-menu-width) - 8px);
+  width: min(var(--wl-menu-width), 100% - 16px);
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
   padding: 4px;
 }
 .wl-canvas-context button {

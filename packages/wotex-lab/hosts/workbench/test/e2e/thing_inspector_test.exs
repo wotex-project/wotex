@@ -283,6 +283,88 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
     assert Room.runs(room) == []
   end
 
+  test "the open inspector never covers a Thing menu on resize or keyboard return", %{
+    conn: conn,
+    token: token
+  } do
+    resize(conn, 1680)
+
+    conn =
+      conn
+      |> start_room()
+      |> click_button("Actions for Actuator")
+      |> click("[role='menuitem']", "Inspect")
+      |> assert_has(@inspector)
+      |> click_button("Actions for Actuator")
+      |> assert_has("[role='menuitem']:focus", text: "Inspect")
+
+    for {width, height} <- [
+          {1680, 900},
+          {1440, 900},
+          {840, 900},
+          {839, 900},
+          {600, 900},
+          {599, 900},
+          {320, 900},
+          {320, 225},
+          {1440, 900}
+        ] do
+      resize(conn, width, height)
+      assert_menu_visible(conn)
+    end
+
+    conn
+    |> click("[role='menuitem']", "Sources")
+    |> assert_has(@sources <> "[open] .wl-thing-source")
+    |> press("button[aria-label='Actions for Actuator']", "Shift+F10")
+    |> assert_menu_visible()
+    |> press(":focus", "Escape")
+    |> refute_has("[role='menu']")
+    |> assert_has("button[aria-label='Close inspector']:focus")
+    |> evaluate(
+      """
+      (() => {
+        const target = document.activeElement;
+        const {x, y, width, height} = target.getBoundingClientRect();
+        return target.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      })()
+      """,
+      &assert(&1)
+    )
+    |> assert_has(@sources <> "[open] .wl-thing-source")
+    |> press("button[aria-label='Actions for Thermostat']", "Shift+F10")
+    |> assert_menu_visible()
+    |> press(":focus", "Escape")
+    |> assert_has("button[aria-label='Actions for Thermostat']:focus")
+    |> assert_has(@sources <> "[open] .wl-thing-source")
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    host = :sys.get_state(room).things["actuator"].pid
+    assert Thing.stats(host).handler_calls == 0
+    assert Thing.stats(host).subscriptions == 0
+    assert Room.runs(room) == []
+  end
+
+  defp assert_menu_visible(conn) do
+    conn
+    |> assert_has("[role='menuitem']:focus", text: "Inspect")
+    |> evaluate(
+      """
+      (() => {
+        const menu = document.activeElement.closest('[role="menu"]');
+        const box = menu.getBoundingClientRect();
+        const missed = Array.from(menu.querySelectorAll('[role="menuitem"]')).filter(item => {
+          const {x, y, width, height} = item.getBoundingClientRect();
+          return !item.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        });
+        return [box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
+                missed.map(item => item.innerText)];
+      })()
+      """,
+      &assert(&1 == [true, []])
+    )
+  end
+
   defp start_room(conn) do
     conn
     |> visit("/")
@@ -292,13 +374,13 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
     |> assert_has(".svelte-flow__node[data-id='thing-actuator']")
   end
 
-  defp resize(conn, width) do
+  defp resize(conn, width, height \\ 900) do
     response =
       PlaywrightEx.send(
         %{
           guid: conn.page_id,
           method: :set_viewport_size,
-          params: %{viewport_size: %{width: width, height: 900}}
+          params: %{viewport_size: %{width: width, height: height}}
         },
         timeout: 5_000
       )

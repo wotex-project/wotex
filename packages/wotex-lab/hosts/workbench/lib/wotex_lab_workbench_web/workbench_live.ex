@@ -1282,6 +1282,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
         <.link
           patch="/"
           class="wl-panel-close"
+          data-canvas-close
           aria-label="Close panel"
           phx-click={restore_canvas_focus(%JS{}, @restore_canvas_focus)}
         ><img class="wl-menu-icon" src="/icons/x.svg" alt="" width="14" height="14" /></.link>
@@ -1713,6 +1714,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
                 )
             )
           }
+          data-canvas-close
           aria-label="Close inspector"
         ><img class="wl-menu-icon" src="/icons/x.svg" alt="" width="14" height="14" /></button>
       </header>

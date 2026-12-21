@@ -1,7 +1,12 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.13. Contract: accepted. Implementation status:
+Specification version: 0.37.14. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.14 keeps an open canvas menu reachable above a panel
+when the viewport changes. Escape returns to the opener if visible.
+When a panel covers it, focus moves to that panel's close control.
+Neither resizing nor dismissing the menu invokes a Thing operation.
 
 Version 0.37.13 announces the last explicit Property read in the
 inspector. After admission, send a presentation event only for a

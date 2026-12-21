@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.12. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.13. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.13 checks WLB.11 menu placement and keyboard return
+with a Thing inspector open. Exercise pointer activation, resize to
+320 by 225 CSS pixels and restore the wide board. Verify the Thing
+handler and subscription counts stay at zero.
 
 Version 1.44.12 checks WLB.11 keyboard focus and the spoken outcome
 for explicit Property reads. Keep one handler call per admitted read,
