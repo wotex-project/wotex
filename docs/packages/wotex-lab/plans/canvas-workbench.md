@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.13. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.14. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.14 follows focus through the pin menu. From a restored
+metric choose Resume, reopen the menu and choose Pause, then Remove.
+Keep the originating control available until the pin disappears.
+A delayed Refresh must leave focus on Data if the user moved there.
+Apply the same removal rule to a captured Run.
 
 Version 0.26.13 exercises the unavailable experiment alternative.
 Open an unknown experiment link. The message should explain how to

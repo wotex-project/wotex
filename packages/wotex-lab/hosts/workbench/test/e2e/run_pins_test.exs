@@ -81,6 +81,7 @@ defmodule WotexLabWorkbenchWeb.E2E.RunPinsTest do
     |> assert_has("[role='menuitem']:focus", text: "Remove")
     |> press(":focus", "Enter")
     |> refute_has(@pin)
+    |> assert_has(".wl-canvas-tools [aria-label='Connections']:focus")
 
     assert {:ok, %{pins: []}} = Sessions.board(token)
     assert Room.runs(room) == before

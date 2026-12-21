@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.14. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.15. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.15 checks WLB.11 pin controls with the keyboard. Resume,
+pause and remove a restored metric. Verify removal of a captured Run.
+Hold a manual refresh while focus moves to Data, wait for the next
+board revision and check that focus stays there. The saved pin stays
+paused and the room gains no Run.
 
 Version 1.44.14 checks WLB.11 experiment links with unknown values,
 unexpected keys and a list in place of a name. Verify the unavailable

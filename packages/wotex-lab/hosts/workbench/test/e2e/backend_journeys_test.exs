@@ -3,8 +3,10 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
 
   use PhoenixTest.Playwright.Case, async: false
 
+  alias PlaywrightEx.Frame
   alias WotexLabWorkbench.{Metrics, Room, Sessions}
   alias WotexLabWorkbench.Observability.Panels
+  alias WotexLabWorkbench.Test.BrowserAccessibility
   alias WotexLabWorkbenchWeb.{Endpoint, Plugs.SessionToken}
 
   @moduletag :e2e
@@ -32,20 +34,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
        } do
     panel = Enum.find(Panels.all(), &(&1.id == "nx_duration_seconds"))
 
-    conn =
-      conn
-      |> visit("/experiments")
-      |> click_button("#run-thermal", "Run experiment", exact: true)
-      |> assert_path("/runs/run-1")
-      |> assert_has("#wl-run-result")
-      |> visit("/metrics")
-      |> select("Metric", option: panel.title)
-      |> select("Range", option: "5m")
-      |> click_button("#metric-compose-query > button", "Query", exact: true)
-      |> assert_has("#composed-metric-chart svg")
-      |> click_button("Pin to workbench")
-      |> assert_path("/")
-      |> assert_has(@metric_pin)
+    conn = pin_measurement(conn, panel)
 
     {:ok, %{room: room}} = Sessions.verify(token)
     runs = Room.runs(room)
@@ -76,13 +65,96 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     assert Map.delete(restored, :title) == Map.delete(pin, :title)
     assert Room.runs(room) == runs
 
+    actions = @metric_pin <> " button[aria-label='Actions for Measured duration']"
+    selected = @menu <> " [role='menuitem']:focus"
+
     conn
     |> click_button("Actions for Measured duration")
+    |> press(selected, "End")
+    |> press(selected, "ArrowUp")
+    |> assert_has(selected, text: "Resume")
+    |> press(selected, "Enter")
+    |> assert_has(@metric_pin, text: "Auto")
+    |> assert_has(actions <> ":focus")
+    |> press(":focus", "Enter")
+    |> press(selected, "End")
+    |> press(selected, "ArrowUp")
+    |> assert_has(selected, text: "Pause")
+    |> press(selected, "Enter")
+    |> assert_has(@metric_pin, text: "Paused")
+    |> assert_has(actions <> ":focus")
+    |> press(":focus", "Enter")
+    |> press(selected, "End")
+    |> assert_has(selected, text: "Remove")
+    |> press(selected, "Enter")
+    |> refute_has(@metric_pin)
+    |> assert_has(".wl-canvas-tools [aria-label='Connections']:focus")
+
+    assert {:ok, %{pins: []}} = Sessions.board(token)
+    assert Room.runs(room) == runs
+  end
+
+  test "a late manual pin refresh keeps the user's new focus and the saved pause", %{
+    conn: conn,
+    token: token
+  } do
+    panel = Enum.find(Panels.all(), &(&1.id == "nx_duration_seconds"))
+    conn = pin_measurement(conn, panel)
+    {:ok, %{room: room}} = Sessions.verify(token)
+    {:ok, %{pins: [original]}} = Sessions.board(token)
+    runs = Room.runs(room)
+    trigger = @metric_pin <> " button[aria-label='Actions for #{original.title}']"
+    details = @metric_pin <> " summary:focus"
+
+    conn =
+      conn
+      |> visit("/")
+      |> assert_has(@metric_pin, text: "Paused")
+      |> press(trigger, "Enter")
+      |> press("[role='menuitem']:focus", "ArrowDown")
+      |> assert_has("[role='menuitem']:focus", text: "Refresh")
+
+    snapshot =
+      "document.querySelector('[data-wotex-island-component=canvas]').dataset.wotexIslandSnapshot"
+
+    assert {:ok, before} = Frame.evaluate(conn.frame_id, expression: snapshot, timeout: 5_000)
+    assert is_binary(before)
+
+    :ok = :sys.suspend(room)
+
+    try do
+      conn
+      |> press(":focus", "Enter")
+      |> assert_has(trigger <> ":focus")
+      |> press(":focus", BrowserAccessibility.navigation_key("Tab"))
+      |> assert_has(details)
+    after
+      :ok = :sys.resume(room)
+    end
+
+    assert {:ok, _} =
+             Frame.wait_for_function(conn.frame_id,
+               expression: "before => #{snapshot} !== before",
+               is_function: true,
+               arg: before,
+               timeout: 5_000
+             )
+
+    {:ok, %{pins: [updated]}} = Sessions.board(token)
+    assert updated.id == original.id and updated.checked_at > original.checked_at
+    assert is_nil(updated.error)
+
+    conn
+    |> assert_has(details)
+    |> assert_has(@metric_pin, text: "Paused")
+    |> click_button("Actions for #{original.title}")
     |> assert_has(@menu <> " [role='menuitem']", text: "Resume")
     |> click(@menu <> " [role='menuitem']", "Remove")
     |> refute_has(@metric_pin)
+    |> assert_has(".wl-canvas-tools [aria-label='Connections']:focus")
 
     assert {:ok, %{pins: []}} = Sessions.board(token)
+    assert Room.runs(room) == runs
   end
 
   test "metrics freeze and downloaded evidence contain only the owning backend records", %{
@@ -217,6 +289,22 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     |> refute_has("#approve-run-2")
 
     assert handler_calls(room) == after_dispatch
+  end
+
+  defp pin_measurement(conn, panel) do
+    conn
+    |> visit("/experiments")
+    |> click_button("#run-thermal", "Run experiment", exact: true)
+    |> assert_path("/runs/run-1")
+    |> assert_has("#wl-run-result")
+    |> visit("/metrics")
+    |> select("Metric", option: panel.title)
+    |> select("Range", option: "5m")
+    |> click_button("#metric-compose-query > button", "Query", exact: true)
+    |> assert_has("#composed-metric-chart svg")
+    |> click_button("Pin to workbench")
+    |> assert_path("/")
+    |> assert_has(@metric_pin)
   end
 
   defp handler_calls(room), do: Enum.map(Room.things(room), &{&1.id, &1.stats.handler_calls})

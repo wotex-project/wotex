@@ -258,7 +258,13 @@ export const createCanvasState = ({
       return
     }
     if (menu) {
-      void send(action as Parameters<typeof send>[0], menu.id)
+      const { id } = menu
+      if (["pin_refresh", "pin_pause", "pin_resume", "pin_remove"].includes(action)) {
+        // These commands keep the board open. Return before waiting on the host
+        // so a late reply cannot reclaim focus after the user moves away.
+        closeMenu()
+      }
+      void send(action as Parameters<typeof send>[0], id)
     }
   }
 
@@ -273,6 +279,13 @@ export const createCanvasState = ({
     const select = selection !== "" && lastSelection !== selection
     lastSelection = selection
     const previous = new Map(untrack(() => nodes).map((node) => [node.id, node]))
+    const focusedPin = root?.querySelector<HTMLElement>(
+      ".svelte-flow__node-metric:focus-within, .svelte-flow__node-run_result:focus-within",
+    )
+    if (focusedPin && !pins.some((pin) => pin.id === focusedPin.dataset.id)) {
+      // Move before the node disappears and the island parks focus on its boundary.
+      restoreFocus(true)
+    }
     nodes = [
       ...incoming.map((node) => ({
         ...previous.get(node.id),
@@ -448,7 +461,7 @@ export const createCanvasState = ({
         return
       }
       restoreAfterPatch = false
-      void tick().then(restoreFocus)
+      void tick().then(() => restoreFocus())
     }
 
     const recordFocus = (event: FocusEvent) => rememberFocus(event.target)
@@ -637,8 +650,8 @@ export const createCanvasState = ({
       ?.querySelector<HTMLElement>("[data-canvas-close]")
   }
 
-  const restoreFocus = () => {
-    let target: HTMLElement | SVGElement | null = focusOrigin?.element ?? null
+  const restoreFocus = (removed = false) => {
+    let target: HTMLElement | SVGElement | null = removed ? null : (focusOrigin?.element ?? null)
     if (target && !target.isConnected) {
       target = restoredTarget()
     }

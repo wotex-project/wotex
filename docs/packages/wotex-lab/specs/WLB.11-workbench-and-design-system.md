@@ -1,7 +1,14 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.15. Contract: accepted. Implementation status:
+Specification version: 0.37.16. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.16 returns keyboard focus to the originating canvas control
+when a metric menu starts Pause, Resume or Refresh. Remove returns
+there until an authoritative update removes the pin. If a metric or
+Run pin still owns focus when removed, move focus to Connections or
+the board menu when Connections is unavailable. Keep focus elsewhere
+if the user has already moved. Do not retry a refused operation.
 
 Version 0.37.15 requires an explicit choice after an unavailable
 experiment link. An unknown experiment or malformed selector hides
