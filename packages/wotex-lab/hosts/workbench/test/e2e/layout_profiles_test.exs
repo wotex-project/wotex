@@ -33,6 +33,38 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
     %{conn: conn, token: session.token}
   end
 
+  test "a DOM patch during layout restores the profile without another resize", %{conn: conn} do
+    :ok = PlaywrightEx.subscribe(conn.page_id)
+    :ok = PlaywrightEx.subscribe(conn.context_id)
+
+    conn =
+      conn
+      |> visit("/")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> assert_has(".wl-main[data-layout-profile='expanded']")
+
+    # A patch can remove the client-owned attributes during a canvas measurement.
+    assert value(conn, """
+           new Promise(resolve => {
+             const content = document.querySelector(".wl-main")
+             const shell = content.closest(".wotex-lab")
+             const measurement = new ResizeObserver(() => {
+               measurement.disconnect()
+               delete content.dataset.layoutProfile
+               delete shell.dataset.layoutProfile
+               requestAnimationFrame(() => requestAnimationFrame(() =>
+                 resolve([content.dataset.layoutProfile, shell.dataset.layoutProfile])))
+             })
+             measurement.observe(content)
+           })
+           """) == ["expanded", "expanded"]
+
+    resize_parent(conn, 599, "compact")
+    assert_has(conn, ".wotex-lab[data-layout-profile='compact']")
+    refute_received {:playwright_msg, %{method: :page_error}}
+    refute_received {:playwright_msg, %{method: :console, params: %{type: "error"}}}
+  end
+
   test("a narrower parent preserves the empty board and its island", ctx, do: empty(ctx, :keys))
 
   @tag browser_context_opts: @touch
@@ -128,7 +160,10 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
       |> assert_has("[data-phx-main].phx-connected")
       |> activate(mode, summary)
       |> assert_has(".wl-run-context details[open] .wl-meta-list")
-      |> press(".wl-run-context a[href='/evidence?run=run-1']", "Shift+Tab")
+      |> press(
+        ".wl-run-context a[href='/evidence?run=run-1']",
+        BrowserAccessibility.navigation_key("Shift+Tab")
+      )
       |> assert_has(summary <> ":focus")
 
     {:ok, %{room: room}} = Sessions.verify(token)
@@ -155,7 +190,10 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
       conn
       |> visit("/runs/run-1?view=data")
       |> assert_has("[data-phx-main].phx-connected")
-      |> press("[role=region][aria-label='Feature metadata']", "Tab")
+      |> press(
+        "[role=region][aria-label='Feature metadata']",
+        BrowserAccessibility.navigation_key("Tab")
+      )
       |> assert_has(preview <> ":focus")
 
     data = BrowserAccessibility.snapshot(conn.frame_id, ".wl-run-context")
@@ -188,7 +226,7 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
       |> fill_in("Simulator seed", with: "317")
       |> activate(mode, "#experiment-window_anomaly summary")
       |> assert_has("#experiment-window_anomaly details[open] .wl-provenance")
-      |> press("#parameter-window_anomaly-count", "Shift+Tab")
+      |> press("#parameter-window_anomaly-count", BrowserAccessibility.navigation_key("Shift+Tab"))
       |> assert_has(field <> ":focus")
 
     provenance = BrowserAccessibility.snapshot(conn.frame_id, "#experiment-window_anomaly details")
@@ -240,7 +278,10 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
       |> assert_has("[data-phx-main].phx-connected")
       |> activate(mode, summary)
       |> assert_has("#wl-run-sources details[open] pre")
-      |> press("#wl-run-sources .wl-actions a:first-child", "Shift+Tab")
+      |> press(
+        "#wl-run-sources .wl-actions a:first-child",
+        BrowserAccessibility.navigation_key("Shift+Tab")
+      )
       |> assert_has(summary <> ":focus")
 
     {:ok, %{room: room}} = Sessions.verify(token)
@@ -338,7 +379,7 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
     assert length(snapshot.runs) == 2
     assert snapshot.formal == []
     download = "#evidence-datasets a[download]"
-    press(conn, "#formal-property", "Shift+Tab")
+    press(conn, "#formal-property", BrowserAccessibility.navigation_key("Shift+Tab"))
     assert_has(conn, download <> ":focus")
     roles = BrowserAccessibility.snapshot(conn.frame_id, "#wl-evidence-panel")
     assert {"link", "Export session report"} in roles
@@ -379,7 +420,7 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
       |> activate(mode, "#run-insights > details > summary")
       |> assert_has("#run-insights .wl-provenance code", count: 2)
       |> fill_in("Event time from", with: "3.5")
-      |> press("#analysis-series", "Tab")
+      |> press("#analysis-series", BrowserAccessibility.navigation_key("Tab"))
       |> assert_has("#analysis-from:focus")
 
     {:ok, %{room: room}} = Sessions.verify(token)
@@ -424,7 +465,7 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
       |> assert_has("section[aria-label=target] time")
       |> activate(mode, label)
       |> assert_has("#wl-property-error-actuator-label", text: "Invalid numeric reading")
-      |> press(target, "Shift+Tab")
+      |> press(target, BrowserAccessibility.navigation_key("Shift+Tab"))
       |> assert_has(label <> ":focus")
 
     {:ok, %{room: room}} = Sessions.verify(token)
@@ -476,7 +517,7 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
       |> assert_has("#history-chart-nx_duration_seconds .wl-chart-svg")
       |> activate(mode, "#history-results details:has(.wl-query-code) > summary >> nth=0")
       |> assert_has("#history-results details[open] .wl-query-code")
-      |> press("#history-range", "Tab")
+      |> press("#history-range", BrowserAccessibility.navigation_key("Tab"))
       |> assert_has(submit <> ":focus")
 
     {:ok, %{room: room}} = Sessions.verify(token)
@@ -561,7 +602,7 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
       |> press(".svelte-flow__edge[data-id='temperature']", "Enter")
       |> select("Source", option: "Actuator")
       |> select("Property", option: "target · °C")
-      |> press("#wl-connection-affordance", "Shift+Tab")
+      |> press("#wl-connection-affordance", BrowserAccessibility.navigation_key("Shift+Tab"))
       |> assert_has(@source <> ":focus")
 
     before = canvas_snapshot(conn)
@@ -602,7 +643,7 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
       |> assert_path("/runs/run-1")
       |> activate(mode, "a:has-text('Review Action')")
       |> assert_has("#approve-run-1")
-      |> press(@cancel, "Shift+Tab")
+      |> press(@cancel, BrowserAccessibility.navigation_key("Shift+Tab"))
       |> assert_has(@approve <> ":focus")
 
     {:ok, %{room: room}} = Sessions.verify(token)
@@ -639,7 +680,7 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
     end
 
     conn
-    |> press(@approve, "Tab")
+    |> press(@approve, BrowserAccessibility.navigation_key("Tab"))
     |> assert_has(@cancel <> ":focus")
     |> activate(mode, @cancel)
     |> refute_has("#approve-run-1")

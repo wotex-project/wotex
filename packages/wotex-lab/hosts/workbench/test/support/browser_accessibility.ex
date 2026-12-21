@@ -3,6 +3,8 @@ defmodule WotexLabWorkbench.Test.BrowserAccessibility do
 
   import ExUnit.Assertions
 
+  import WotexLabWorkbench.Test.DocumentationBrowser, only: [command: 3]
+
   alias PlaywrightEx.Frame
 
   @version "4.13.0"
@@ -38,6 +40,73 @@ defmodule WotexLabWorkbench.Test.BrowserAccessibility do
 
     assert violations == [], inspect({label, violations})
   end
+
+  @doc "Uses macOS WebKit's full keyboard navigation shortcut for controls and links."
+  @spec navigation_key(String.t()) :: String.t()
+  def navigation_key(key) when key in ["Tab", "Shift+Tab"] do
+    case {:os.type(), browser()} do
+      {{:unix, :darwin}, :webkit} -> "Alt+" <> key
+      _ -> key
+    end
+  end
+
+  def navigation_key(key), do: key
+
+  @doc "Sets the scale at context creation when the browser has no DevTools override."
+  @spec zoom_context() :: keyword()
+  def zoom_context do
+    case browser() do
+      :chromium -> [service_workers: "block"]
+      _ -> [service_workers: "block", device_scale_factor: 4.0]
+    end
+  end
+
+  @doc "Checks the 320 by 225 CSS pixel viewport of a 1280 by 900 display at 400 percent."
+  @spec assert_zoom(PhoenixTest.Playwright.t()) :: :ok
+  def assert_zoom(conn) do
+    if browser() == :chromium do
+      %{session: %{guid: session}} =
+        command(conn.context_id, "newCDPSession", %{page: %{guid: conn.page_id}})
+
+      try do
+        command(session, :send, %{
+          method: "Emulation.setDeviceMetricsOverride",
+          params: %{
+            width: 320,
+            height: 225,
+            screenWidth: 1280,
+            screenHeight: 900,
+            deviceScaleFactor: 4,
+            mobile: false
+          }
+        })
+
+        assert_reflow(conn.frame_id)
+      after
+        command(session, :send, %{method: "Emulation.clearDeviceMetricsOverride"})
+        command(session, :detach, %{})
+      end
+    else
+      [width, height] = value(conn.frame_id, "[innerWidth, innerHeight]")
+
+      try do
+        command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 225}})
+        assert_reflow(conn.frame_id)
+      after
+        command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: height}})
+      end
+    end
+
+    :ok
+  end
+
+  defp assert_reflow(frame) do
+    assert value(frame, """
+           [devicePixelRatio, innerWidth, innerHeight, document.documentElement.scrollWidth <= innerWidth]
+           """) == [4, 320, 225, true]
+  end
+
+  defp browser, do: PhoenixTest.Playwright.Config.global()[:browser]
 
   @doc "Returns role and accessible name pairs in browser tree order under the selector."
   @spec snapshot(PlaywrightEx.guid(), String.t()) :: [{String.t(), String.t() | nil}]

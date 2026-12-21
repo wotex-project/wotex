@@ -34,7 +34,12 @@
   const barHeight = (point: ChartPoint) =>
     `${Math.max(4, (Math.max(0, ...Object.values(point.values).map((value) => value ?? 0)) / maximum) * 100)}%`
 
-  const inspect = (key: string) => () => oninspect?.(key)
+  const inspect = (key: string) => (event: MouseEvent) => {
+    if (event.currentTarget instanceof HTMLButtonElement) {
+      event.currentTarget.focus({ preventScroll: true })
+    }
+    oninspect?.(key)
+  }
 
   const prefix = $derived(island ? "wl-island" : "wl")
 </script>

@@ -160,7 +160,7 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
   end
 
   # PlaywrightEx 0.15 exposes no helpers for these driver operations. The names
-  # and parameter shapes are verified against the pinned Playwright 1.64 driver.
+  # and parameter shapes are verified against the pinned Playwright 1.66 driver.
   @doc "Sends a single bounded Playwright command, rejecting any driver error."
   @spec command(PlaywrightEx.guid(), atom() | String.t(), map()) :: map()
   def command(guid, method, params) do

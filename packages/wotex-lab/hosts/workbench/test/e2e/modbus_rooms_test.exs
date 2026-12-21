@@ -62,7 +62,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ModbusRoomsTest do
       |> assert_has(@temperature <> " .wl-inspector-reading", text: "21.5°C")
       |> refute_has("button", text: "Observe", exact: true)
       |> visit("/experiments?experiment=smart_room")
-      |> click_button("#run-smart_room", "Run")
+      |> click_button("#run-smart_room", "Run experiment", exact: true)
       |> assert_path("/runs/run-1")
       |> click_link("Review Action")
       |> assert_has("#approve-run-1")
@@ -219,7 +219,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ModbusRoomsTest do
       |> click_button("Board menu")
       |> click_button("Start Zone controller")
       |> visit("/experiments?experiment=smart_room")
-      |> click_button("#run-smart_room", "Run")
+      |> click_button("#run-smart_room", "Run experiment", exact: true)
       |> click_link("Review Action")
       |> assert_has("#approve-run-1")
 

@@ -31,11 +31,21 @@ config :wotex_lab_workbench,
 config :logger, level: :warning
 config :phoenix_storybook, :compilation_mode, :eager
 
+browser =
+  case e2e? && System.get_env("WOTEX_LAB_E2E_BROWSER") do
+    value when value in [false, nil, "chromium"] -> :chromium
+    "firefox" -> :firefox
+    "webkit" -> :webkit
+    _ -> raise "WOTEX_LAB_E2E_BROWSER must be chromium, firefox or webkit"
+  end
+
 config :phoenix_test,
   otp_app: :wotex_lab_workbench,
   endpoint: WotexLabWorkbenchWeb.Endpoint,
   playwright: [
     assets_dir: ".",
+    browser: browser,
+    browser_pools: [[id: :default_pool, browser: browser]],
     timeout: 5_000,
     screenshot_dir: "_build/test/e2e",
     browser_context_opts: [viewport: %{width: 1280, height: 900}]

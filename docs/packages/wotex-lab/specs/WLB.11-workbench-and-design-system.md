@@ -1,7 +1,21 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.8. Contract: accepted. Implementation status:
+Specification version: 0.37.9. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.9 keeps the layout profile current when a LiveView patch
+removes client attributes during measurement. Restore the last measured
+profile on the same container and shell without registering a second
+observer. Measure a replacement container independently. Subsequent
+width changes must still update both attributes.
+
+A tap on a chart inspection button or tab must focus the chosen control.
+Retain that selection and its focus key through reflow. Exercise the
+live and static catalogues with keyboard and touch input. Check the
+Workbench in the pinned Chromium, Firefox and WebKit engines. Preserve
+each engine's keyboard navigation conventions and verify the actual
+pixel ratio and viewport during zoom emulation. The selector and device
+emulation are test settings. They grant no room or device permissions.
 
 Version 0.37.8 checks Sources, Run status and failed Thing Description
 registration in `hosts/workbench/test/e2e/inspection_appearance_test.exs`.

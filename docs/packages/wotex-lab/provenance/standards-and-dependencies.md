@@ -71,9 +71,13 @@ archive digests are not invented. `ex_maude` was available as 0.4.1.
 
 The 23 October refresh selects test-only `phoenix_test_playwright` 0.19.0,
 `phoenix_test` 0.12.1 and `playwright_ex` 0.15.0 in the Workbench lockfile.
-The explicit `playwright_ex` pin requires Playwright 1.64 or newer; the
-frontend lock selects 1.64.1 for that same protocol cohort.
-These MIT-licensed packages are browser-test tooling, outside the production
+The explicit `playwright_ex` pin requires Playwright 1.64 or newer.
+The frontend lock selects [Playwright 1.66.1](https://github.com/microsoft/playwright/releases/tag/v1.66.1)
+and its matching driver. This replaces 1.64.1 for new checks. Earlier
+receipts retain their recorded driver version. The 1.65.1 trial
+reproduced the [Firefox 1572 page crash during axe-core use](https://github.com/microsoft/playwright/issues/44135).
+The Elixir packages use the MIT license. Playwright and Playwright Core
+use Apache-2.0. All are browser-test tooling outside the production
 release closure. Their supervisor and loopback server start only for the
 explicit Elixir end-to-end lane; the tests add no provider or device service.
 See [PhoenixTest.Playwright](https://hexdocs.pm/phoenix_test_playwright/PhoenixTest.Playwright.html)

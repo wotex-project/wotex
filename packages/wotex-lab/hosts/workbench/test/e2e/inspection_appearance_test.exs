@@ -71,7 +71,7 @@ defmodule WotexLabWorkbenchWeb.E2E.InspectionAppearanceTest do
   } do
     conn
     |> visit("/experiments?experiment=smart_room")
-    |> click_button("#run-smart_room", "Run")
+    |> click_button("#run-smart_room", "Run experiment", exact: true)
     |> assert_has("#wl-run-status .wl-badge-warning")
     |> contrast()
 

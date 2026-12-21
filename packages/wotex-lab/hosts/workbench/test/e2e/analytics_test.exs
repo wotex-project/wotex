@@ -240,7 +240,7 @@ defmodule WotexLabWorkbenchWeb.E2E.AnalyticsTest do
     conn
     |> visit("/experiments")
     |> assert_has("[data-phx-main].phx-connected")
-    |> click_button("#run-thermal", "Run")
+    |> click_button("#run-thermal", "Run experiment", exact: true)
     |> assert_has("#wl-run-result")
   end
 

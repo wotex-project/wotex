@@ -35,7 +35,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     conn =
       conn
       |> visit("/experiments")
-      |> click_button("#run-thermal", "Run")
+      |> click_button("#run-thermal", "Run experiment", exact: true)
       |> assert_path("/runs/run-1")
       |> assert_has("#wl-run-result")
       |> visit("/metrics")
@@ -93,7 +93,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     conn =
       conn
       |> visit("/experiments")
-      |> click_button("#run-thermal", "Run")
+      |> click_button("#run-thermal", "Run experiment", exact: true)
       |> assert_path("/runs/run-1")
       |> assert_has("#wl-run-result")
       |> click_link("Export report")
@@ -131,7 +131,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     conn =
       conn
       |> visit("/experiments")
-      |> click_button("#run-thermal", "Run")
+      |> click_button("#run-thermal", "Run experiment", exact: true)
       |> assert_path("/runs/run-2")
       |> assert_has("#wl-run-result")
 
@@ -171,7 +171,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     conn =
       conn
       |> visit("/experiments?experiment=smart_room")
-      |> click_button("#run-smart_room", "Run")
+      |> click_button("#run-smart_room", "Run experiment", exact: true)
       |> assert_path("/runs/run-1")
       |> click_link("Review Action")
       |> assert_path("/runs/run-1", query_params: %{"view" => "review"})
@@ -196,10 +196,13 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
       |> reconnect()
       |> refute_has("#approve-run-1")
       |> visit("/experiments?experiment=smart_room")
-      |> click_button("#run-smart_room", "Run")
+      |> click_button("#run-smart_room", "Run experiment", exact: true)
       |> assert_path("/runs/run-2")
       |> click_link("Review Action")
+      |> assert_path("/runs/run-2", query_params: %{"view" => "review"})
+      |> assert_has("#approve-run-2 button[type='submit']:enabled")
       |> reconnect()
+      |> assert_has("#approve-run-2 button[type='submit']:enabled")
       |> press("#approve-run-2 button[type='submit']", "Enter")
       |> refute_has("#approve-run-2")
       |> assert_has("#wl-run-panel-run-2", text: "No pending Action")

@@ -139,7 +139,7 @@ defmodule WotexLabWorkbenchWeb.E2E.RunPinsTest do
     conn
     |> visit("/experiments")
     |> assert_has("[data-phx-main].phx-connected")
-    |> click_button("#run-thermal", "Run")
+    |> click_button("#run-thermal", "Run experiment", exact: true)
     |> assert_has("#wl-run-panel-run-1")
     |> click_button("Pin result")
     |> assert_path("/")

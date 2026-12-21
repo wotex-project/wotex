@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.6. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.7. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.7 exercises WLB.11 in the locked Chromium, Firefox and
+WebKit engines. Verify that a patch during measurement restores both
+profile markers and that the next resize still works. Check keyboard
+and touch focus on charts and tabs across layout boundaries.
 
 Version 1.44.6 checks the WLB.11 Thing inspector, pending Run status
 and invalid registration in the browser. Confirm that keyboard access

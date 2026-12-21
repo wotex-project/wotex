@@ -101,15 +101,19 @@ defmodule WotexLabWorkbenchWeb.E2E.CatalogueManagerTest do
     refute_received :external_request
   end
 
-  @tag browser_context_opts: [is_mobile: true, has_touch: true, service_workers: "block"]
+  @tag browser_context_opts: [
+         is_mobile: true,
+         has_touch: true,
+         service_workers: "block",
+         viewport: %{width: 320, height: 900}
+       ]
   test "a touch index cannot leave the wide catalogue inert on resize", %{conn: conn} do
-    viewport(conn, 320)
-
     conn =
       conn
       |> visit("/storybook/review")
       |> assert_has("[data-fixture-id][data-layout-profile]")
 
+    assert value(conn, "innerWidth") == 320
     tap_control(conn, @open)
     assert_has(conn, "#psb-main[inert]")
     assert_has(conn, @close <> ":focus")

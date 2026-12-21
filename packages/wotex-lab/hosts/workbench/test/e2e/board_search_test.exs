@@ -138,7 +138,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     conn
     |> visit("/experiments")
     |> assert_has("[data-phx-main].phx-connected")
-    |> click_button("#run-thermal", "Run")
+    |> click_button("#run-thermal", "Run experiment", exact: true)
     |> assert_has("#wl-run-panel-run-1")
     |> click_button("Pin result")
     |> assert_path("/")
@@ -157,6 +157,9 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     |> assert_has("#wl-run-pin")
     |> fill_in("Title", with: "Thermal comparison")
     |> click_button("Rename")
+    |> assert_has(".svelte-flow__node[data-id^='pin-run-'] header strong",
+      text: "Thermal comparison"
+    )
     |> press("button[aria-label='Back to search']", "Enter")
     |> assert_has(@results <> " strong", text: "Thermal comparison")
     |> assert_has(@results <> " button:focus")

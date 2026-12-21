@@ -854,6 +854,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     end
   end
 
+  @tag browser_context_opts: BrowserAccessibility.zoom_context()
   test "reflow, 400 percent zoom, themes and reduced motion preserve the reader", %{
     conn: conn,
     origins: origins
@@ -867,28 +868,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       |> click_button("Browse documentation")
       |> assert_has("[data-doc-nav][data-doc-nav-state='open']")
 
-      %{session: %{guid: session}} =
-        command(conn.context_id, "newCDPSession", %{page: %{guid: conn.page_id}})
-
-      command(session, :send, %{
-        method: "Emulation.setDeviceMetricsOverride",
-        params: %{
-          width: 320,
-          height: 225,
-          screenWidth: 1280,
-          screenHeight: 900,
-          deviceScaleFactor: 4,
-          mobile: false
-        }
-      })
-
-      assert value(
-               conn,
-               "[devicePixelRatio, innerWidth, document.documentElement.scrollWidth <= innerWidth]"
-             ) == [4, 320, true]
-
-      command(session, :send, %{method: "Emulation.clearDeviceMetricsOverride"})
-      command(session, :detach, %{})
+      BrowserAccessibility.assert_zoom(conn)
 
       conn |> press(".doc-reader-settings > summary", "Enter")
 
@@ -1030,7 +1010,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
         |> add_session_cookie([value: %{SessionToken.key() => token}], Endpoint.session_options())
         |> visit("/experiments")
         |> assert_has("[data-phx-main].phx-connected")
-        |> click_button("#run-thermal", "Run")
+        |> click_button("#run-thermal", "Run experiment", exact: true)
         |> assert_has("#wl-run-panel-run-1")
         |> click_button("Pin result")
         |> assert_path("/")
@@ -1225,7 +1205,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
   # Use actual keyboard input without moving focus to a selector first.
   defp key(conn, key) do
-    command(conn.page_id, :keyboard_press, %{key: key})
+    command(conn.page_id, :keyboard_press, %{key: BrowserAccessibility.navigation_key(key)})
     conn
   end
 

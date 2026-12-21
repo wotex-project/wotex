@@ -15,44 +15,51 @@ export const layoutProfileForWidth = (width: number): LayoutProfile => {
   return "expanded"
 }
 
-export const observeLayoutProfile = (content: HTMLElement): (() => void) => {
-  const shell = content.closest<HTMLElement>(".wotex-lab")
-  const observer = new ResizeObserver(([entry]) => {
-    if (!entry) {
+const trackLayoutProfile = (content: HTMLElement) => {
+  let profile: LayoutProfile | undefined
+
+  // LiveView may remove client-owned attributes during a canvas measurement.
+  // Re-observing the same parent then would start another resize in this frame.
+  const restore = () => {
+    if (!profile) {
       return
     }
 
-    const profile = layoutProfileForWidth(entry.contentRect.width)
-    content.dataset.layoutProfile = profile
-    if (shell) {
+    const shell = content.closest<HTMLElement>(".wotex-lab")
+    if (content.dataset.layoutProfile !== profile) {
+      content.dataset.layoutProfile = profile
+    }
+    if (shell && shell.dataset.layoutProfile !== profile) {
       shell.dataset.layoutProfile = profile
+    }
+  }
+
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry) {
+      profile = layoutProfileForWidth(entry.contentRect.width)
+      restore()
     }
   })
 
   observer.observe(content)
-  return () => observer.disconnect()
+  return { content, restore, stop: () => observer.disconnect() }
 }
 
-export const observeLayoutProfileWithin = (root: ParentNode): (() => void) => {
-  let content: HTMLElement | null = null
+export const observeLayoutProfile = (content: HTMLElement): (() => void) =>
+  trackLayoutProfile(content).stop
 
-  const contentObserver = { stop: () => {} }
+export const observeLayoutProfileWithin = (root: ParentNode): (() => void) => {
+  let current: ReturnType<typeof trackLayoutProfile> | undefined
 
   const bindCurrentContent = () => {
-    const nextContent = root.querySelector<HTMLElement>(".wotex-lab .wl-main")
-    const profile = nextContent?.dataset.layoutProfile
-    const shellProfile = nextContent?.closest<HTMLElement>(".wotex-lab")?.dataset.layoutProfile
-    if (nextContent === content && (!nextContent || (profile && profile === shellProfile))) {
+    const next = root.querySelector<HTMLElement>(".wotex-lab .wl-main")
+    if (next === current?.content) {
+      current.restore()
       return
     }
 
-    contentObserver.stop()
-    content = nextContent
-    if (content) {
-      contentObserver.stop = observeLayoutProfile(content)
-    } else {
-      contentObserver.stop = () => {}
-    }
+    current?.stop()
+    current = next ? trackLayoutProfile(next) : undefined
   }
 
   const observer = new MutationObserver(bindCurrentContent)
@@ -66,7 +73,7 @@ export const observeLayoutProfileWithin = (root: ParentNode): (() => void) => {
 
   return () => {
     observer.disconnect()
-    contentObserver.stop()
+    current?.stop()
   }
 }
 

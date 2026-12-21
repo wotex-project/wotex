@@ -20,7 +20,12 @@
     onmove: (event: KeyboardEvent, index: number) => void
   } = $props()
 
-  const choose = () => onselect(tab.id)
+  const choose = (event: MouseEvent) => {
+    if (event.currentTarget instanceof HTMLButtonElement) {
+      event.currentTarget.focus({ preventScroll: true })
+    }
+    onselect(tab.id)
+  }
 
   const move = (event: KeyboardEvent) => onmove(event, index)
 </script>

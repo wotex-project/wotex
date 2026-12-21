@@ -4,7 +4,7 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
   use PhoenixTest.Playwright.Case, async: false
 
   alias PlaywrightEx.{BrowserContext, Frame, Route}
-  alias WotexLabWorkbench.Test.CatalogueLayout
+  alias WotexLabWorkbench.Test.{BrowserAccessibility, CatalogueLayout}
   alias WotexLabWorkbenchWeb.Endpoint
 
   @moduletag :e2e
@@ -183,7 +183,7 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
     |> assert_has(tabs <> " [role=tab]:focus[aria-selected=true]")
     |> evaluate("window.liveSocket.disconnect()")
     |> assert_has(boundary <> "[data-wotex-island-state=disconnected]:focus")
-    |> press(boundary, "Shift+Tab")
+    |> press(boundary, BrowserAccessibility.navigation_key("Shift+Tab"))
     |> assert_has(header <> ":focus")
     |> evaluate("window.liveSocket.connect()")
     |> mounted()
@@ -272,6 +272,7 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
     assert_clean_browser(true)
   end
 
+  @tag browser_context_opts: BrowserAccessibility.zoom_context()
   test "selected themes, narrow reflow, zoom and reduced motion reach the islands", %{conn: conn} do
     colors =
       for theme <- ~w(light dark contrast system) do
@@ -292,28 +293,7 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
     command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 900}})
     assert value(conn, "document.documentElement.scrollWidth <= innerWidth")
 
-    %{session: %{guid: session}} =
-      command(conn.context_id, "newCDPSession", %{page: %{guid: conn.page_id}})
-
-    command(session, :send, %{
-      method: "Emulation.setDeviceMetricsOverride",
-      params: %{
-        width: 320,
-        height: 225,
-        screenWidth: 1280,
-        screenHeight: 900,
-        deviceScaleFactor: 4,
-        mobile: false
-      }
-    })
-
-    assert value(
-             conn,
-             "[devicePixelRatio, innerWidth, document.documentElement.scrollWidth <= innerWidth]"
-           ) == [4, 320, true]
-
-    command(session, :send, %{method: "Emulation.clearDeviceMetricsOverride"})
-    command(session, :detach, %{})
+    BrowserAccessibility.assert_zoom(conn)
     command(conn.page_id, :emulate_media, %{reduced_motion: "reduce"})
 
     assert value(conn, """

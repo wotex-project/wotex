@@ -52,20 +52,36 @@ frontend code contains no fabricated device state.
 Run `pnpm --dir packages/wotex-lab/hosts/workbench run check` for Biome,
 the complete pnpm advisory audit, Svelte/TypeScript, pure frontend units, Vite
 and asset budgets. The Workbench
-gate also builds static Storybook. With the locked Chromium already installed,
-run the complete Elixir browser suite from the repository root:
+gate also builds static Storybook. Install the matching Playwright browser
+binaries in the test workspace. Run each engine separately from the
+repository root with the same frozen frontend dependencies.
 
 ```sh
 pnpm --dir packages/wotex-lab/hosts/workbench run storybook:build
-WOTEX_LAB_E2E=1 WOTEX_LAB_SIMULATORS=1 mix pkg wotex-lab cmd --cd hosts/workbench mix test test/e2e
+for engine in chromium firefox webkit
+do
+  WOTEX_LAB_E2E=1 WOTEX_LAB_SIMULATORS=1 WOTEX_LAB_DOCUMENTATION=1 \
+    WOTEX_LAB_E2E_BROWSER="$engine" \
+    mix pkg wotex-lab cmd --cd hosts/workbench mix test test/e2e || exit 1
+done
 ```
+
+With browser tests enabled, omitting `WOTEX_LAB_E2E_BROWSER` selects
+Chromium. An unrecognized value fails configuration. On macOS, use
+Option-Tab for WebKit keyboard journeys that include buttons and links.
+For 400% reflow Chromium switches metrics in the current page. Firefox
+and WebKit start with a device scale factor of four. All three must
+report that ratio, a 320 by 225 CSS pixel viewport and no horizontal
+overflow. Exercise touch with a real driver tap in a touch context.
+This emulates input and resolution on the test host.
 
 The browser suite owns ephemeral loopback listeners and contexts. It covers
 backend journeys, state/focus/reconnect behavior, responsive profiles and
 server fallbacks. The Storybook suite renders every emitted story in light
-and dark themes and requires no accessibility-addon violations. These scans
-and Chromium journeys are source evidence, not WCAG certification, a
-cross-browser qualification or FigCraft prototype acceptance. The explicitly selected
+and dark themes and requires no accessibility-addon violations. Record the
+engines actually exercised. The scans and browser journeys establish
+source behavior only. WCAG conformance, packaged browser behavior and
+native FigCraft prototype acceptance require separate evidence. The explicitly selected
 Modbus browser cohort starts its own independent Testcontainers peer and checks
 configured room selection, actual Property reads, separate Action approval and
 register readback, peer loss, isolation and endpoint release. The separate
