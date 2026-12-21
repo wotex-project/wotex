@@ -13,7 +13,14 @@ own their acceptance. No package API or frontend framework changes here.
 
 ## FigCraft handoff
 
-The private handoff contains separate local files. Open `wotex/index.html`
+The private handoff requires separate local files. The December
+[Workbench checks](../provenance/workbench-validation-2026-12.md)
+used earlier exports. Comparing the implementation with the original
+`WoTEx Brand.figcraft`, `WoTEx Lab.figcraft` and `Review/index.html`
+requires those three inputs. Keep the recovered files separate.
+Only manual visual fine-tuning is deferred.
+
+In the original handoff, open `wotex/index.html`
 to find a saved plate or board by name. Edit a working copy of its
 `.figcraft` source. Keep originals, checks and exports outside the package.
 

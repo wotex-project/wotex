@@ -386,8 +386,11 @@ The compact reader uses the inline presentation in
 admits DocShell 1.0 and ships the browser assets and the static renderer.
 The earlier 1.2.1 archive lacked that presentation and its dependency
 requirement excluded DocShell 1.0. The historical 0.3.2 evidence below
-remains scoped to its original inputs. The updated Workbench needs its
-own archive, accessibility and full publication results.
+remains scoped to its original inputs. The [Workbench checks](../provenance/workbench-validation-2026-12.md)
+record archive and publication results for the search revision and
+separate browser and screen-reader results for the later navigation
+changes. Repeat the installed and full-corpus checks on the revised
+reader before accepting WLB-D07.
 
 Lab now owns the validated source catalogue, isolated checkout and staging
 rules, release and rolling cohort resolution, collection admission and the

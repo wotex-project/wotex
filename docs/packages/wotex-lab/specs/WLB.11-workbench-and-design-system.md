@@ -1683,11 +1683,15 @@ same Run. Filter the measurements and keep a cell in the `Event` column selected
 Freeze one dataset explicitly and check the focused download and both
 Run digests across each profile. Include the control's hit area and
 check the room revision, datasets and formal results after each resize.
-These automated checks cover the browser accessibility tree. Physical
-assistive-technology journeys and full design review remain open.
+The [Workbench checks](../provenance/workbench-validation-2026-12.md)
+distinguish browser accessibility trees from keyboard journeys with
+Orca and Firefox. The latter cover one desktop screen reader in an
+isolated software environment. Record any other device or assistive
+technology independently.
 
 WLB-S11-15, WLB-S11-16, WLB-V11-15 and WLB-V11-16 add design acceptance.
-The initial editable files and representative render inspection are recorded
-in the design contract. Complete native coverage, Play, accepted identity and
-archive/restore evidence remain open. These obligations keep implementation
-and evidence partial; historical host evidence is not promoted to cover them.
+The [design contract](../plans/brand-and-lab-design.md) identifies
+the original handoff. Restoring linked components from the earlier
+exports and comparing their renders cannot verify the original private
+files or their native Play journeys. Those checks keep implementation
+and evidence partial. Manual visual fine-tuning remains separate.
