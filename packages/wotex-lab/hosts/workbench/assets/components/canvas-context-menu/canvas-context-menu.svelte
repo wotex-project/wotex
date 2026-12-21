@@ -65,6 +65,13 @@
     }
   }
 
+  // Firefox sends the keyboard contextmenu to the item focused by the shortcut.
+  const preventSecondMenu = (event: MouseEvent) => {
+    if (event.button === 0 && !event.ctrlKey && event.target === document.activeElement) {
+      event.preventDefault()
+    }
+  }
+
   const selectItem = (id: string) => () => choose(id)
 </script>
 
@@ -76,6 +83,7 @@
   style:left={`${x}px`}
   style:top={`${y}px`}
   onkeydown={move}
+  oncontextmenu={preventSecondMenu}
 >
   {#each menuItems as item, index (item.id)}
     <Button

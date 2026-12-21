@@ -1,7 +1,14 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.2. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.2 checks WLB-C13 canvas directions against the actual
+shortcuts before and after a disconnect. Verify that Delete preserves
+the focused Thing or connection, the wiring revision and idle handlers.
+Listen to the editor and menu instructions on the focused subject.
+Exercise one Escape to leave the menu and one to clear selection.
+Confirm focus stays on the subject and a second menu never opens.
 
 Version 1.44.1 exercises WLB-C13 when a connection drops on the
 experiment page. Preserve draft fields, selection, Sources and focus.

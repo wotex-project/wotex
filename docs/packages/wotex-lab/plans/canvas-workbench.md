@@ -1,8 +1,17 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.2. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.3. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.3 checks each focusable subject's accessible name and
+description. Start a room and tab to a connection. Confirm the editor
+and context menu shortcuts with a screen reader. Use Shift+F10 and the
+Menu key. One Escape must return to the subject in each case. On a
+Thing, check selection, movement and deselection. Press Escape again
+and confirm that focus stays put. Try Delete on both subjects.
+Disconnect with the connection focused. The canvas yields focus to
+the fallback until the same subject and its shortcuts return.
 
 Version 0.26.2 follows the subject across the whole width range.
 Keep an unfinished experiment draft before room creation. Inspect a

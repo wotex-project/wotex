@@ -1,7 +1,18 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.4. Contract: accepted. Implementation status:
+Specification version: 0.37.5. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.5 describes the keyboard controls on the focused canvas
+subject. Enter or Space opens the editor for a connection and selects
+a node. Arrow keys move the selection. Escape deselects a focused node
+without moving focus or selecting an idle node. Leave keys on nested
+controls to those controls. Shift+F10 and the Menu key open just one
+menu. A single Escape closes it and restores focus to the subject.
+Delete must leave Things and connections in place. Omit deletion from
+the spoken shortcuts.
+Keep the canvas hidden while disconnected and restore its current
+directions with focus when the connection returns.
 
 Version 0.37.4 protects the experiment form while the Workbench is
 disconnected. Keep the Run button disabled until the view joins and

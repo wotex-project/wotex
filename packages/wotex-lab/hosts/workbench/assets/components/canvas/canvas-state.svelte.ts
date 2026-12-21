@@ -435,6 +435,31 @@ export const createCanvasState = ({
 
     const recordFocus = (event: FocusEvent) => rememberFocus(event.target)
 
+    // The flow wrapper selects an idle node on Escape and blurs a selected one.
+    // Leave nested controls and menus in charge of their own Escape handling.
+    const deselectNode = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Escape" ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        !(event.target instanceof HTMLElement) ||
+        !event.target.matches(".svelte-flow__node")
+      ) {
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      const id = event.target.dataset.id
+      nodes = nodes.map((node) =>
+        node.id === id && node.selected
+          ? {
+              ...node,
+              selected: false,
+            }
+          : node,
+      )
+    }
+
     const contextKey = (event: KeyboardEvent) => {
       if (
         menu ||
@@ -492,6 +517,7 @@ export const createCanvasState = ({
     window.addEventListener("wotex:restore-canvas-focus", requestFocusRestore)
     window.addEventListener("phx:page-loading-stop", afterPatch)
     root.addEventListener("focusin", recordFocus)
+    root.addEventListener("keydown", deselectNode, true)
     root.addEventListener("keydown", contextKey)
 
     return () => {
@@ -499,6 +525,7 @@ export const createCanvasState = ({
       window.removeEventListener("wotex:restore-canvas-focus", requestFocusRestore)
       window.removeEventListener("phx:page-loading-stop", afterPatch)
       root.removeEventListener("focusin", recordFocus)
+      root.removeEventListener("keydown", deselectNode, true)
       root.removeEventListener("keydown", contextKey)
     }
   })

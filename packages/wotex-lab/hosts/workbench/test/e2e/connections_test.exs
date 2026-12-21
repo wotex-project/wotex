@@ -20,6 +20,56 @@ defmodule WotexLabWorkbenchWeb.E2E.ConnectionsTest do
     %{conn: attach_session(conn, session.token), token: session.token}
   end
 
+  test "canvas descriptions name the available shortcuts before and after reconnect", %{
+    conn: conn,
+    token: token
+  } do
+    conn = start_room(conn)
+    node = ".svelte-flow__node[data-id='thing-thermostat']"
+    assert_shortcuts(conn, true)
+
+    conn
+    |> press("#wl-board-toggle", "Tab")
+    |> assert_has(@temperature <> ":focus")
+    |> refute_has(node <> ".selected")
+    |> press(node, "Escape")
+    |> assert_has(node <> ":focus:not(.selected)")
+    |> press(":focus", "Space")
+    |> assert_has(node <> ".selected")
+    |> press(node, "Delete")
+    |> assert_has(node <> ".selected")
+    |> press(node, "Escape")
+    |> assert_has(node <> ":focus:not(.selected)")
+    |> press(":focus", "Shift+F10")
+    |> assert_has("[role='menu'][aria-label='Thing actions']")
+    |> press("[role='menuitem']:focus", "Escape")
+    |> assert_has(node <> ":focus")
+    |> press(@temperature, "Delete")
+    |> assert_has(@temperature <> ":focus")
+    |> refute_has("#wl-connections-panel")
+    |> evaluate("window.liveSocket.disconnect()", fn _ -> :ok end)
+    |> assert_has("[data-wotex-island='canvas'][data-wotex-island-state='disconnected']:focus")
+
+    assert_shortcuts(conn, false)
+
+    conn
+    |> evaluate("window.liveSocket.connect()", fn _ -> :ok end)
+    |> assert_has("[data-phx-main].phx-connected")
+    |> assert_has("[data-wotex-island='canvas'][data-wotex-island-state='mounted']")
+    |> assert_has(@temperature <> ":focus")
+
+    assert_shortcuts(conn, true)
+
+    conn
+    |> press(@temperature, "Enter")
+    |> assert_has(@source <> ":focus")
+    |> press(":focus", "Escape")
+    |> assert_has(@temperature <> ":focus")
+
+    assert Room.connections(room(token)).revision == 0
+    assert_inert(room(token))
+  end
+
   test "keyboard editing retains a draft and returns to its edge without moving the board", %{
     conn: conn,
     token: token
@@ -166,6 +216,16 @@ defmodule WotexLabWorkbenchWeb.E2E.ConnectionsTest do
     conn
     |> press(@temperature, "Shift+F10")
     |> assert_has("[role='menu'][aria-label='Connection actions']")
+    |> assert_has("[role='menuitem']:focus")
+    # Firefox sends a contextmenu event to the newly focused item after Shift+F10.
+    |> evaluate(
+      """
+      [0, 2].map(button => document.activeElement.dispatchEvent(
+        new MouseEvent("contextmenu", {button, bubbles: true, cancelable: true})
+      ))
+      """,
+      fn dispatched -> assert dispatched == [false, true] end
+    )
     |> press("[role='menuitem']:focus", "Escape")
     |> assert_has(@temperature <> ":focus")
     |> press(
@@ -304,6 +364,46 @@ defmodule WotexLabWorkbenchWeb.E2E.ConnectionsTest do
   defp assert_inert(room) do
     assert Room.runs(room) == []
     assert Enum.all?(Room.things(room), &(&1.stats.handler_calls == 0))
+  end
+
+  defp assert_shortcuts(conn, connected?) do
+    actions = if connected?, do: "Press Shift+F10 for actions.", else: "Reconnect for actions."
+
+    node =
+      "Press Enter or Space to select. Use the arrow keys to move the selection. Press Escape to deselect. " <>
+        actions
+
+    edge =
+      if connected? do
+        "Press Enter or Space to edit this connection. Press Shift+F10 for actions."
+      else
+        "Reconnect to edit this connection."
+      end
+
+    for {kind, expected} <- [{"node", node}, {"edge", edge}] do
+      {:ok, descriptions} =
+        Frame.evaluate(conn.frame_id,
+          expression: """
+          Array.from(document.querySelectorAll('.svelte-flow__#{kind}'), element => ({
+            label: element.getAttribute('aria-label'),
+            tab: element.tabIndex,
+            visible: element.checkVisibility(),
+            description: (element.getAttribute('aria-describedby') ?? '').split(/\\s+/)
+              .map(id => document.getElementById(id)?.textContent.trim()).join(' ')
+          }))
+          """,
+          timeout: 5_000
+        )
+
+      assert descriptions != []
+
+      for subject <- descriptions do
+        assert %{"tab" => 0, "label" => label, "description" => actual} = subject
+        assert subject["visible"] == connected?
+        assert is_binary(label) and label != ""
+        assert actual == expected
+      end
+    end
   end
 
   defp viewport(conn) do

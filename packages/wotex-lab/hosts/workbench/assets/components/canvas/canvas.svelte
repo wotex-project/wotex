@@ -31,6 +31,20 @@
     flow: useSvelteFlow(),
   })
   const nodeTypes = { thing: CanvasThing, metric: CanvasMetric, run_result: CanvasRun }
+
+  const nodeDescription = $derived(
+    "Press Enter or Space to select. Use the arrow keys to move the selection. Press Escape to deselect. " +
+      (connected ? "Press Shift+F10 for actions." : "Reconnect for actions."),
+  )
+
+  // Svelte Flow 1.7 reads the keyboardDisabled key when keyboard controls are enabled.
+  const ariaLabelConfig = $derived({
+    "node.a11yDescription.default": nodeDescription,
+    "node.a11yDescription.keyboardDisabled": nodeDescription,
+    "edge.a11yDescription.default": connected
+      ? "Press Enter or Space to edit this connection. Press Shift+F10 for actions."
+      : "Reconnect to edit this connection.",
+  })
 </script>
 
 <div
@@ -48,6 +62,7 @@
       bind:edges={state.edges}
       bind:viewport={state.viewport}
       {nodeTypes}
+      {ariaLabelConfig}
       width={state.width}
       height={state.height}
       nodesConnectable={connected}
