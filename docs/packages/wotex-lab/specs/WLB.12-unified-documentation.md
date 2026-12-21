@@ -1,7 +1,19 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.6. Contract: accepted. Implementation status:
+Specification version: 0.13.7. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.7 keeps the first result title in view while the reader
+edits the query, including the first match after an empty result.
+Measure the title itself. A visible edge of a long excerpt does not
+establish that the reader can see the title. Keep keyboard focus in
+the query field.
+
+Name each search option with its title, source and bounded excerpt
+in reading order. Group the highlights into the same name. Describe
+the first option with the current result count, so readers announcing
+the selection can also report the size of the list. Keep the visible
+status, search order, target links and live announcement timing intact.
 
 Version 0.13.6 adds a separate Firefox comparison of full document
 height across the Workbench reader and two static base paths.

@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.29. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.30. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.30 requires the WLB-C14 reader to show the first
+selected title before arrow-key navigation. At 400% zoom, verify
+visibility after typing and after recovering from an empty search.
+Check the spoken source and count when two modules define a member
+with the same name and arity.
 
 Version 1.44.29 checks WLB-C13 appearance selection with the static
 Storybook toolbar. Verify keyboard focus and the actual canvas.

@@ -909,6 +909,8 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       search(conn, "interfaces", "overview")
       assert_selection(conn)
       first = active_result(conn)
+      assert_result_visible(conn, {kind, :initial, first})
+      BrowserAccessibility.audit(conn, {kind, :first_match})
 
       keys = List.duplicate("ArrowDown", 4) ++ List.duplicate("ArrowUp", 4)
 
@@ -935,6 +937,12 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       fill_search(conn, ~s("a missing article on lunar tides"))
       assert_no_destination(conn, "ready", "No results")
       assert_message_visible(conn)
+
+      search(conn, "interfaces", "overview")
+      assert_selection(conn)
+      assert active_result(conn) == first
+      assert_result_visible(conn, {kind, :after_empty, first})
+      BrowserAccessibility.audit(conn, {kind, :after_empty})
 
       conn
       |> key("Escape")
@@ -1513,8 +1521,40 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
     assert [header, field_top, field_bottom, top, bottom, height, true, true] = geometry
 
+    assert_selected_option_name(conn)
+
     assert field_top >= header and top >= field_bottom and bottom > top and bottom <= height,
            inspect({step, geometry})
+  end
+
+  defp assert_selected_option_name(conn) do
+    selection = @results <> " a[role=option][aria-selected=true]"
+
+    [title, source, excerpt, first, description, count] =
+      value(conn, """
+      (() => {
+        const input = document.activeElement
+        const link = document.getElementById(input.getAttribute('aria-activedescendant'))
+        const row = link.parentElement
+        return [link.firstChild.textContent, link.querySelector('small')?.textContent,
+                link.querySelector('.doc-search-excerpt')?.textContent, !row.previousElementSibling,
+                link.getAttribute('aria-description'),
+                document.querySelector('[data-doc-search-status]').textContent]
+      })()
+      """)
+
+    assert title != ""
+    assert is_binary(source) and source != ""
+
+    expected =
+      [title, source, excerpt]
+      |> Enum.join(" ")
+      |> String.split()
+      |> Enum.join(" ")
+
+    assert {"option", expected} in BrowserAccessibility.snapshot(conn.frame_id, selection)
+    assert count =~ ~r/^[1-9][0-9]* results?$/
+    assert description == if(first, do: count)
   end
 
   defp assert_message_visible(conn) do

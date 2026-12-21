@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.13.6. Its explicit cohort contains all twenty-one registered packages, each
+0.13.7. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -26,8 +26,12 @@ a guide and module with the same name, a function and type with the
 same name and arity, an Arabic guide and both failure states.
 At 320 by 225 CSS pixels, move through excerpts taller than the
 viewport in both directions. Check the actual title and field hit
-areas. Edit the query, recover from no matches and repeat with the
-index module unavailable. Verify that only the settled status is
+areas. Before pressing an arrow key, check the selected title
+after the initial search and after recovering from no matches.
+Compare each option name with the visible title, source and excerpt.
+With a screen reader, distinguish matching API names by module and
+verify the count after the initial query and a correction.
+Repeat with the index module unavailable. Verify that only the settled status is
 announced. Closing and reopening search must preserve its current
 query without a stale announcement.
 Vary the module search path between two source builds. Compare all

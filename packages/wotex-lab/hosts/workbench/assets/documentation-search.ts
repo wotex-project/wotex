@@ -56,13 +56,39 @@ const searchAnnouncement = (status: HTMLElement, input: HTMLInputElement, signal
   }
 }
 
+// A reader can stop at the first visible line or read every highlight
+// separately. Give the option one name with the full bounded excerpt.
+const nameResult = (link: HTMLAnchorElement) => {
+  const title = link.firstChild
+  if (title instanceof Text) {
+    const span = document.createElement("span")
+    title.replaceWith(span)
+    span.append(title)
+  }
+
+  const label = Array.from(link.childNodes, (node) => node.textContent?.trim())
+    .filter(Boolean)
+    .join(" ")
+  if (label) {
+    link.setAttribute("aria-label", label)
+    for (const child of link.children) {
+      child.setAttribute("aria-hidden", "true")
+    }
+  }
+}
+
 // The inline renderer supplies an option containing a link. Keep a single
 // selection target with the same id and URL, controlled by the combobox.
-const adoptResultLinks = (results: HTMLElement) => {
+const adoptResultLinks = (results: HTMLElement, count: string) => {
   for (const item of results.querySelectorAll<HTMLElement>(":scope > li[role=option][id]")) {
     const link = item.querySelector<HTMLAnchorElement>(":scope > a[href]")
     if (link) {
       link.setAttribute("role", "option")
+      nameResult(link)
+      // Some readers speak the first selection instead of the live count.
+      if (item === results.firstElementChild && count) {
+        link.setAttribute("aria-description", count)
+      }
       link.setAttribute("aria-selected", item.getAttribute("aria-selected") ?? "false")
       link.tabIndex = -1
       const id = item.id
@@ -94,16 +120,18 @@ export const mountResultOptions = (root: HTMLElement, signal: AbortSignal) => {
   )
 
   const update = () => {
-    adoptResultLinks(results)
+    adoptResultLinks(results, status.textContent)
     announce(navigating)
 
-    // The renderer scrolls the entire row to the nearest edge. For a tall
-    // excerpt this can put the title behind the sticky controls on ArrowUp.
+    // The first result can be below the fold even before an arrow key.
+    // Measure the title because a tall excerpt can span several screens.
     if (document.activeElement === input) {
       const active = results.querySelector<HTMLElement>('[aria-selected="true"]')
-      if (navigating && active) {
-        const top = active.getBoundingClientRect().top
-        if (top < input.getBoundingClientRect().bottom || top >= window.innerHeight) {
+      if (active?.firstChild) {
+        const range = document.createRange()
+        range.selectNodeContents(active.firstChild)
+        const title = range.getBoundingClientRect()
+        if (title.top < input.getBoundingClientRect().bottom || title.bottom > window.innerHeight) {
           active.scrollIntoView({ block: "start" })
         }
       } else if (!active && status.textContent) {
