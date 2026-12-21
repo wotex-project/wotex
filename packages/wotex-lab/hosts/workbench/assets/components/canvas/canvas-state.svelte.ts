@@ -3,6 +3,7 @@ import {
   type Edge,
   MarkerType,
   type Node,
+  useNodesInitialized,
   type useSvelteFlow,
 } from "@xyflow/svelte"
 import { onMount, tick, untrack } from "svelte"
@@ -35,6 +36,23 @@ export const createCanvasState = ({
   let firstAction = $state<HTMLButtonElement>()
   let nodes = $state.raw<Node[]>([])
   let edges = $state.raw<Edge[]>([])
+  // Insert the first connections one frame after node measurement. Creating
+  // their labels in the observer callback can start a second resize loop.
+  const measured = useNodesInitialized()
+  let showEdges = $state(false)
+
+  $effect(() => {
+    if (showEdges || !measured.current || !nodes.length) {
+      return
+    }
+
+    const frame = requestAnimationFrame(() => {
+      showEdges = true
+    })
+
+    return () => cancelAnimationFrame(frame)
+  })
+
   let pan = $state(false)
 
   let menu = $state<{
@@ -665,11 +683,13 @@ export const createCanvasState = ({
     },
 
     get edges() {
-      return edges
+      return showEdges ? edges : []
     },
 
     set edges(value: Edge[]) {
-      edges = value
+      if (showEdges) {
+        edges = value
+      }
     },
 
     get viewport() {

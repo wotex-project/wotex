@@ -1,7 +1,19 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.9. Contract: accepted. Implementation status:
+Specification version: 0.37.10. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.10 gives each full-height canvas story the whole iframe.
+Mount the first connection labels on the animation frame after the
+nodes have been measured. Preserve the current graph throughout that
+step. Destroying the canvas cancels the pending frame. Do not start
+another resize cycle from the measurement callback.
+
+Check the five canvas previews, including the empty, disconnected and
+pinned variants, at 1280 and 320 CSS pixels. The board and page must
+match the viewport exactly. Verify the node and connection counts and
+fail on page errors. Keep the Storybook highlight and accessibility
+tools active.
 
 Version 0.37.9 keeps the layout profile current when a LiveView patch
 removes client attributes during measurement. Restore the last measured

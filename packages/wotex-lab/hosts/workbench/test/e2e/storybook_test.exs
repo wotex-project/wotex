@@ -3,6 +3,8 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookTest do
 
   use PhoenixTest.Playwright.Case, async: false
 
+  import WotexLabWorkbench.Test.DocumentationBrowser, only: [command: 3]
+
   alias PlaywrightEx.Frame
   alias WotexLabWorkbench.Test.StorybookServer
 
@@ -29,6 +31,50 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookTest do
       |> Map.fetch!("entries")
 
     %{origin: "http://127.0.0.1:#{port}", stories: stories}
+  end
+
+  test "canvas stories mount every connection without a resize loop or a page scrollbar", ctx do
+    conn = ctx.conn
+    :ok = PlaywrightEx.subscribe(conn.page_id)
+    :ok = PlaywrightEx.subscribe(conn.context_id)
+
+    for {id, nodes} <- [
+          {"components-canvas--connected", 2},
+          {"components-canvas--with-pins", 4},
+          {"lab-islands-connected-things--connected", 2},
+          {"lab-islands-connected-things--disconnected", 2},
+          {"lab-islands-connected-things--empty", 0}
+        ],
+        width <- [1280, 320] do
+      command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+
+      conn
+      |> story(ctx.origin, id)
+      |> assert_has(".wl-connected-canvas .svelte-flow__viewport")
+
+      if nodes == 0 do
+        refute_has(conn, ".svelte-flow__node")
+        refute_has(conn, ".svelte-flow__edge")
+      else
+        assert_has(conn, ".svelte-flow__node", count: nodes)
+        assert_has(conn, ".svelte-flow__edge[role=button]", count: 1)
+      end
+
+      assert {:ok, bounds} =
+               Frame.evaluate(conn.frame_id,
+                 expression: """
+                 new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+                   const box = document.querySelector('.wl-connected-canvas').getBoundingClientRect()
+                   const page = document.documentElement
+                   resolve([box.x, box.y, box.width, box.height, page.scrollWidth, page.scrollHeight])
+                 })))
+                 """,
+                 timeout: 5_000
+               )
+
+      refute_received {:playwright_msg, %{method: :page_error}}
+      assert bounds == [0, 0, width, 900, width, 900], inspect({id, width, bounds})
+    end
   end
 
   test "every published story renders and passes the accessibility addon in both themes", context do

@@ -5,6 +5,7 @@ import Canvas from "$lib/islands/canvas/canvas.svelte"
 const meta: Meta = {
   title: "Lab islands/Connected Things",
   component: Canvas,
+  parameters: { layout: "fullscreen" },
 }
 
 export default meta

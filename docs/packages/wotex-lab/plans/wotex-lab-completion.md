@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.8. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.9. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.9 verifies all five WLB.11 canvas previews at 320 and
+1280 pixels. Keep the seeded graph complete, with no extra page
+scrollbar or resize error when connections appear.
 
 Version 1.44.8 checks WLB.12 header containment in both directions
 across Chromium, Firefox and WebKit. Reject a shifted control, validate

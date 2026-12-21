@@ -2,7 +2,11 @@ import type { Meta, StoryObj } from "@storybook/svelte-vite"
 import { createStoryTransport, islandStory } from "$lib/catalogue/index.ts"
 import Canvas from "$lib/islands/canvas/canvas.svelte"
 
-const meta: Meta = { title: "Components/Canvas", component: Canvas }
+const meta: Meta = {
+  title: "Components/Canvas",
+  component: Canvas,
+  parameters: { layout: "fullscreen" },
+}
 export default meta
 
 type Story = StoryObj

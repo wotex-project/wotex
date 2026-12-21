@@ -1,8 +1,12 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.7. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.8. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.8 waits for measured nodes before displaying the first
+connections. Check each Storybook canvas without a surrounding gutter
+and verify the node and connection counts at both viewport sizes.
 
 Version 0.26.7 keeps a single observer for each active Workbench
 container. Test a patch during measurement, then cross the compact
