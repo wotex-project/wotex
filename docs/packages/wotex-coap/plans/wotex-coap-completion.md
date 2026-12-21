@@ -48,3 +48,5 @@ selected native SDK own protocol execution. For WCO.08 version 1.9.8, require
 the native worker to complete a protected block transfer with deliberately
 aligned request and response IDs, then run both 1 MiB directions against the
 software peer without extending deadlines or retrying the application call.
+The [December blockwise checks](../provenance/protected-blockwise-2026-12.md)
+record both the aligned-ID control and the four fresh software runs.
