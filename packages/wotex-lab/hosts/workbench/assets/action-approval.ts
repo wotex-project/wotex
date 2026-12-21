@@ -3,21 +3,50 @@ import { createLiveViewHook } from "$lib/live-view-hook.ts"
 interface RunFocusHook {
   el: HTMLElement
   reviewFocused?: boolean
+  previousView?: string
 }
 
 const reviewSelector = "[phx-hook=WotexActionApproval]"
+const backSelector = ".wl-workbench-panel-header a:not([data-canvas-close])"
 
-// Keep the target local to one Run and view. The form itself has already
-// disappeared by the time LiveView calls its destroyed hook.
+// The panel survives navigation within one Run. Its old tools disappear
+// before updated runs, but a later focus choice outside the view must win.
+const restoreRunTool = (panel: HTMLElement, previous: string) => {
+  const back = panel.querySelector<HTMLElement>(backSelector)
+  if (document.activeElement !== document.body && document.activeElement !== back) {
+    return
+  }
+  const link = [...panel.querySelectorAll<HTMLElement>("[data-run-tool]")].find(
+    (tool) => tool.dataset.runTool === previous,
+  )
+  const body = panel.querySelector<HTMLElement>(".wl-workbench-panel-body")
+  if (body) {
+    body.scrollTop = 0
+  }
+  const target = link ?? back
+  target?.focus({ preventScroll: true })
+  target?.scrollIntoView({ block: "nearest", inline: "nearest" })
+}
+
 export const WotexRunFocus = createLiveViewHook<RunFocusHook>({
   beforeUpdate: (hook) => {
-    hook.reviewFocused = hook.el.querySelector(reviewSelector)?.contains(document.activeElement)
+    const active = document.activeElement
+    hook.reviewFocused = hook.el.querySelector(reviewSelector)?.contains(active)
+    hook.previousView =
+      hook.el.querySelector(".wl-run-context")?.contains(active) ||
+      active === hook.el.querySelector(backSelector)
+        ? hook.el.dataset.runView
+        : undefined
   },
 
   updated: (hook) => {
+    const previous = hook.previousView
     const restore = hook.reviewFocused
+    hook.previousView = undefined
     hook.reviewFocused = false
-    if (
+    if (previous && previous !== hook.el.dataset.runView) {
+      restoreRunTool(hook.el, previous)
+    } else if (
       restore &&
       document.activeElement === document.body &&
       !hook.el.querySelector(reviewSelector)

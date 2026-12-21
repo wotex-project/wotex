@@ -1008,6 +1008,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
               <.tool_panel
                 id={if @run, do: "wl-run-panel-#{@run.id}", else: "wl-run-panel"}
                 title={RunPresentation.title(@run, @run_view)}
+                run_view={@run && @run_view}
                 menu_open={@sidebar_open}
                 return_path={
                   if @run && @run_view != :result,
@@ -1269,6 +1270,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   attr(:back_event, :string, default: nil)
   attr(:restore_canvas_focus, :boolean, default: true)
   attr(:autofocus, :boolean, default: true)
+  attr(:run_view, :atom, default: nil)
   slot(:inner_block, required: true)
 
   defp tool_panel(assigns) do
@@ -1276,6 +1278,8 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
     <aside
       id={@id}
       class="wl-workbench-panel"
+      data-run-view={@run_view}
+      phx-hook={@run_view && "WotexRunFocus"}
       aria-labelledby={@id <> "-title"}
       phx-mounted={if @autofocus, do: JS.focus_first(to: "##{@id}")}
       phx-window-keydown={
@@ -1583,7 +1587,6 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
       :if={@run}
       id={"wl-run-context-#{@run.id}-#{@view}"}
       class="wl-run-context"
-      phx-hook={@view in [:review, :result] && "WotexRunFocus"}
     >
       <%= case @view do %>
         <% :result -> %>

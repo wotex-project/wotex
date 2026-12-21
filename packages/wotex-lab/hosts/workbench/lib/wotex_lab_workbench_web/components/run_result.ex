@@ -66,7 +66,11 @@ defmodule WotexLabWorkbenchWeb.Components.RunResult do
         query={@query}
       />
       <div :if={@run.status == :awaiting_approval} class="wl-actions">
-        <.link patch={RunPresentation.path(@run, :review)} class="wl-button wl-button-primary">Review Action</.link>
+        <.link
+          data-run-tool="review"
+          patch={RunPresentation.path(@run, :review)}
+          class="wl-button wl-button-primary"
+        >Review Action</.link>
         <div id={"cancel-#{@run.id}"} phx-hook="WotexActionApproval" data-review-id={@run.review_id}>
           <p role="status" aria-atomic="true" tabindex="-1">
             Reconnect to cancel this Run.
@@ -108,11 +112,15 @@ defmodule WotexLabWorkbenchWeb.Components.RunResult do
         <% end %>
       </div>
       <nav class="wl-run-tools" aria-label="Run tools">
-        <.link :if={@run.tensor} patch={RunPresentation.path(@run, :data)}>Data</.link>
-        <.link :if={@run.timeseries != []} patch={RunPresentation.path(@run, :analysis)}>Analysis</.link>
-        <.link patch={RunPresentation.path(@run, :details)}>Run details</.link>
+        <.link :if={@run.tensor} data-run-tool="data" patch={RunPresentation.path(@run, :data)}>Data</.link>
+        <.link
+          :if={@run.timeseries != []}
+          data-run-tool="analysis"
+          patch={RunPresentation.path(@run, :analysis)}
+        >Analysis</.link>
+        <.link data-run-tool="details" patch={RunPresentation.path(@run, :details)}>Run details</.link>
         <.link patch={"/evidence?" <> URI.encode_query(%{"run" => @run.id})}>Sources</.link>
-        <.link patch={RunPresentation.path(@run, :ask)}>Ask</.link>
+        <.link data-run-tool="ask" patch={RunPresentation.path(@run, :ask)}>Ask</.link>
         <a href={RunPresentation.report_path(@run)} download>Export report</a>
       </nav>
     </div>

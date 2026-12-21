@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.18. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.19. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.19 checks keyboard round trips from a result through
+its Run tools at ordinary size and 400% zoom. Keep the same record.
+Open and leave a pending Action review without making a decision.
+Delay a view change and check that focus stays on a newly chosen
+skip link.
 
 Version 0.26.18 checks both ends of each focused control at 320 by
 225 CSS pixels. Inspect the last result and return to it, both with

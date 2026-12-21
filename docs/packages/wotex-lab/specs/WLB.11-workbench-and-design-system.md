@@ -1,7 +1,15 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.20. Contract: accepted. Implementation status:
+Specification version: 0.37.21. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.21 keeps keyboard focus inside the current Run during
+navigation. Opening Data, Analysis, Run details, Ask or Review Action
+from a result reveals the start of the view and focuses Back to result.
+Returning reveals the invoking link when available. If the link is gone,
+use the panel's back link. Preserve a new focus choice outside the view
+while a reply is pending. A clock update, form update or reconnect in
+the same view does not trigger navigation.
 
 Version 0.37.20 keeps keyboard focus visible in the board search
 and Thing Description editor at 400% zoom. Returning from inspection

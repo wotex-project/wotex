@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.22. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.23. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.23 checks WLB-C13 keyboard navigation between the
+result and contextual views of one Run. Preserve command state and
+the selected record throughout.
 
 Version 1.44.22 exercises keyboard inspection, search and Thing
 Description correction at 400% zoom under WLB-C13. Check the focus
