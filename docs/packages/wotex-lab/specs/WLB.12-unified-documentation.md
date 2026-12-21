@@ -1,7 +1,22 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.3. Contract: accepted. Implementation status:
+Specification version: 0.13.4. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.4 keeps the query and selected title visible while the
+reader moves up and down the results. At 400% zoom an excerpt can be
+taller than the viewport. Keep it scrollable and keep the title below
+the header and focused field. Tab to the search scopes and back.
+An empty query result and a failed search must leave the field and
+message in view.
+
+Update visible counts immediately. Announce the current status after
+300 ms without a change. Repeated edits can replace the selected link
+while retaining its id. Refresh the association with the field once
+after editing settles. Keep Arrow keys and Enter immediate. Cancel
+pending speech when the query changes or the reader closes search.
+Reopening search must expose the current status. Run the same cases
+on the hosted and static readers.
 
 Version 0.13.3 reserves the entire return link, including the icon,
 before shrinking search in the single-row header. Check both text

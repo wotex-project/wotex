@@ -700,12 +700,22 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
         before = reader(conn)
         blocked = block_index(conn, origin)
 
+        if width == 320 do
+          command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 225}})
+        end
+
         conn
         |> click_button("Search documentation")
         |> assert_focus(@input)
 
         fill_search(conn, "decode")
         assert_no_destination(conn, "error", "Search unavailable. Try again.")
+        assert_message_visible(conn)
+
+        if width == 320 do
+          command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 900}})
+        end
+
         BrowserAccessibility.audit(conn, {kind, :index_failure, width})
 
         conn
@@ -879,6 +889,105 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
         assert_clean_browser()
       end
     end
+  end
+
+  test "search keeps the active title and edits in view at a 320 by 225 viewport", ctx do
+    count = Sessions.count()
+    command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 225}})
+
+    for {kind, origin} <- ctx.origins do
+      conn = reader_at(ctx.conn, origin)
+
+      conn
+      |> press("body", "Control+k")
+      |> assert_focus(@input)
+
+      search(conn, "interfaces", "overview")
+      assert_selection(conn)
+      first = active_result(conn)
+
+      keys = List.duplicate("ArrowDown", 4) ++ List.duplicate("ArrowUp", 4)
+
+      last =
+        Enum.reduce(keys, first, fn direction, previous ->
+          key(conn, direction)
+          assert_selection(conn)
+          current = active_result(conn)
+          refute current == previous
+          assert_result_visible(conn, {kind, direction, current})
+          current
+        end)
+
+      assert last == first
+
+      conn
+      |> key("Tab")
+      |> assert_focus("[data-doc-search-scope='']")
+      |> key("Shift+Tab")
+      |> assert_focus(@input)
+      |> key("x")
+
+      assert_focus(conn, @input)
+      fill_search(conn, ~s("a missing article on lunar tides"))
+      assert_no_destination(conn, "ready", "No results")
+      assert_message_visible(conn)
+
+      conn
+      |> key("Escape")
+      |> assert_focus("[data-doc-search-open]")
+
+      assert_clean_browser()
+    end
+
+    assert Sessions.count() == count
+  end
+
+  test "search announces only the settled query and clears it on Escape", ctx do
+    count = Sessions.count()
+    status = "[data-doc-search-status][aria-hidden=true]"
+    notice = ".doc-search-announcement[role=status][aria-atomic=true]"
+
+    for {_, origin} <- ctx.origins do
+      conn = reader_at(ctx.conn, origin)
+
+      conn
+      |> click_button("Search documentation")
+      |> assert_focus(@input)
+
+      fill_search(conn, ~s("a missing article on lunar tides"))
+      assert_has(conn, status, text: "No results")
+      search(conn, "interfaces", "overview")
+      assert_selection(conn)
+      count_message = value(conn, "document.querySelector('[data-doc-search-status]').textContent")
+      assert count_message =~ ~r/^[1-9][0-9]* results$/
+      assert_has(conn, notice, text: count_message)
+      assert {"status", count_message} in BrowserAccessibility.snapshot(conn.frame_id, notice)
+
+      fill_search(conn, ~s("a missing article on lunar tides"))
+      assert_has(conn, status, text: "No results")
+
+      conn
+      |> key("Escape")
+      |> assert_focus("[data-doc-search-open]")
+
+      assert value(conn, "document.querySelector('.doc-search-announcement').textContent") == ""
+
+      conn
+      |> key("Enter")
+      |> assert_focus(@input)
+
+      assert_no_destination(conn, "ready", "No results")
+      search(conn, "decode", "decode/1")
+      assert_selection(conn)
+
+      conn
+      |> key("Enter")
+      |> assert_has("h1", text: "decode/1")
+
+      assert_clean_browser()
+    end
+
+    assert Sessions.count() == count
   end
 
   @tag browser_context_opts: BrowserAccessibility.zoom_context()
@@ -1360,6 +1469,48 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     conn
   end
 
+  defp active_result(conn) do
+    value(conn, "document.activeElement.getAttribute('aria-activedescendant')")
+  end
+
+  defp assert_result_visible(conn, step) do
+    assert_focus(conn, @input)
+
+    geometry =
+      value(conn, """
+      (() => {
+        const input = document.activeElement
+        const result = document.getElementById(input.getAttribute('aria-activedescendant'))
+        const range = document.createRange()
+        range.selectNodeContents(result.firstChild)
+        const title = range.getBoundingClientRect()
+        const field = input.getBoundingClientRect()
+        const header = document.querySelector('.doc-site-header').getBoundingClientRect()
+        const hit = document.elementFromPoint(title.left + title.width/2, title.top + title.height/2)
+        return [header.bottom, field.top, field.bottom, title.top, title.bottom, innerHeight,
+                result.contains(hit), result.getBoundingClientRect().height > innerHeight]
+      })()
+      """)
+
+    assert [header, field_top, field_bottom, top, bottom, height, true, true] = geometry
+
+    assert field_top >= header and top >= field_bottom and bottom > top and bottom <= height,
+           inspect({step, geometry})
+  end
+
+  defp assert_message_visible(conn) do
+    assert value(conn, """
+           (() => {
+             const status = document.querySelector('[data-doc-search-status]')
+             const box = status.getBoundingClientRect()
+             const field = document.activeElement.getBoundingClientRect()
+             const hit = document.elementFromPoint(box.left + box.width/2, box.top + box.height/2)
+             return box.top >= field.bottom && box.bottom <= innerHeight &&
+               box.height > 0 && status.contains(hit)
+           })()
+           """)
+  end
+
   defp assert_selection(conn) do
     assert_has(conn, @results <> " a[role=option][aria-selected=true]", count: 1)
 
@@ -1394,7 +1545,9 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
   defp assert_no_destination(conn, state, message) do
     status = "[data-doc-search-status][role=status]"
     assert_has(conn, status, text: message)
-    assert {"status", message} in BrowserAccessibility.snapshot(conn.frame_id, status)
+    notice = ".doc-search-announcement[role=status][aria-atomic=true]"
+    assert_has(conn, notice, text: message)
+    assert {"status", message} in BrowserAccessibility.snapshot(conn.frame_id, notice)
     assert_focus(conn, @input)
 
     assert value(conn, """

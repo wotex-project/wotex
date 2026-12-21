@@ -224,7 +224,12 @@ defmodule WotexLabWorkbench.Documentation.BrowserFixture do
   end
 
   defp documents(id) do
-    [document(id, "overview", "guide", "#{id} overview", "README.md", "#{id} documentation")]
+    text =
+      "#{id} documentation. This overview explains the package and its public interfaces. " <>
+        "Read the examples before choosing a supported operation. " <>
+        "The reference lists options, return values and what to do if a request fails."
+
+    [document(id, "overview", "guide", "#{id} overview", "README.md", text)]
   end
 
   defp source_examples(id) do

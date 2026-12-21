@@ -1,3 +1,5 @@
+import { mountResultOptions } from "$lib/documentation-search.ts"
+
 const catalogueStatus = (query: string, count: number) => {
   if (!query) {
     return ""
@@ -47,36 +49,6 @@ const filterCatalogue = (catalogue: HTMLElement, query: string) => {
   if (status) {
     status.textContent = catalogueStatus(query, count)
   }
-}
-
-// The inline renderer supplies an option containing a link. Keep a single
-// selection target with the same id and URL, controlled by the combobox.
-const mountResultOptions = (root: HTMLElement, signal: AbortSignal) => {
-  const results = root.querySelector<HTMLElement>("[data-doc-search-results]")
-  if (!results) {
-    return
-  }
-  results.setAttribute("aria-label", "Search results")
-
-  const update = () => {
-    for (const item of results.querySelectorAll<HTMLElement>(":scope > li[role=option][id]")) {
-      const link = item.querySelector<HTMLAnchorElement>(":scope > a[href]")
-      if (link) {
-        link.setAttribute("role", "option")
-        link.setAttribute("aria-selected", item.getAttribute("aria-selected") ?? "false")
-        link.tabIndex = -1
-        link.id = item.id
-        item.removeAttribute("id")
-        item.removeAttribute("aria-selected")
-        item.setAttribute("role", "none")
-      }
-    }
-  }
-
-  update()
-  const observer = new MutationObserver(update)
-  observer.observe(results, { childList: true })
-  signal.addEventListener("abort", () => observer.disconnect(), { once: true })
 }
 
 // A section may move between the header and the closed drawer while the

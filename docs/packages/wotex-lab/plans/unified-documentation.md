@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.13.3. Its explicit cohort contains all twenty-one registered packages, each
+0.13.4. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -20,6 +20,12 @@ the return link retains its full contents at 600 pixels. Inject a
 quarter-pixel displacement and require rejection in both directions.
 For a hosted WebKit screenshot, identify the driver's empty stylesheet
 and its exact policy rejection before checking for unexpected errors.
+At 320 by 225 CSS pixels, move through excerpts taller than the
+viewport in both directions. Check the actual title and field hit
+areas. Edit the query, recover from no matches and repeat with the
+index module unavailable. Verify that only the settled status is
+announced. Closing and reopening search must preserve its current
+query without a stale announcement.
 Vary the module search path between two source builds. Compare all
 Storybook bytes through the manifests before adopting either artifact.
 

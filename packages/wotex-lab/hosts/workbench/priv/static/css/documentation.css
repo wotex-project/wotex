@@ -556,6 +556,15 @@ body {
   font-size: 14px;
   margin: 4px 0 12px;
 }
+.lab-docs .doc-search-inline > input:focus {
+  position: sticky;
+  top: 48px;
+  z-index: 1;
+}
+.lab-docs [data-doc-search-results] [role="option"] {
+  /* Keep the same 64px inset plus the 36px field and an 8px gap. */
+  scroll-margin-top: 108px;
+}
 .lab-docs .doc-search-scopes {
   display: flex;
   flex-wrap: wrap;
@@ -583,6 +592,14 @@ body {
   display: block;
   width: 100%;
   margin-top: 4px;
+}
+.lab-docs .doc-search-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .lab-docs [data-doc-search-status] {
   margin: 20px 0 4px;
