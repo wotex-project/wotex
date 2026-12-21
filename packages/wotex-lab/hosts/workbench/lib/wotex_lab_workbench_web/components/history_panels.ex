@@ -34,7 +34,12 @@ defmodule WotexLabWorkbenchWeb.Components.HistoryPanels do
         the room, the processes it started and the tasks it awaits. Things' server processes,
         shared host processes and other sessions are not included. Missing steps are gaps, not zeros.
       </p>
-      <form id="history-query" phx-submit="load_history" class="wl-filter-bar">
+      <form
+        id="history-query"
+        phx-submit="load_history"
+        phx-hook="WotexMeasurement"
+        class="wl-filter-bar"
+      >
         <.field
           id="history-range"
           name="range"
@@ -47,13 +52,14 @@ defmodule WotexLabWorkbenchWeb.Components.HistoryPanels do
           type="submit"
           phx-disable-with="Querying…"
         >Load history</button>
+        <.form_notice id="history-query-notice" />
       </form>
       <.empty_state
         :if={is_nil(@history)}
         title="History not loaded"
         description="Opening this page runs no query. Load history to query the saved panels."
       />
-      <div :if={@history} id="history-results" class="wl-stack" aria-live="polite">
+      <div :if={@history} id="history-results" class="wl-stack">
         <p class="wl-muted">
           Range {@history.range} ending {format_time(@history.end_ms)}, in {step_seconds(@history)}-second
           steps. Rates start at the first capture inside the range.
@@ -67,7 +73,11 @@ defmodule WotexLabWorkbenchWeb.Components.HistoryPanels do
         >
           <.chart :if={panel.chart} id={"history-chart-#{panel.id}"} chart={panel.chart} />
           <p :if={is_nil(panel.chart)}>{absence(panel)}</p>
-          <details :if={panel.digests != []}>
+          <details
+            :if={panel.digests != []}
+            id={"history-digests-#{panel.id}"}
+            phx-mounted={Phoenix.LiveView.JS.ignore_attributes("open")}
+          >
             <summary>Query digests ({length(panel.digests)})</summary>
             <ul>
               <li :for={digest <- panel.digests}><code class="wl-query-code">{digest}</code></li>

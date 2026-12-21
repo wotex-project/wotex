@@ -12,6 +12,7 @@ defmodule WotexLabWorkbenchWeb.Components.Insights do
   use Phoenix.Component
 
   import WotexLabWorkbenchWeb.Components.DataTable
+  import WotexLabWorkbenchWeb.Components.Field, only: [form_notice: 1]
   alias WotexLabWorkbench.{Insights, Preview}
 
   attr :run, :any, required: true
@@ -72,13 +73,7 @@ defmodule WotexLabWorkbenchWeb.Components.Insights do
           </select>
         </div>
         <button class="wl-button wl-button-primary" type="submit" phx-disable-with="Inspecting…">Apply analysis</button>
-        <span
-          id="analysis-notice"
-          role="status"
-          aria-atomic="true"
-          class="wl-sr-only"
-          phx-update="ignore"
-        ></span>
+        <.form_notice id="analysis-notice" />
       </form>
       <div :if={@insights} id="run-insights">
         <p>{Insights.counts(@insights)}</p>

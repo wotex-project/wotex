@@ -364,8 +364,9 @@ defmodule WotexLabWorkbenchWeb.E2E.LayoutProfilesTest do
     end
 
     conn
-    |> activate(mode, "button[phx-click=export_dataset]")
-    |> assert_has(".wl-flash[role=status]", text: "Frozen dataset-1")
+    |> activate(mode, "#freeze-dataset button")
+    |> assert_has(".wl-flash", text: "Frozen dataset-1")
+    |> assert_has("#freeze-dataset-notice[role=status]", text: "Frozen dataset-1")
     |> visit("/evidence")
     |> assert_has("[data-phx-main].phx-connected")
     |> compare_report(mode, room)

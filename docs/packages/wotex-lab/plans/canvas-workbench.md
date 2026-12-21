@@ -1,8 +1,18 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.20. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.21. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.21 checks the Metrics panel with a screen reader. Run a
+metric query twice. Open its sources before the second submission.
+Check the spoken range and the presence or absence of samples. Change
+the draft and check that the old result disappears. Under Session
+measurements, filter by component and operation, refresh twice and
+focus the Event cell. Freeze the matching rows once and compare the
+spoken receipt with the dataset in the session report. Load history
+with the query digests open, then closed. Compare the panel counts,
+range and keyboard focus after each reply.
 
 Version 0.26.20 checks repeated analysis of a completed Run. Submit
 the same controls twice. Compare the spoken and visible counts with

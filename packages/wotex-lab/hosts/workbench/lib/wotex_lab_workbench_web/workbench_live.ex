@@ -948,6 +948,9 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
         <div :if={Phoenix.Flash.get(@flash, :info)} class="wl-flash" role="status">
           {Phoenix.Flash.get(@flash, :info)}
         </div>
+        <div :if={Phoenix.Flash.get(@flash, :dataset)} class="wl-flash">
+          {Phoenix.Flash.get(@flash, :dataset)}
+        </div>
         <div :if={Phoenix.Flash.get(@flash, :error)} class="wl-flash wl-flash-error" role="alert">
           {Phoenix.Flash.get(@flash, :error)}
         </div>
@@ -1836,13 +1839,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
                   phx-disable-with="Reading…"
                   aria-describedby={if error, do: error_id}
                 >Read {property.name}</button>
-                <span
-                  id={"read-status-#{@selected.key}-#{property.name}"}
-                  role="status"
-                  aria-atomic="true"
-                  class="wl-sr-only"
-                  phx-update="ignore"
-                ></span>
+                <.form_notice id={"read-status-#{@selected.key}-#{property.name}"} />
               </form>
               <button
                 :if={property.observable}
@@ -1954,7 +1951,12 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
 
     ~H"""
     <div :if={@room} class="wl-stack">
-      <form id="metric-query" phx-submit="query_metrics" class="wl-filter-bar">
+      <form
+        id="metric-query"
+        phx-submit="query_metrics"
+        phx-hook="WotexMeasurement"
+        class="wl-filter-bar"
+      >
         <.field
           id="metric-component"
           name="component"
@@ -1980,6 +1982,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
           type="submit"
           phx-disable-with="Refreshing…"
         >Refresh</button>
+        <.form_notice id="metric-query-notice" />
       </form>
       <.empty_state
         :if={is_nil(@metrics)}
@@ -2030,11 +2033,14 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
           </.data_table>
         </:fallback>
       </.data_grid_island>
-      <button
-        class="wl-button wl-button-secondary"
-        phx-click="export_dataset"
-        phx-disable-with="Freezing…"
-      >Freeze visible measurements as dataset</button>
+      <form id="freeze-dataset" phx-submit="export_dataset" phx-hook="WotexMeasurement" class="wl-stack">
+        <button
+          class="wl-button wl-button-secondary"
+          type="submit"
+          phx-disable-with="Freezing…"
+        >Freeze visible measurements as dataset</button>
+        <.form_notice id="freeze-dataset-notice" />
+      </form>
     </div>
     <.history_panels :if={@room} history={@history} range={@history_range} />
     <.metric_catalogue selected={@dashboard_panels} />
@@ -2592,19 +2598,52 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   defp apply_effect(socket, :room_started), do: room_notice(socket, "started")
   defp apply_effect(socket, {:assign, key, value}), do: assign(socket, key, value)
 
-  defp apply_effect(socket, {:session_metrics, metrics, query}),
-    do: assign(socket, metrics: metrics, session_metric_query: query)
+  defp apply_effect(socket, {:session_metrics, metrics, query}) do
+    count = length(metrics.samples)
+    message = if count == 1, do: "1 retained sample.", else: "#{count} retained samples."
 
-  defp apply_effect(socket, {:dataset, dataset}),
-    do: put_flash(socket, :info, "Frozen #{dataset.id} · #{dataset.rows} rows")
+    socket
+    |> assign(metrics: metrics, session_metric_query: query)
+    |> measurement_notice("metric-query", message)
+  end
+
+  defp apply_effect(socket, {:dataset, dataset}) do
+    rows = if dataset.rows == 1, do: "1 row", else: "#{dataset.rows} rows"
+    message = "Frozen #{dataset.id} · #{rows}"
+
+    socket
+    |> put_flash(:dataset, message)
+    |> measurement_notice("freeze-dataset", message)
+  end
 
   defp apply_effect(socket, {:navigate, path}), do: push_patch(socket, to: path)
 
-  defp apply_effect(socket, {:history, history}),
-    do: assign(socket, history: history, history_range: history.range)
+  defp apply_effect(socket, {:history, history}) do
+    count = length(history.panels)
+    measured = Enum.count(history.panels, &Board.measured?/1)
+    panels = if count == 1, do: "panel", else: "panels"
 
-  defp apply_effect(socket, {:metric_result, result, draft, room}),
-    do: assign(socket, metric_result: result, metric_draft: draft, metric_room: room)
+    message =
+      "History for #{range_label(history.range)}. #{measured} of #{count} #{panels} with samples."
+
+    socket
+    |> assign(history: history, history_range: history.range)
+    |> measurement_notice("history-query", message)
+  end
+
+  defp apply_effect(socket, {:metric_result, result, draft, room}) do
+    samples =
+      if Enum.any?(result.panels, &Board.measured?/1),
+        do: "Samples available.",
+        else: "No samples in this range."
+
+    socket
+    |> assign(metric_result: result, metric_draft: draft, metric_room: room)
+    |> measurement_notice(
+      "metric-compose-query",
+      "Metric for #{range_label(result.range)}. #{samples}"
+    )
+  end
 
   defp apply_effect(socket, {:analysis_applied, insights}) do
     socket
@@ -2614,6 +2653,13 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
 
   defp apply_effect(socket, {:insights, insights}),
     do: assign(socket, insights: insights, charts: insights.charts)
+
+  defp range_label("5m"), do: "5 minutes"
+  defp range_label("15m"), do: "15 minutes"
+  defp range_label("1h"), do: "1 hour"
+
+  defp measurement_notice(socket, form_id, message),
+    do: push_event(socket, "wotex:measurement:#{form_id}", %{message: message})
 
   defp resync_island(socket, instance_id) do
     with {:ok, scope} <- Scope.verify(socket),

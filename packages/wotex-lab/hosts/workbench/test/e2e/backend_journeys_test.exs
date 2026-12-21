@@ -183,7 +183,8 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
       |> select("Operation", option: "inference")
       |> click_button("#metric-query > button", "Refresh", exact: true)
       |> click_button("Freeze visible measurements as dataset")
-      |> assert_has(".wl-flash[role='status']", text: "Frozen dataset-1")
+      |> assert_has(".wl-flash", text: "Frozen dataset-1")
+      |> assert_has("#freeze-dataset-notice[role=status]", text: "Frozen dataset-1")
 
     {:ok, %{room: room}} = Sessions.verify(token)
     assert [dataset] = Room.snapshot(room).datasets

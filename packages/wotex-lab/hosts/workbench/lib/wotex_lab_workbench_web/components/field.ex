@@ -12,6 +12,16 @@ defmodule WotexLabWorkbenchWeb.Components.Field do
   use Phoenix.Component
 
   attr :id, :string, required: true
+
+  @doc "Keeps a live region mounted for a form's explicit, completed submissions."
+  @spec form_notice(map()) :: Phoenix.LiveView.Rendered.t()
+  def form_notice(assigns) do
+    ~H"""
+    <span id={@id} role="status" aria-atomic="true" class="wl-sr-only" phx-update="ignore"></span>
+    """
+  end
+
+  attr :id, :string, required: true
   attr :name, :string, required: true
   attr :label, :string, required: true
   attr :type, :string, default: "text", values: ~w(text number select textarea)

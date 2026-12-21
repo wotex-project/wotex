@@ -27,6 +27,158 @@ defmodule WotexLabWorkbenchWeb.E2E.AnalyticsTest do
     %{conn: conn, token: session.token}
   end
 
+  test "freezing filtered measurements keeps the button and announces the captured rows", %{
+    conn: conn,
+    token: token
+  } do
+    freeze = "#freeze-dataset button"
+    status = "#freeze-dataset-notice[role=status][aria-atomic=true]"
+
+    conn =
+      conn
+      |> thermal()
+      |> visit("/metrics")
+      |> measurements()
+      |> select("Component", option: "scenario")
+      |> select("Operation", option: "inference")
+      |> press("#metric-query button", "Enter")
+      |> assert_has("#metric-query button:enabled:focus")
+      |> assert_has("[role=gridcell]", text: "scenario.inference")
+      |> press(freeze, "Enter")
+      |> assert_has(".wl-flash", text: "Frozen dataset-1")
+      |> assert_has(freeze <> ":focus")
+      |> assert_has(status, text: "Frozen dataset-1 · 1 row", exact: true)
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    assert [%{rows: 1}] = Room.snapshot(room).datasets
+    :ok = :sys.suspend(room)
+
+    try do
+      conn
+      |> press(freeze, "Enter")
+      |> assert_has(freeze <> ":disabled")
+      |> assert_has(status <> ":empty")
+      |> press("#history-range", "Shift")
+      |> assert_has("#history-range:focus")
+    after
+      :ok = :sys.resume(room)
+    end
+
+    conn
+    |> assert_has(status, text: "Frozen dataset-2 · 1 row", exact: true)
+    |> assert_has("#history-range:focus")
+
+    assert [%{rows: 1}, %{rows: 1}] = Room.snapshot(room).datasets
+    assert_clean_browser()
+  end
+
+  test "only an explicit refresh announces retained measurements", %{conn: conn} do
+    status = "#metric-query-notice[role=status][aria-atomic=true]"
+
+    conn =
+      conn
+      |> thermal()
+      |> visit("/metrics")
+      |> measurements()
+      |> assert_has(status <> ":empty")
+      |> select("Component", option: "scenario")
+      |> select("Operation", option: "inference")
+
+    for _ <- 1..2 do
+      conn
+      |> press("#metric-query button", "Enter")
+      |> assert_has("#metric-query button:focus")
+      |> assert_has(status, text: "1 retained sample.", exact: true)
+    end
+
+    conn
+    |> visit("/metrics")
+    |> measurements()
+    |> assert_has(status <> ":empty")
+
+    assert_clean_browser()
+  end
+
+  test "reloading history updates open query digests and announces the selected range", %{
+    conn: conn
+  } do
+    submit = "#history-query button[type=submit]"
+    details = "#history-results details:has(.wl-query-code)"
+    status = "#history-query-notice[role=status][aria-atomic=true]"
+
+    conn =
+      conn
+      |> thermal()
+      |> visit("/metrics")
+      |> measurements()
+      |> select("#history-range", "Range", option: "5m")
+      |> press(submit, "Enter")
+      |> assert_has("#history-chart-nx_duration_seconds .wl-chart-svg")
+      |> press(details <> " > summary >> nth=0", "Enter")
+      |> assert_has("#history-results details[open] .wl-query-code")
+
+    digests =
+      "Array.from(document.querySelectorAll('#history-results details[open] .wl-query-code'), n => n.textContent)"
+
+    before = value(conn, digests)
+    assert length(before) == 3
+
+    conn =
+      conn
+      |> select("#history-range", "Range", option: "15m")
+      |> press(submit, "Enter")
+      |> assert_has("#history-results", text: "Range 15m")
+      |> assert_has(submit <> ":focus")
+      |> assert_has("#history-results details[open] .wl-query-code")
+      |> assert_has(status, text: "History for 15 minutes. 4 of 4 panels with samples.")
+
+    updated = value(conn, digests)
+    assert length(updated) == length(before)
+    assert MapSet.disjoint?(MapSet.new(before), MapSet.new(updated))
+
+    assert value(
+             conn,
+             "document.querySelectorAll('#history-results details[open]:has(.wl-query-code)').length"
+           ) == 1
+
+    conn
+    |> press(details <> " > summary >> nth=0", "Enter")
+    |> select("#history-range", "Range", option: "1h")
+    |> press(submit, "Enter")
+    |> assert_has(status, text: "History for 1 hour.")
+    |> refute_has("#history-results details[open] .wl-query-code")
+
+    assert_clean_browser()
+  end
+
+  test "a metric query announces samples and clears the result on a new draft", %{conn: conn} do
+    submit = "#metric-compose-query button"
+    status = "#metric-compose-query-notice[role=status][aria-atomic=true]"
+
+    conn =
+      conn
+      |> thermal()
+      |> visit("/metrics")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> press(submit, "Enter")
+      |> assert_has("#metric-compose-result button[phx-click=pin_metric]:enabled")
+      |> assert_has(submit <> ":focus")
+      |> assert_has(status, text: "Metric for 5 minutes. Samples available.", exact: true)
+      |> press("#metric-compose-result > div > details > summary", "Enter")
+      |> assert_has("#metric-compose-result details[open] .wl-metric-source")
+      |> press(submit, "Enter")
+      |> assert_has(submit <> ":focus")
+      |> assert_has(status, text: "Samples available.")
+      |> assert_has("#metric-compose-result details[open] .wl-metric-source")
+
+    conn
+    |> select("#compose-range", "Range", option: "1h")
+    |> refute_has("#metric-compose-result")
+    |> assert_has(status <> ":empty")
+
+    assert_clean_browser()
+  end
+
   test "only an explicit analysis announces its settled counts without taking focus", %{
     conn: conn,
     token: token
@@ -242,7 +394,8 @@ defmodule WotexLabWorkbenchWeb.E2E.AnalyticsTest do
     conn
     |> select("#history-range", "Range", option: "5m")
     |> press("#history-query button[type='submit']", "Enter")
-    |> assert_has("#history-results[aria-live='polite']")
+    |> assert_has("#history-query-notice[role=status]", text: "History for 5 minutes.")
+    |> assert_has("#history-results:not([aria-live])")
     |> assert_has("#history-chart-nx_duration_seconds .wl-chart-svg")
 
     response =

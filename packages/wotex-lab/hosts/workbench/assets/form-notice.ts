@@ -9,6 +9,7 @@ interface FormNotice {
   focus?: ReturnType<typeof manageSubmitFocus>
   timer?: number
   onSubmit?: () => void
+  onChange?: () => void
   field?: HTMLInputElement | HTMLSelectElement
 }
 
@@ -42,7 +43,7 @@ const announceResult = (hook: FormNotice, payload: unknown) => {
   }, 300)
 }
 
-const formNotice = (action: string, event: (form: HTMLFormElement) => string) =>
+const formNotice = (event: (form: HTMLFormElement) => string) =>
   createLiveViewHook<FormNotice>({
     mounted: (hook) => {
       hook.onSubmit = () => {
@@ -55,6 +56,11 @@ const formNotice = (action: string, event: (form: HTMLFormElement) => string) =>
             : undefined
       }
       hook.el.addEventListener("submit", hook.onSubmit, true)
+      if (hook.el.hasAttribute("phx-change")) {
+        hook.onChange = () => clearNotice(hook)
+        hook.el.addEventListener("change", hook.onChange)
+      }
+      const action = hook.el.getAttribute("phx-submit") ?? ""
       hook.focus = manageSubmitFocus(hook.el, action, () =>
         hook.field?.isConnected ? hook.field : hook.el.querySelector("button"),
       )
@@ -71,13 +77,14 @@ const formNotice = (action: string, event: (form: HTMLFormElement) => string) =>
       if (hook.onSubmit) {
         hook.el.removeEventListener("submit", hook.onSubmit, true)
       }
+      if (hook.onChange) {
+        hook.el.removeEventListener("change", hook.onChange)
+      }
       hook.focus?.destroy()
       hook.removeHandleEvent(hook.listener)
     },
   })
 
-export const WotexPropertyRead = formNotice("read", (form) => `wotex:property-read:${form.id}`)
-export const WotexAnalysis = formNotice(
-  "inspect_run",
-  (form) => `wotex:analysis:${form.dataset.runId}`,
-)
+export const WotexPropertyRead = formNotice((form) => `wotex:property-read:${form.id}`)
+export const WotexAnalysis = formNotice((form) => `wotex:analysis:${form.dataset.runId}`)
+export const WotexMeasurement = formNotice((form) => `wotex:measurement:${form.id}`)

@@ -567,7 +567,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLiveTest do
       })
 
     assert html =~ "invalid_filter"
-    render_click(element(metrics, "button[phx-click='export_dataset']"))
+    render_submit(element(metrics, "#freeze-dataset"))
 
     {:ok, evidence, html} = live(recycle(conn), "/evidence")
     assert html =~ "Session report"

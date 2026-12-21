@@ -78,6 +78,7 @@ defmodule WotexLabWorkbenchWeb.Components.MetricComposer do
         id="metric-compose-query"
         phx-change="edit_metric_query"
         phx-submit="compose_metric"
+        phx-hook="WotexMeasurement"
         class="wl-stack"
       >
         <.field
@@ -102,8 +103,9 @@ defmodule WotexLabWorkbenchWeb.Components.MetricComposer do
           disabled={is_nil(@room)}
           phx-disable-with="Querying…"
         >Query</button>
+        <.form_notice id="metric-compose-query-notice" />
       </form>
-      <section :if={@result} id="metric-compose-result" class="wl-stack" aria-live="polite">
+      <section :if={@result} id="metric-compose-result" class="wl-stack">
         <p class="wl-muted">{@result.range} · {time(@result.end_ms)}</p>
         <div :for={panel <- @result.panels}>
           <.chart :if={panel.chart} id="composed-metric-chart" chart={panel.chart} compact />
@@ -113,7 +115,11 @@ defmodule WotexLabWorkbenchWeb.Components.MetricComposer do
             phx-click="pin_metric"
             disabled={!Board.measured?(panel)}
           >Pin to workbench</button>
-          <details class="wl-disclosure">
+          <details
+            id={"metric-sources-#{panel.id}"}
+            class="wl-disclosure"
+            phx-mounted={Phoenix.LiveView.JS.ignore_attributes("open")}
+          >
             <summary>View query / sources</summary>
             <dl class="wl-metric-source">
               <div>

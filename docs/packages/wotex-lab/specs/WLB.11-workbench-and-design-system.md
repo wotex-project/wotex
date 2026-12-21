@@ -1,7 +1,21 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.22. Contract: accepted. Implementation status:
+Specification version: 0.37.23. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.23 announces the result of each explicit measurement
+request. Report the retained sample count after Refresh and the frozen
+dataset identifier and actual row count after Freeze. A metric query
+announces its time range and whether it has samples. A history query
+announces its range and how many panels have samples. Keep one live
+region per form. Announce repeated results without reading out the
+entire chart. A new metric draft clears the previous result. Do not
+announce success on entry, rejection, disconnect or navigation.
+
+Return keyboard focus to the submitting control unless the user moved
+elsewhere. Keep the sources or query digests for a retained panel open
+or closed as the user left them. Refresh their contents on an accepted
+reply. Editing a range does not execute a query or freeze a dataset.
 
 Version 0.37.22 announces the matching point count, preview row count
 and any truncation after an explicit analysis. The spoken text must
