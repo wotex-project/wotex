@@ -1,7 +1,31 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.3. Contract: accepted. Implementation status:
+Specification version: 0.37.4. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.4 protects the experiment form while the Workbench is
+disconnected. Keep the Run button disabled until the view joins and
+while a submission is pending. A disconnected form must not queue a
+submission. Keep the selected experiment, editable draft, field focus
+and Sources disclosure across a reconnect. The server still validates
+the draft. Restoring the connection cannot enable an invalid form.
+
+If the Run button has focus on disconnect, move focus to the reconnect
+notice. Return it to the enabled button only while the notice still has
+focus. Do not steal focus from a user who moved to another field. The
+notice must distinguish an idle disconnect, a pending Run and a lost
+reply. After a lost reply, check recent Runs before starting another
+experiment. Rejoining reads the room without repeating the submission.
+
+`hosts/workbench/test/e2e/experiment_reconnect_test.exs` checks the
+initial page without JavaScript, invalid and corrected input, keyboard
+focus and a suspended room. Edit both valid and invalid fields while
+offline and press Enter. Require the exact value on reconnect, revalidate
+it and check that only a later explicit submission starts a Run.
+Observe a single request
+before dropping the reply. Try both a second click and form submission.
+Compare the browser's push count, the room history and the visible
+result after reconnecting.
 
 Version 0.37.3 bounds session admission even when a room starts
 slowly. An unavailable registry returns `session_unavailable` without

@@ -1330,6 +1330,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
         id={"run-#{experiment.id}"}
         phx-change="edit_experiment"
         phx-submit="run"
+        phx-hook="WotexExperimentRun"
         class="wl-stack wl-experiment-form"
       >
         <input type="hidden" name="experiment_id" value={experiment.id} />
@@ -1339,14 +1340,23 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
           parameter={parameter}
           state={Map.fetch!(@forms, experiment.id)}
         />
-        <button
-          class="wl-button wl-button-primary"
-          type="submit"
-          disabled={not is_nil(Map.fetch!(@forms, experiment.id).error)}
-          phx-disable-with="Running…"
-        >Run experiment</button>
+        <p class="wl-help" role="status" aria-atomic="true" tabindex="-1">
+          Reconnect to run this experiment.
+        </p>
+        <fieldset class="wl-actions" aria-label="Experiment submission" disabled>
+          <button
+            class="wl-button wl-button-primary"
+            type="submit"
+            disabled={not is_nil(Map.fetch!(@forms, experiment.id).error)}
+            phx-disable-with="Running…"
+          >Run experiment</button>
+        </fieldset>
       </form>
-      <details class="wl-disclosure">
+      <details
+        id={"experiment-#{experiment.id}-sources"}
+        class="wl-disclosure"
+        phx-mounted={JS.ignore_attributes("open")}
+      >
         <summary>Sources</summary>
         <p>{experiment.summary}</p>
         <dl class="wl-provenance">

@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.1 exercises WLB-C13 when a connection drops on the
+experiment page. Preserve draft fields, selection, Sources and focus.
+Keep Run unavailable before joining, while disconnected and during
+submission. Lose one reply and verify one Run after reconnecting.
 
 Version 1.44.0 checks WLB-C08 against the Workbench metric catalogue.
 Project the query identifier and complete definition into OpenAPI and
