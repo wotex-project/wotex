@@ -10,7 +10,10 @@ defmodule Wotex.Lab.Check.ClientArchive do
   @max_bytes 131_072
 
   @spec check!(Path.t(), Path.t(), map()) :: :ok
-  def check!(archive, client, generated) do
+  def check!(archive, client, generated), do: check!(archive, client, generated, fn _ -> :ok end)
+
+  @spec check!(Path.t(), Path.t(), map(), (Path.t() -> :ok)) :: :ok
+  def check!(archive, client, generated, exercise) do
     %{type: :regular, size: size} = File.lstat!(archive)
     true = size in 1..@max_bytes
     bytes = File.read!(archive)
@@ -27,6 +30,7 @@ defmodule Wotex.Lab.Check.ClientArchive do
                          --package-lock=false ./client.tgz))
       :ok = installed(work, generated)
       run!(work, "node", ~w(--test client.test.mjs))
+      :ok = exercise.(work)
       :ok = installed(work, generated)
       ^bytes = File.read!(archive)
 

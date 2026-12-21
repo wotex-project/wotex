@@ -1,7 +1,14 @@
 # Wotex Lab completion contract
 
-Plan version: 1.43.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.0 checks WLB-C08 against the Workbench metric catalogue.
+Project the query identifier and complete definition into OpenAPI and
+TypeScript. Verify the generated declarations in an isolated installation
+and run the typed consumer against a disposable loopback Workbench.
+Compare the two rooms, reused keys, rejected late approval and final
+Run counts. Keep external device and service profiles disabled.
 
 Version 1.43.0 adds offline installation of the packed TypeScript
 client to WLB-C10. Compare the public package files with the generated

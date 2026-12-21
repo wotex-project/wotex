@@ -3,6 +3,7 @@ defmodule WotexLabWorkbenchWeb.ControlControllerTest do
 
   use WotexLabWorkbenchWeb.ConnCase, async: false
 
+  alias Wotex.Lab.Metrics.Catalogue
   alias WotexLabWorkbench.{Experiments, Room, Sessions}
 
   test "scenario and metric catalogue endpoints expose only inert bounded descriptors", %{
@@ -40,11 +41,21 @@ defmodule WotexLabWorkbenchWeb.ControlControllerTest do
 
     catalogue = json_response(get(recycle(conn), "/api/v1/metrics/catalogue"), 200)
     assert catalogue["schema_version"] == "1.0.0"
-    assert length(catalogue["metrics"]) > 10
+    assert length(catalogue["metrics"]) == length(Catalogue.metrics())
 
-    assert Enum.all?(catalogue["metrics"], fn metric ->
-             metric["kind"] in ~w(counter gauge histogram) and is_list(metric["dimensions"])
-           end)
+    for {row, metric} <- Enum.zip(catalogue["metrics"], Catalogue.metrics()) do
+      assert row == %{
+               "id" => Atom.to_string(metric.id),
+               "name" => metric.name,
+               "version" => metric.version,
+               "kind" => Atom.to_string(metric.type),
+               "unit" => Atom.to_string(metric.unit),
+               "scope" => Atom.to_string(metric.scope),
+               "dimensions" => Enum.map(metric.dimensions, &Atom.to_string/1),
+               "buckets" => metric.buckets,
+               "description" => metric.description
+             }
+    end
   end
 
   test "evidence requires an exact session bearer and cannot cross room boundaries", %{conn: conn} do

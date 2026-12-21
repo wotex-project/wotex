@@ -459,6 +459,18 @@ The local artifact builder additionally installs the actual tarball in
 a fresh offline npm project. It checks all five files against the
 generated projection and repeats the tests there.
 
+To exercise the client over HTTP, use the checkout with the Workbench's
+locked frontend dependencies installed. Set `CLIENT_ARCHIVE` to the absolute path of the tarball in the candidate's
+`npm/` directory. From the repository root, run
+
+```sh
+MIX_ENV=test WOTEX_LAB_E2E=1 mix pkg wotex-lab cmd --cd hosts/workbench \
+  mix run --no-start ../../bin/check_control_client.exs "$CLIENT_ARCHIVE"
+```
+
+This check starts a Workbench on a fresh loopback port and uses two
+disposable rooms. Its Action approval applies only to a simulation.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Maude is separately

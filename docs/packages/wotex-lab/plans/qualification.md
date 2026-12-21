@@ -81,6 +81,27 @@ same admitted cohort. Run each fresh consumer without repository paths or Git.
 Record package contents, Software Bill of Materials (SBOM), licenses, advisory
 review, runtime identity, health checks, resource limits and cleanup.
 
+The optional HTTP check uses the Workbench's locked TypeScript
+compiler and Node declarations. Point `CLIENT_ARCHIVE` at the
+absolute path of the candidate npm tarball. From the repository root run
+
+```sh
+MIX_ENV=test WOTEX_LAB_E2E=1 mix pkg wotex-lab cmd --cd hosts/workbench \
+  mix run --no-start ../../bin/check_control_client.exs "$CLIENT_ARCHIVE"
+```
+
+The check compares the tarball with the generated source and installs
+it offline. Compile the consumer in strict mode with the installed client
+declarations. An independent Node process imports the installed package
+and uses all nine operations against an ephemeral loopback listener.
+Check that a repeated request returns the same Run, a changed request
+with the same key fails and a second room cannot read the Run. Compare
+evidence for the returned digest and query the metric by its catalogue
+identifier. Check refusal of the exported name, simulated cancellation, refusal of
+late approval and explicit approval of a fresh simulation. Require
+three Runs in the first room, none in the second and zero sessions
+after revocation. Keep external Workbench profiles disabled.
+
 Candidate-archive evidence does not establish Hex, container-registry or npm
 adoption. Building a deployment artifact does not establish that a hosted
 service serves it.

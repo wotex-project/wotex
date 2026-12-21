@@ -7,6 +7,8 @@ reads the session room's attributed metric history, require an existing
 session token. `startRun`, `cancelRun` and `approveDecision` also require a Workbench
 host that opted into control mutations and a caller-chosen `idempotencyKey`;
 retry a request with the same key to learn its outcome without repeating it.
+Use the `id` returned by `readMetricsCatalogue()` as the `metric` in
+`queryMetrics()`. The `name` field includes the export prefix.
 The client cannot create sessions, write Properties or invoke an Action other
 than a decision the session room granted.
 

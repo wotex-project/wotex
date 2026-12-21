@@ -86,18 +86,7 @@ defmodule Wotex.Lab.Check.TypeScriptClient do
       actual == Enum.sort(fields) || raise "#{name} schema drift"
     end)
 
-    kinds =
-      get_in(schemas, [
-        "MetricsCatalogue",
-        "properties",
-        "metrics",
-        "items",
-        "properties",
-        "kind",
-        "enum"
-      ])
-
-    kinds == ~w(counter gauge histogram) || raise "metric kind drift"
+    check_metric_definition!(schemas)
 
     get_in(schemas, ["Run", "properties", "status", "enum"]) ==
       ~w(completed failed awaiting_approval dispatched cancelled) || raise "run status drift"
@@ -110,6 +99,29 @@ defmodule Wotex.Lab.Check.TypeScriptClient do
     Enum.each(~w(StartRunRequest CancelRunRequest ApprovalRequest MetricQueryRequest), fn name ->
       get_in(schemas, [name, "additionalProperties"]) == false || raise "#{name} is not closed"
     end)
+  end
+
+  defp check_metric_definition!(schemas) do
+    definition = get_in(schemas, ~w(MetricsCatalogue properties metrics items))
+    id = get_in(schemas, ~w(MetricQueryRequest properties metric))
+    string = %{"type" => "string"}
+
+    expected = %{
+      "id" => id,
+      "name" => string,
+      "version" => string,
+      "kind" => Map.put(string, "enum", ~w(counter gauge histogram)),
+      "unit" => string,
+      "dimensions" => %{"type" => "array", "items" => string},
+      "scope" => Map.put(string, "enum", ~w(instance host)),
+      "buckets" => %{"type" => ~w(array null), "items" => %{"type" => "number"}},
+      "description" => string
+    }
+
+    (id["type"] == "string" and definition["type"] == "object" and
+       definition["properties"] == expected and is_list(definition["required"]) and
+       Enum.sort(definition["required"]) == Enum.sort(Map.keys(expected))) ||
+      raise "metric definition drift"
   end
 
   defp package(version) do
@@ -162,10 +174,16 @@ defmodule Wotex.Lab.Check.TypeScriptClient do
     }
 
     export interface MetricDefinition {
+      /** Supply this identifier as MetricQuery.metric. */
+      id: string;
       name: string;
+      version: string;
       unit: string;
       kind: "counter" | "gauge" | "histogram";
-      dimensions?: string[];
+      dimensions: string[];
+      scope: "instance" | "host";
+      buckets: number[] | null;
+      description: string;
     }
     export interface MetricsCatalogue { schema_version: string; metrics: MetricDefinition[]; }
     export type RunStatus = "completed" | "failed" | "awaiting_approval" | "dispatched" | "cancelled";
@@ -479,6 +497,8 @@ defmodule Wotex.Lab.Check.TypeScriptClient do
     session token. `startRun`, `cancelRun` and `approveDecision` also require a Workbench
     host that opted into control mutations and a caller-chosen `idempotencyKey`;
     retry a request with the same key to learn its outcome without repeating it.
+    Use the `id` returned by `readMetricsCatalogue()` as the `metric` in
+    `queryMetrics()`. The `name` field includes the export prefix.
     The client cannot create sessions, write Properties or invoke an Action other
     than a decision the session room granted.
 

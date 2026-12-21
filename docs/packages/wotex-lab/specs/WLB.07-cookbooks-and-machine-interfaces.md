@@ -1,6 +1,6 @@
 # WLB.07: Executable cookbooks and machine interfaces
 
-Specification version: 0.9.3. Contract: accepted. Source status: the sixteen
+Specification version: 0.10.0. Contract: accepted. Source status: the sixteen
 executable cookbooks under `priv/cookbooks/`, the `Wotex.Lab.Cookbook`
 catalogue, the runner evidence in `test/wotex/lab/cookbook_test.exs`, the
 `Wotex.Lab.Graph` generator with its nine representations and the
@@ -303,6 +303,26 @@ and hosted tenancy remain host deployment evidence and are not claimed by
 these source tests.
 
 ### Session metric queries
+
+The public `readMetricsCatalogue` operation returns a schema version and
+the definition of each metric. Version 0.10.0 describes all nine fields
+that the Workbench already returns. Each definition includes the query
+identifier `id`, exported `name`, `version`, `kind`, `unit`, ordered
+`dimensions`, `scope`, `buckets` and `description`. Scope is `instance`
+or `host`. Histogram boundaries are numbers. Other kinds return null
+for `buckets`. Use the unprefixed `id` in the request's `metric` field.
+The prefixed export name is refused with 400 `invalid_request`.
+The catalogue describes available measurements. Reading it grants no
+access to a room.
+
+The generated `MetricDefinition` type and OpenAPI response MUST agree
+with the catalogue rows. Reject projection drift in required fields,
+the query identifier grammar, enums, array elements or nullability.
+The [qualification runbook](../plans/qualification.md#candidate-artifacts)
+describes the optional offline client installation and loopback HTTP
+check. Exercise all nine operations through the installed package with
+a strictly typed consumer. Include a second room, idempotency reuse,
+cancellation and a fresh simulated approval.
 
 `queryMetrics` (`POST /metrics/query`) is a read and needs no host opt-in. It
 answers 415 `unsupported_media_type` without a JSON media type, 400

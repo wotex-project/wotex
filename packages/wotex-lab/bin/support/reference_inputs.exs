@@ -19,6 +19,7 @@ defmodule Wotex.Lab.Check.ReferenceInputs do
                bin/support/oci_runtime.exs
                bin/support/archive_repository.exs bin/support/child_environment.exs
                bin/generate_typescript_client.exs bin/support/typescript_client.exs bin/support/client_archive.exs
+               bin/check_control_client.exs bin/support/control_client.mts
                clients/typescript/LICENSE clients/typescript/README.md clients/typescript/package.json
                clients/typescript/src/index.ts clients/typescript/dist/index.js
                clients/typescript/dist/index.d.ts clients/typescript/test/client.test.mjs

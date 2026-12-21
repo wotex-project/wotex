@@ -26,10 +26,16 @@ export interface EvidenceRecord {
 }
 
 export interface MetricDefinition {
+  /** Supply this identifier as MetricQuery.metric. */
+  id: string;
   name: string;
+  version: string;
   unit: string;
   kind: "counter" | "gauge" | "histogram";
-  dimensions?: string[];
+  dimensions: string[];
+  scope: "instance" | "host";
+  buckets: number[] | null;
+  description: string;
 }
 export interface MetricsCatalogue { schema_version: string; metrics: MetricDefinition[]; }
 export type RunStatus = "completed" | "failed" | "awaiting_approval" | "dispatched" | "cancelled";

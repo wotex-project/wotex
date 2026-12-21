@@ -40,6 +40,42 @@ defmodule Wotex.Lab.GraphTest do
     end
   end
 
+  test "the generated metric definition preserves query identifiers and the response shape", %{
+    graph: graph
+  } do
+    api = Interfaces.openapi(graph)
+    fields = ~w(buckets description dimensions id kind name scope unit version)
+    path = ~w(components schemas MetricsCatalogue properties metrics items)
+    definition = get_in(api, path)
+    properties = definition["properties"]
+
+    assert Enum.sort(Map.keys(properties)) == fields
+    assert Enum.sort(definition["required"]) == fields
+
+    assert properties["id"] ==
+             get_in(api, ~w(components schemas MetricQueryRequest properties metric))
+
+    assert properties["scope"]["enum"] == ~w(instance host)
+    assert properties["buckets"]["type"] == ~w(array null)
+    assert properties["dimensions"]["items"]["type"] == "string"
+
+    for changed <- [
+          update_in(definition, ["required"], &List.delete(&1, "id")),
+          update_in(definition, ["properties"], &Map.delete(&1, "description")),
+          put_in(definition, ~w(properties version type), "integer"),
+          put_in(definition, ~w(properties id maxLength), 2),
+          put_in(definition, ~w(properties kind enum), ["gauge"]),
+          put_in(definition, ~w(properties scope enum), ["host"]),
+          put_in(definition, ~w(properties buckets type), "array"),
+          put_in(definition, ~w(properties dimensions items type), "number"),
+          put_in(definition, ~w(properties alias), %{"type" => "string"})
+        ] do
+      assert_raise RuntimeError, "metric definition drift", fn ->
+        TypeScriptClient.render(put_in(api, path, changed), "test")
+      end
+    end
+  end
+
   test "the graph is a versioned snapshot joining every input with digests and pinned sources",
        %{graph: graph, catalogue: catalogue, index: index} do
     assert graph["schema_version"] == "1.0.0" and graph["kind"] == "wotex_lab_source_graph"

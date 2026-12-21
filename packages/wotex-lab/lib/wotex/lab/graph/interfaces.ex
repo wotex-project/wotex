@@ -20,6 +20,7 @@ defmodule Wotex.Lab.Graph.Interfaces do
 
   @openapi_version "3.2.0"
   @asyncapi_version "3.1.0"
+  @metric_id %{"type" => "string", "pattern" => "^[a-z][a-z0-9_]*$", "maxLength" => 128}
 
   @doc "The pinned OpenAPI dialect version."
   @spec openapi_version() :: String.t()
@@ -313,19 +314,7 @@ defmodule Wotex.Lab.Graph.Interfaces do
               "schema_version" => %{"type" => "string"},
               "metrics" => %{
                 "type" => "array",
-                "items" => %{
-                  "type" => "object",
-                  "required" => ["name", "unit", "kind"],
-                  "properties" => %{
-                    "name" => %{"type" => "string"},
-                    "unit" => %{"type" => "string"},
-                    "kind" => %{
-                      "type" => "string",
-                      "enum" => ["counter", "gauge", "histogram"]
-                    },
-                    "dimensions" => %{"type" => "array", "items" => %{"type" => "string"}}
-                  }
-                }
+                "items" => metric_definition()
               }
             }
           },
@@ -469,11 +458,7 @@ defmodule Wotex.Lab.Graph.Interfaces do
             ],
             "properties" => %{
               "schema_version" => %{"type" => "string", "const" => "1.0.0"},
-              "metric" => %{
-                "type" => "string",
-                "pattern" => "^[a-z][a-z0-9_]*$",
-                "maxLength" => 128
-              },
+              "metric" => @metric_id,
               "aggregation" => %{
                 "type" => "string",
                 "enum" => ~w(last sum min max avg increase rate histogram_quantile)
@@ -618,6 +603,24 @@ defmodule Wotex.Lab.Graph.Interfaces do
           "SetTargetInvocation" =>
             message("The setTarget Action input, bounded to [5, 35] by the TD", "number", "Cel")
         }
+      }
+    }
+  end
+
+  defp metric_definition do
+    %{
+      "type" => "object",
+      "required" => ~w(id name version kind unit dimensions scope buckets description),
+      "properties" => %{
+        "id" => @metric_id,
+        "name" => %{"type" => "string"},
+        "version" => %{"type" => "string"},
+        "kind" => %{"type" => "string", "enum" => ~w(counter gauge histogram)},
+        "unit" => %{"type" => "string"},
+        "dimensions" => %{"type" => "array", "items" => %{"type" => "string"}},
+        "scope" => %{"type" => "string", "enum" => ~w(instance host)},
+        "buckets" => %{"type" => ~w(array null), "items" => %{"type" => "number"}},
+        "description" => %{"type" => "string"}
       }
     }
   end
