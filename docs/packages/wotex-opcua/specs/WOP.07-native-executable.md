@@ -3,7 +3,7 @@ spec:
   id: WOP.07
   title: "Native OPC UA executable and software acceptance"
   status: accepted
-  version: 1.1.89
+  version: 1.1.90
   owner: wotex-opcua
   updated: 2026-12-21
 ---
@@ -492,6 +492,16 @@ CMake, C compiler, linker, libc, Perl, Python generator and OS/architecture
 versions are mandatory manifest fields. Their executable hashes and flags bind
 reuse; a changed toolchain requires a fresh build. Build prerequisites fail
 explicitly when missing. Upstream Python generation is build-time only.
+
+Before configuring the sanitizer build, verify the C compiler and Make program
+against the successful native build receipt. Require regular executable files,
+absolute paths and the recorded SHA-256 digests. A missing or changed tool
+or an incomplete receipt stops the build before CMake runs. A supplied
+`:native_build` callback returns the same receipt shape as
+`Wotex.OPCUA.Native.Build.run/1`. Select Unix Makefiles and pass the two
+verified paths explicitly. Clear inherited `MAKEFLAGS` and `MFLAGS` for both
+configuration and compilation. Test with spaces in the paths and refuse a
+symlink, a relative name, changed bytes or lost execute permissions.
 
 Required software cohorts are Linux x86_64 and aarch64, plus macOS aarch64 for
 Port ownership/build compatibility. ExUnit minimum/current cohorts remain

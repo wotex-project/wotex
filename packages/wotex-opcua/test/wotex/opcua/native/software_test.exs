@@ -183,6 +183,70 @@ defmodule Wotex.OPCUA.Native.SoftwareTest do
              Software.build(context.workspace, options)
   end
 
+  test "WOP-X06 the sanitizer uses the native compiler and make program", context do
+    run = fn _, arguments, options, _ ->
+      send(self(), {:configure, arguments, options[:env]})
+      if List.first(arguments) == "--build", do: 7, else: 0
+    end
+
+    assert {:error, {:software_step_failed, "sanitizer_compile", 7}} =
+             Software.build(context.workspace,
+               root: context.root,
+               tools: context.tools,
+               native_build: &native_build/1,
+               command: run
+             )
+
+    assert_received {:configure, arguments, env}
+    assert ["-G", "Unix Makefiles" | _] = Enum.drop_while(arguments, &(&1 != "-G"))
+    directory = Path.join(context.workspace, "native/tool bin")
+    assert "-DCMAKE_C_COMPILER=#{directory}/cc" in arguments
+    assert "-DCMAKE_MAKE_PROGRAM=#{directory}/make" in arguments
+    assert "-DWOTEX_SANITIZERS=ON" in arguments
+    assert {"MAKEFLAGS", nil} in env
+    assert {"MFLAGS", nil} in env
+    assert_received {:configure, ["--build", _, "--parallel", "4"], ^env}
+  end
+
+  test "WOP-X06 incomplete or changed native tools stop before sanitizer configuration", ctx do
+    for tool <- ~w(cc make), fault <- [:absent, :changed, :relative, :not_executable, :link] do
+      build = fn directory ->
+        {:ok, result} = native_build(directory)
+        key = [:receipt, "identity", "tool_paths", tool]
+        path = get_in(result, key)
+
+        case fault do
+          :absent ->
+            {:ok, elem(pop_in(result, key), 1)}
+
+          :relative ->
+            {:ok, put_in(result, key, "./" <> tool)}
+
+          :changed ->
+            File.write!(path, "changed")
+            {:ok, result}
+
+          :link ->
+            File.rename!(path, path <> ".moved")
+            File.ln_s!(path <> ".moved", path)
+            {:ok, result}
+
+          :not_executable ->
+            File.chmod!(path, 0o644)
+            {:ok, result}
+        end
+      end
+
+      assert {:error, :invalid_sanitizer_toolchain} =
+               Software.build(Path.join(ctx.base, "#{tool}-#{fault}"),
+                 root: ctx.root,
+                 tools: ctx.tools,
+                 native_build: build,
+                 command: fn _, _, _, _ -> flunk("ran with #{fault} #{tool}") end
+               )
+    end
+  end
+
   test "WOP-X06 a failed lane fails the run after recording the report", context do
     options = [
       root: context.root,
@@ -352,10 +416,18 @@ defmodule Wotex.OPCUA.Native.SoftwareTest do
                Keyword.put(options, :command, audit_failing)
              )
 
+    for {label, result} <- [missing: %{}, malformed: %{receipt: %{"identity" => nil}}] do
+      assert {:error, :invalid_sanitizer_toolchain} =
+               Software.build(
+                 Path.join(context.base, "invalid-#{label}"),
+                 Keyword.put(options, :native_build, fn _ -> {:ok, result} end)
+               )
+    end
+
     assert {:error, {:missing_software_artifact, _}} =
              Software.build(
                Path.join(context.base, "missing-artifact"),
-               Keyword.put(options, :native_build, fn _ -> {:ok, %{}} end)
+               Keyword.put(options, :native_build, &native_receipt/1)
              )
 
     assert {:ok, _} = Software.build(context.workspace, options)
@@ -449,7 +521,28 @@ defmodule Wotex.OPCUA.Native.SoftwareTest do
       end
     end
 
-    {:ok, %{}}
+    native_receipt(native)
+  end
+
+  defp native_receipt(native) do
+    directory = Path.join(native, "tool bin")
+    File.mkdir_p!(directory)
+
+    paths =
+      Map.new(~w(cc make), fn tool ->
+        path = Path.join(directory, tool)
+        File.write!(path, @succeed <> "# #{tool}\n")
+        File.chmod!(path, 0o755)
+        {tool, path}
+      end)
+
+    hashes =
+      Map.new(paths, fn {name, path} ->
+        {:ok, hash} = Wotex.OPCUA.Native.Workspace.digest(path)
+        {name, hash}
+      end)
+
+    {:ok, %{receipt: %{"identity" => %{"tool_paths" => paths, "tool_hashes" => hashes}}}}
   end
 
   defp record_peer!(workspace, peer, contents, name \\ "secure_peer") do

@@ -5,7 +5,9 @@ defmodule Wotex.OPCUA.Native.Software do
   `build/2` requires the checkout's native C peer and native sources.
   It builds the pinned native workspace under `WORKSPACE/native`, which runs the
   native CTest step, and a separate ASan/UBSan tree under `WORKSPACE/asan` from
-  that workspace's SDK and OpenSSL prefixes. It creates an audit environment
+  that workspace's SDK and OpenSSL prefixes. Before configuring the sanitizer
+  build, it verifies the C compiler and Make program against the native receipt
+  and passes their absolute paths to CMake. It creates an audit environment
   under `WORKSPACE/audit/venv` from
   `test/interop/audit-requirements.lock` the same way. The second independent
   peer, on the independent async-opcua Rust stack, is built from
@@ -221,7 +223,8 @@ defmodule Wotex.OPCUA.Native.Software do
 
   Options are `:root` (checkout, default current directory), `:tools` (explicit
   `python`, `cmake`, `ctest`, `mix`, `curl` and `cargo` paths), `:native_build` (a one-argument
-  native build function) and `:command` (a runner receiving executable,
+  native build function returning the result of `Wotex.OPCUA.Native.Build.run/1`)
+  and `:command` (a runner receiving executable,
   arguments, options and a log path and returning an exit status).
   """
   @spec build(term(), keyword()) :: {:ok, map()} | {:error, term()}
@@ -236,8 +239,9 @@ defmodule Wotex.OPCUA.Native.Software do
       command = Keyword.get(opts, :command, &command/4)
       native = Path.join(workspace, "native")
 
-      with {:ok, _} <- Keyword.get(opts, :native_build, &Build.run/1).(native),
-           :ok <- sanitizer(command, tools, root, workspace),
+      with {:ok, result} <- Keyword.get(opts, :native_build, &Build.run/1).(native),
+           {:ok, compiler} <- sanitizer_tools(result),
+           :ok <- sanitizer(command, tools, root, workspace, compiler),
            {:ok, audit} <- environment(command, tools, root, workspace, "audit", @audit_lock),
            {:ok, rust} <- rust_peer(command, tools, root, workspace),
            {:ok, artifacts} <- artifacts(workspace),
@@ -416,7 +420,33 @@ defmodule Wotex.OPCUA.Native.Software do
     end
   end
 
-  defp sanitizer(command, tools, root, workspace) do
+  defp sanitizer_tools(%{receipt: %{"identity" => identity}}) do
+    with {:ok, cc} <- sanitizer_tool(identity, "cc"),
+         {:ok, make} <- sanitizer_tool(identity, "make") do
+      {:ok, %{cc: cc, make: make}}
+    end
+  end
+
+  defp sanitizer_tools(_), do: {:error, :invalid_sanitizer_toolchain}
+
+  defp sanitizer_tool(%{"tool_paths" => paths, "tool_hashes" => hashes}, name)
+       when is_map(paths) and is_map(hashes) do
+    with {:ok, path} when is_binary(path) and byte_size(path) in 1..4096 <- Map.fetch(paths, name),
+         true <- String.valid?(path) and Path.type(path) == :absolute,
+         false <- String.contains?(path, [<<0>>, "\n", "\r"]),
+         {:ok, %{type: :regular, mode: mode}} when Bitwise.band(mode, 0o111) != 0 <-
+           File.lstat(path),
+         {:ok, digest} <- Map.fetch(hashes, name),
+         {:ok, ^digest} <- Workspace.digest(path) do
+      {:ok, path}
+    else
+      _ -> {:error, :invalid_sanitizer_toolchain}
+    end
+  end
+
+  defp sanitizer_tool(_, _), do: {:error, :invalid_sanitizer_toolchain}
+
+  defp sanitizer(command, tools, root, workspace, compiler) do
     native = Path.join(workspace, "native")
     build = Path.join(workspace, "asan")
 
@@ -425,6 +455,10 @@ defmodule Wotex.OPCUA.Native.Software do
       Path.join(root, "priv/native"),
       "-B",
       build,
+      "-G",
+      "Unix Makefiles",
+      "-DCMAKE_C_COMPILER=" <> compiler.cc,
+      "-DCMAKE_MAKE_PROGRAM=" <> compiler.make,
       "-DCMAKE_BUILD_TYPE=Debug",
       "-DWOTEX_SANITIZERS=ON",
       "-DWOTEX_SDK_PREFIX=" <> Path.join(native, "sdk-prefix"),
@@ -434,9 +468,11 @@ defmodule Wotex.OPCUA.Native.Software do
       "-DWOTEX_OPENSSL_PREFIX=" <> Path.join(native, "openssl-prefix")
     ]
 
+    options = [cd: root, env: [{"MAKEFLAGS", nil}, {"MFLAGS", nil}]]
+
     steps = [
-      {"sanitizer_configure", configure},
-      {"sanitizer_compile", ["--build", build, "--parallel", "4"]}
+      {"sanitizer_configure", configure, options},
+      {"sanitizer_compile", ["--build", build, "--parallel", "4"], options}
     ]
 
     run_steps(command, tools.cmake, steps, root, workspace)

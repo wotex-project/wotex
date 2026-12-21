@@ -368,7 +368,7 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-opcua/specs/WOP.06-wotex-integration.md"
       - id: "WOP.07"
-        version: "1.1.89"
+        version: "1.1.90"
         implementation_status: "implemented"
         path: "docs/packages/wotex-opcua/specs/WOP.07-native-executable.md"
   wotex-profiles:
