@@ -63,7 +63,11 @@ defmodule WotexLabWorkbench.Test.BrowserAccessibility do
 
   @doc "Checks the 320 by 225 CSS pixel viewport of a 1280 by 900 display at 400 percent."
   @spec assert_zoom(PhoenixTest.Playwright.t()) :: :ok
-  def assert_zoom(conn) do
+  def assert_zoom(conn), do: at_zoom(conn, fn -> :ok end)
+
+  @doc "Keeps the 400 percent metrics active throughout a keyboard journey."
+  @spec at_zoom(PhoenixTest.Playwright.t(), (-> term())) :: :ok
+  def at_zoom(conn, journey) do
     if browser() == :chromium do
       %{session: %{guid: session}} =
         command(conn.context_id, "newCDPSession", %{page: %{guid: conn.page_id}})
@@ -82,6 +86,8 @@ defmodule WotexLabWorkbench.Test.BrowserAccessibility do
         })
 
         assert_reflow(conn.frame_id)
+        journey.()
+        assert_reflow(conn.frame_id)
       after
         command(session, :send, %{method: "Emulation.clearDeviceMetricsOverride"})
         command(session, :detach, %{})
@@ -92,12 +98,30 @@ defmodule WotexLabWorkbench.Test.BrowserAccessibility do
       try do
         command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 225}})
         assert_reflow(conn.frame_id)
+        journey.()
+        assert_reflow(conn.frame_id)
       after
         command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: height}})
       end
     end
 
     :ok
+  end
+
+  @doc "Checks both ends of a focused control, including clipping by its scrolling panel."
+  @spec assert_focus_visible(PhoenixTest.Playwright.t()) :: PhoenixTest.Playwright.t()
+  def assert_focus_visible(conn) do
+    assert [_, _, _, _, true, true] =
+             value(conn.frame_id, """
+             (() => {
+               const active = document.activeElement
+               const {top, bottom, left, right} = active.getBoundingClientRect()
+               const hit = y => active.contains(document.elementFromPoint((left + right) / 2, y))
+               return [active.id, top, bottom, innerHeight, hit(top + 2), hit(bottom - 2)]
+             })()
+             """)
+
+    conn
   end
 
   defp assert_reflow(frame) do

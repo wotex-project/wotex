@@ -1,7 +1,14 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.19. Contract: accepted. Implementation status:
+Specification version: 0.37.20. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.20 keeps keyboard focus visible in the board search
+and Thing Description editor at 400% zoom. Returning from inspection
+must show the previously selected result. Repeating the search shortcut
+must reveal the field. Keep the editor, submit button and confirmation
+in view as each receives focus, including after a rejected submission.
+Scroll the panel without moving the board or changing its selection.
 
 Version 0.37.19 announces a successful explicit room start or end in a
 polite status region. Close the board menu and replace lost focus on

@@ -71,13 +71,16 @@ const announceBoardResults = (hook: BoardSearchHook) => {
   }, 300)
 }
 
+const focusBoardControl = (target: HTMLElement | null | undefined) => {
+  target?.focus({ preventScroll: true })
+  target?.scrollIntoView({ block: "nearest", inline: "nearest" })
+}
+
 const WotexBoardSearch = createLiveViewHook<BoardSearchHook>({
   mounted: (hook) => {
     const target = hook.el.dataset.focusTarget
     if (target) {
-      hook.el.querySelector<HTMLElement>(target)?.focus({
-        preventScroll: true,
-      })
+      focusBoardControl(hook.el.querySelector<HTMLElement>(target))
     }
   },
 
@@ -88,9 +91,7 @@ const WotexBoardSearch = createLiveViewHook<BoardSearchHook>({
   updated: (hook) => {
     announceBoardResults(hook)
     if (hook.hadFocus && document.activeElement === document.body) {
-      hook.el.querySelector<HTMLElement>("#wl-board-search-query")?.focus({
-        preventScroll: true,
-      })
+      focusBoardControl(hook.el.querySelector<HTMLElement>("#wl-board-search-query"))
     }
   },
 
@@ -135,7 +136,7 @@ const moveBoardSearchFocus = (event: KeyboardEvent) => {
   event.preventDefault()
   const current = target instanceof HTMLButtonElement ? results.indexOf(target) : -1
   const next = boardSearchResultIndex(event.key, current, results.length, inQuery)
-  results[next]?.focus()
+  focusBoardControl(results[next])
 }
 
 if (document.body) {
@@ -156,9 +157,7 @@ if (document.body) {
       event.preventDefault()
       const input = document.querySelector<HTMLInputElement>("#wl-board-search-query")
       if (input) {
-        input.focus({
-          preventScroll: true,
-        })
+        focusBoardControl(input)
       } else {
         trigger.click()
       }
@@ -175,9 +174,7 @@ if (document.body) {
     )
     if (input) {
       input.value = ""
-      input.focus({
-        preventScroll: true,
-      })
+      focusBoardControl(input)
     }
   }
 

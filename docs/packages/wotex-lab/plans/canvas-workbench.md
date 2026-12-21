@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.17. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.18. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.18 checks both ends of each focused control at 320 by
+225 CSS pixels. Inspect the last result and return to it, both with
+and without a filter. Use the shortcut to return to the search field.
+Submit incomplete JSON, correct the same draft and register it. Check
+the visible focus target after each reply.
 
 Version 0.26.17 checks keyboard room transitions on the empty board,
 in each starting panel and from the board menu. Expect “Room started.”

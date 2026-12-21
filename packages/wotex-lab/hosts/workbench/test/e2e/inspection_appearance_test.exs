@@ -108,8 +108,23 @@ defmodule WotexLabWorkbenchWeb.E2E.InspectionAppearanceTest do
     conn: conn,
     room: room
   } do
-    initial = Room.things(room)
     resize(conn, 320)
+    correct_description(conn, room)
+  end
+
+  @tag browser_context_opts: BrowserAccessibility.zoom_context()
+  test "high zoom keeps the JSON editor, submit button and confirmation in view", %{
+    conn: conn,
+    room: room
+  } do
+    BrowserAccessibility.at_zoom(conn, fn ->
+      assert_has(conn, ".wl-main[data-layout-profile='compact']")
+      correct_description(conn, room)
+    end)
+  end
+
+  defp correct_description(conn, room) do
+    initial = Room.things(room)
     field = "#thing-description"
     message = "#thing-description-error[role=alert]"
 
@@ -118,9 +133,11 @@ defmodule WotexLabWorkbenchWeb.E2E.InspectionAppearanceTest do
     |> assert_has("#wl-board-toggle[aria-expanded=true]")
     |> press("button[phx-click='import_thing']", "Enter")
     |> assert_has(field <> ":focus")
+    |> BrowserAccessibility.assert_focus_visible()
     |> submit_description("{")
     |> assert_has(message, text: "Check the JSON")
     |> assert_has(field <> ":focus[aria-invalid=true]")
+    |> BrowserAccessibility.assert_focus_visible()
     |> assert_has(field <> "[aria-describedby='thing-description-help thing-description-error']")
     |> refute_has(".wl-flash-error")
 
@@ -133,6 +150,7 @@ defmodule WotexLabWorkbenchWeb.E2E.InspectionAppearanceTest do
     |> submit_description(json)
     |> assert_has("#register-td [role=status]", text: "Registered")
     |> assert_has("#registration-result:focus")
+    |> BrowserAccessibility.assert_focus_visible()
     |> assert_has(field <> "[aria-describedby='thing-description-help']")
     |> refute_has(field <> "[aria-invalid]")
     |> refute_has(message)
@@ -207,6 +225,7 @@ defmodule WotexLabWorkbenchWeb.E2E.InspectionAppearanceTest do
     |> fill_in("Thing Description JSON", with: text)
     |> press("#thing-description", BrowserAccessibility.navigation_key("Tab"))
     |> assert_has("#register-td button:focus")
+    |> BrowserAccessibility.assert_focus_visible()
     |> press(":focus", "Enter")
   end
 

@@ -129,6 +129,53 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     assert_inert(token)
   end
 
+  @tag browser_context_opts: BrowserAccessibility.zoom_context()
+  test "high zoom reveals the returned result and the query after the shortcut", %{
+    conn: conn,
+    token: token
+  } do
+    conn
+    |> visit("/")
+    |> assert_has("[data-phx-main].phx-connected")
+    |> click_button("Start room")
+    |> assert_has(".svelte-flow__node[data-id='thing-thermostat']")
+
+    BrowserAccessibility.at_zoom(conn, fn ->
+      assert_has(conn, ".wl-main[data-layout-profile='compact']")
+      before = viewport(conn)
+
+      conn
+      |> press("#wl-board-toggle", "ControlOrMeta+k")
+      |> assert_has(@input <> ":focus")
+      |> BrowserAccessibility.assert_focus_visible()
+      |> press(@input, "ArrowUp")
+      |> assert_has("#wl-search-result-thing-thermostat:focus")
+      |> BrowserAccessibility.assert_focus_visible()
+      |> press(":focus", "Enter")
+      |> assert_has("#wl-thing-inspector-thing-thermostat")
+      |> press("button[aria-label='Back to search']", "Enter")
+      |> assert_has("#wl-search-result-thing-thermostat:focus")
+      |> BrowserAccessibility.assert_focus_visible()
+      |> press(":focus", "ControlOrMeta+k")
+      |> assert_has(@input <> ":focus")
+      |> BrowserAccessibility.assert_focus_visible()
+      |> fill_in("Search board", with: "THERMOstat 01")
+      |> assert_has(@results <> " button", count: 1)
+      |> press(@input, "ArrowDown")
+      |> assert_has("#wl-search-result-thing-thermostat:focus")
+      |> press(":focus", "Enter")
+      |> press("button[aria-label='Back to search']", "Enter")
+      |> assert_has("#wl-search-result-thing-thermostat:focus")
+      |> BrowserAccessibility.assert_focus_visible()
+      |> press(":focus", "Escape")
+      |> assert_has("#wl-board-toggle:focus")
+
+      assert viewport(conn) == before
+    end)
+
+    assert_inert(token)
+  end
+
   test "narrow search has clean edge insets, keyboard bounds, empty reset and an inert process", %{
     conn: conn,
     token: token

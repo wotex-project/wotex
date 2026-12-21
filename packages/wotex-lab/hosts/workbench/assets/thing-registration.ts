@@ -7,8 +7,15 @@ interface Registration {
   focus?: ReturnType<typeof manageSubmitFocus>
 }
 
+const revealControl = (event: FocusEvent) => {
+  if (event.target instanceof HTMLElement) {
+    event.target.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }
+}
+
 export const WotexThingRegistration = createLiveViewHook<Registration>({
   mounted: (hook) => {
+    hook.el.addEventListener("focusin", revealControl)
     hook.focus = manageSubmitFocus(
       hook.el,
       "register_td",
@@ -53,6 +60,7 @@ export const WotexThingRegistration = createLiveViewHook<Registration>({
   },
 
   destroyed: (hook) => {
+    hook.el.removeEventListener("focusin", revealControl)
     hook.focus?.destroy()
     hook.draft = undefined
   },

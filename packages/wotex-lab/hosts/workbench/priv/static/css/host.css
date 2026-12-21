@@ -1468,6 +1468,13 @@ fieldset.wl-actions {
     0 2px 8px #181d271a,
     0 1px 2px #181d270a;
 }
+/* Let the editor and its focus ring fit in the short inspector at high zoom. */
+@media (height < 300px) {
+  #thing-description {
+    min-height: calc(2lh + 2 * var(--wl-space-2) + 2px);
+    height: calc(100dvh - 128px);
+  }
+}
 .wl-thing-inspector header {
   display: flex;
   align-items: center;
