@@ -103,6 +103,10 @@ with installed Mac lifecycle/readiness and BlueZ controller qualification. These
 software cases establish no actual permission/peripheral or RF result.
 The [CoreBluetooth archive record](../provenance/corebluetooth-archives-2026-10.md)
 binds those consumers, exact artifacts, mutation outcomes and complete cleanup.
+The [December software record](../provenance/corebluetooth-software-2026-12.md)
+binds both macOS runtime lanes to fresh binaries, the single-case probe checks
+and thirty installed consumer cases per lane. Physical qualification remains
+open.
 The [system-power record](../provenance/corebluetooth-power-2026-10.md) binds the
 observer source, exact C API/selector tests, actual build and unexecuted installed
 qualification.
