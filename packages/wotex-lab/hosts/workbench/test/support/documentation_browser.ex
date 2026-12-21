@@ -107,6 +107,9 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
              const size = innerWidth < 600 ? 36 : 28
              const controls = [menu, search, back].filter(visible)
              const isRtl = getComputedStyle(header).direction === 'rtl'
+             // Gecko rounds individual DOMRect coordinates to float32 before
+             // subtraction. Bound that error to one part in 2^23 of this row.
+             const precision = #{if PhoenixTest.Playwright.Config.global()[:browser] == :firefox, do: "bounds.width / 2 ** 23", else: "0"}
              const gap = isRtl
                ? search.getBoundingClientRect().left - back.getBoundingClientRect().right
                : back.getBoundingClientRect().left - search.getBoundingClientRect().right
@@ -115,7 +118,7 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
                visible(menu) === (innerWidth < 840) && visible(links) === (innerWidth >= 840) &&
                visible(search) && visible(back) &&
                [search, back].every(node => visible(node.querySelector('span')) === (innerWidth >= 600)) &&
-               gap === parseFloat(getComputedStyle(header).columnGap) &&
+               Math.abs(gap - parseFloat(getComputedStyle(header).columnGap)) <= precision &&
                controls.every(node => {
                  const rect = node.getBoundingClientRect()
                  const square = node === menu || innerWidth < 600

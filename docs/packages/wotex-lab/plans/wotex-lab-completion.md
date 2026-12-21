@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.7. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.8. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.8 checks WLB.12 header containment in both directions
+across Chromium, Firefox and WebKit. Reject a shifted control, validate
+trusted menu input, and verify the actual missing-page and blocked
+search module responses in each engine.
 
 Version 1.44.7 exercises WLB.11 in the locked Chromium, Firefox and
 WebKit engines. Verify that a patch during measurement restores both

@@ -260,11 +260,10 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
         conn = reader_at(ctx.conn, origin)
         assert_header(conn, width)
-        assert value(conn, "navigator.maxTouchPoints > 0") == unquote(touchscreen)
         assert_has(conn, "[data-doc-search-open]")
 
         conn
-        |> activate(menu, mode)
+        |> open_with_pointer(menu, mode)
         |> assert_has("[data-doc-nav-state=open]")
         |> activate(".doc-drawer-sections [data-doc-index=#{section}]", mode)
         |> assert_focus("#doc-#{section} h1")
@@ -367,11 +366,11 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     for {_, origin} <- ctx.origins do
       conn = reader_at(ctx.conn, origin)
 
-      assert value(conn, "navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches")
+      assert value(conn, "matchMedia('(pointer: coarse)').matches")
       assert value(conn, "innerWidth === 360 && document.documentElement.scrollWidth <= innerWidth")
 
       conn
-      |> touch("[data-doc-nav-toggle]")
+      |> open_with_pointer("[data-doc-nav-toggle]", :touch)
       |> assert_has("[data-doc-nav-state=open]")
 
       conn
@@ -479,6 +478,30 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
   end
 
   @tag :reader_geometry
+  test "a quarter-pixel drift between search and return fails the header check", ctx do
+    command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: 600, height: 900}})
+
+    for {_, origin} <- ctx.origins, path <- ["start/", "start/rtl-guide/"] do
+      conn =
+        ctx.conn
+        |> visit(origin <> "/docs/" <> path)
+        |> assert_has(".lab-docs[data-doc-view]")
+
+      assert_header(conn, 600)
+      target = "document.querySelector('.doc-search-trigger').style.transform"
+      value(conn, "#{target} = 'translateX(0.25px)'")
+
+      assert_raise ExUnit.AssertionError, ~r/Header geometry/, fn ->
+        assert_header(conn, 600)
+      end
+
+      value(conn, "#{target} = ''")
+      assert_header(conn, 600)
+      assert_clean_browser()
+    end
+  end
+
+  @tag :reader_geometry
   test "the article, RTL guide and missing page render alike in each theme", ctx do
     command(ctx.conn.page_id, :emulate_media, %{reduced_motion: "reduce"})
 
@@ -488,10 +511,10 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       digests =
         for theme <- ~w(Light Dark Contrast) do
           pair =
-            for {_, origin} <- ctx.origins do
+            for {kind, origin} <- ctx.origins do
               conn = select_theme(ctx.conn, origin <> "/docs/" <> path, theme, width)
               assert_header(conn, width)
-              digest = viewport_digest(conn)
+              digest = reader_digest(conn, kind)
               assert_clean_browser()
               digest
             end
@@ -691,11 +714,15 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
         assert reader(conn) == before
         assert_has(conn, "a[aria-label='Return to workbench'][href='/']")
-        assert_receive {:blocked_index, url}, 5_000
+        assert_receive {:blocked_index, url, request}, 5_000
+        assert String.ends_with?(url, "/pagefind.js")
+        assert {:ok, nil} = PlaywrightEx.Request.response(request, timeout: 5_000)
 
-        assert_receive {:playwright_msg,
-                        %{method: :console, params: %{type: "error", location: %{url: ^url}}}},
-                       5_000
+        if PhoenixTest.Playwright.Config.global()[:browser] == :chromium do
+          assert_receive {:playwright_msg,
+                          %{method: :console, params: %{type: "error", location: %{url: ^url}}}},
+                         5_000
+        end
 
         assert {:ok, _} = Page.unroute(conn.page_id, blocked, timeout: 5_000)
         assert_clean_browser()
@@ -914,16 +941,25 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       |> visit(origin <> "/docs/start/rtl-guide/")
       |> assert_has(".doc-shell[dir='rtl'][lang='ar']")
 
-      conn =
-        conn
-        |> visit(origin <> "/docs/not-present/")
-        |> assert_has("h1", text: "Page not found")
-        |> assert_has("nav[aria-label='Documentation']")
-        |> assert_has("[data-doc-search-open]", count: 1)
-        |> assert_has("a[aria-label='Return to workbench'][href='/']")
+      url = origin <> "/docs/not-present/"
+      expected = if kind == :static, do: 404, else: 200
 
-      assert value(conn, "performance.getEntriesByType('navigation')[0].responseStatus") ==
-               if(kind == :static, do: 404, else: 200)
+      assert {:ok, %{response: %{guid: response}}} =
+               Frame.goto(conn.frame_id, url: url, timeout: 5_000)
+
+      assert %{url: ^url, status: ^expected} =
+               PlaywrightEx.Connection.initializer!(PlaywrightEx.Supervisor.Connection, response)
+
+      conn
+      |> assert_has("h1", text: "Page not found")
+      |> assert_has("nav[aria-label='Documentation']")
+      |> assert_has("[data-doc-search-open]", count: 1)
+      |> assert_has("a[aria-label='Return to workbench'][href='/']")
+
+      if PhoenixTest.Playwright.Config.global()[:browser] != :webkit do
+        assert value(conn, "performance.getEntriesByType('navigation')[0].responseStatus") ==
+                 expected
+      end
 
       assert_clean_browser()
     end
@@ -1172,6 +1208,69 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     assert {:ok, _} = PlaywrightEx.Page.mouse_up(conn.page_id, timeout: 5_000)
   end
 
+  # WebKit's Playwright driver inserts this exact empty rule to synchronize
+  # animations during a screenshot. The hosted reader must block it. Verify
+  # both the inserted rule and its policy report for this capture only.
+  defp reader_digest(conn, kind) do
+    if kind == :live and PhoenixTest.Playwright.Config.global()[:browser] == :webkit do
+      webkit_digest(conn)
+    else
+      viewport_digest(conn)
+    end
+  end
+
+  defp webkit_digest(conn) do
+    assert_clean_browser()
+    url = value(conn, "location.href")
+    page = conn.page_id
+
+    assert value(conn, """
+           (() => {
+             const rules = [], violations = []
+             const watcher = new MutationObserver(changes => {
+               for (const change of changes) {
+                 for (const node of change.addedNodes) {
+                   if (node.tagName === 'STYLE') rules.push(node.textContent)
+                 }
+               }
+             })
+             watcher.observe(document.head, {childList: true})
+             const record = e => violations.push([e.effectiveDirective, e.blockedURI])
+             window.addEventListener('securitypolicyviolation', record)
+             window.finishCapture = () => {
+               watcher.disconnect()
+               window.removeEventListener('securitypolicyviolation', record)
+               delete window.finishCapture
+               return [rules, violations]
+             }
+             return true
+           })()
+           """)
+
+    digest = viewport_digest(conn)
+
+    message =
+      "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' " <>
+        "does not appear in the style-src directive of the Content Security Policy."
+
+    assert_receive {:playwright_msg,
+                    %{
+                      method: :console,
+                      params: %{
+                        type: "error",
+                        text: ^message,
+                        page: %{guid: ^page},
+                        location: %{url: ^url} = location
+                      }
+                    }},
+                   5_000
+
+    assert (location[:line_number] || location["line_number"]) == 0
+    assert (location[:column_number] || location["column_number"]) == 0
+    assert value(conn, "window.finishCapture()") == [["body {}"], [["style-src-elem", "inline"]]]
+    digest
+  end
+
   defp select_theme(conn, url, theme, width) do
     conn =
       conn
@@ -1226,6 +1325,29 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     conn
   end
 
+  defp open_with_pointer(conn, selector, mode) do
+    if PhoenixTest.Playwright.Config.global()[:browser] == :chromium do
+      assert value(conn, "navigator.maxTouchPoints > 0") == (mode == :touch)
+    end
+
+    # A touch-capable context may report zero touch points on desktop
+    # systems. Require the actual trusted input at the requested button.
+    assert value(conn, """
+           (() => {
+             const button = document.querySelector(#{JSON.encode!(selector)})
+             button.addEventListener('pointerdown', event => {
+               window.menuPointer = [event.isTrusted, event.pointerType]
+             }, {once: true})
+             return true
+           })()
+           """)
+
+    activate(conn, selector, mode)
+    expected = if mode == :touch, do: "touch", else: "mouse"
+    assert value(conn, "window.menuPointer") == [true, expected]
+    conn
+  end
+
   defp activate(conn, selector, :touch), do: touch(conn, selector)
 
   defp activate(conn, selector, :pointer) do
@@ -1260,7 +1382,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
                conn.page_id,
                pattern,
                fn route, request ->
-                 send(owner, {:blocked_index, request.url})
+                 send(owner, {:blocked_index, request.url, request.guid})
                  Route.abort(route, error_code: "blockedbyclient")
                end,
                timeout: 5_000

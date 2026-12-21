@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.13.2. Its explicit cohort contains all twenty-one registered packages, each
+0.13.3. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -15,6 +15,11 @@ build time. Supply that independent pin when staging a fresh copy. The
 generated fixture alone cannot prove full-corpus release adoption.
 Use the published renderer for hosted and static tests and the local
 Pagefind executable for indexing. Keep candidate-source checks separate.
+Run the fixture journeys in each pinned browser engine. Confirm that
+the return link retains its full contents at 600 pixels. Inject a
+quarter-pixel displacement and require rejection in both directions.
+For a hosted WebKit screenshot, identify the driver's empty stylesheet
+and its exact policy rejection before checking for unexpected errors.
 Vary the module search path between two source builds. Compare all
 Storybook bytes through the manifests before adopting either artifact.
 

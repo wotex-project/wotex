@@ -1,7 +1,27 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.2. Contract: accepted. Implementation status:
+Specification version: 0.13.3. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.3 reserves the entire return link, including the icon,
+before shrinking search in the single-row header. Check both text
+directions in the hosted and static readers. Reject a quarter-pixel
+shift in the gap at 600 CSS pixels. Firefox reports fractional positions
+as separate single-precision coordinates. Allow at most the header
+width divided by 2²³ CSS pixels for their subtraction. Keep the exact
+control dimensions, icon containment and pixel comparison rules.
+
+Verify that the navigation toggle receives a trusted touch or mouse
+event of the requested kind, including on hosts that report no touch
+points. Check actual HTTP status for each missing-page navigation
+and require no response for the intercepted Pagefind module. Chromium
+also reports the blocked URL in the console.
+
+WebKit's Playwright screenshot command inserts an empty `body {}` rule.
+During each hosted reader capture, check that exact insertion, the
+inline stylesheet policy violation and its console report on the
+current page. The stylesheet must remain blocked. An application error
+or a second unexpected report still fails the test.
 
 Version 0.13.2 requires the reader to distinguish a completed search with
 no matches from an unavailable index. In the live and static readers,

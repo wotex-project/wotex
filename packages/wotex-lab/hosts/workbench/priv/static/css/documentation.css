@@ -150,6 +150,7 @@ body {
 }
 .lab-docs .doc-return {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   margin-inline-start: auto;
