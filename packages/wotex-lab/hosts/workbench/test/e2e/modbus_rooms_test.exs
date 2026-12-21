@@ -148,14 +148,29 @@ defmodule WotexLabWorkbenchWeb.E2E.ModbusRoomsTest do
       |> click_button("Read temperature")
       |> assert_has(@temperature <> " .wl-inspector-reading", text: "21.5°C")
 
+    status = @temperature <> " [role=status]"
+    assert_has(conn, status, text: "Last read of temperature. 21.5 °C")
+    time = [selector: @temperature <> " time", name: "datetime", timeout: 5_000]
+    assert {:ok, timestamp} = PlaywrightEx.Frame.get_attribute(conn.frame_id, time)
+    assert {:ok, _, _} = DateTime.from_iso8601(timestamp)
+
     {:ok, %{room: room}} = Sessions.verify(token)
     :ok = ModbusSimulator.stop(peer)
 
     conn
     |> click_button("Read temperature")
-    |> assert_has(@temperature <> " [role='alert']")
+    |> assert_has(status, text: "Last read of temperature. Read unavailable")
+    |> assert_has(@temperature <> " #wl-property-error-thermostat-temperature",
+      text: "Read unavailable"
+    )
+    |> assert_has(
+      "#read-thermostat-temperature button[aria-describedby='wl-property-error-thermostat-temperature']"
+    )
+    |> refute_has(@temperature <> " [role=alert]")
     |> assert_has(@temperature <> " .wl-inspector-reading", text: "21.5°C")
     |> refute_has(".wl-flash-error")
+
+    assert {:ok, ^timestamp} = PlaywrightEx.Frame.get_attribute(conn.frame_id, time)
 
     thermostat = Enum.find(Room.things(room), &(&1.key == "thermostat"))
     assert thermostat.stats.handler_calls == 2
