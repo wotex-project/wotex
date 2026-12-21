@@ -36,6 +36,16 @@ defmodule WotexLabWorkbench.Insights do
 
   def analyze(%Run{}, _), do: invalid()
 
+  @doc "Returns the visible and spoken counts for an admitted preview."
+  @spec counts(map()) :: String.t()
+  def counts(%{total_rows: total, preview: preview, truncated: truncated}) do
+    rows = length(preview)
+    points = if total == 1, do: "1 matching point", else: "#{total} matching points"
+    summary = if rows == 1, do: "1 preview row", else: "#{rows} preview rows"
+    suffix = if truncated, do: " Preview truncated.", else: ""
+    "#{points}. #{summary}.#{suffix}"
+  end
+
   @doc "Builds the exact same-origin path for an admitted analysis result."
   @spec path(map()) :: String.t()
   def path(%{run_id: run_id, mark: mark, query: query}) do

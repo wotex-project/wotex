@@ -31,7 +31,13 @@ defmodule WotexLabWorkbenchWeb.Components.Insights do
     ~H"""
     <section class="wl-section" aria-labelledby="analysis-heading">
       <h2 id="analysis-heading" class="wl-sr-only">Analysis controls</h2>
-      <form id="run-analysis" phx-submit="inspect_run" class="wl-filter-bar">
+      <form
+        id="run-analysis"
+        phx-submit="inspect_run"
+        phx-hook="WotexAnalysis"
+        data-run-id={@run.id}
+        class="wl-filter-bar"
+      >
         <div>
           <label for="analysis-series">Series</label>
           <select id="analysis-series" name="series">
@@ -66,13 +72,21 @@ defmodule WotexLabWorkbenchWeb.Components.Insights do
           </select>
         </div>
         <button class="wl-button wl-button-primary" type="submit" phx-disable-with="Inspecting…">Apply analysis</button>
+        <span
+          id="analysis-notice"
+          role="status"
+          aria-atomic="true"
+          class="wl-sr-only"
+          phx-update="ignore"
+        ></span>
       </form>
       <div :if={@insights} id="run-insights">
-        <p role="status">
-          {@insights.total_rows} matching points; {length(@insights.preview)} preview rows. {if @insights.truncated,
-            do: "Preview truncated."}
-        </p>
-        <details class="wl-disclosure">
+        <p>{Insights.counts(@insights)}</p>
+        <details
+          id={"analysis-sources-#{@run.id}"}
+          class="wl-disclosure"
+          phx-mounted={Phoenix.LiveView.JS.ignore_attributes("open")}
+        >
           <summary>Analysis sources</summary><dl class="wl-provenance">
             <div>
               <dt>Source preview digest</dt><dd><code>{@insights.source_digest}</code></dd>

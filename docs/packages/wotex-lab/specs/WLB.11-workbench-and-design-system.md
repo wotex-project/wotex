@@ -1,7 +1,20 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.21. Contract: accepted. Implementation status:
+Specification version: 0.37.22. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.22 announces the matching point count, preview row count
+and any truncation after an explicit analysis. The spoken text must
+match the visible result, including one point or no matching points.
+Repeat the announcement for an identical submission. Clear the old
+message on a new submission or disconnect. A rejected request and a
+saved link must not announce success.
+
+Keep the selected field or submit button focused after a reply unless
+the user has moved on. A new draft must leave the previous result and
+its source and query digests intact until the next accepted analysis.
+Keep the Analysis sources disclosure open or closed as the user left it
+when a new analysis updates the digests for the same Run.
 
 Version 0.37.21 keeps keyboard focus inside the current Run during
 navigation. Opening Data, Analysis, Run details, Ask or Review Action

@@ -1,8 +1,15 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.19. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.20. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.20 checks repeated analysis of a completed Run. Submit
+the same controls twice. Compare the spoken and visible counts with
+the preview after each submission. Narrow the range to one matching
+point and then none. A later invalid range must not repeat the last
+successful announcement. Move focus while a reply is pending. Keep
+Analysis sources expanded when the selected range changes.
 
 Version 0.26.19 checks keyboard round trips from a result through
 its Run tools at ordinary size and 400% zoom. Keep the same record.

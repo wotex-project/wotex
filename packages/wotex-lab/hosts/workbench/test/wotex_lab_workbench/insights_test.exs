@@ -11,6 +11,11 @@ defmodule WotexLabWorkbench.InsightsTest do
     assert {:ok, result} = Insights.analyze(run, %{"mark" => "point", "from" => "1", "to" => "2"})
     assert result.run_id == run.id
     assert result.total_rows == 5
+    assert Insights.counts(result) == "5 matching points. 5 preview rows."
+
+    assert Insights.counts(%{result | truncated: true, preview: Enum.take(result.preview, 1)}) ==
+             "5 matching points. 1 preview row. Preview truncated."
+
     assert length(result.charts) == 2
     assert Enum.map(result.charts, & &1.mark) == ["point", "point"]
     assert length(hd(result.charts).series) == 2
@@ -19,10 +24,12 @@ defmodule WotexLabWorkbench.InsightsTest do
     assert run == run()
     assert {:ok, selected} = Insights.analyze(run, %{"series" => "room", "from" => "2"})
     assert selected.total_rows == 1
+    assert Insights.counts(selected) == "1 matching point. 1 preview row."
     assert [%{"value" => nil, "state" => "missing"}] = selected.preview
     assert [%{"mean" => nil}] = selected.summary
     assert {:ok, empty} = Insights.analyze(run, %{"to" => "-1"})
     assert empty.total_rows == 0 and empty.charts == []
+    assert Insights.counts(empty) == "0 matching points. 0 preview rows."
   end
 
   test "host rejects malformed controls, arbitrary descriptors and browser-selected scope" do

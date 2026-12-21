@@ -658,7 +658,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
       with id when is_binary(id) <- socket.assigns[:run_id],
            {:ok, run} <- Room.fetch_run(scope.room, id),
            {:ok, insights} <- Insights.analyze(run, params) do
-        {:ok, scope, {:insights, insights}}
+        {:ok, scope, {:analysis_applied, insights}}
       else
         {:error, error} -> {:error, error}
         _ -> {:error, Error.new(:unknown_run, :analytics, "no run selected in this session")}
@@ -2605,6 +2605,12 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
 
   defp apply_effect(socket, {:metric_result, result, draft, room}),
     do: assign(socket, metric_result: result, metric_draft: draft, metric_room: room)
+
+  defp apply_effect(socket, {:analysis_applied, insights}) do
+    socket
+    |> apply_effect({:insights, insights})
+    |> push_event("wotex:analysis:#{insights.run_id}", %{message: Insights.counts(insights)})
+  end
 
   defp apply_effect(socket, {:insights, insights}),
     do: assign(socket, insights: insights, charts: insights.charts)

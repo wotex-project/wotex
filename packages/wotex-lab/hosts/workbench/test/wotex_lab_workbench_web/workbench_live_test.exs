@@ -127,6 +127,8 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLiveTest do
     html = render_submit(element(run_view, "#run-analysis"), %{"mark" => "point"})
     assert html =~ "Explorer.PolarsBackend"
     assert html =~ "Source preview digest" and html =~ "Analysis query digest"
+    assert_push_event(run_view, "wotex:analysis:run-1", %{message: message})
+    assert has_element?(run_view, "#run-insights p", message)
     assert html =~ "Nonfinite" and html =~ "Observed"
     assert has_element?(run_view, "#analysis-mark option[value='point'][selected]")
     assert has_element?(run_view, "#analysis-deep-link")
@@ -138,11 +140,16 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLiveTest do
 
     html = render_hook(run_view, "inspect_run", %{"instance_id" => "other"})
     assert html =~ "invalid_analysis_query"
+    refute_push_event(run_view, "wotex:analysis:run-1", _, 0)
 
     html =
       render_submit(element(run_view, "#run-analysis"), %{"from" => "1000000", "mark" => "area"})
 
     assert html =~ "No points match this range. This is not a measured zero."
+
+    assert_push_event(run_view, "wotex:analysis:run-1", %{
+      message: "0 matching points. 0 preview rows."
+    })
 
     exact =
       "/runs/run-1?" <>
@@ -152,6 +159,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLiveTest do
 
     assert {:ok, linked, linked_html} = live(recycle(conn), exact)
     assert linked_html =~ "Analysis query digest"
+    refute_push_event(linked, "wotex:analysis:run-1", _, 0)
     assert has_element?(linked, "#analysis-mark option[value='area'][selected]")
     assert has_element?(linked, ~s(a[href$="#run-chart-0"]))
 

@@ -4,10 +4,10 @@ import { WotexActionApproval, WotexRunFocus } from "$lib/action-approval.ts"
 import { WotexRoomNotice } from "$lib/board-notice.ts"
 import { WotexDocumentationLink } from "$lib/documentation-link.ts"
 import { WotexExperimentRun } from "$lib/experiment-run.ts"
+import { WotexAnalysis, WotexPropertyRead } from "$lib/form-notice.ts"
 import { WotexLabSvelteIsland } from "$lib/islands/hook.ts"
 import { observeLayoutProfileWithin, preserveShellFocusWithin } from "$lib/layout-profile.ts"
 import { WotexPinNotice } from "$lib/pin-notice.ts"
-import { WotexPropertyRead } from "$lib/property-read.ts"
 import { WotexThingRegistration } from "$lib/thing-registration.ts"
 
 interface PhoenixSocketConstructor {
@@ -203,6 +203,7 @@ if (window.Phoenix && window.LiveView && csrf) {
       WotexExperimentRun,
       WotexPinNotice,
       WotexRoomNotice,
+      WotexAnalysis,
       WotexPropertyRead,
       WotexThingRegistration,
       WotexBoardSearch,

@@ -27,6 +27,62 @@ defmodule WotexLabWorkbenchWeb.E2E.AnalyticsTest do
     %{conn: conn, token: session.token}
   end
 
+  test "only an explicit analysis announces its settled counts without taking focus", %{
+    conn: conn,
+    token: token
+  } do
+    apply_button = "#run-analysis button[type=submit]"
+    status = "#analysis-notice[role=status][aria-atomic=true]"
+    counts = "2 matching points. 2 preview rows."
+
+    conn =
+      conn
+      |> thermal()
+      |> visit("/runs/run-1?view=analysis")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> assert_has(status <> ":empty")
+      |> press(apply_button, "Enter")
+      |> assert_has(apply_button <> ":focus")
+      |> assert_has(status, text: counts)
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    before = Room.runs(room)
+    :ok = :sys.suspend(room)
+
+    try do
+      conn
+      |> press(apply_button, "Enter")
+      |> assert_has(apply_button <> ":disabled")
+      |> assert_has(status <> ":empty")
+      |> press("#analysis-deep-link", "Shift")
+      |> assert_has("#analysis-deep-link:focus")
+    after
+      :ok = :sys.resume(room)
+    end
+
+    conn
+    |> assert_has(status, text: counts)
+    |> assert_has("#analysis-deep-link:focus")
+    |> press("#run-insights summary", "Enter")
+    |> assert_has("#run-insights details[open]")
+    |> fill_in("Event time from", with: "1000")
+    |> press("#analysis-from", "Enter")
+    |> assert_has(status, text: "1 matching point. 1 preview row.")
+    |> assert_has("#analysis-from:focus")
+    |> assert_has("#run-insights details[open]")
+    |> fill_in("Event time from", with: "1001")
+    |> press(apply_button, "Enter")
+    |> assert_has(status, text: "0 matching points. 0 preview rows.")
+    |> assert_has(apply_button <> ":focus")
+    |> fill_in("Event time to", with: "0")
+    |> press(apply_button, "Enter")
+    |> assert_has(".wl-flash-error[role=alert]")
+    |> assert_has(status <> ":empty")
+
+    assert Room.runs(room) == before
+    assert_clean_browser()
+  end
+
   test "analysis marks and exact links inspect the original run without replay", %{
     conn: conn,
     token: token

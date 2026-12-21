@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.23. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.24. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.24 checks the WLB-C13 analysis form. Require the same
+counts in speech and on screen, with explicit submission and focus
+preservation across replies.
 
 Version 1.44.23 checks WLB-C13 keyboard navigation between the
 result and contextual views of one Run. Preserve command state and
