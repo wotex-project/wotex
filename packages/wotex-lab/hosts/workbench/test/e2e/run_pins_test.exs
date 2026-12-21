@@ -75,6 +75,8 @@ defmodule WotexLabWorkbenchWeb.E2E.RunPinsTest do
     |> click_button("Pin result")
     |> assert_path("/")
     |> assert_has(@pin, count: 1)
+    |> assert_has("button[aria-label='Actions for Thermal comparison']:focus")
+    |> assert_has("#wl-pin-status", text: "Run result pinned to the board.")
     |> assert_has(@pin <> " header strong", text: "Thermal comparison")
     |> click_button("Actions for Thermal comparison")
     |> press("[role='menuitem']:focus", "End")
@@ -136,15 +138,56 @@ defmodule WotexLabWorkbenchWeb.E2E.RunPinsTest do
     assert Room.runs(room) == before
   end
 
+  test "a late pin reply keeps focus on a new keyboard destination", %{conn: conn, token: token} do
+    check_late_pin(conn, token, "Shift", ".wl-skip:focus")
+  end
+
+  test "a late pin reply keeps focus on main after the skip link", %{conn: conn, token: token} do
+    check_late_pin(conn, token, "Enter", "#main:focus-visible")
+  end
+
+  defp check_late_pin(conn, token, key, destination) do
+    conn =
+      conn
+      |> visit("/experiments")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> click_button("#run-thermal", "Run experiment", exact: true)
+      |> assert_has("#wl-run-panel-run-1")
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    before = Room.runs(room)
+    :ok = :sys.suspend(room)
+
+    try do
+      conn
+      |> press("button[phx-click=pin_run_chart]", "Enter")
+      |> press(".wl-skip", key)
+      |> assert_has(destination)
+      |> refute_has("#wl-pin-status", text: "Run result pinned")
+    after
+      :ok = :sys.resume(room)
+    end
+
+    conn
+    |> assert_path("/")
+    |> assert_has(@pin)
+    |> assert_has("#wl-pin-status", text: "Run result pinned to the board.")
+    |> assert_has(destination)
+
+    assert Room.runs(room) == before
+  end
+
   defp capture_thermal(conn) do
     conn
     |> visit("/experiments")
     |> assert_has("[data-phx-main].phx-connected")
     |> click_button("#run-thermal", "Run experiment", exact: true)
     |> assert_has("#wl-run-panel-run-1")
-    |> click_button("Pin result")
+    |> press("button[phx-click=pin_run_chart]", "Enter")
     |> assert_path("/")
     |> assert_has(@pin)
+    |> assert_has("#wl-board-toggle:focus")
+    |> assert_has("#wl-pin-status[role=status]", text: "Run result pinned to the board.")
   end
 
   defp resize(conn, width) do

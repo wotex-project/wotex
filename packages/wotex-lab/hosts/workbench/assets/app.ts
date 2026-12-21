@@ -5,6 +5,7 @@ import { WotexDocumentationLink } from "$lib/documentation-link.ts"
 import { WotexExperimentRun } from "$lib/experiment-run.ts"
 import { WotexLabSvelteIsland } from "$lib/islands/hook.ts"
 import { observeLayoutProfileWithin, preserveShellFocusWithin } from "$lib/layout-profile.ts"
+import { WotexPinNotice } from "$lib/pin-notice.ts"
 import { WotexPropertyRead } from "$lib/property-read.ts"
 import { WotexThingRegistration } from "$lib/thing-registration.ts"
 
@@ -202,6 +203,7 @@ if (window.Phoenix && window.LiveView && csrf) {
       WotexActionApproval,
       WotexRunFocus,
       WotexExperimentRun,
+      WotexPinNotice,
       WotexPropertyRead,
       WotexThingRegistration,
       WotexBoardSearch,

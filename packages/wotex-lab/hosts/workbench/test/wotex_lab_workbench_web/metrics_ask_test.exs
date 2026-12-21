@@ -43,6 +43,7 @@ defmodule WotexLabWorkbenchWeb.MetricsAskTest do
     assert has_element?(returned, "#investigation-metric-0")
     assert has_element?(returned, "a[href='#investigation-metric-0']")
     render_click(element(returned, "button[phx-click='pin_investigation_metric']"))
+    assert_push_event(returned, "wotex:board-pinned", %{kind: "metric"})
     assert_patch(returned, "/")
     assert {:ok, %{pins: [pin]}} = Sessions.board(token)
     assert pin.result.chart == hd(history.panels).chart
@@ -66,6 +67,7 @@ defmodule WotexLabWorkbenchWeb.MetricsAskTest do
     render_change(element(view, "#investigation"), %{"prompt" => String.duplicate("x", 513)})
     assert has_element?(view, "#investigation-prompt", "Show execution duration")
     render_hook(view, "pin_investigation_metric", %{"index" => "0"})
+    refute_push_event(view, "wotex:board-pinned", _, 0)
     assert {:ok, %{room: nil}} = Sessions.verify(token)
     assert {:ok, %{pins: []}} = Sessions.board(token)
   end

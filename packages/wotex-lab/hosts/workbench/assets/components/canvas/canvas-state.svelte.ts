@@ -452,7 +452,12 @@ export const createCanvasState = ({
   onMount(() => {
     let restoreAfterPatch = false
 
-    const requestFocusRestore = () => {
+    const requestFocusRestore = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail?.patched === true) {
+        restoreAfterPatch = false
+        restoreFocus()
+        return
+      }
       restoreAfterPatch = true
     }
 

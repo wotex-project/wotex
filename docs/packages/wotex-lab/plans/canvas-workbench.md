@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.14. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.15. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.15 returns from Pin result to the board. From a direct link,
+check for focus on the board menu and a spoken confirmation. Open
+the Run from a pin and pin it again. Focus returns to the same visible
+actions button. While a reply is pending, move focus to the skip
+link or follow it to main content. Verify that focus stays there.
 
 Version 0.26.14 follows focus through the pin menu. From a restored
 metric choose Resume, reopen the menu and choose Pause, then Remove.

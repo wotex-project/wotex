@@ -23,6 +23,7 @@ defmodule WotexLabWorkbenchWeb.RunPinLiveTest do
     {:ok, %{room: room}} = Sessions.verify(token)
     before = Room.runs(room)
     render_click(element(view, "button[phx-click='pin_run_chart']"), %{"value" => ""})
+    assert_push_event(view, "wotex:board-pinned", %{kind: "run"})
     assert_patch(view, "/")
     {:ok, %{pins: [pin]}} = Sessions.board(token)
     assert pin.kind == :run and pin.outcome.value == "22.000"
@@ -98,6 +99,7 @@ defmodule WotexLabWorkbenchWeb.RunPinLiveTest do
     }
 
     assert render_hook(view, "pin_run_chart", params) =~ "stale_run_pin"
+    refute_push_event(view, "wotex:board-pinned", _, 0)
     assert {:ok, %{pins: []}} = Sessions.board(token)
     render_hook(view, "pin_run_chart", Map.put(params, "record_digest", run.record_digest))
     assert_patch(view, "/")

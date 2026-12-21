@@ -305,6 +305,8 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     |> click_button("Pin to workbench")
     |> assert_path("/")
     |> assert_has(@metric_pin)
+    |> assert_has("#wl-board-toggle:focus")
+    |> assert_has("#wl-pin-status[role=status]", text: "Metric pinned to the board.")
   end
 
   defp handler_calls(room), do: Enum.map(Room.things(room), &{&1.id, &1.stats.handler_calls})

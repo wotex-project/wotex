@@ -534,6 +534,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
        |> assign(scope: scope, board: board)
        |> update(:active_pins, &MapSet.put(&1, id))
        |> revise_islands()
+       |> push_event("wotex:board-pinned", %{kind: "metric"})
        |> push_patch(to: "/")}
     else
       false ->
@@ -562,6 +563,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
         socket
         |> clear_flash(:error)
         |> assign(:canvas_selection, nil)
+        |> push_event("wotex:board-pinned", %{kind: "run"})
         |> push_patch(to: "/")
 
       {:noreply, socket}
@@ -748,6 +750,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
        |> assign(scope: scope, board: board)
        |> update(:active_pins, &MapSet.put(&1, id))
        |> revise_islands()
+       |> push_event("wotex:board-pinned", %{kind: "metric"})
        |> push_patch(to: "/")}
     else
       {:error, error} ->
@@ -947,6 +950,14 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
           {Phoenix.Flash.get(@flash, :error)}
         </div>
         <h1 class="wl-sr-only">Lab room</h1>
+        <span
+          id="wl-pin-status"
+          role="status"
+          aria-atomic="true"
+          class="wl-sr-only"
+          phx-hook="WotexPinNotice"
+          phx-update="ignore"
+        ></span>
         <div id="wl-workspace" class="wl-things-workspace">
           <.canvas_view
             things={@things}

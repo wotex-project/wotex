@@ -87,6 +87,9 @@ defmodule WotexLabWorkbenchWeb.E2E.IslandFallbackTest do
   end
 
   defp assert_backend_fallback(%{conn: conn, room: room}, blocked?) do
+    # A new valid snapshot reaches the loader again when the chunk was
+    # blocked. The corrupt snapshot stays unchanged, so there is no update.
+    state = if blocked?, do: "rejected", else: "failed"
     before = Enum.map(Room.things(room), &{&1.id, &1.stats.handler_calls})
 
     conn
@@ -115,6 +118,12 @@ defmodule WotexLabWorkbenchWeb.E2E.IslandFallbackTest do
     |> assert_has("[data-phx-main].phx-connected")
     |> click_button("#run-thermal", "Run experiment", exact: true)
     |> assert_has("#wl-run-result")
+    |> click_button("Pin result")
+    |> assert_path("/")
+    |> assert_has(@canvas <> "[data-wotex-island-state='#{state}']")
+    |> assert_has("[data-wotex-island-fallback] [aria-label='Workbench pins']", text: "temperature")
+    |> assert_has("#wl-board-toggle:focus")
+    |> assert_has("#wl-pin-status[role=status]", text: "Run result pinned to the board.")
 
     assert [%{id: "run-1"}] = Room.runs(room)
     assert_clean_browser(blocked?)

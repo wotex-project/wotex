@@ -1,7 +1,16 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.16. Contract: accepted. Implementation status:
+Specification version: 0.37.17. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.17 confirms an admitted Run or metric pin in a polite status
+message. A rejected pin sends no confirmation. After the panel closes,
+return lost focus to the originating canvas control, using the existing
+fallbacks when the opener is gone or unavailable. A direct link without
+an opener returns to the board menu. Preserve a new keyboard destination
+if the user moved while the reply was pending. Focus recovery must
+neither move the viewport nor repeat the command. A new pin keeps
+the existing fit-to-board behavior.
 
 Version 0.37.16 returns keyboard focus to the originating canvas control
 when a metric menu starts Pause, Resume or Refresh. Remove returns

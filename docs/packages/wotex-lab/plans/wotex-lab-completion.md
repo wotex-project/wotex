@@ -1,7 +1,14 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.15. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.16. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.16 checks WLB.11 focus after pinning a result from the Run
+panel, a composed metric query or an investigation. Confirm the pin
+kind without including the Run record or query in the announcement.
+Check that a rejected pin cannot announce success. Repeat the Run
+capture with the canvas module blocked and with an invalid initial
+snapshot. Verify the fallback pin list and focus on the board menu.
 
 Version 1.44.15 checks WLB.11 pin controls with the keyboard. Resume,
 pause and remove a restored metric. Verify removal of a captured Run.
