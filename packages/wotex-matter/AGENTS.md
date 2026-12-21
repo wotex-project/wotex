@@ -46,6 +46,11 @@ Repository-wide rules are in the root `AGENTS.md`.
 - `lib/wotex/matter/{mapping,transport,runtime_oneshot}.ex`, `runtime_relay*`:
   Form mapping, the Runtime Transport and the relay owning a Runtime stream;
   `error.ex`: structured errors and Runtime classes.
+- The [authenticated bridge record](../../docs/packages/wotex-matter/provenance/authenticated-bridge-2026-12.md)
+  separates SDK component tests, live Port checks and the installed Matter.js
+  client. Use the recorded source and archive identities when citing a result.
+  The selected Linux clock, controllers and test credentials qualify only
+  those software checks. Deployment and physical effects remain separate.
 - `lib/wotex/matter/bridge/endpoint_registry.ex`: pure WMA.09 endpoint identity,
   tombstone and restart-snapshot validation. This does not implement a native
   Matter server or alter the controller role.
@@ -57,8 +62,7 @@ Repository-wide rules are in the root `AGENTS.md`.
 - `native/{include/wotex_matter,src}/bridge_credentials.*`: explicit native
   attestation/commissioning ownership, bounded input and secret retirement.
   `native/testing/sdk_bridge_credentials_test.*` supplies pinned development
-  material only to the separate SDK test build. Production bootstrap and
-  authenticated consumer execution remain open.
+  material only to the separate SDK test build.
 - `native/include/wotex_matter/bridge_{private_file,commissioning_input}.hpp`
   and `native/src/bridge_private_file.cpp`: bounded private material snapshots,
   observed-change refusal and owned binary commissioning input. Their native
@@ -81,9 +85,9 @@ Repository-wide rules are in the root `AGENTS.md`.
   and `bridge_ethernet.hpp`: configured internal SDK resource ownership after
   explicit private loading, public identity/interface boundaries, finite window
   expiry and joined store/provider cleanup. The server binding stops discovery
-  and releases allocated advertisements before SDK memory shutdown. Separate guarded SDK lifecycle
-  fixtures verify fixed receipts in normal/sanitizer builds. Production Port
-  startup, authenticated dispatch and clock-rate qualification remain open.
+  and releases allocated advertisements before SDK memory shutdown.
+  Guarded SDK lifecycle fixtures verify fixed receipts in normal and
+  sanitizer builds.
 - `native/include/wotex_matter/bridge_control.hpp` and `native/src/bridge_input.cpp`:
   bounded first-frame open, pinned ready/closed receipts and generation-scoped
   close. `bridge_output.*` can explicitly complete an active frame before a
@@ -105,10 +109,10 @@ Repository-wide rules are in the root `AGENTS.md`.
   checked monotonic clock and signal cancellation, and uses existing stdin/stdout
   controls. `native/testing/bridge_host_test.*` executes the actual binary for
   twenty-six argument/private-input, lifecycle, observation, signal and pipe-loss
-  families. The guarded bootstrap fixture supplies explicit development material;
-  the production target has no fixture hooks. The explicit live software cohort
-  covers selected authenticated BEAM/SDK paths; wider independent controller,
-  reporting and installed-host qualification remain open.
+  families. The guarded bootstrap fixture supplies explicit development
+  material. The production target has no fixture hooks. The live checks
+  cover selected authenticated BEAM/SDK paths. Other controllers and
+  deployment environments need separate qualification.
 - `native/include/wotex_matter/bridge_sdk_process.hpp` and
   `native/src/bridge_sdk_process.cpp`: internal SDK implementation of the process
   driver port, owning explicit private loading, receiver attachment, event-loop
@@ -117,10 +121,9 @@ Repository-wide rules are in the root `AGENTS.md`.
   notifications without that lock. The guarded
   `native/testing/sdk_bridge_process_test.*` fixture uses the actual SDK and real
   pipes for sixteen lifecycle, eleven approved-observation and six synchronous
-  progress case families. Fixed read callbacks use synthetic metadata;
-  production executable assembly and authenticated
-  dispatch remain open. The explicit native build runs these cases in both modes and
-  requires exact process-specific markers and exit statuses.
+  progress case families. Fixed read callbacks use synthetic metadata.
+  The explicit native build runs these cases in both modes and requires
+  exact process-specific markers and exit statuses.
 - `native/{include/wotex_matter,src}/bridge_sdk_receiver.*`: internal installed
   consumer receiver joining current fabric/ACL/metadata guards, live opaque Thing
   resolution and scoped request/result pipes. Synchronous read/write uses approved
@@ -150,8 +153,6 @@ Repository-wide rules are in the root `AGENTS.md`.
   work queued; its borrowed progress owner remains alive through receiver Finish
   and joined SDK shutdown. Owner tests and actual provider-read pipe cases cover
   receipt-before-result, 64 observations, refusal, expiry and closure.
-  Authenticated delivery and independent reporting
-  peers remain open.
 - `native/{include/wotex_matter,src}/bridge_handoff.*`: internal bounded request
   custody borrowed by the SDK server binding; `test/native/bridge_handoff_test.cpp`
   tests deadlines, generations and closure independently of the SDK.
@@ -159,36 +160,33 @@ Repository-wide rules are in the root `AGENTS.md`.
   custody with an explicit clock and synchronous waits that release its mutex;
   `test/native/bridge_handoff_owner_test.cpp` and
   `native/testing/sdk_bridge_wait_test.*` exercise host concurrency and actual
-  SDK read waiting. Native Port and authenticated execution integration remain open.
+  SDK read waiting.
 - `native/{include/wotex_matter,src}/bridge_requests.*`: internal owned request
   metadata, bounded command payload copies and retained SDK invoke handles;
   `native/testing/sdk_bridge_requests_test.*` tests ownership with synthetic
-  principal inputs. Native Port delivery and authenticated execution integration
-  remain open.
+  principal inputs.
 - `native/{include/wotex_matter,src}/bridge_input.*`: internal bounded bridge
   result frames and an explicit cancellable descriptor reader;
   `test/native/bridge_input_test.cpp` and installed-provider real-pipe cases in
   `native/testing/sdk_bridge_wait_test.*` test correlation and custody closure.
-  Consumer-facing Port startup and authenticated execution integration remain open.
 - `native/{include/wotex_matter,src}/bridge_output.*`: bounded frame copies and
   one explicit writer, with reserved control capacity and custody closure on
   output loss. `test/native/bridge_output_test.cpp` and installed-provider cases
   in `native/testing/sdk_bridge_wait_test.*` cover pipe pressure, lock ordering
-  and cleanup. Consumer-facing Port bootstrap remains open.
+  and cleanup.
 - `native/{include/wotex_matter,src}/bridge_request_frame.*` and
   `lib/wotex/matter/bridge/{wire,arguments}.ex`: native request encoding, strict
   BEAM request decoding and correlated result encoding, preserving original
   fabric scope and opaque owned payloads. `native/testing/bridge_request_frame_test.cpp`
   and `test/wotex/matter/bridge_wire_test.exs` cover both wire directions and
-  allocation/boundary refusal. Native Port integration remains open.
+  allocation/boundary refusal.
 - `lib/wotex/matter/bridge/{clock_projection,consumer}.ex`: pure, explicitly
   qualified clock projection and an explicitly started sixteen-slot consumer
   execution owner. Required policy and explicit mapping precede exact public
   ExposedThing dispatch; staged results retain credit until collection. Tests in
   `test/wotex/matter/bridge_{clock_projection,consumer}_test.exs` cover modeled
-  expiry, policy, backpressure and cleanup. Native Port bootstrap, authenticated
-  admission, actual clock qualification and authenticated native state integration
-  remain open; the explicit connection separately owns observation delivery.
+  expiry, policy, backpressure and cleanup. The explicit connection
+  separately owns observation delivery.
 - `lib/wotex/matter/bridge/clock_probe.ex` and `native/src/bridge_input.cpp`:
   separate bounded clock controls, exact generation/probe correlation and native
   sampling under the custody mutex. Probe/sample codecs and native input tests
@@ -201,8 +199,7 @@ Repository-wide rules are in the root `AGENTS.md`.
   joined close. Configuration/Port helpers own validation, environment clearing
   and child cleanup. The real-pipe
   `bridge_{connection,connection_observation,control,port_process}_test.exs` tests
-  use scripted hosts; live BEAM/SDK admission, authenticated execution and
-  independent reporting integration remain open.
+  use scripted hosts. The live cases below drive the production executable.
 - `native/{include/wotex_matter,src}/bridge_guard.*`: retained-invoke and
   synchronous-attribute guards for exact fabric/credential scope, live metadata,
   timed/data-version requirements and current SDK ACL; `native/testing/sdk_bridge_guard_test.*` uses direct SDK APIs and
@@ -234,8 +231,7 @@ Repository-wide rules are in the root `AGENTS.md`.
 - `native/include/wotex_matter/bridge_provider.hpp`: internal SDK provider
   wrapper and explicit child receiver, preserving root metadata/operations and
   relaying notifications; `native/testing/sdk_bridge_provider_test.*` tests
-  installed routing and lifecycle refusal. Authenticated execution integration
-  remains open.
+  installed routing and lifecycle refusal.
 - `native/`: the C++17 controller host (`src/`, `include/wotex_matter/`),
   process-flow and resource test hosts (`testing/`), CMake and GN builds;
   `test/native/`: its C++ unit tests.

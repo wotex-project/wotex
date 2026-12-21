@@ -466,8 +466,8 @@ frame of at most 512 bytes including LF, with exact generation and canonical
 request-ID matching. Its bounded reader closes custody on lost, malformed or
 cancelled input and wakes waits without an SDK lock. Host and installed-provider
 real-pipe tests cover fragmentation, stale IDs, expiry, EOF and cancellation in
-normal and sanitizer builds. Consumer Port startup and authenticated execution
-integration remain open.
+normal and sanitizer builds. The [live bridge checks](../../docs/packages/wotex-matter/provenance/authenticated-bridge-2026-12.md)
+exercise Port startup and authenticated dispatch with the installed consumer.
 The internal output owner retains sixteen bounded request frames and four
 reserved controls, including an active write. Its explicitly started writer
 never performs I/O in an SDK callback; closure, cancellation and idle or blocked
@@ -516,9 +516,9 @@ Retained invokes require a guard for the current fabric realm, live command
 metadata and SDK ACL before admission and completed rendering. Direct SDK tests
 cover revocation, credential update/rollback, fabric-index reuse and endpoint
 retirement; supplied callback principals remain synthetic test fixtures.
-The live cohort below exercises commissioning, selected authenticated dispatch,
-subscription reports and a separately built SDK controller. Wider workflows and
-independent ecosystems remain open.
+The live checks below exercise commissioning, authenticated dispatch and
+subscription reports with a separately built SDK controller. The independent
+Matter.js check covers a smaller set of interactions.
 
 The explicit native build also produces `wotex-matter-bridge-host` in each
 bridge build's `obj/examples/wotex-matter-host/bin/` directory. Its manifest's
@@ -547,10 +547,10 @@ keystore; a challenge verified against the NOC refuses absent or mismatched
 stored signing keys before readiness. The explicit Linux cohort checks
 that BEAM and the live Port child share the Linux time namespace and
 sample `CLOCK_MONOTONIC` directly with a rate ratio of one. This qualifies
-only that runtime, kernel and clock source. The installed software checks
-also define a separate Matter.js client for the two endpoints. Software
-checks establish no physical device, certification or household controller
-coverage.
+only that runtime, kernel and clock source. An installed Matter.js client
+read both endpoints, subscribed to the light and checked an approved On,
+a refused Off and an approved Off after subscription closure. These checks
+leave physical devices, household controllers and certification unqualified.
 
 The per-packet native checks create their own temporary work directory, run in
 Docker and resolve sources from `packages/wotex-matter`:
