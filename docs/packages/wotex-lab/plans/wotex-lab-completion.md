@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.42.5. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.43.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.43.0 adds offline installation of the packed TypeScript
+client to WLB-C10. Compare the public package files with the generated
+projection, run all nine operations through the same import and verify
+that malformed archives, changed bytes and extra packages fail the check.
+Keep published adoption separate.
 
 Version 1.42.5 checks WLB-C13 with a blocked session registry and
 room supervisor. Observe one admission per event, a stable denial,

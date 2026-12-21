@@ -10,7 +10,9 @@
 
 Code.require_file("support/archive_repository.exs", __DIR__)
 Code.require_file("support/child_environment.exs", __DIR__)
+Code.require_file("support/client_archive.exs", __DIR__)
 Code.require_file("support/distribution.exs", __DIR__)
+Code.require_file("support/typescript_client.exs", __DIR__)
 Code.require_file("support/reference_inputs.exs", __DIR__)
 Code.require_file("support/source_archive.exs", __DIR__)
 Code.require_file("support/renderer_sources.exs", __DIR__)
@@ -21,10 +23,12 @@ defmodule Wotex.Lab.BuildArtifacts do
   alias Wotex.Lab.Check.{
     ArchiveRepository,
     ChildEnvironment,
+    ClientArchive,
     Distribution,
     ReferenceInputs,
     RendererSources,
-    SourceArchive
+    SourceArchive,
+    TypeScriptClient
   }
 
   alias Wotex.Lab.Evidence.Digest
@@ -35,8 +39,12 @@ defmodule Wotex.Lab.BuildArtifacts do
   @spec run([String.t()]) :: :ok
   def run(argv) do
     {output, workbench_release?, candidates} = parse!(argv)
-    create_output!(output)
     root = Path.expand("..", __DIR__)
+    revision = ArchiveRepository.revision(root)
+    client = Path.join(root, "clients/typescript")
+    generated = TypeScriptClient.project!(root, revision)
+    :ok = TypeScriptClient.check_source!(client, generated)
+    create_output!(output)
     hex = Path.join(output, "hex")
     npm = Path.join(output, "npm")
     source = Path.join(output, "source")
@@ -62,7 +70,7 @@ defmodule Wotex.Lab.BuildArtifacts do
       Path.join(source, "wotex-lab-nerves-rpi4.tar")
     )
 
-    npm!(root, npm)
+    npm!(client, npm, generated)
 
     if workbench_release? do
       workbench_release!(root, output, candidates)
@@ -72,7 +80,6 @@ defmodule Wotex.Lab.BuildArtifacts do
     {:ok, lab_digest} = ReferenceInputs.digest(root)
     {:ok, archive_digest} = Digest.tree(hex, ["*.tar"])
     source_digest = combined_source_digest(root, lab_digest, archive_digest)
-    revision = ArchiveRepository.revision(root)
     {:ok, manifest} = Distribution.build_manifest(output, revision, source_digest)
     {:ok, encoded} = Distribution.encode(manifest)
     File.write!(Path.join(output, "manifest.json"), encoded)
@@ -128,8 +135,7 @@ defmodule Wotex.Lab.BuildArtifacts do
     end
   end
 
-  defp npm!(root, output) do
-    client = Path.join(root, "clients/typescript")
+  defp npm!(client, output, generated) do
     npm = System.find_executable("npm") || abort("npm is required to build the generated client")
 
     run!(npm, ["test", "--ignore-scripts"], client, "TypeScript client tests")
@@ -137,7 +143,7 @@ defmodule Wotex.Lab.BuildArtifacts do
     run!(npm, ["pack", "--pack-destination", output, "--ignore-scripts"], client, "npm package")
 
     case Path.wildcard(Path.join(output, "*.tgz")) do
-      [_] -> :ok
+      [archive] -> ClientArchive.check!(archive, client, generated)
       files -> abort("npm package produced #{length(files)} archives")
     end
   end

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ControlApiError, WotexLabClient } from "../dist/index.js";
+import { ControlApiError, WotexLabClient } from "@wotex/lab-client";
 
 const json = (body, init = {}) =>
   new Response(JSON.stringify(body), {

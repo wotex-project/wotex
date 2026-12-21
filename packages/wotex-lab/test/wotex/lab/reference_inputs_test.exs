@@ -21,6 +21,10 @@ defmodule Wotex.Lab.ReferenceInputsTest do
              bin/check_workbench_archive.exs bin/check_oci_source.exs bin/check_oci_runtime.exs
              bin/support/oci_runtime.exs
              bin/support/archive_repository.exs bin/support/child_environment.exs
+             bin/generate_typescript_client.exs bin/support/typescript_client.exs bin/support/client_archive.exs
+             clients/typescript/LICENSE clients/typescript/README.md clients/typescript/package.json
+             clients/typescript/src/index.ts clients/typescript/dist/index.js
+             clients/typescript/dist/index.d.ts clients/typescript/test/client.test.mjs
              bin/support/compatibility_review.exs
              bin/support/distribution.exs bin/support/renderer_sources.exs
              bin/support/reference_inputs.exs bin/support/reference_runner.exs

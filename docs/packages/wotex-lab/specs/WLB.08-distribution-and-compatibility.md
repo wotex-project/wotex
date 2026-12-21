@@ -1,10 +1,10 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.11.0. Contract: accepted. Source status: the workspace
+Specification version: 0.12.0. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
-generated npm client source gate are implemented. The base archive gate proves
+generated npm client installation check are implemented. The base archive gate proves
 both a fresh Mix project and a fresh `Mix.install` consumer against the same
 private registry with Git unavailable. The contained reference consumer, local
 artifact builder, distribution validator, offline static-documentation builder
@@ -21,6 +21,23 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.12.0 checks the exact generated client during local artifact
+assembly. Before packaging, render all six files from the OpenAPI
+projection and the Lab license. Match the regular source files byte for
+byte. Require the five published members once each, including both
+`dist` files, the license, README and package metadata. Exclude source
+and tests. Bound compressed and expanded input separately at 128 KiB.
+Compare member types, lengths, names and bytes before installation.
+
+Install a private copy of that archive with npm offline and lifecycle
+scripts disabled. Use a fresh project and cache outside the package
+tree. Check the installed files and absence of additional packages
+before and after running the Node tests through the public package
+name. Recheck the archive bytes, report their SHA-256 and remove the
+temporary project. Include the generator, client files and acceptance
+tests in the source digest. The local installation grants no publication
+or registry adoption status.
 
 Version 0.11.0 keeps the ordinary Workbench reference run independent of
 Maude. When the operator supplies the engine, it also exercises the installed
@@ -415,9 +432,9 @@ inspects every archive path. OCI provides the full disposable host with least-pr
 read-only base filesystem, quotas, ephemeral instance storage, health/cleanup
 checks and optional digest-pinned broker. npm is schema-generated control
 client code. The checked-in `clients/typescript/` projection has no runtime
-dependencies and its gate runs Node behavior tests plus `npm pack --dry-run`;
-this is source/archive-shape evidence, not registry publication or an
-installed-artifact smoke. Hosted sessions expire, isolate users and cannot
+dependencies and its gate runs Node behavior tests plus `npm pack --dry-run`.
+The local artifact builder also checks the actual tarball in a fresh
+offline installation. Hosted sessions expire, isolate users and cannot
 reach arbitrary devices; DNS/domain/deployment actions remain operator-owned.
 
 The checked-in Workbench Dockerfile uses the pinned multi-architecture digest

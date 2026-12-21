@@ -1,9 +1,29 @@
 defmodule Wotex.Lab.Check.TypeScriptClient do
   @moduledoc false
 
+  alias Wotex.Lab.{Documentation, Graph}
+  alias Wotex.Lab.Graph.Interfaces
+
   @operations ~w(listScenarios readScenario readEvidence readMetricsCatalogue queryMetrics readRun startRun cancelRun approveDecision)
   @max_response_bytes 1_048_576
   @max_request_bytes 4_096
+
+  @spec project!(Path.t(), String.t()) :: %{String.t() => String.t()}
+  def project!(root, revision) do
+    {:ok, catalogue_path} = Documentation.resolve(root, "docs/specs/catalogue.yaml")
+    catalogue = YamlElixir.read_from_file!(catalogue_path)
+    {:ok, graph} = Graph.generate(catalogue: catalogue, revision: revision, root: root)
+    render(Interfaces.openapi(graph), File.read!(Path.join(root, "LICENSE")))
+  end
+
+  @spec check_source!(Path.t(), map()) :: :ok
+  def check_source!(client, files) do
+    Enum.each(files, fn {relative, expected} ->
+      path = Path.join(client, relative)
+      %{type: :regular} = File.lstat!(path)
+      File.read(path) == {:ok, expected} || raise "generated client drift: #{relative}"
+    end)
+  end
 
   @spec render(map(), String.t()) :: %{String.t() => String.t()}
   def render(openapi, license) when is_map(openapi) and is_binary(license) do

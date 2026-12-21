@@ -2,13 +2,9 @@ Code.require_file("support/typescript_client.exs", __DIR__)
 Code.require_file("support/child_environment.exs", __DIR__)
 
 alias Wotex.Lab.Check.{ChildEnvironment, TypeScriptClient}
-alias Wotex.Lab.{Documentation, Graph}
-alias Wotex.Lab.Graph.Interfaces
 
 root = Path.expand("..", __DIR__)
 target = Path.join(root, "clients/typescript")
-{:ok, catalogue_path} = Documentation.resolve(root, "docs/specs/catalogue.yaml")
-catalogue = YamlElixir.read_from_file!(catalogue_path)
 
 {revision, 0} =
   System.cmd("git", ["-C", root, "rev-parse", "HEAD"],
@@ -16,8 +12,7 @@ catalogue = YamlElixir.read_from_file!(catalogue_path)
     stderr_to_stdout: true
   )
 
-{:ok, graph} = Graph.generate(catalogue: catalogue, revision: String.trim(revision), root: root)
-files = TypeScriptClient.render(Interfaces.openapi(graph), File.read!(Path.join(root, "LICENSE")))
+files = TypeScriptClient.project!(root, String.trim(revision))
 
 case System.argv() do
   ["--write"] ->
@@ -27,13 +22,10 @@ case System.argv() do
       File.write!(path, content)
     end)
 
-    IO.puts("generated @wotex/lab-client #{graph["package"]["version"]}")
+    IO.puts("generated @wotex/lab-client #{Jason.decode!(files["package.json"])["version"]}")
 
   ["--check"] ->
-    Enum.each(files, fn {relative, expected} ->
-      path = Path.join(target, relative)
-      File.read(path) == {:ok, expected} || raise "generated client drift: #{relative}"
-    end)
+    :ok = TypeScriptClient.check_source!(target, files)
 
     {_, 0} =
       System.cmd("node", ["--test"],
@@ -43,7 +35,7 @@ case System.argv() do
       )
 
     {pack, 0} =
-      System.cmd("npm", ["pack", "--dry-run", "--json"],
+      System.cmd("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"],
         cd: target,
         env: ChildEnvironment.scrubbed(),
         stderr_to_stdout: true

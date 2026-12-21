@@ -454,7 +454,10 @@ and in its own build path (`_build/no_optional_deps`), and
 dependency answer with typed errors. The generated TypeScript
 client in `clients/typescript/` is written by
 `WOTEX_PATH_DEPS=1 mix run --no-start bin/generate_typescript_client.exs --write`
-(`--check` runs the drift, Node test and `npm pack --dry-run` check).
+and checked with `--check`. The client tests import `@wotex/lab-client`.
+The local artifact builder additionally installs the actual tarball in
+a fresh offline npm project. It checks all five files against the
+generated projection and repeats the tests there.
 
 ## License
 
