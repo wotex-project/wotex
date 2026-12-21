@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.42.0-target.
+Version: 0.43.0-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -738,6 +738,15 @@ SDK controller MUST exercise the four finite writable child attributes and
 preserved native state after consumer denial. This is shared-SDK software
 qualification, not independent-stack, ecosystem, physical or certification proof.
 
+The live process-loss case MUST distinguish an interrupted command from
+idle bridge loss. Confirm handler entry, an unknown effect and retirement
+without approval. Reopen the stored controller and bridge without fresh
+commissioning. Require an authenticated read on the other endpoint with
+the same fabric identity, controller principal, root and NOC digest and a
+new bridge generation. Check the correlated receipt and no replay through
+idle shutdown. After terminating the idle bridge, the independent local
+controller process MUST still answer a health probe.
+
 The separately built SDK controller MUST exercise all twenty-two selected child
 command paths through captured CASE principal/path metadata, required consumer
 policy and public ExposedThing dispatch. It MUST check native response status
@@ -827,6 +836,28 @@ clock evidence fails the fixture.
 This establishes an installed shared-SDK check on the selected target.
 An independent stack, an ecosystem controller, device effects and
 certification require separate evidence.
+
+### Independent software controller
+
+In the [independent software profile](../plans/exposed-bridge-profile.md#independent-software-controller),
+a separate implementation MUST commission the installed test bridge and
+establish a CASE session. The client MUST read the light and temperature
+sensor and subscribe to the light. The initial false value and a subsequent
+approved On command MUST produce reports with distinct data versions.
+The changed value and version MUST match a fresh read.
+
+When consumer policy refuses Off, the client MUST receive
+`UnsupportedAccess` (0x7e). No handler may receive that request. Restoring
+permission MUST leave the value and version unchanged. The client then
+closes its subscription locally and issues a new Off command. Require a
+successful response, a fresh false read with a changed version and no
+further client delivery during the observation interval. Local closure
+does not prove immediate removal of a subscription on the server.
+
+The harness MUST match the authenticated principal, paths, decisions and
+handler calls across these steps. It MUST check the controller installation
+before startup and after shutdown. Development trust stays confined to
+the private fixture. The shared-SDK checks remain required.
 
 ### Native callback custody
 

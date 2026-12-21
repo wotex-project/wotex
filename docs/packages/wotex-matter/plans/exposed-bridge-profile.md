@@ -1,6 +1,6 @@
 # Exposed bridge software profile
 
-Version: 1.38.0. Finite WMA.09 implementation target. The
+Version: 1.39.0. Finite WMA.09 implementation target. The
 [catalogue](../specs/catalogue.yaml) records implementation separately.
 Model generation, native storage, internal SDK server lifecycle and dynamic
 endpoint bindings, bounded BEAM consumer execution and explicit BEAM process
@@ -23,6 +23,12 @@ custody, consumer denial and root fabric removal. Wider independent-stack,
 report-flow and installed-host qualification remains open. The
 [command and fabric record](../provenance/bridge-command-fabrics-2026-10.md)
 binds the executed shared-SDK scope and exact identities.
+
+The live process-loss case interrupts a command during consumer dispatch.
+It checks stored recovery with an authenticated Temperature Sensor read,
+then stops the idle bridge and probes the independently owned controller.
+Neither the new generation nor a successful local probe determines the
+effect of the interrupted command.
 
 The installed invoke guard validates command fields after bounded copying and
 before request/handler admission. All 22 selected commands require their declared
@@ -68,6 +74,21 @@ its child namespace and the live bridge's namespace. Match the clock type
 and inode in each procfs link. This binds the two readers to the same
 kernel clock for this fixture. A missing procfs entry cannot select a
 different clock.
+
+### Independent software controller
+
+Use the [independent controller check](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/independent/README.md)
+with the same installed consumer. Select Matter.js 0.18.2 on Node.js
+26.15.1 for Linux x86-64. Keep the controller, lock, offline installation
+and runtime on a separate read-only mount. Check its exact file inventory
+and contents before and after each run. Supply both approved measurements
+from outside the installation. Use a fresh private network and store for
+each binary selection.
+
+Use only the two pinned development roots. Disable remote certificate and
+ledger lookups. Require the exact informational pair `CertificationTypeTest`
+and `PaaTrustStoreTimeMismatch` for this fixture. Reject any other findings.
+This exception applies only to commissioning this test server.
 
 ## Source and generated data
 

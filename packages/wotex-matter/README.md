@@ -98,8 +98,35 @@ Runtime profile factories, classified failures, pre-acquisition selector/input
 validation, and public ConsumedThing coverage for values, deadlines, result
 identity, retries, credentials and stream cleanup. P09 executes the pinned
 software-peer execution of P07's interop scenarios and the complete controller
-workflow; both required Linux BEAM lanes pass with all 36 required software
-cases executed.
+workflow. The software acceptance inventory identifies the controller
+and server cases separately.
+
+### Exposing Things through a bridge
+
+Choose the server role explicitly. The
+[bridge profile](../../docs/packages/wotex-matter/plans/exposed-bridge-profile.md)
+covers an On/Off Light and a Temperature Sensor. Start one
+`Wotex.Matter.Bridge.Connection` per generation with a consumer-owned
+process, a pinned bridge host, a private bootstrap configuration, qualified
+clocks, an authorization policy and exact ExposedThing routes. Give the
+bridge and each controller distinct stores, credentials and network ports.
+Keep the endpoint registry and its retired IDs across restarts.
+
+Decide which Things may be exported before constructing routes. Exclude the
+bridge's own advertised endpoints and reject any route through another
+bridge that can return to this generation. For example, a consumer that
+imports multiple bridges can keep an explicit list of permitted sources
+and refuse a source with unknown or cyclic ancestry. Never turn a returned
+report into an automatic Action. Check current fabric identity, principal,
+operation and concrete path before dispatch. A reused numeric fabric ID
+does not transfer approval.
+
+Only the connection owner submits approved observations with
+`Wotex.Matter.Bridge.Connection.observe/3`. Check the correlated receipt.
+If the channel disappears after a mutation, keep its effect unknown.
+Reopen the original stores explicitly and read current state before
+deciding whether to authorize further work. Do not retry the lost command
+or infer a physical effect from the new session.
 
 ## Quick start
 
@@ -460,9 +487,8 @@ explicitly started, bounded execution owner with required consumer policy,
 exact ExposedThing routes and explicit input/result mapping. Policy precedes
 public Runtime dispatch, every stage shares the original deadline, and sixteen
 slots include results until receiver collection. Receiver/owner/supervisor loss
-and expiry reap owned tasks without retry. The future native Port owner must
-preserve request order, monitor this execution owner and close native custody
-on its loss. The production entry and live cohort separately qualify the selected
+and expiry reap owned tasks without retry. The Port owner preserves
+request order, monitors the execution owner and closes native custody on loss. The production entry and live cohort separately qualify the selected
 bootstrap, authenticated admission and approved-observation paths.
 `Wotex.Matter.Bridge.ClockProbe` supplies bounded, generation/ID-correlated
 clock controls. Native input samples the same serialized clock and writes
@@ -511,15 +537,20 @@ execute the actual binary with explicit development material and real pipes.
 The software lane joins the public BEAM connection to actual commissioning,
 CASE requests, consumer policy/ExposedThing dispatch, approved observations and
 subscription reports. An independently built pinned SDK `chip-tool` exercises
-the four writable child attributes. Four live families include denial, SDK ACL
-refusal before consumer delivery, original expiry, process loss and stored
-fabric/endpoint reuse. Controller signing keys persist in the SDK operational
+the four writable child attributes. The shared-SDK checks cover consumer
+denial, SDK ACL refusal before dispatch, original expiry, process loss,
+stored fabric and endpoint reuse, the 22 selected commands, two fabrics,
+conflicting writes and subscription cancellation. A fresh authenticated
+read checks stored authority after an interrupted command. A separate
+local health probe checks the controller after idle bridge loss. Controller signing keys persist in the SDK operational
 keystore; a challenge verified against the NOC refuses absent or mismatched
 stored signing keys before readiness. The explicit Linux cohort checks
-and samples the OS `CLOCK_MONOTONIC` value directly in both domains with a rate
-ratio of one. This qualifies only that runtime/kernel/source cohort. Wider
-command/fabric/report workflows, independent ecosystems and installed platforms
-remain open.
+that BEAM and the live Port child share the Linux time namespace and
+sample `CLOCK_MONOTONIC` directly with a rate ratio of one. This qualifies
+only that runtime, kernel and clock source. The installed software checks
+also define a separate Matter.js client for the two endpoints. Software
+checks establish no physical device, certification or household controller
+coverage.
 
 The per-packet native checks create their own temporary work directory, run in
 Docker and resolve sources from `packages/wotex-matter`:

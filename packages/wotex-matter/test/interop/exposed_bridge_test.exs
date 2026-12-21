@@ -270,6 +270,12 @@ defmodule Wotex.Matter.ExposedBridgeInteropTest do
     on_exit(fn -> File.rm_rf!(root) end)
     {:ok, owner} = SoftwareExposedBridge.start_link(parent: self(), fixture: fixture, root: root)
     on_exit(fn -> if Process.alive?(owner), do: GenServer.stop(owner) end)
+    {generation, scope} = interrupt_command(fixture, root, owner)
+    SoftwareExposedBridge.reopen!(root)
+    verify_controller_after_loss(fixture, root, generation, scope)
+  end
+
+  defp interrupt_command(fixture, root, owner) do
     {:ok, session} = Matter.connect(SoftwareExposedBridge.controller_options(fixture, root))
 
     try do
@@ -287,32 +293,67 @@ defmodule Wotex.Matter.ExposedBridgeInteropTest do
         end)
 
       assert_policy(:invoke, 3, 6, 1)
-      assert_receive {:bridge_handler, worker, :invokeaction, "set", _}, 1000
+      assert_receive {:bridge_handler, worker, :invokeaction, "set", context}, 1000
       worker_monitor = Process.monitor(worker)
-      connection = SoftwareExposedBridge.call(owner, :connection)
-      {:links, links} = Process.info(connection, :links)
-      [port] = Enum.filter(links, &is_port/1)
-      {:os_pid, native} = Port.info(port, :os_pid)
-
-      assert {_, 0} =
-               ProcessCommand.run("/bin/kill", ["-KILL", Integer.to_string(native)],
-                 stderr_to_stdout: true
-               )
-
-      assert_receive {:bridge_lost, ^connection, _, %Error{effect: :unknown}}, 1500
+      request = context.metadata.matter_bridge.request
+      kill_bridge(owner, request.generation, :unknown)
       assert_receive {:DOWN, ^worker_monitor, :process, ^worker, _}, 1000
       assert {:error, %Error{effect: :unknown}} = Task.await(caller, 3000)
       refute_receive {:bridge_approved, _, _}, 0
-
-      assert {_, status} =
-               ProcessCommand.run("/bin/kill", ["-0", Integer.to_string(native)],
-                 stderr_to_stdout: true
-               )
-
-      assert status != 0
+      {request.generation, request.fabric_scope}
     after
       assert :ok = Matter.disconnect(session)
     end
+  end
+
+  defp verify_controller_after_loss(fixture, root, old_generation, old_scope) do
+    {:ok, owner} = SoftwareExposedBridge.start_link(parent: self(), fixture: fixture, root: root)
+    on_exit(fn -> if Process.alive?(owner), do: GenServer.stop(owner) end)
+    {:ok, session} = Matter.connect(SoftwareExposedBridge.controller_options(fixture, root, true))
+
+    try do
+      assert_read(session, @sensor, :i16, 2100)
+      assert_policy(:read, 4, 0x0402, 0)
+      assert_receive {:bridge_handler, _, :readproperty, "temperature", context}, 1000
+      assert_receive {:bridge_approved, id, {:ok, :applied}}, 1000
+      assert context.request_id == id
+      request = context.metadata.matter_bridge.request
+      assert request.generation != old_generation
+      keys = [:fabric_id, :bridge_node, :root_public_key, :noc_sha256]
+      assert Map.take(request.fabric_scope, keys) == Map.take(old_scope, keys)
+
+      assert {:ok, %{pending: 0, observations: 0, probing: false}} =
+               SoftwareExposedBridge.call(owner, :status)
+
+      kill_bridge(owner, request.generation, :none)
+      assert {:ok, %{"status" => "ready"}} = Matter.Native.health(session.handle)
+      refute_receive {:bridge_handler, _, :invokeaction, _, _}, 0
+      refute_receive {:bridge_policy, %{operation: :invoke}, _}, 0
+    after
+      assert :ok = Matter.disconnect(session)
+    end
+  end
+
+  defp kill_bridge(owner, generation, effect) do
+    connection = SoftwareExposedBridge.call(owner, :connection)
+    {:links, links} = Process.info(connection, :links)
+    [port] = Enum.filter(links, &is_port/1)
+    {:os_pid, native} = Port.info(port, :os_pid)
+
+    assert {_, 0} =
+             ProcessCommand.run("/bin/kill", ["-KILL", Integer.to_string(native)],
+               stderr_to_stdout: true
+             )
+
+    assert_receive {:bridge_lost, ^connection, ^generation, %Error{effect: ^effect}}, 1500
+
+    assert {_, status} =
+             ProcessCommand.run("/bin/kill", ["-0", Integer.to_string(native)],
+               stderr_to_stdout: true
+             )
+
+    assert status != 0
+    GenServer.stop(owner)
   end
 
   defp fixture do

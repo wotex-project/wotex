@@ -1,0 +1,9 @@
+{
+  "name": "bridge-peer",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@matter/main": "0.18.2",
+    "@matter/nodejs": "0.18.2"
+  }
+}

@@ -1,7 +1,8 @@
 # Wotex Matter usage rules
 
-These rules describe the completed WMA.01–WMA.08 contract. The package
-catalogue records implementation status separately.
+These rules describe the controller and finite exposed bridge profile under
+the completed Matter specification and delivery contract.
+The package catalogue records implementation status separately.
 
 - Start the first-party native controller only with explicit executable,
   fabric, node, trust, credential and controller-storage configuration. The
@@ -20,3 +21,13 @@ catalogue records implementation status separately.
 - Treat commissioning, writes and commands as non-idempotent unless stronger
   device evidence exists. A successful Matter status is not proof of physical
   effect or authority for another operation.
+- Give the bridge its own owner, pinned executable, private configuration,
+  credentials, store and network ports. Qualify the clocks and minimum rate
+  for each deployment. Preserve endpoint identities and retire removed IDs.
+- Export only approved Things. Reject self-discovery and cyclic routes
+  through other bridges. Authorize each principal, fabric, path and operation
+  before ExposedThing dispatch. Reassess authority after recommissioning.
+- Submit approved observations explicitly from the connection owner and
+  check their receipts. Never feed reports back into commands. If a
+  submitted mutation loses its channel, keep the outcome unknown and
+  reconcile with fresh evidence before authorizing another operation.

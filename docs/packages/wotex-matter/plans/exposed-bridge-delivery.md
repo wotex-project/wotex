@@ -1,6 +1,6 @@
 # Exposed bridge delivery plan
 
-Version: 1.41.0. This plan covers the WMA.09 server target. The controller
+Version: 1.42.0. This plan covers the WMA.09 server target. The controller
 contract remains separate. The catalogue records execution status.
 
 The pure endpoint registry now allocates monotonically, tombstones removed
@@ -976,7 +976,20 @@ establish independent ecosystem or physical results.
 
 ## 4. Isolation and recovery
 
-Test commissioning window expiry, revoked fabric, malformed TLV, resource exhaustion, native process loss, store failure and consumer timeout. Server failure must not corrupt the independently owned controller role. Self-discovery and bridge-of-bridge compositions need an explicit consumer policy so reported state cannot loop into repeated commands.
+Test commissioning window expiry, revoked fabric, malformed TLV, resource
+exhaustion, native process loss, store failure and consumer timeout. Server
+failure must not corrupt the independently owned controller role.
+Self-discovery and bridge-of-bridge compositions need an explicit consumer
+policy so reported state cannot loop into repeated commands.
+
+Interrupt an authorized command after handler entry. Require an unknown
+effect, a retired worker and no approval. Reopen both stores without
+commissioning. Read the other endpoint under the same controller principal,
+root and operational certificate in a fresh bridge generation. Check the
+observation receipt and absence of replay. After the work drains, stop
+the bridge process again and require a successful local controller probe.
+An idle bridge loss and an outstanding mutation have different effects.
+Do not require a controller transport that timed out to remain open.
 
 ### Exact-artifact integration
 
@@ -992,6 +1005,19 @@ Record the build revision and tree, harness revision, all artifact
 digests, offline lock, runtime image, test and module counts, duration,
 cleanup and excluded targets. Require the exact live Port and Linux
 time namespace check during each startup, including stored reopen.
+
+### Independent client
+
+Run the [independent controller](exposed-bridge-profile.md#independent-software-controller)
+against the installed server in both modes. Check a wrong controller pin
+and a substituted file before commissioning. Record the controller source,
+runtime and dependency identities separately from the native payload.
+Require the same authenticated subject across reads, subscription and
+commands. Compare the client's reports, command statuses and fresh
+reads with the server's policy and handler records. Require a clean exit,
+no skipped case and no leftover process or controller state. A separate
+implementation on one software target provides no evidence about other
+products, radios or physical actuators.
 
 ## 5. Evidence order
 

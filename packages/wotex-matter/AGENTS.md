@@ -250,13 +250,14 @@ Repository-wide rules are in the root `AGENTS.md`.
   `test/support/software/exposed_bridge.exs`: four explicit live production-host
   families joining public BEAM policy/ExposedThing dispatch to actual PASE/CASE,
   approved observations, subscription reports, current consumer/SDK denial,
-  expiry, killed mutations, persistent restart and a separately built SDK
+  expiry, interrupted mutations, stored recovery, idle process loss,
+  controller health, persistent restart and a separately built SDK
   `chip-tool` exercising all four writes. The guarded SDK bootstrap fixture
   exports explicit private development material and replaces/removes a controller
   signing key only for its refusal probes. The cohort checks/samples the Linux OS
   `CLOCK_MONOTONIC` value directly; it supplies no default library clock or policy.
   Root software receipts include the production/material binaries and SDK peer.
-- `test/interop/exposed_bridge_commands_test.exs`: two additional shared-SDK
+- `test/interop/exposed_bridge_commands_test.exs`: three additional shared-SDK
   live families exercise all twenty-two selected native command paths, response
   fields and approved scene snapshots; independent controller stores establish
   two fabrics and check group/scene isolation, consumer denial and root fabric
@@ -349,6 +350,9 @@ explicit software lane. Run `mix pkg wotex-matter test bin/archive_members_test.
 for archive identity changes. Keep the existing six synthetic consumer cases.
 The live lane requires pinned archives, a matching software build, private
 test state and a dedicated isolated network. Keep raw SDK logs private.
+The independent check in `bin/installed/independent/README.md` also needs
+a separately pinned offline Matter.js installation. Keep test trust,
+controller state and dependencies outside the package archive.
 
 A native-only workspace cannot be reused for a software build. Native C++
 changes require the affected native lanes; see the README Development section.
