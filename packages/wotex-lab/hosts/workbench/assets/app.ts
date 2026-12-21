@@ -42,6 +42,30 @@ const csrf = document.querySelector<HTMLMetaElement>("meta[name='csrf-token']")?
 interface BoardSearchHook {
   el: HTMLElement
   hadFocus?: boolean
+  noticeTimer?: number
+}
+
+const clearBoardNotice = (hook: BoardSearchHook) => {
+  window.clearTimeout(hook.noticeTimer)
+  hook.noticeTimer = undefined
+}
+
+// Let the list update immediately. A screen reader can discard a live
+// announcement delivered in the same burst as typing and list mutations.
+const announceBoardResults = (hook: BoardSearchHook) => {
+  clearBoardNotice(hook)
+  const summary = hook.el.querySelector("#wl-board-search-count")?.textContent
+  const notice = hook.el.querySelector("#wl-board-search-status")
+  if (!summary || !notice || notice.textContent === summary) {
+    return
+  }
+  hook.noticeTimer = window.setTimeout(() => {
+    hook.noticeTimer = undefined
+    const input = hook.el.querySelector<HTMLInputElement>("#wl-board-search-query")
+    if (input && input.value === hook.el.dataset.resultsFor) {
+      notice.textContent = summary
+    }
+  }, 300)
 }
 
 const WotexBoardSearch = createLiveViewHook<BoardSearchHook>({
@@ -59,12 +83,18 @@ const WotexBoardSearch = createLiveViewHook<BoardSearchHook>({
   },
 
   updated: (hook) => {
+    announceBoardResults(hook)
     if (hook.hadFocus && document.activeElement === document.body) {
       hook.el.querySelector<HTMLElement>("#wl-board-search-query")?.focus({
         preventScroll: true,
       })
     }
   },
+
+  disconnected: clearBoardNotice,
+  reconnected: announceBoardResults,
+
+  destroyed: clearBoardNotice,
 })
 
 const boardSearchResultIndex = (key: string, current: number, count: number, inQuery: boolean) => {

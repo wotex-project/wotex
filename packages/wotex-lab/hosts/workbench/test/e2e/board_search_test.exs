@@ -37,7 +37,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     |> click_button("Board menu")
     |> click_button("Search board")
     |> assert_has(@input <> ":focus")
-    |> assert_has("#wl-board-search-content", text: "Your board is empty")
+    |> assert_has("#wl-board-search-status[role=status]", text: "Your board is empty")
 
     assert {:ok, %{room: nil}} = Sessions.verify(token)
 
@@ -54,10 +54,13 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     |> press("#wl-board-toggle", "ControlOrMeta+k")
     |> assert_has(@input <> ":focus")
     |> assert_has(@results <> " button", count: 4)
+    |> assert_has(@input <> "[aria-describedby=wl-board-search-status]")
+    |> assert_has("#wl-board-search-status[role=status]", text: "4 results")
     |> BrowserAccessibility.audit(:search_results)
     |> capture("desktop")
     |> fill_in("Search board", with: "THERMOstat 01")
     |> assert_has(@results <> " button", count: 1)
+    |> assert_has("#wl-board-search-status[role=status]", text: "1 result")
     |> press(@input, "ArrowDown")
     |> assert_has("#wl-search-result-thing-thermostat:focus")
     |> press(":focus", "Enter")
@@ -74,6 +77,55 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     |> assert_has("#wl-board-toggle:focus")
 
     assert viewport(conn) == before
+    assert_inert(token)
+  end
+
+  test "a late count cannot announce an earlier query", %{conn: conn, token: token} do
+    conn =
+      conn
+      |> visit("/")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> click_button("Start room")
+      |> assert_has(".svelte-flow__node[data-id='thing-thermostat']")
+      |> press("#wl-board-toggle", "ControlOrMeta+k")
+      |> assert_has("#wl-board-search-status", text: "4 results")
+
+    # Let the server return one match, then stage a new edit before its own
+    # input event. The previous reply must not read the wrong count aloud.
+    conn
+    |> evaluate(
+      """
+      (() => {
+        const input = document.querySelector('#wl-board-search-query');
+        const count = document.querySelector('#wl-board-search-count');
+        const observer = new MutationObserver(() => {
+          if (count.textContent === '1 result') {
+            observer.disconnect();
+            input.value = 'new edit';
+          }
+        });
+        observer.observe(count, {childList: true, subtree: true, characterData: true});
+        return true;
+      })()
+      """,
+      &assert(&1 == true)
+    )
+    |> fill_in("Search board", with: "thermostat")
+    |> assert_has("#wl-board-search-count", text: "1 result")
+    |> evaluate(
+      """
+      new Promise(resolve => setTimeout(() => resolve([
+        document.querySelector('#wl-board-search-query').value,
+        document.querySelector('#wl-board-search-status').textContent
+      ]), 600))
+      """,
+      &assert(&1 == ["new edit", "4 results"])
+    )
+    |> press(@input, "ControlOrMeta+a")
+    |> press(@input, "z")
+    |> assert_has("#wl-board-search-status[role=status]", text: "No matches")
+    |> assert_has(@input <> ":focus")
+
     assert_inert(token)
   end
 
@@ -113,11 +165,12 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     |> press(":focus", "ControlOrMeta+k")
     |> assert_has(@input <> ":focus")
     |> fill_in("Search board", with: "no such object")
-    |> assert_has("#wl-board-search-content", text: "No matches")
+    |> assert_has("#wl-board-search-status[role=status]", text: "No matches")
     |> click_button("Clear search")
     |> assert_has(@input <> ":focus")
     |> evaluate("document.querySelector('#wl-board-search-query').value", &assert(&1 == ""))
     |> assert_has(@results <> " button", count: 4)
+    |> assert_has("#wl-board-search-status[role=status]", text: "4 results")
     |> capture("mobile")
     |> fill_in("Search board", with: "process")
     |> assert_has(@results <> " button", count: 1)
@@ -180,7 +233,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardSearchTest do
     conn
     |> refute_has(@results <> " button", timeout: 8_000)
     |> assert_has(@input <> ":focus")
-    |> assert_has("#wl-board-search-content", text: "No matches")
+    |> assert_has("#wl-board-search-status[role=status]", text: "No matches")
 
     assert Room.runs(room) == before
   end

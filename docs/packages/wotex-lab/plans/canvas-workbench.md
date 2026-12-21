@@ -1,8 +1,12 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.9. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.10. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.10 separates immediate board filtering from the polite
+result announcement. The field describes the same summary after
+typing settles. A newer edit supersedes an older count.
 
 Version 0.26.9 keeps rejected Thing Description input available for
 correction. Associate the reason with the editor and announce success

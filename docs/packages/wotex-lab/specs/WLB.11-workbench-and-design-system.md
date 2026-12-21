@@ -1,7 +1,14 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.11. Contract: accepted. Implementation status:
+Specification version: 0.37.12. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.12 reports an empty board, no matches or a result count
+in the search field's status. Update the list and its visible summary
+immediately. Allow typing and the list update to settle for 300 ms
+before announcing a changed summary. An earlier reply must never
+announce its count against newer text. Withdraw pending announcements
+on disconnect or panel removal. Do not delay filtering or navigation.
 
 Version 0.37.11 links registration errors to the Thing Description
 editor. Keep a rejected draft in the browser so the author can correct

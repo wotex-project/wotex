@@ -53,10 +53,14 @@ defmodule WotexLabWorkbenchWeb.BoardSearchLiveTest do
     {:ok, %{room: room}} = Sessions.verify(token)
     render_click(element(view, "#wl-board-search"))
     assert_patch(view, "/things?panel=search")
+    status = "#wl-board-search-status[role=status][aria-atomic=true]"
+    assert has_element?(view, status, "4 results")
     assert titles(view) == ["Actuator", "Energy meter", "Smart room", "Thermostat"]
 
     render_change(form(view, "#wl-board-search-form"), %{"query" => " THERMOstat 01 "})
     assert titles(view) == ["Thermostat"]
+    assert has_element?(view, "#wl-board-search-content[data-results-for=' THERMOstat 01 ']")
+    assert has_element?(view, "#wl-board-search-count", "1 result")
     render_click(element(view, "button[aria-label='Inspect Thermostat']"))
     assert_patch(view, "/things")
     assert has_element?(view, "#wl-thing-inspector-thing-thermostat")
@@ -68,7 +72,7 @@ defmodule WotexLabWorkbenchWeb.BoardSearchLiveTest do
     assert focus(view) == "#wl-search-result-thing-thermostat"
 
     render_change(form(view, "#wl-board-search-form"), %{"query" => "no matching object"})
-    assert has_element?(view, "#wl-board-search-content", "No matches")
+    assert has_element?(view, "#wl-board-search-count", "No matches")
     refute has_element?(view, "#wl-board-search-results button")
     render_hook(view, "inspect_board_result", %{"id" => "thing-foreign"})
     assert has_element?(view, "[role='alert']", "no longer on your board")

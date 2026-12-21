@@ -52,6 +52,7 @@ defmodule WotexLabWorkbenchWeb.Components.BoardSearch do
       id="wl-board-search-content"
       class="wl-stack"
       data-focus-target={@focus}
+      data-results-for={@query}
       phx-hook="WotexBoardSearch"
     >
       <form id="wl-board-search-form" phx-change="search_board" phx-submit="search_board">
@@ -65,7 +66,7 @@ defmodule WotexLabWorkbenchWeb.Components.BoardSearch do
           autocomplete="off"
           spellcheck="false"
           placeholder="Things, processes, pins…"
-          aria-describedby="wl-board-search-count"
+          aria-describedby="wl-board-search-status"
         />
         <button
           :if={@query != "" || @error}
@@ -79,8 +80,16 @@ defmodule WotexLabWorkbenchWeb.Components.BoardSearch do
         ><img class="wl-menu-icon" src="/icons/x.svg" alt="" width="14" height="14" /></button>
       </form>
       <p :if={@error} role="alert" class="wl-connection-error">{@error}</p>
-      <p id="wl-board-search-count" class="wl-muted" role="status" aria-live="polite">
-        {length(@results)} {if length(@results) == 1, do: "result", else: "results"}
+      <% summary = search_status(@results, @total) %>
+      <p class="wl-muted">
+        <span id="wl-board-search-count" aria-hidden="true">{summary}</span>
+        <span
+          id="wl-board-search-status"
+          role="status"
+          aria-atomic="true"
+          class="wl-sr-only"
+          phx-update="ignore"
+        >{summary}</span>
       </p>
       <ul id="wl-board-search-results" class="wl-board-search-results" aria-label="Board results">
         <li :for={entry <- @results}>
@@ -97,12 +106,14 @@ defmodule WotexLabWorkbenchWeb.Components.BoardSearch do
           </button>
         </li>
       </ul>
-      <p :if={@results == []} class="wl-muted">
-        {if @total == 0, do: "Your board is empty", else: "No matches"}
-      </p>
     </div>
     """
   end
+
+  defp search_status(_, 0), do: "Your board is empty"
+  defp search_status([], _), do: "No matches"
+  defp search_status([_], _), do: "1 result"
+  defp search_status(results, _), do: "#{length(results)} results"
 
   defp node_entry(node) do
     {kind, icon} =

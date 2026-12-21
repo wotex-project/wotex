@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.10. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.11. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.11 checks WLB.11 board search with a second edit during
+the announcement delay. Check both kinds of empty results, the count
+after clearing the query, focus and selection after Back and zero
+Property or Run activity.
 
 Version 1.44.10 checks WLB.11 Thing Description registration with
 keyboard input. Verify the associated error, draft correction, focused
