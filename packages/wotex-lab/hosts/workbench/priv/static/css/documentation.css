@@ -156,7 +156,7 @@ body {
   margin-inline-start: auto;
   white-space: nowrap;
 }
-.lab-docs .doc-search-trigger + .doc-return {
+.lab-docs[data-doc-view] .doc-search-trigger + .doc-return {
   margin-inline-start: 0;
 }
 .lab-docs .doc-icon {
@@ -225,6 +225,14 @@ body {
 }
 .lab-docs .doc-sidebar nav details[open] > summary::before {
   transform: rotate(90deg);
+}
+.lab-docs:not([data-doc-view])
+  :is(.doc-mobile-nav, .doc-search-trigger, .doc-reader-settings, .doc-catalogue-filter),
+.lab-docs[data-doc-view] .doc-native-navigation > summary {
+  display: none;
+}
+.lab-docs .doc-native-navigation > summary {
+  padding: 6px 10px;
 }
 .lab-docs .doc-reader-settings {
   margin: 16px 10px 0;
@@ -700,7 +708,14 @@ body {
   .lab-docs .doc-sidebar {
     display: none;
   }
-  .lab-docs .doc-sidebar[data-doc-nav-state="open"] {
+  .lab-docs:not([data-doc-view]) .doc-sidebar {
+    position: static;
+    display: block;
+    height: auto;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--doc-border);
+  }
+  .lab-docs[data-doc-view] .doc-sidebar[data-doc-nav-state="open"] {
     display: block;
     position: fixed;
     top: 48px;

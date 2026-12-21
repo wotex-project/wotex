@@ -1094,19 +1094,92 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     end
   end
 
+  @tag :native_reader
   @tag browser_context_opts: [java_script_enabled: false, service_workers: "block"]
-  test "both surfaces retain article and native navigation without JavaScript", %{
-    conn: conn,
-    origins: origins
-  } do
-    for {_, origin} <- origins do
-      conn
-      |> visit(origin <> "/docs/start/")
-      |> assert_has("article")
-      |> assert_has("nav[aria-label='Documentation']")
-      |> press("noscript summary", "Enter")
-      |> assert_has("noscript nav a")
+  test "section links reach the native catalogues with a keyboard", ctx do
+    for {_, origin} <- ctx.origins, width <- [320, 840], index <- ~w(api packages) do
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+      conn = visit(ctx.conn, origin <> "/docs/start/")
 
+      section =
+        if width < 840 do
+          press(conn, ".doc-native-navigation > summary", "Enter")
+          ".doc-drawer-sections"
+        else
+          ".doc-primary-nav"
+        end
+
+      conn
+      |> press("#{section} [data-doc-index='#{index}']", "Enter")
+      |> assert_has("[data-doc-catalogue='#{index}'][open]")
+      |> assert_has("#doc-#{index} a")
+      |> key("Tab")
+      |> assert_focus("#doc-#{index} a")
+
+      assert_clean_browser()
+    end
+  end
+
+  @tag :native_reader
+  test "the navigation disclosure survives the loss of either reader module", ctx do
+    command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 900}})
+
+    for {kind, origin} <- ctx.origins do
+      conn = reader_at(ctx.conn, origin)
+
+      assert [first, second] =
+               value(conn, """
+               Array.from(document.querySelectorAll('script[type="module"][src]'), el => el.src)
+               """)
+
+      refute first == second
+
+      for url <- [first, second] do
+        owner = self()
+
+        assert {:ok, _} =
+                 Page.route(
+                   conn.page_id,
+                   url,
+                   fn route, request ->
+                     send(owner, {:blocked_module, request.url, request.guid})
+                     Route.abort(route, error_code: "blockedbyclient")
+                   end,
+                   timeout: 5_000
+                 )
+
+        conn = visit(conn, origin <> "/docs/start/")
+        assert_receive {:blocked_module, ^url, request}, 5_000
+        assert {:ok, nil} = PlaywrightEx.Request.response(request, timeout: 5_000)
+        assert_native_reader(conn, {kind, url})
+
+        if PhoenixTest.Playwright.Config.global()[:browser] == :chromium do
+          assert_receive {:playwright_msg,
+                          %{method: :console, params: %{type: "error", location: %{url: ^url}}}},
+                         5_000
+        end
+
+        assert {:ok, _} = Page.unroute(conn.page_id, url, timeout: 5_000)
+        assert_clean_browser()
+
+        conn
+        |> reader_at(origin)
+        |> click_button("Browse documentation")
+        |> assert_focus(".doc-drawer-sections a")
+        |> key("Escape")
+        |> assert_focus("[data-doc-nav-toggle]")
+      end
+    end
+  end
+
+  @tag :native_reader
+  @tag browser_context_opts: [java_script_enabled: false, service_workers: "block"]
+  test "native navigation offers one working menu and no script-only controls", ctx do
+    for {kind, origin} <- ctx.origins, width <- [320, 839, 840, 1280] do
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+
+      conn = visit(ctx.conn, origin <> "/docs/start/")
+      assert_native_reader(conn, {kind, width})
       assert value(conn, "document.title") == "Start · Wotex documentation"
 
       conn
@@ -1430,6 +1503,40 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     else
       assert_focus(conn, ".doc-reader-settings > summary")
     end
+  end
+
+  defp assert_native_reader(conn, label) do
+    assert_has(conn, "article")
+
+    assert value(conn, """
+           Array.from(document.querySelectorAll(
+             '[data-doc-nav-toggle], [data-doc-search-open], .doc-reader-settings, .doc-catalogue-filter'
+           )).filter(el => el.getClientRects().length).map(el => el.className)
+           """) == [],
+           "inactive controls exposed at #{inspect(label)}"
+
+    disclosure = ".doc-native-navigation > summary"
+
+    conn
+    |> press(disclosure, "Enter")
+    |> assert_focus(disclosure)
+    |> assert_has("nav[aria-label='Documentation'] a")
+    |> key("Tab")
+    |> assert_focus(".doc-native-navigation a")
+
+    assert value(conn, "document.querySelectorAll('nav[aria-label=Documentation]').length") == 1
+    assert value(conn, "document.documentElement.scrollWidth <= innerWidth")
+
+    conn
+    |> key("Shift+Tab")
+    |> assert_focus(disclosure)
+    |> key("Enter")
+    |> assert_has(".doc-native-navigation:not([open])")
+    |> press("[data-doc-catalogue='api'] > summary", "Enter")
+    |> assert_has("#doc-api a")
+
+    refute_has(conn, "#doc-api [data-doc-catalogue-filter]")
+    assert value(conn, "document.documentElement.scrollWidth <= innerWidth")
   end
 
   defp reader_at(conn, origin) do

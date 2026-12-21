@@ -1,7 +1,21 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.7. Contract: accepted. Implementation status:
+Specification version: 0.13.8. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.8 shares one documentation tree between native and
+enhanced navigation. If scripting is disabled or either reader
+module fails to load, offer a single Browse documentation disclosure
+at every width. Keep the links to the API and package catalogues,
+article, contents and source available. Leave out controls that need
+a running handler, including the drawer toggle, appearance buttons,
+interactive search trigger and catalogue filters. Use native links
+and disclosure controls for keyboard navigation.
+
+When both modules load, expose the same links in the wide rail or
+compact drawer. Keep the current shortcuts and restore the trigger
+on Escape. A missing search index after enhancement still uses the
+separate unavailable-index message. No catalogue or route changes.
 
 Version 0.13.7 keeps the first result title in view while the reader
 edits the query, including the first match after an empty result.

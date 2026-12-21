@@ -163,6 +163,14 @@ const mountReader = () => {
   if (!root) {
     return
   }
+  // Keep the native disclosure if the shared navigation module did not start.
+  const navigation = root.querySelector<HTMLDetailsElement>(".doc-native-navigation")
+  if (navigation) {
+    if (!navigation.closest("[data-doc-nav-state]")) {
+      return
+    }
+    navigation.open = true
+  }
   const abort = new AbortController()
   mountReaderFocus(root, abort.signal)
   mountResultOptions(root, abort.signal)

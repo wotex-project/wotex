@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.30. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.31. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.31 requires the WLB-C14 reader to offer a single
+navigation tree with working keyboard controls during either
+module failure and with scripting disabled. Cover both mounts
+and the 839/840-pixel boundary. Keep search index failures separate
+from loss of the reader modules.
 
 Version 1.44.30 requires the WLB-C14 reader to show the first
 selected title before arrow-key navigation. At 400% zoom, verify

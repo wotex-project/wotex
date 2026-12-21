@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.13.7. Its explicit cohort contains all twenty-one registered packages, each
+0.13.8. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -34,6 +34,13 @@ verify the count after the initial query and a correction.
 Repeat with the index module unavailable. Verify that only the settled status is
 announced. Closing and reopening search must preserve its current
 query without a stale announcement.
+
+Check the native navigation on the Workbench and static sites with
+scripting disabled and with each reader module withheld separately.
+Open the disclosure, follow its links by keyboard, reach the native
+catalogues and check for inactive controls. Restore each module on
+fresh navigation and verify the drawer and its focus return.
+
 Vary the module search path between two source builds. Compare all
 Storybook bytes through the manifests before adopting either artifact.
 

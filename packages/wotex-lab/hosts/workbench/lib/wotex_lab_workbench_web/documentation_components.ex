@@ -50,7 +50,7 @@ defmodule WotexLabWorkbenchWeb.DocumentationComponents do
       <a class="doc-skip-link" href="#doc-main">Skip to documentation</a>
       <header class="doc-site-header" data-pagefind-ignore>
         <button
-          :if={@site}
+          :if={@site && @renderer?}
           class="doc-icon doc-mobile-nav"
           type="button"
           data-doc-nav-toggle
@@ -94,17 +94,20 @@ defmodule WotexLabWorkbenchWeb.DocumentationComponents do
           aria-label="Documentation navigation"
           data-doc-nav
         >
-          <nav class="doc-drawer-sections" aria-label="Documentation sections">
-            <a href={@home}>Guides</a><a
-              :if={@api != []}
-              href="#doc-api"
-              data-doc-index="api"
-            >API</a><a :if={@packages != []} href="#doc-packages" data-doc-index="packages">Packages</a>
-          </nav>
-          <.shared
-            component={:navigation}
-            arguments={%{items: @navigation, current_route: @current_route}}
-          />
+          <details class="doc-native-navigation">
+            <summary>Browse documentation</summary>
+            <nav class="doc-drawer-sections" aria-label="Documentation sections">
+              <a href={@home}>Guides</a><a
+                :if={@api != []}
+                href="#doc-api"
+                data-doc-index="api"
+              >API</a><a :if={@packages != []} href="#doc-packages" data-doc-index="packages">Packages</a>
+            </nav>
+            <.shared
+              component={:navigation}
+              arguments={%{items: @navigation, current_route: @current_route}}
+            />
+          </details>
           <details class="doc-reader-settings">
             <summary>Appearance</summary><div role="group" aria-label="Reader theme">
               <button
@@ -116,12 +119,6 @@ defmodule WotexLabWorkbenchWeb.DocumentationComponents do
           </details>
         </aside>
         <main id="doc-main" tabindex="-1">
-          <noscript :if={@site && @renderer?}><details>
-            <summary>Browse documentation</summary><.shared
-              component={:navigation}
-              arguments={%{items: @navigation, current_route: @current_route}}
-            />
-          </details></noscript>
           <.shared
             :if={@site && @renderer?}
             component={:search}
