@@ -23,7 +23,8 @@ identity, not successful compilation. WOP.07 defines all required build lanes.
 - [Typed asynchronous service API](https://github.com/open62541/open62541/blob/ad6f0f2272e25ef3e13ea526645fa7971606c901/include/open62541/client_highlevel_async.h): request ID/response callbacks and cancellation primitives. WOP uses bounded asynchronous services; synchronous Cancel does not satisfy the event-loop budget.
 - [Native types](https://github.com/open62541/open62541/blob/ad6f0f2272e25ef3e13ea526645fa7971606c901/include/open62541/types.h): signed integer UA_DateTime and complete UA_DataValue/UA_Variant fields. Native IPC retains 100 ns ticks.
 - [Build options](https://github.com/open62541/open62541/blob/ad6f0f2272e25ef3e13ea526645fa7971606c901/CMakeLists.txt): explicit OpenSSL backend, subscriptions and reduced namespace generation.
-- [OpenSSL 3.5.10-dev](https://github.com/openssl/openssl/tree/ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb): pinned cryptographic implementation from the OpenSSL 3.5 maintenance branch. Each evidence cohort audits the selected commit.
+- [OpenSSL 3.5.10](https://github.com/openssl/openssl/tree/938b2b47eb2a7c2d12fd0f23aa14b560249883ca) supplies the static libraries for the native executable and C peer. The [release tag](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10) identifies the pinned commit. Audit that commit in each new build.
+- The [filelock 4.3.0 distribution records](https://pypi.org/pypi/filelock/4.3.0/json) supply both audit installer hashes. Cargo resolves [Serde 1.0.230](https://docs.rs/crate/serde/1.0.230), its core and derive crates from the crates.io index for the isolated Rust peer.
 - [Erlang Ports](https://www.erlang.org/doc/system/c_port.html): external executable ownership. Correct native EOF handling is required for executable termination; a Port alone is not descendant containment.
 
 ## Reuse assessment

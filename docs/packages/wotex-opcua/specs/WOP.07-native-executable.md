@@ -3,9 +3,9 @@ spec:
   id: WOP.07
   title: "Native OPC UA executable and software acceptance"
   status: accepted
-  version: 1.1.88
+  version: 1.1.89
   owner: wotex-opcua
-  updated: 2026-10-13
+  updated: 2026-12-21
 ---
 
 # WOP.07 Native OPC UA executable and software acceptance
@@ -367,14 +367,19 @@ and the compatibility projection.
 
 The source authority is [native-sources-v1.json](../../../../packages/wotex-opcua/priv/fixtures/native-sources-v1.json).
 The open62541 1.5.10 source includes the upstream security fix at
-`ad6f0f2272e25ef3e13ea526645fa7971606c901`. OpenSSL 3.5.10-dev is pinned to the
-maintenance-branch commit `ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb`.
+`ad6f0f2272e25ef3e13ea526645fa7971606c901`. OpenSSL is pinned to the
+[3.5.10 release](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10)
+at commit `938b2b47eb2a7c2d12fd0f23aa14b560249883ca`. The native
+build must reject pre-release headers even when their numeric version matches.
 The manifest pins the SHA-256 of both commit archives. Existing build and
 qualification receipts apply to their original source commits.
 The Rust software peer lock must contain no yanked dependency; the selected
-`yoke-derive` maintenance revision is 0.8.4. Source admission, recipe and live
-advisory checks establish this refresh; fresh SDK/peer builds are milestone
-evidence and are not inferred from source checks.
+`yoke-derive` maintenance revision is 0.8.4. Pin `serde`, `serde_core` and
+`serde_derive` together at 1.0.230. Pin `filelock` at 4.3.0 in both the
+audit inventory and the hash-checked installer. Keep audit policy and failure
+handling unchanged. Source admission and recipe checks cover the inputs.
+Qualification requires fresh native and peer builds, live audits and the
+software run against the resulting artifacts.
 The disposable Rust peer replaces deprecated `serde_yaml`/`unsafe-libyaml`
 with YAML organization's `yaml_serde` 0.10.7 through a local API re-export
 crate. This fixture-only compatibility crate declares its replacement and

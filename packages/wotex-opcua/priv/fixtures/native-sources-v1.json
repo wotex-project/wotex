@@ -1,6 +1,6 @@
 {
   "format": "wotex.native.sources",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "status": "source_admission_implemented",
   "runtime": "open62541",
   "sources": [
@@ -13,10 +13,10 @@
     },
     {
       "name": "openssl",
-      "version": "3.5.10-dev",
-      "commit": "ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb",
-      "url": "https://codeload.github.com/openssl/openssl/tar.gz/ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb",
-      "sha256": "8ab76393ea37c5d06f428bea8802377a3df17ef4d44102568a2d1c3e71dc86c2"
+      "version": "3.5.10",
+      "commit": "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+      "url": "https://codeload.github.com/openssl/openssl/tar.gz/938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+      "sha256": "d02b6e969838d102887af8f3956e2710472dae2a070b4d943f5c76d1885a5672"
     }
   ],
   "sdk_patches": [

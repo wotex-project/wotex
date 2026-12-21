@@ -23,8 +23,10 @@
 #error "The native source requires open62541 1.5.10"
 #endif
 #if OPENSSL_VERSION_NUMBER != 0x305000a0L
-#error "The native source requires OpenSSL 3.5.10-dev"
+#error "The native source requires OpenSSL 3.5.10"
 #endif
+_Static_assert(sizeof(OPENSSL_VERSION_PRE_RELEASE) == 1,
+               "The native source requires a release build of OpenSSL");
 
 #define WOTEX_SDK_REVISION "ad6f0f2272e25ef3e13ea526645fa7971606c901"
 

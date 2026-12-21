@@ -95,7 +95,7 @@ defmodule Wotex.OPCUA.Native.RecipeTest do
       Recipe.new("/work with spaces", "/package/native", @tools, {:linux, :x86_64})
 
     assert hd(configure.args) ==
-             "/work with spaces/sources/openssl/openssl-ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb/Configure"
+             "/work with spaces/sources/openssl/openssl-938b2b47eb2a7c2d12fd0f23aa14b560249883ca/Configure"
 
     assert "--prefix=/work with spaces/openssl-prefix" in configure.args
   end

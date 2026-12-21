@@ -1,6 +1,6 @@
 # Wotex OPCUA completion contract
 
-Plan version: 1.1.0. Package baseline: 0.1.0.
+Plan version: 1.1.1. Package baseline: 0.1.0.
 
 The independent library acceptance contract is implemented with typed values and
 conversion, exact-revision protocol rules, Form mapping with extension
@@ -38,7 +38,10 @@ software fixtures, vector traceability, validation and local commits.
 The [WOP.06 integration contract](../specs/WOP.06-wotex-integration.md) and
 [versioned catalogue](../specs/catalogue.yaml) are mandatory.
 [WOP.07](../specs/WOP.07-native-executable.md) fixes the open62541 executable,
-source digests, build tasks and native acceptance corpus. Repository-owned
+source digests, build tasks and native acceptance corpus. Version 1.1.89
+requires a new build with OpenSSL release headers and refreshed Python and
+Rust locks. Audit the exact source commits and both dependency sets before
+reusing any qualification result. Repository-owned
 runtime and peer code is Elixir, Rust or C; Python remains only an upstream SDK
 generator and isolated audit tool. The removed Python adapter and peer do not
 satisfy independent-stack acceptance. Acceptance

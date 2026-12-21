@@ -113,7 +113,7 @@ Property truth.
 
 ## Native build
 
-Build the pinned open62541 1.5.10 and OpenSSL 3.5.10-dev helper in a new, empty or
+Build the pinned open62541 1.5.10 and OpenSSL 3.5.10 helper in a new, empty or
 previously verified absolute workspace:
 
 ```console

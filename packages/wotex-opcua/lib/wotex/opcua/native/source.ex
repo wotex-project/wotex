@@ -29,7 +29,7 @@ defmodule Wotex.OPCUA.Native.Source do
   @names %{open62541: "open62541", openssl: "openssl"}
   @roots %{
     open62541: "open62541-ad6f0f2272e25ef3e13ea526645fa7971606c901",
-    openssl: "openssl-ee8e3a49f3d9ef5bc8aeaa9eac19e8df236d9dbb"
+    openssl: "openssl-938b2b47eb2a7c2d12fd0f23aa14b560249883ca"
   }
 
   @typedoc "An exact reviewed archive and its one permitted extraction root."
