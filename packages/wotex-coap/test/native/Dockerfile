@@ -21,6 +21,8 @@ COPY 0009-keep-association-after-unverified-response.patch /build/unverified-ass
 RUN patch --batch --fuzz=0 -p1 -d source < /build/unverified-association.patch
 COPY 0010-ignore-uncorrelated-plaintext-responses.patch /build/uncorrelated-plaintext.patch
 RUN patch --batch --fuzz=0 -p1 -d source < /build/uncorrelated-plaintext.patch
+COPY 0011-avoid-pending-response-id.patch /build/pending-response-id.patch
+RUN patch --batch --fuzz=0 -p1 -d source < /build/pending-response-id.patch
 ENV CFLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
 ENV LDFLAGS="-fsanitize=address,undefined"
 RUN cmake -S source -B build -DENABLE_OSCORE=ON -DENABLE_DTLS=ON -DDTLS_BACKEND=openssl -DBUILD_SHARED_LIBS=OFF -DENABLE_DOCS=OFF -DENABLE_EXAMPLES=OFF && cmake --build build --parallel 2
@@ -33,7 +35,7 @@ RUN cc -std=c11 -Wall -Wextra -Werror $CFLAGS -DWCO_STORE_TEST -I/build/first-pa
 RUN cc -std=c11 -Wall -Wextra -Werror $CFLAGS -DWCO_STORE_TEST -I/build/first-party -I/build/build/include -I/build/source/include /build/first-party/identity.c /build/first-party/store.c /build/oscore_store_send_test.c /build/build/libcoap-3.a $LDFLAGS -lssl -lcrypto -o /usr/local/bin/oscore-store-send
 RUN cc -std=c11 -Wall -Wextra -Werror $CFLAGS -I/build/first-party -c /build/first-party/store.c -o /build/store-production.o && sha256sum first-party/* oscore_identity_test.c oscore_store_test.c oscore_store_send_test.c store-production.o /usr/local/bin/oscore-identity /usr/local/bin/oscore-store /usr/local/bin/oscore-store-send >> /build/artifacts.sha256
 COPY oscore_block_limit_test.c /build/oscore_block_limit_test.c
-RUN cc -std=c11 -Wall -Wextra -Werror $CFLAGS -DWCO_ALLOCATION_WRAP -I/build/build/include -I/build/source/include /build/oscore_block_limit_test.c /build/build/libcoap-3.a $LDFLAGS -Wl,--wrap=coap_new_binary,--wrap=coap_resize_binary -lssl -lcrypto -o /usr/local/bin/oscore-block-limit && sha256sum body-limit.patch representation.patch whole-body-first.patch source/src/coap_block.c oscore_block_limit_test.c /usr/local/bin/oscore-block-limit >> /build/artifacts.sha256
+RUN cc -std=c11 -Wall -Wextra -Werror $CFLAGS -DWCO_ALLOCATION_WRAP -I/build/build/include -I/build/source/include /build/oscore_block_limit_test.c /build/build/libcoap-3.a $LDFLAGS -Wl,--wrap=coap_new_binary,--wrap=coap_resize_binary -lssl -lcrypto -o /usr/local/bin/oscore-block-limit && sha256sum pending-response-id.patch source/src/coap_pdu.c body-limit.patch representation.patch whole-body-first.patch source/src/coap_block.c oscore_block_limit_test.c /usr/local/bin/oscore-block-limit >> /build/artifacts.sha256
 COPY oscore_protection_test.c /build/oscore_protection_test.c
 RUN cc -std=c11 -Wall -Wextra -Werror $CFLAGS -I/build/build/include -I/build/source/include /build/oscore_protection_test.c /build/build/libcoap-3.a $LDFLAGS -lssl -lcrypto -o /usr/local/bin/oscore-protection && sha256sum response-admission.patch observe-sequence.patch send-hold.patch unverified-association.patch uncorrelated-plaintext.patch source/src/coap_net.c source/src/coap_oscore.c oscore_protection_test.c /usr/local/bin/oscore-protection >> /build/artifacts.sha256
 COPY main.c worker.c worker.h exchange.c exchange.h observation.c observation.h custody.c command.c command.h json.c json.h frame.c frame.h body.c body.h credit.c credit.h yyjson.c yyjson.h /build/worker/

@@ -15,7 +15,7 @@ Benchmark suite executing on the following system:
     <td style="white-space: nowrap">Apple M5 Pro</td>
   </tr><tr>
     <th style="white-space: nowrap">Number of Available Cores</th>
-    <td style="white-space: nowrap">18</td>
+    <td style="white-space: nowrap">4</td>
   </tr><tr>
     <th style="white-space: nowrap">Available Memory</th>
     <td style="white-space: nowrap">48 GB</td>
@@ -63,20 +63,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">change and notify, 16-byte value</td>
-    <td style="white-space: nowrap; text-align: right">1.39 K</td>
-    <td style="white-space: nowrap; text-align: right">0.72 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;23.15%</td>
-    <td style="white-space: nowrap; text-align: right">0.74 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.12 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.28 K</td>
+    <td style="white-space: nowrap; text-align: right">0.78 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;26.02%</td>
+    <td style="white-space: nowrap; text-align: right">0.78 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.26 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">change and notify, 512-byte value</td>
-    <td style="white-space: nowrap; text-align: right">0.81 K</td>
-    <td style="white-space: nowrap; text-align: right">1.24 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.14%</td>
-    <td style="white-space: nowrap; text-align: right">1.26 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.40 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.69 K</td>
+    <td style="white-space: nowrap; text-align: right">1.45 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.67%</td>
+    <td style="white-space: nowrap; text-align: right">1.43 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.90 ms</td>
   </tr>
 
 </table>
@@ -91,14 +91,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">change and notify, 16-byte value</td>
-    <td style="white-space: nowrap;text-align: right">1.39 K</td>
+    <td style="white-space: nowrap;text-align: right">1.28 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">change and notify, 512-byte value</td>
-    <td style="white-space: nowrap; text-align: right">0.81 K</td>
-    <td style="white-space: nowrap; text-align: right">1.72x</td>
+    <td style="white-space: nowrap; text-align: right">0.69 K</td>
+    <td style="white-space: nowrap; text-align: right">1.84x</td>
   </tr>
 
 </table>

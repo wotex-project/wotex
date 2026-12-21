@@ -3,9 +3,9 @@ spec:
   id: WCO.08
   title: "Native OSCORE owner, builds and software evidence"
   status: accepted
-  version: 1.9.7
+  version: 1.9.8
   owner: wotex-coap
-  updated: 2026-10-13
+  updated: 2026-12-21
 ---
 
 # WCO.08 Native OSCORE owner, builds and software evidence
@@ -102,6 +102,24 @@ uncorrelated-plaintext patch raises the missing-protection event only for a
 plaintext response whose token a pending protected request used and discards any
 other plaintext response. These fixed profile policies preserve libcoap's
 exchange ownership.
+
+Patch 0011 addresses a same-stack stall. A protected Block1 or Block2
+continuation can leave before the client acknowledges the peer's separate
+confirmable response. If both use the same Message ID, the pinned server
+can retire the response early and stop sending further blocks. The two
+directions may legally use equal IDs under
+[RFC 7252 sections 4.4 and 4.5](https://www.rfc-editor.org/rfc/rfc7252.html#section-4.4).
+For an OSCORE client duplicating a request over an unreliable transport,
+skip the newly allocated ID if it equals the last confirmable response ID.
+Allocate once more from the same session. Preserve acknowledgement order,
+sender sequence persistence, body limits and the original request deadline.
+
+The large transfer in `test/native/oscore_worker_exchange_test.c` aligns the
+server's next separate response ID with the client's next default request ID.
+The worker must finish the exchange with the original payload and no
+application retry. The ordinary 1 MiB software upload and download still run
+against the unmodified peer.
+
 The native manifest records base archive, patches and
 resulting source hashes separately; it cannot describe this build as unmodified
 upstream. `test/native/oscore_sequence_test.c` asserts the actual public send

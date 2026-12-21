@@ -1,6 +1,6 @@
 # Wotex CoAP completion contract
 
-Plan version: 1.2.0. Package baseline: 0.1.0.
+Plan version: 1.2.1. Package baseline: 0.1.0.
 
 Graduate this library independently. Acceptance requires typed values and
 conversion, exact-revision protocol rules, Form mapping with extension
@@ -44,4 +44,7 @@ APIs. Dependency artifacts and local source evidence remain separately identifie
 
 [WCO.08](../specs/WCO.08-native-build-and-software-evidence.md) defines native build and software
 runner contracts. Mix/ExUnit owns orchestration; BEAM/OTP and the explicitly
-selected native SDK own protocol execution.
+selected native SDK own protocol execution. For WCO.08 version 1.9.8, require
+the native worker to complete a protected block transfer with deliberately
+aligned request and response IDs, then run both 1 MiB directions against the
+software peer without extending deadlines or retrying the application call.

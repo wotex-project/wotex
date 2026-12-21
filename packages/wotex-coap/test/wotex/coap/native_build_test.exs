@@ -36,6 +36,7 @@ defmodule Wotex.CoAP.NativeBuildTest do
       "src/oscore/oscore_cbor.c" =>
         "2632d708c38080e38e572d19ef5d57374c2f74bee04a3802af6fe6dc14cad98c",
       "src/coap_block.c" => "010c4ee6d6e385d6dc0716c8045c59126f91db711b1d86a76b57bce263c2b0b3",
+      "src/coap_pdu.c" => "bb83c836e44ca410498513713922b88b1898bf1e85787b536b3fdf21fd02a200",
       "src/coap_net.c" => "207c60d345f2e0b4a1824f06048b3d8cc9126b39556cf235f85c13d73a3ed18f"
     }
 
@@ -297,7 +298,7 @@ defmodule Wotex.CoAP.NativeBuildTest do
 
     assert {:error, :invalid_build_workspace} = Build.run(nil, Operations)
     assert {:error, :invalid_build_workspace} = Build.run_resolved(nil, %{}, Operations)
-    assert length(Build.artifacts()) == 24
+    assert length(Build.artifacts()) == 25
     assert_raise Mix.Error, ~r/usage:/, fn -> BuildTask.run(["--workspace", "relative"]) end
     assert Mix.Project.config()[:aliases][:"wotex.native.build"] == "wotex.coap.native.build"
   end
@@ -314,10 +315,13 @@ defmodule Wotex.CoAP.NativeBuildTest do
 
     assert manifest["build"]["feature_probe"]["oscore"]
     assert manifest["build"]["worker_probe"]["event"] == "ready"
-    assert length(manifest["build"]["steps"]) == 19
+    assert length(manifest["build"]["steps"]) == 20
     assert manifest["build"]["sanitizers"] == []
     assert length(manifest["build"]["dynamic_dependencies"]) == 1
-    assert length(manifest["build"]["source"]["patches"]) == 9
+    patches = manifest["build"]["source"]["patches"]
+    assert length(patches) == 10
+    assert List.last(patches)["path"] == "patches/0011-avoid-pending-response-id.patch"
+    assert "logs/patch-10.log" in Build.artifacts()
     assert map_size(manifest["build"]["tools"]["versions"]) == 7
 
     executable = Path.join(root, "bin/wotex-coap-oscore")

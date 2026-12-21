@@ -49,12 +49,17 @@
     {
       "path": "patches/0010-ignore-uncorrelated-plaintext-responses.patch",
       "sha256": "191bf1dd87239b3247a6f91cd8493b2793d7284df713836c32561dd7d01e1f00"
+    },
+    {
+      "path": "patches/0011-avoid-pending-response-id.patch",
+      "sha256": "683d6476e748078c697245af18af37c79d7f2b09d7ebdd03bcc97dd6f4f03fad"
     }
   ],
   "patched_sources": {
     "src/coap_oscore.c": "6b1f5b64a04450316a34811280a7347d19c11dd8a056af1d73c17d51f400cec4",
     "src/oscore/oscore_cbor.c": "2632d708c38080e38e572d19ef5d57374c2f74bee04a3802af6fe6dc14cad98c",
     "src/coap_block.c": "010c4ee6d6e385d6dc0716c8045c59126f91db711b1d86a76b57bce263c2b0b3",
-    "src/coap_net.c": "207c60d345f2e0b4a1824f06048b3d8cc9126b39556cf235f85c13d73a3ed18f"
+    "src/coap_net.c": "207c60d345f2e0b4a1824f06048b3d8cc9126b39556cf235f85c13d73a3ed18f",
+    "src/coap_pdu.c": "bb83c836e44ca410498513713922b88b1898bf1e85787b536b3fdf21fd02a200"
   }
 }

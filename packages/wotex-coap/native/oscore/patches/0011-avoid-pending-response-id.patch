@@ -1,0 +1,20 @@
+--- a/src/coap_pdu.c
++++ b/src/coap_pdu.c
+@@ -250,5 +250,16 @@
+   if (pdu == NULL)
+     return NULL;
+-
++#if COAP_CLIENT_SUPPORT && COAP_OSCORE_SUPPORT
++  /*
++   * A protected block continuation may leave before the ACK for a separate
++   * response. libcoap 4.3.5b can match the new request against its
++   * outgoing response by MID alone. Skip that one ID on the client.
++   */
++  if (session->type == COAP_SESSION_TYPE_CLIENT && session->oscore_encryption &&
++      COAP_PROTO_NOT_RELIABLE(session->proto) && COAP_PDU_IS_REQUEST(pdu) &&
++      pdu->mid == session->last_con_mid)
++    pdu->mid = coap_new_message_id_lkd(session);
++#endif
++
+   coap_add_token(pdu, token_length, token);
+   pdu->lg_xmit = old_pdu->lg_xmit;

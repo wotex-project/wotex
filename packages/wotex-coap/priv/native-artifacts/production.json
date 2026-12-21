@@ -25,7 +25,8 @@
     {"id": "preserve-oscore-observe-sequence", "path": "native/oscore/patches/0007-preserve-oscore-observe-sequence.patch", "sha256": "8725ac5f62e09e17b6f7f2d4df653471f03e453e73c6b1ce85ba32caaea73a6d"},
     {"id": "drop-oscore-client-send-hold", "path": "native/oscore/patches/0008-drop-oscore-client-send-hold.patch", "sha256": "01a3be4fa8174891e1b72a07e35b41ccd696714439624775c8755415a12650e8"},
     {"id": "keep-association-after-unverified-response", "path": "native/oscore/patches/0009-keep-association-after-unverified-response.patch", "sha256": "2fc5c30dd599d7edf54824ce6b9280d5f1944a1ea4680c263735a9150dd4385d"},
-    {"id": "ignore-uncorrelated-plaintext-responses", "path": "native/oscore/patches/0010-ignore-uncorrelated-plaintext-responses.patch", "sha256": "191bf1dd87239b3247a6f91cd8493b2793d7284df713836c32561dd7d01e1f00"}
+    {"id": "ignore-uncorrelated-plaintext-responses", "path": "native/oscore/patches/0010-ignore-uncorrelated-plaintext-responses.patch", "sha256": "191bf1dd87239b3247a6f91cd8493b2793d7284df713836c32561dd7d01e1f00"},
+    {"id": "avoid-pending-response-id", "path": "native/oscore/patches/0011-avoid-pending-response-id.patch", "sha256": "683d6476e748078c697245af18af37c79d7f2b09d7ebdd03bcc97dd6f4f03fad"}
   ],
   "toolchain": {"inputs": ["native/oscore/source.json", "native/oscore/vendor/yyjson/source.json"], "requirements": {"c": "c11", "cmake": "required", "openssl": "3.x"}, "container_digest": null},
   "build": {"task": "wotex.coap.native.build", "options": {"build_type": "release"}, "features": ["dtls", "oscore"]},

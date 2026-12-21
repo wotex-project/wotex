@@ -15,7 +15,7 @@ Benchmark suite executing on the following system:
     <td style="white-space: nowrap">Apple M5 Pro</td>
   </tr><tr>
     <th style="white-space: nowrap">Number of Available Cores</th>
-    <td style="white-space: nowrap">18</td>
+    <td style="white-space: nowrap">4</td>
   </tr><tr>
     <th style="white-space: nowrap">Available Memory</th>
     <td style="white-space: nowrap">48 GB</td>
@@ -63,29 +63,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">GET, 64-byte representation</td>
-    <td style="white-space: nowrap; text-align: right">1.96 K</td>
-    <td style="white-space: nowrap; text-align: right">509.27 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.80%</td>
-    <td style="white-space: nowrap; text-align: right">503.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">658.52 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.94 K</td>
+    <td style="white-space: nowrap; text-align: right">516.24 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.00%</td>
+    <td style="white-space: nowrap; text-align: right">509.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">686.47 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">GET, 512-byte representation</td>
-    <td style="white-space: nowrap; text-align: right">1.89 K</td>
-    <td style="white-space: nowrap; text-align: right">528.54 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.70%</td>
-    <td style="white-space: nowrap; text-align: right">522.90 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">679.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.87 K</td>
+    <td style="white-space: nowrap; text-align: right">534.13 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.15%</td>
+    <td style="white-space: nowrap; text-align: right">527.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">704.34 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">PUT, 512-byte body</td>
-    <td style="white-space: nowrap; text-align: right">1.45 K</td>
-    <td style="white-space: nowrap; text-align: right">689.52 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.60%</td>
-    <td style="white-space: nowrap; text-align: right">684.46 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">844.15 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.43 K</td>
+    <td style="white-space: nowrap; text-align: right">698.24 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.56%</td>
+    <td style="white-space: nowrap; text-align: right">687.23 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">882.95 &micro;s</td>
   </tr>
 
 </table>
@@ -100,19 +100,19 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">GET, 64-byte representation</td>
-    <td style="white-space: nowrap;text-align: right">1.96 K</td>
+    <td style="white-space: nowrap;text-align: right">1.94 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">GET, 512-byte representation</td>
-    <td style="white-space: nowrap; text-align: right">1.89 K</td>
-    <td style="white-space: nowrap; text-align: right">1.04x</td>
+    <td style="white-space: nowrap; text-align: right">1.87 K</td>
+    <td style="white-space: nowrap; text-align: right">1.03x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">PUT, 512-byte body</td>
-    <td style="white-space: nowrap; text-align: right">1.45 K</td>
+    <td style="white-space: nowrap; text-align: right">1.43 K</td>
     <td style="white-space: nowrap; text-align: right">1.35x</td>
   </tr>
 

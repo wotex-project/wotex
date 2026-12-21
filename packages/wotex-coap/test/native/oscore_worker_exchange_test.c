@@ -248,6 +248,17 @@ static void large_resource(coap_resource_t *resource, coap_session_t *session,
     assert(coap_add_data_large_response(resource, session, request, response, query,
                                         50, 60, 0, sizeof(large_body), large_body,
                                         NULL, NULL));
+    if (large_count == 1) {
+        /* This server sends a separate CON. The pinned client allocates
+         * two MIDs per block. Align the first response with its next
+         * request before the client acknowledges this response. */
+        const uint16_t before = (uint16_t)(coap_pdu_get_mid(request) + 1);
+        unsigned steps;
+        for (steps = 0; steps <= UINT16_MAX; ++steps) {
+            if (coap_new_message_id(session) == before) break;
+        }
+        assert(steps <= UINT16_MAX);
+    }
 }
 
 static coap_context_t *server(unsigned *port) {
