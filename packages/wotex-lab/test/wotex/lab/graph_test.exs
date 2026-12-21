@@ -1,8 +1,11 @@
+Code.require_file("../../../bin/support/typescript_client.exs", __DIR__)
+
 defmodule Wotex.Lab.GraphTest do
   @moduledoc false
 
   use ExUnit.Case, async: true
 
+  alias Wotex.Lab.Check.TypeScriptClient
   alias Wotex.Lab.{Cookbook, Documentation, Error, Graph}
   alias Wotex.Lab.Graph.{Descriptors, Interfaces, Render}
 
@@ -24,6 +27,17 @@ defmodule Wotex.Lab.GraphTest do
 
     {:ok, graph} = generate(catalogue)
     %{catalogue: catalogue, index: index, graph: graph}
+  end
+
+  test "the TypeScript client and its license match the OpenAPI projection", %{graph: graph} do
+    license = File.read!(Path.join(@root, "LICENSE"))
+    files = TypeScriptClient.render(Interfaces.openapi(graph), license)
+    assert Map.fetch!(files, "LICENSE") == license
+
+    for {name, expected} <- files do
+      path = Path.join([@root, "clients/typescript", name])
+      assert File.read!(path) == expected, "generated client drift in #{name}"
+    end
   end
 
   test "the graph is a versioned snapshot joining every input with digests and pinned sources",
