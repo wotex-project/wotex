@@ -73,7 +73,7 @@ tests with 45 opt-in exclusions and four archive checks. Each of the
 nine installations passed all six synthetic bridge cases, including
 stable endpoint histories, policy, credit, expiry and receipt ownership.
 
-The [live installer](../../../../packages/wotex-matter/bin/installed/live/installed-bridge.md)
+The [live installer](../plans/exposed-bridge-profile.md#installed-software-inputs)
 used the macOS set. It checked the lock and every shipped build input
 before extraction. Controls refused a missing lock, changed tests,
 unexpected or duplicate members, invalid paths and checksum changes.
@@ -152,7 +152,7 @@ The installed consumer ran the following files from the pinned archive.
 
 ### Independent stack
 
-The [independent controller](../../../../packages/wotex-matter/bin/installed/independent/independent-controller.md)
+The [independent controller](../plans/exposed-bridge-profile.md#independent-software-controller)
 used Matter.js 0.18.2 with Node.js 26.15.1 on Linux amd64. Offline
 installation used the committed npm lock and disabled lifecycle scripts.
 All 13 locked library archives matched their integrity values. A separate
