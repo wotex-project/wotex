@@ -32,13 +32,13 @@ a bounded optional path for data, codecs and native hosts. The
 and qualification. [Research gaps](research/portable-delivery-gap-analysis.md)
 separate source findings from unexecuted experiments.
 
-Runtime's new target contracts cover [admission](packages/wotex-runtime/specs/WRT.04-implementation-admission.md),
-[lifecycle/replacement](packages/wotex-runtime/specs/WRT.05-implementation-lifecycle.md)
+Runtime implements optional [admission](packages/wotex-runtime/specs/WRT.04-implementation-admission.md),
+[lifecycle and replacement](packages/wotex-runtime/specs/WRT.05-implementation-lifecycle.md)
 and [bounded codecs](packages/wotex-runtime/specs/WRT.06-bounded-codec.md).
-Their catalogues distinguish implemented values from remaining binding evidence.
-Existing consumers need no extension descriptor or
-loader; process profiles, independent interoperability and hardware support
-require their own evidence.
+The [installed checks](packages/wotex-runtime/provenance/portable-implementation-2026-12.md)
+cover the BEAM consumer and two Linux AArch64 bindings. Existing consumers
+need no extension descriptor or loader. Other deployments, independent
+adoption and hardware support require their own evidence.
 
 The [profile/stream allocation](architecture/profile-and-stream-boundary.md)
 and [generic delivery plan](architecture/generic-protocol-profile-delivery.md)
