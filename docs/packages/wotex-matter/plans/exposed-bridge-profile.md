@@ -1,6 +1,6 @@
 # Exposed bridge software profile
 
-Version: 1.39.0. Finite WMA.09 implementation target. The
+Version: 1.39.1. Finite WMA.09 implementation target. The
 [catalogue](../specs/catalogue.yaml) records implementation separately.
 Model generation, native storage, internal SDK server lifecycle and dynamic
 endpoint bindings, bounded BEAM consumer execution and explicit BEAM process
@@ -19,8 +19,12 @@ checked monotonic time, fixed diagnostics and signal cancellation. Live BEAM/SDK
 admission and selected authenticated requests are exercised by the live software
 cohort. A separate shared-SDK cohort exercises all twenty-two selected commands,
 response/state checks, two independently commissioned fabrics, scoped group/scene
-custody, consumer denial and root fabric removal. Wider independent-stack,
-report-flow and installed-host qualification remains open. The
+custody, consumer denial and root fabric removal. The
+[installed server results](../provenance/authenticated-bridge-2026-12.md)
+also cover competing writes, cross-fabric reports and replacement of a
+controller after removal. Matter.js independently exercised commissioning,
+reads, reports, commands and policy refusal on the two endpoint types.
+Household controllers and deployment approval remain separate. The
 [command and fabric record](../provenance/bridge-command-fabrics-2026-10.md)
 binds the executed shared-SDK scope and exact identities.
 
@@ -602,8 +606,10 @@ and identity widths. The separate SDK case exchanges two samples via reserved
 control output while an actual SDK read holds the stack lock, preserves request
 credit and completes only after result input. These cases establish exchange
 ownership rather than clock-rate qualification or authenticated bootstrap.
-Authenticated native-to-consumer dispatch,
-subscription/report flow, end-to-end handoff timeouts and independent peer workflows
-remain required. Passing controller-side WMA.01–WMA.08 evidence does
-not satisfy those server obligations. Certification and installed ecosystem
-acceptance remain separate.
+
+The [live software run](../provenance/authenticated-bridge-2026-12.md)
+separately exercised authenticated dispatch and subscription delivery.
+A delayed read failed and its handler retired without approval. The next
+read succeeded. The installed controller checks used the same server
+and checked time namespaces on each startup. Certification and installed
+ecosystem acceptance remain separate.

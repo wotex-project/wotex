@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.43.0-target.
+Version: 0.43.1-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -1034,6 +1034,11 @@ A bridge may represent non-Matter physical devices. The bridge contract MUST pre
 ## Evidence
 
 Required software peers include a bridged light and at least one non-light endpoint. Physical ecosystem evidence is separate and should include independent Matter controllers only after the generic server contract passes software gates.
+
+The [installed server results](../provenance/authenticated-bridge-2026-12.md)
+cover the live software cohort above, including the independent controller.
+They identify the archive, binary, runtime and trust inputs and distinguish
+the command coverage of each client.
 
 CSA certification is outside ordinary package conformance and must never be implied by passing WMA tests.
 

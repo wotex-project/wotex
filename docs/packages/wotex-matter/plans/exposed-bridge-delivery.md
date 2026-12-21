@@ -1,6 +1,6 @@
 # Exposed bridge delivery plan
 
-Version: 1.42.0. This plan covers the WMA.09 server target. The controller
+Version: 1.42.1. This plan covers the WMA.09 server target. The controller
 contract remains separate. The catalogue records execution status.
 
 The pure endpoint registry now allocates monotonically, tombstones removed
@@ -1028,6 +1028,11 @@ products, radios or physical actuators.
 5. Exact-artifact consumer integration, then real independent ecosystem controllers.
 6. Separate platform distribution, certification and installed-host acceptance.
 
-The package catalogue keeps WMA.09 partial while pure/native endpoint custody
-and model generation are implemented. Passing controller-side WMA.01-WMA.08 tests must not advance the
-server evidence status. Native dependencies are not started by loading a library.
+The [installed bridge evidence](../provenance/authenticated-bridge-2026-12.md)
+covers the finite software profile through the independent Matter.js
+client in step 5. The shared-SDK checks cover all selected commands.
+The independent client covers light and temperature reads, light reports
+and commands, and a policy refusal. Household controllers, physical
+qualification and step 6 remain separate. Passing controller-side
+WMA.01-WMA.08 tests cannot establish server behavior. Loading a library
+does not start its native dependencies.
