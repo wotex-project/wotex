@@ -77,6 +77,27 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookTest do
     end
   end
 
+  test "reduced motion disables transitions in every published story", context do
+    command(context.conn.page_id, :emulate_media, %{reduced_motion: "reduce"})
+
+    for {id, %{"type" => "story"}} <- context.stories do
+      conn = story(context.conn, context.origin, id)
+
+      assert {:ok, true} =
+               Frame.evaluate(conn.frame_id,
+                 expression: """
+                 (() => {
+                   const items = Array.from(document.querySelectorAll('#storybook-root *'))
+                   return matchMedia('(prefers-reduced-motion: reduce)').matches && items.length > 0 &&
+                     items.every(item => getComputedStyle(item).transitionProperty === 'none')
+                 })()
+                 """,
+                 timeout: 5_000
+               ),
+             id
+    end
+  end
+
   test "every published story renders and passes the accessibility addon in both themes", context do
     stories = Enum.filter(context.stories, fn {_, entry} -> entry["type"] == "story" end)
     assert length(stories) >= 30

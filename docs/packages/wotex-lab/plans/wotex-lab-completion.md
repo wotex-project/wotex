@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.17. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.18. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.18 checks reduced motion on the board, live examples
+and every published Storybook story. Compare the board menu title
+and its background while changing appearance. Retain the settled
+viewport comparisons and check focus and contrast after each change.
 
 Version 1.44.17 separates the WLB-C10 smoke from physical boot.
 Change the runtime target of a host build. Check that the input and

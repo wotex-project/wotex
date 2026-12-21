@@ -1,7 +1,15 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.17. Contract: accepted. Implementation status:
+Specification version: 0.37.18. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.18 disables CSS transitions on Workbench and Storybook
+controls when the browser requests reduced motion. A short nonzero
+duration can delay an inherited foreground colour by a frame after
+the panel changes. The board menu label and its background must use
+the same new palette when the theme attribute changes and on the
+first two frames. Apply the same reduced-motion rule to both component
+catalogues. Keep the existing animation limits and normal motion.
 
 Version 0.37.17 confirms an admitted Run or metric pin in a polite status
 message. A rejected pin sends no confirmation. After the panel closes,

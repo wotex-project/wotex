@@ -4,6 +4,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardAppearanceTest do
   use PhoenixTest.Playwright.Case, async: false
 
   alias WotexLabWorkbench.Sessions
+  alias WotexLabWorkbench.Test.BrowserAccessibility
   alias WotexLabWorkbench.Test.DocumentationBrowser, as: Browser
   alias WotexLabWorkbenchWeb.{Endpoint, Plugs.SessionToken}
 
@@ -54,6 +55,63 @@ defmodule WotexLabWorkbenchWeb.E2E.BoardAppearanceTest do
 
       compare(conn, width)
     end
+  end
+
+  test "the board title uses the new palette from the first frame with reduced motion", %{
+    conn: conn,
+    token: token
+  } do
+    Browser.command(conn.page_id, :emulate_media, %{color_scheme: "light", reduced_motion: "reduce"})
+
+    conn =
+      conn
+      |> visit("/")
+      |> assert_has("[data-phx-main].phx-connected")
+      |> assert_has("[data-wotex-island-state=mounted]")
+
+    for theme <- ~w(dark contrast dark light) do
+      conn = click_button(conn, "Board menu")
+      assert Browser.value(conn, watch_title(theme))
+      conn = select(conn, "Appearance", option: theme)
+
+      [_, panel, text, _] = Map.fetch!(@paint, theme)
+      colors = [rgb(panel), rgb(text)]
+      assert Browser.value(conn, "window.titlePaint") == [colors, colors, colors]
+
+      conn
+      |> press("#wl-theme", "Escape")
+      |> assert_has("#wl-board-toggle:focus[aria-expanded=false]")
+      |> BrowserAccessibility.audit(theme)
+    end
+
+    assert {:ok, %{room: nil}} = Sessions.verify(token)
+  end
+
+  # Capture the applied theme and its first two frames before driver polling
+  # or a settled screenshot can hide a one-frame contrast failure.
+  defp watch_title(theme) do
+    """
+    (() => {
+      const shell = document.querySelector('.wl-shell')
+      const colors = () => {
+        const button = shell.querySelector('#wl-board-toggle')
+        return [getComputedStyle(button).backgroundColor, getComputedStyle(button.querySelector('span')).color]
+      }
+      window.titlePaint = new Promise(resolve => {
+        const changes = new MutationObserver(() => {
+          if (shell.dataset.wotexTheme !== '#{theme}') return
+          changes.disconnect()
+          const applied = colors()
+          requestAnimationFrame(() => {
+            const first = colors()
+            requestAnimationFrame(() => resolve([applied, first, colors()]))
+          })
+        })
+        changes.observe(shell, {attributeFilter: ['data-wotex-theme']})
+      })
+      return matchMedia('(prefers-reduced-motion: reduce)').matches
+    })()
+    """
   end
 
   defp compare(conn, width) do

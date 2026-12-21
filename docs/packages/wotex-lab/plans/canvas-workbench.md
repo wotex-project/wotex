@@ -1,8 +1,15 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.15. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.16. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.16 checks the board menu title during a theme change.
+With reduced motion, choose dark, high contrast, dark and then light
+from the empty board. Check the title and panel colours together
+before the first frame and on the next two frames. Close the menu by
+keyboard each time. Focus returns to the button and the room stays
+empty.
 
 Version 0.26.15 returns from Pin result to the board. From a direct link,
 check for focus on the board menu and a spoken confirmation. Open

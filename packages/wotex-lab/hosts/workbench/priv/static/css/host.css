@@ -1252,7 +1252,7 @@ fieldset.wl-actions {
     /* biome-ignore lint/complexity/noImportantStyles: Preserve reduced-motion preferences over component styles. */
     scroll-behavior: auto !important;
     /* biome-ignore lint/complexity/noImportantStyles: Preserve reduced-motion preferences over component styles. */
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }
 

@@ -299,11 +299,10 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookIslandsTest do
     assert value(conn, """
            [...document.querySelectorAll('[data-fixture-id] *')].every((element) => {
              const style = getComputedStyle(element);
-             return [style.animationDuration, style.transitionDuration].every((values) =>
-               values.split(',').every((value) => {
-           const milliseconds = value.trim().endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
-           return milliseconds <= 0.01;
-           }));
+             return style.transitionProperty === 'none' && style.animationDuration.split(',').every((value) => {
+               const ms = value.trim().endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000;
+               return ms <= 0.01;
+             });
            })
            """)
 

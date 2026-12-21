@@ -175,7 +175,7 @@
   .wotex-lab[data-wotex-design-system] *::before,
   .wotex-lab[data-wotex-design-system] *::after {
     /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override component transitions */
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }
 
