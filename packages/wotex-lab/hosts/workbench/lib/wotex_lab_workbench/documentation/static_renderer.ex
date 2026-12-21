@@ -9,7 +9,7 @@ defmodule WotexLabWorkbench.Documentation.StaticRenderer do
   """
 
   alias Phoenix.HTML
-  alias WotexLabWorkbench.Documentation.Assets
+  alias WotexLabWorkbench.Documentation.{Assets, PageHead}
   alias WotexLabWorkbenchWeb.DocumentationComponents
 
   @renderer PhoenixAssets.DocShell.StaticRenderer
@@ -34,14 +34,14 @@ defmodule WotexLabWorkbench.Documentation.StaticRenderer do
            :erlang.apply(DocShell.Presentation.Renderer, :admit, [page, capabilities(), :static]) do
       site = site_context(context)
       body = reader(site, page, context)
-      {:ok, document(page.title, page.locale, page.canonical_url, context, body)}
+      {:ok, document(PageHead.build(page, site), page.canonical_url, context, body)}
     end
   end
 
   @doc "Renders the not-found page with the same bounded static search context."
   @spec render_not_found(term(), map()) :: term()
   def render_not_found(site, context) do
-    {:ok, document("Page not found", context.locale, nil, context, reader(site, nil, context))}
+    {:ok, document(PageHead.build(nil, site), nil, context, reader(site, nil, context))}
   end
 
   defp reader(site, page, context) do
@@ -57,6 +57,7 @@ defmodule WotexLabWorkbench.Documentation.StaticRenderer do
 
   defp site_context(context) do
     %{
+      title: context.site_title,
       base_path: context.base_path,
       navigation: context.navigation,
       search: context.search["records"] || [],
@@ -65,19 +66,16 @@ defmodule WotexLabWorkbench.Documentation.StaticRenderer do
     }
   end
 
-  defp document(title, locale, canonical, context, body) do
+  defp document(head, canonical, context, body) do
     canonical = canonical || canonical(context.canonical_origin, context.current_route)
-    direction = if locale in ["ar", "fa", "he", "ur"], do: "rtl", else: "ltr"
 
     [
       "<!doctype html><html lang=\"",
-      escape(locale),
+      escape(head.lang),
       "\" dir=\"",
-      direction,
+      head.dir,
       "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>",
-      escape(title),
-      " · ",
-      escape(context.site_title),
+      escape(head.title),
       "</title>",
       if(canonical, do: ["<link rel=\"canonical\" href=\"", escape(canonical), "\">"], else: []),
       for(

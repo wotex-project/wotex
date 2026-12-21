@@ -390,6 +390,10 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       |> assert_has("h1", text: "decode/1")
 
       assert_has(conn, "article", text: "decode(document)")
+
+      assert value(conn, "document.title") ==
+               "decode/1 · function in Wotex.Thing · Wotex documentation"
+
       assert_clean_browser()
     end
   end
@@ -1050,6 +1054,10 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       |> visit(origin <> "/docs/start/rtl-guide/")
       |> assert_has(".doc-shell[dir='rtl'][lang='ar']")
 
+      assert value(conn, "document.title") == "دليل عربي · Wotex documentation"
+      assert value(conn, "document.documentElement.lang") == "ar"
+      assert value(conn, "document.documentElement.dir") == "rtl"
+
       url = origin <> "/docs/not-present/"
       expected = if kind == :static, do: 404, else: 200
 
@@ -1064,6 +1072,10 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       |> assert_has("nav[aria-label='Documentation']")
       |> assert_has("[data-doc-search-open]", count: 1)
       |> assert_has("a[aria-label='Return to workbench'][href='/']")
+
+      assert value(conn, "document.title") == "Page not found · Wotex documentation"
+      assert value(conn, "document.documentElement.lang") == "en"
+      assert value(conn, "document.documentElement.dir") == "ltr"
 
       if PhoenixTest.Playwright.Config.global()[:browser] != :webkit do
         assert value(conn, "performance.getEntriesByType('navigation')[0].responseStatus") ==
@@ -1087,6 +1099,13 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       |> press("noscript summary", "Enter")
       |> assert_has("noscript nav a")
 
+      assert value(conn, "document.title") == "Start · Wotex documentation"
+
+      conn
+      |> visit(origin <> "/docs/start/rtl-guide/")
+      |> assert_has("html[dir='rtl'][lang='ar']")
+
+      assert value(conn, "document.title") == "دليل عربي · Wotex documentation"
       assert_clean_browser()
     end
   end

@@ -21,7 +21,8 @@ defmodule WotexLabWorkbenchWeb.DocumentationUnavailableTest do
     count = Sessions.count()
     conn = get(conn, "/docs/start/")
     html = html_response(conn, 200)
-    assert html =~ "Documentation unavailable"
+    assert html =~ "<title>Documentation unavailable · WoTEx documentation</title>"
+    assert html =~ ~s(<html lang="en" dir="ltr")
     assert html =~ ~s(aria-label="Return to workbench")
     assert get_session(conn, SessionToken.key()) == nil
     assert Sessions.count() == count

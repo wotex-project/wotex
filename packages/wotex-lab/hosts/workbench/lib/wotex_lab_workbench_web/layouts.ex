@@ -11,6 +11,8 @@ defmodule WotexLabWorkbenchWeb.Layouts do
 
   import PhoenixAssets.Components, only: [vite_assets: 1]
 
+  alias WotexLabWorkbench.Documentation.PageHead
+
   attr(:conn, :map, required: true)
   attr(:inner_content, :any, required: true)
 
@@ -52,6 +54,7 @@ defmodule WotexLabWorkbenchWeb.Layouts do
       assigns
       |> assign(:nonce, assigns.conn.assigns[:csp_nonce])
       |> assign(:token_version, Wotex.Lab.DesignSystem.version())
+      |> assign(:head, PageHead.build(assigns.page, assigns.site))
       |> assign(
         :documentation_assets,
         Map.new(~w(doc-shell.css documentation.css doc-shell-browser.js), fn name ->
@@ -61,12 +64,12 @@ defmodule WotexLabWorkbenchWeb.Layouts do
 
     ~H"""
     <!DOCTYPE html>
-    <html lang="en" data-doc-theme="system">
+    <html lang={@head.lang} dir={@head.dir} data-doc-theme="system">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content={get_csrf_token()} />
-        <title>WoTEx documentation</title>
+        <title>{@head.title}</title>
         <link rel="stylesheet" href={"/css/tokens.css?v=#{@token_version}"} />
         <link
           :if={@documentation_assets["doc-shell.css"]}

@@ -75,6 +75,9 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
   def reader(conn) do
     value(conn, """
     ({
+      documentTitle: document.title,
+      lang: document.documentElement.lang,
+      dir: document.documentElement.dir,
       title: document.querySelector('.doc-page-header h1')?.textContent?.trim(),
       article: document.querySelector('article')?.textContent?.replace(/\\s+/g, ' ').trim(),
       headings: Array.from(document.querySelectorAll('article h1, article h2, article h3'), item => item.textContent?.trim()),

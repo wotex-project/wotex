@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.20. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.21. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.21 checks that WLB-C14 readers identify each page
+with a distinct title and agree on the language and direction of
+the document before scripts run.
 
 Version 1.44.20 checks the WLB-C14 reader at 400% zoom. Exercise
 long excerpts, keyboard movement, query changes and the visible and

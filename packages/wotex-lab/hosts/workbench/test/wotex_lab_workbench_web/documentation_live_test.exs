@@ -36,6 +36,8 @@ defmodule WotexLabWorkbenchWeb.DocumentationLiveTest do
       html = html_response(conn, 200)
 
       assert html =~ "WoTEx documentation"
+      assert html =~ ~s(<html lang="en" dir="ltr")
+      assert html =~ "<title>Start · Wotex documentation</title>"
       assert html =~ "Portable documentation from the release artifact."
       assert html =~ "data-cohort-digest=\"sha256:"
       assert html =~ "data-pa-doc-shell"
@@ -72,6 +74,7 @@ defmodule WotexLabWorkbenchWeb.DocumentationLiveTest do
         |> html_response(200)
 
       for text <- [
+            "<title>Start · Wotex documentation</title>",
             "Skip to documentation",
             "Search documentation",
             "Return to workbench",
@@ -92,6 +95,52 @@ defmodule WotexLabWorkbenchWeb.DocumentationLiveTest do
                File.read!(
                  Application.app_dir(:wotex_lab_workbench, "priv/static/css/documentation.css")
                )
+    end
+
+    test "the title distinguishes guides and API members with identical names" do
+      site = site_fixture()
+      page = Map.fetch!(site.pages, "family_docs:start")
+      title = fn page -> Documentation.PageHead.build(page, site).title end
+
+      assert title.(%{page | title: "WoTEx documentation"}) == "WoTEx documentation"
+
+      assert title.(%{page | title: "Wotex", kind: "module"}) ==
+               "Wotex · module · Wotex documentation"
+
+      for source <- ~w(wotex wotex-runtime) do
+        guide = %{page | title: "Security Policy", metadata: %{"source" => source}}
+        assert title.(guide) == "Security Policy · #{source} · Wotex documentation"
+      end
+
+      for kind <- ~w(type function) do
+        member = %{"api_member" => %{"module" => "Wotex.ThingDescription", "kind" => kind}}
+        api = %{page | title: "schema_info/0", kind: kind, metadata: member}
+
+        assert title.(api) ==
+                 "schema_info/0 · #{kind} in Wotex.ThingDescription · Wotex documentation"
+      end
+
+      assert %{lang: "ar-EG", dir: "rtl"} =
+               Documentation.PageHead.build(%{page | locale: "ar-EG"}, site)
+    end
+
+    test "reader titles escape article and site text once in both documents", %{conn: conn} do
+      site =
+        site_fixture()
+        |> Map.put(:title, "Lab & API")
+        |> update_in([Access.key!(:pages), "family_docs:start"], &%{&1 | title: "Read <T> & write"})
+
+      Application.put_env(:wotex_lab_workbench, :documentation_site, site)
+      {:ok, _, page, context} = Documentation.fetch_route("/docs/start/")
+      {:ok, assets} = Documentation.StaticRenderer.assets(site, [])
+      paths = Map.new(assets, &{&1.path, "/docs/assets/" <> &1.path})
+      context = Map.put(context, :assets, paths)
+      {:ok, rendered} = Documentation.StaticRenderer.render_page(page, context)
+      hosted = html_response(get(conn, "/docs/start/"), 200)
+
+      for html <- [IO.iodata_to_binary(rendered), hosted] do
+        assert html =~ "<title>Read &lt;T&gt; &amp; write · Lab &amp; API</title>"
+      end
     end
 
     test "built and missing pages retain the session's exact workbench return route", %{conn: conn} do
@@ -149,7 +198,7 @@ defmodule WotexLabWorkbenchWeb.DocumentationLiveTest do
       assert redirected_to(root, 302) == "/docs/start/"
 
       missing = get(recycle(root), "/docs/not-present/")
-      assert html_response(missing, 200) =~ "Page not found"
+      assert html_response(missing, 200) =~ "<title>Page not found · Wotex documentation</title>"
 
       css = get(recycle(missing), "/docs-assets/doc-shell.css")
       assert response(css, 200) =~ ".doc-shell"

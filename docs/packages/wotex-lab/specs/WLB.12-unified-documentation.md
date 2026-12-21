@@ -1,7 +1,18 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.4. Contract: accepted. Implementation status:
+Specification version: 0.13.5. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.5 gives each published page a distinct document title.
+Put the article name first. Distinguish API members by kind and module,
+module pages by kind and package guides by source. Omit a repeated
+name when it differs only in case. Keep the visible heading unchanged.
+Identify missing pages and unavailable documentation in the title.
+
+Set the document language and direction in the initial response.
+The root element and the reader must agree, including on an Arabic
+page without JavaScript. Compare these values and the title with the
+admitted page on both hosting paths.
 
 Version 0.13.4 keeps the query and selected title visible while the
 reader moves up and down the results. At 400% zoom an excerpt can be

@@ -42,13 +42,14 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
 
     port = live_port(base)
     origins = serve!(root, port)
-    check_generation(root, publication, docs)
+    heads = check_generation(root, publication, docs)
 
     # Workbench mounts at /docs/. A repository prefix belongs to static hosting.
     surfaces = if base == "/docs/", do: origins, else: Keyword.take(origins, [:static])
 
     %{
       origins: surfaces,
+      heads: heads,
       base: base,
       batches: PublicationBatches.split!(docs["routes"]),
       publication: publication["output_digest"],
@@ -147,7 +148,13 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
           BrowserAccessibility.audit(conn, {kind, page["route"], width})
           assert_clean_browser()
 
-          {reader(conn), BrowserAccessibility.snapshot(conn.frame_id, "article"),
+          semantics = reader(conn)
+          head = Map.fetch!(ctx.heads, page["id"])
+          assert semantics["documentTitle"] == head.title
+          assert semantics["lang"] == head.lang
+          assert semantics["dir"] == head.dir
+
+          {semantics, BrowserAccessibility.snapshot(conn.frame_id, "article"),
            ReaderViewport.capture(conn)}
         end
 
@@ -214,6 +221,12 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationPublicationTest do
       assert Map.fetch!(site.routes, route) == id
       assert Map.fetch!(site.pages, id).content_digest == digest
     end
+
+    heads = Map.new(site.pages, fn {id, page} -> {id, Documentation.PageHead.build(page, site)} end)
+    titles = Enum.map(heads, fn {_, head} -> String.downcase(head.title) end)
+    duplicates = titles -- Enum.uniq(titles)
+    assert duplicates == [], "Ambiguous document titles: #{inspect(duplicates)}"
+    heads
   end
 
   defp examples(routes, base) do

@@ -4,6 +4,7 @@ defmodule WotexLabWorkbenchWeb.DocumentationComponents do
   use WotexLabWorkbenchWeb, :html
 
   alias Wotex.Lab.DesignSystem
+  alias WotexLabWorkbench.Documentation.PageHead
 
   attr(:site, :any, default: nil)
   attr(:page, :any, default: nil)
@@ -21,6 +22,7 @@ defmodule WotexLabWorkbenchWeb.DocumentationComponents do
       assigns
       |> assign(:renderer?, Code.ensure_loaded?(PhoenixAssets.DocShell.Components))
       |> assign(:token_version, DesignSystem.version())
+      |> assign(:head, PageHead.build(assigns.page, assigns.site))
       |> assign(:home, home)
       |> assign(:api, api(assigns.site))
       |> assign(:packages, packages(assigns.site))
@@ -42,8 +44,8 @@ defmodule WotexLabWorkbenchWeb.DocumentationComponents do
       data-doc-copy-icon={asset(@assets, "copy.svg", "/icons/copy.svg")}
       data-content-digest={@page && @page.content_digest}
       data-cohort-digest={@site && @site.cohort_digest}
-      lang={if @page, do: @page.locale, else: "en"}
-      dir={if @page && @page.locale in ["ar", "fa", "he", "ur"], do: "rtl", else: "ltr"}
+      lang={@head.lang}
+      dir={@head.dir}
     >
       <a class="doc-skip-link" href="#doc-main">Skip to documentation</a>
       <header class="doc-site-header" data-pagefind-ignore>
