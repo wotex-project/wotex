@@ -1,3 +1,7 @@
+# Mix prunes unused OTP applications in the development environment.
+# Only this benchmark needs the certificate records and key generator.
+Mix.ensure_application!(:public_key)
+
 defmodule Wotex.OPCUA.Bench.NativeCredentials do
   @moduledoc false
 

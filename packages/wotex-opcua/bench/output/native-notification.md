@@ -15,7 +15,7 @@ Benchmark suite executing on the following system:
     <td style="white-space: nowrap">Apple M5 Pro</td>
   </tr><tr>
     <th style="white-space: nowrap">Number of Available Cores</th>
-    <td style="white-space: nowrap">18</td>
+    <td style="white-space: nowrap">4</td>
   </tr><tr>
     <th style="white-space: nowrap">Available Memory</th>
     <td style="white-space: nowrap">48 GB</td>
@@ -64,10 +64,10 @@ Run Time
   <tr>
     <td style="white-space: nowrap">Five data changes to five delivered notifications</td>
     <td style="white-space: nowrap; text-align: right">10.00</td>
-    <td style="white-space: nowrap; text-align: right">99.98 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;0.77%</td>
-    <td style="white-space: nowrap; text-align: right">100.33 ms</td>
-    <td style="white-space: nowrap; text-align: right">100.84 ms</td>
+    <td style="white-space: nowrap; text-align: right">100.00 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;0.62%</td>
+    <td style="white-space: nowrap; text-align: right">99.96 ms</td>
+    <td style="white-space: nowrap; text-align: right">101.21 ms</td>
   </tr>
 
 </table>
@@ -84,5 +84,5 @@ peer wrote it, to receipt, which adds the wait for the next publishing cycle.
 
 | Interval | Notifications | Minimum | Median | Mean | 99th percentile | Maximum |
 | :-- | --: | --: | --: | --: | --: | --: |
-| PublishTime to receipt | 310 | 187 µs | 989 µs | 832 µs | 1.60 ms | 1.64 ms |
-| Source timestamp to receipt | 310 | 97.03 ms | 100.19 ms | 99.83 ms | 100.82 ms | 100.86 ms |
+| PublishTime to receipt | 305 | 255 µs | 493 µs | 651 µs | 1.59 ms | 1.74 ms |
+| Source timestamp to receipt | 305 | 96.78 ms | 99.81 ms | 99.78 ms | 101.03 ms | 101.18 ms |

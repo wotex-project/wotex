@@ -12,8 +12,8 @@ options = NativePeer.session_options(peer, workspace)
 object = "ns=#{peer.namespace};s=paged"
 child = "ns=#{peer.namespace};s=child1"
 burst = "ns=#{peer.namespace};s=burst"
-# BadUserAccessDenied: the peer grants anonymous users no write access.
-denied = 0x801F_0000
+# The peer's burst Variable has read-only AccessLevel.
+not_writable = 0x803B_0000
 
 # Benchee measures each job in its own process; the Session opened here makes
 # that process the Session owner, which Browse requires.
@@ -22,7 +22,18 @@ open_session = fn _ ->
   session
 end
 
-close_session = fn session -> :ok = Wotex.OPCUA.disconnect(session) end
+# Check outside Benchee's timed calls. No scenario may change the peer's
+# initial value, including the rejected Write.
+close_session = fn session ->
+  try do
+    {:ok, %{"value" => %{"type" => "Double", "value" => 0.0}}} =
+      Wotex.OPCUA.send(session, %{type: :read, node_id: burst})
+
+    :ok
+  after
+    :ok = Wotex.OPCUA.disconnect(session)
+  end
+end
 
 Benchee.run(
   %{
@@ -30,8 +41,8 @@ Benchee.run(
       {:ok, %{"value" => %{"type" => "Int32", "value" => 1}}} =
         Wotex.OPCUA.send(session, %{type: :read, node_id: child})
     end,
-    "Write of a Double, rejected with BadUserAccessDenied" => fn session ->
-      {:error, %Error{code: :remote_error, details: %{status: ^denied}}} =
+    "Write of a Double, rejected with BadNotWritable" => fn session ->
+      {:error, %Error{code: :remote_error, details: %{phase: :exchange, status: ^not_writable}}} =
         Wotex.OPCUA.send(session, %{
           type: :write,
           node_id: burst,

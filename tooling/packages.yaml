@@ -1062,16 +1062,16 @@ packages:
           credentials the script generates. Every call crosses the BEAM host, the
           custody guardian, the native owner, the SDK, the secure channel and the
           peer. The jobs are a Read of an Int32 Value; a Write of a Double, which the
-          peer rejects with BadUserAccessDenied because its Variables grant anonymous
-          users no write access, so it covers the whole request path without storing
-          a value; one Browse page (the peer returns one reference per page) and the
+          peer rejects with BadNotWritable for its read-only Variable; one Browse
+          page (the peer returns one reference per page) and the
           release of its continuation point; a Browse of three children in three
           pages (Browse and two BrowseNext); and the creation and deletion of a
           subscription with one Value MonitoredItem. Between iterations the peer
           waits up to 20 ms on its standard input, and each request would wait for
           that timeout; the script keeps one statistics request in flight on that
           input, so the peer's loop turns continuously. Each job runs in a process
-          that opened its own Session; one measurement is one call.
+          that opened its own Session. One measurement is one call. After each job,
+          an untimed Read checks that the Double still holds its initial value.
         env:
           WOTEX_BENCH_WORKSPACE: "{workspace}"
           WOTEX_BENCH_SCRATCH: "{scratch}"
