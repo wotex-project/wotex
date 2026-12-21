@@ -75,6 +75,7 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     |> assert_has(selected, text: "Resume")
     |> press(selected, "Enter")
     |> assert_has(@metric_pin, text: "Auto")
+    |> assert_has("#wl-pin-status", text: "Automatic refresh resumed.")
     |> assert_has(actions <> ":focus")
     |> press(":focus", "Enter")
     |> press(selected, "End")
@@ -82,12 +83,14 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     |> assert_has(selected, text: "Pause")
     |> press(selected, "Enter")
     |> assert_has(@metric_pin, text: "Paused")
+    |> assert_has("#wl-pin-status", text: "Automatic refresh paused.")
     |> assert_has(actions <> ":focus")
     |> press(":focus", "Enter")
     |> press(selected, "End")
     |> assert_has(selected, text: "Remove")
     |> press(selected, "Enter")
     |> refute_has(@metric_pin)
+    |> assert_has("#wl-pin-status", text: "Metric removed from the board.")
     |> assert_has(".wl-canvas-tools [aria-label='Connections']:focus")
 
     assert {:ok, %{pins: []}} = Sessions.board(token)
@@ -126,6 +129,8 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
       conn
       |> press(":focus", "Enter")
       |> assert_has(trigger <> ":focus")
+      |> assert_has(@metric_pin <> "[aria-label$=', Updating']")
+      |> refute_has("#wl-pin-status", text: "Metric refreshed.")
       |> press(":focus", BrowserAccessibility.navigation_key("Tab"))
       |> assert_has(details)
     after
@@ -145,12 +150,14 @@ defmodule WotexLabWorkbenchWeb.E2E.BackendJourneysTest do
     assert is_nil(updated.error)
 
     conn
+    |> assert_has("#wl-pin-status", text: "Metric refreshed.")
     |> assert_has(details)
-    |> assert_has(@metric_pin, text: "Paused")
+    |> assert_has(@metric_pin <> "[aria-label$=', Paused']", text: "Paused")
     |> click_button("Actions for #{original.title}")
     |> assert_has(@menu <> " [role='menuitem']", text: "Resume")
     |> click(@menu <> " [role='menuitem']", "Remove")
     |> refute_has(@metric_pin)
+    |> assert_has("#wl-pin-status", text: "Metric removed from the board.")
     |> assert_has(".wl-canvas-tools [aria-label='Connections']:focus")
 
     assert {:ok, %{pins: []}} = Sessions.board(token)

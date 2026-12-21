@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.25. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.26. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.26 checks WLB-C13 pin state announcements. Distinguish
+pending, applied, busy and unavailable results. Keep scheduled reads
+silent. Test late replies, keyboard focus and the selected pin after
+a manual refresh.
 
 Version 1.44.25 checks WLB-C13 measurement queries, history and dataset
 export. Verify the spoken result, sample counts, retained disclosures

@@ -6,7 +6,7 @@ import {
   useNodesInitialized,
   type useSvelteFlow,
 } from "@xyflow/svelte"
-import { onMount, tick, untrack } from "svelte"
+import { flushSync, onMount, tick, untrack } from "svelte"
 import { pinGeometry } from "$lib/components/canvas/canvas-layout.ts"
 import { menuLabels, resolveMenuKind } from "$lib/components/canvas/canvas-menu.ts"
 import { contextMenuItems } from "$lib/components/canvas-context-menu/context-menu.ts"
@@ -80,6 +80,7 @@ export const createCanvasState = ({
   let height = $state(0)
   let layoutRevision = ""
   let saving = $state(false)
+  let changingPin = $state.raw<{ id: string }>()
   let openingDocumentation = false
   let lastSelection = ""
   let saved = $state(false)
@@ -259,12 +260,23 @@ export const createCanvasState = ({
     }
     if (menu) {
       const { id } = menu
+      const event = action as Parameters<typeof send>[0]
       if (["pin_refresh", "pin_pause", "pin_resume", "pin_remove"].includes(action)) {
-        // These commands keep the board open. Return before waiting on the host
-        // so a late reply cannot reclaim focus after the user moves away.
+        // Returning focus makes the reader speak the parent node's name immediately.
+        // Keep the old Auto or Paused state out of that name until the host replies.
+        const change = { id }
+        flushSync(() => {
+          changingPin = change
+        })
         closeMenu()
+        void send(event, id).finally(() => {
+          if (changingPin === change) {
+            changingPin = undefined
+          }
+        })
+        return
       }
-      void send(action as Parameters<typeof send>[0], id)
+      void send(event, id)
     }
   }
 
@@ -320,7 +332,7 @@ export const createCanvasState = ({
         selected: select
           ? pin.id === selection
           : (previous.get(pin.id)?.selected ?? pin.id === selection),
-        ariaLabel: `${pin.title}, ${pin.kind === "run" ? pin.run_id : pin.source}, ${pin.state}`,
+        ariaLabel: `${pin.title}, ${pin.kind === "run" ? pin.run_id : pin.source}, ${changingPin?.id === pin.id ? "Updating" : pin.state}`,
         data: {
           ...pin,
           open,

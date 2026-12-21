@@ -102,8 +102,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
       |> assign(:presentation_revision, nil)
       |> assign(:presentation_path, "/")
       |> assign(:active_pins, MapSet.new())
-      |> assign(:pin_refresh_running, false)
-      |> assign(:pin_refresh_room, nil)
+      |> assign(:pin_refresh, nil)
       |> assign(:pin_refresh_rotation, 0)
       |> assign(:metric_draft, %{metric: "nx_duration_seconds", range: "5m"})
       |> assign(:metric_result, nil)
@@ -894,23 +893,27 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
 
   @impl Phoenix.LiveView
   def handle_async(:pin_refresh, {:ok, histories}, socket) do
+    %{room: room, requested: requested} = socket.assigns.pin_refresh
+    socket = assign(socket, :pin_refresh, nil)
+
     with {:ok, scope} <- Scope.verify(socket),
-         true <- scope.room == socket.assigns.pin_refresh_room,
+         true <- scope.room == room,
          {:ok, board} <- Sessions.change_board(scope.token, scope.room, {:refresh, histories}) do
       {:noreply,
        socket
-       |> assign(scope: scope, board: board, pin_refresh_running: false)
-       |> revise_islands()}
+       |> assign(scope: scope, board: board)
+       |> revise_islands()
+       |> report_pin_refresh(requested)}
     else
-      false -> {:noreply, assign(socket, pin_refresh_running: false, active_pins: MapSet.new())}
-      {:error, error} -> reject_event(assign(socket, :pin_refresh_running, false), error)
+      false -> {:noreply, assign(socket, active_pins: MapSet.new())}
+      {:error, error} -> reject_event(socket, error)
     end
   end
 
   def handle_async(:pin_refresh, {:exit, _}, socket),
     do:
       reject_event(
-        assign(socket, :pin_refresh_running, false),
+        assign(socket, :pin_refresh, nil),
         Error.new(:history_unavailable, :metrics, "Refresh failed; previous data retained")
       )
 
@@ -3162,7 +3165,15 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
     case event do
       "pin_remove" ->
         with {:ok, socket} <- change_board(socket, {:remove, id}) do
-          socket = update(socket, :active_pins, &MapSet.delete(&1, id))
+          message =
+            if Map.get(pin, :kind) == :run,
+              do: "Run result removed from the board.",
+              else: "Metric removed from the board."
+
+          socket =
+            socket
+            |> update(:active_pins, &MapSet.delete(&1, id))
+            |> pin_notice(message)
 
           {:ok,
            if(socket.assigns.selected_pin == id, do: push_patch(socket, to: "/"), else: socket)}
@@ -3170,40 +3181,75 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
 
       "pin_pause" ->
         with {:ok, socket} <- change_board(socket, {:pause, id, true}) do
-          {:ok, update(socket, :active_pins, &MapSet.delete(&1, id))}
+          {:ok,
+           socket
+           |> update(:active_pins, &MapSet.delete(&1, id))
+           |> pin_notice("Automatic refresh paused.")}
         end
 
       "pin_resume" ->
         with {:ok, scope} <- Scope.admit(socket, :query),
              {:ok, socket} <- change_board(assign(socket, :scope, scope), {:pause, id, false}) do
           socket = update(socket, :active_pins, &MapSet.put(&1, id))
-          {:ok, start_pin_refresh(socket, [pin])}
+
+          {:ok,
+           socket
+           |> start_pin_refresh([pin])
+           |> pin_notice("Automatic refresh resumed.")}
         end
 
       "pin_refresh" ->
         with {:ok, scope} <- Scope.admit(socket, :query),
-             do: {:ok, start_pin_refresh(assign(socket, :scope, scope), [pin])}
+             do: {:ok, start_pin_refresh(assign(socket, :scope, scope), [pin], id)}
     end
   end
 
-  defp start_pin_refresh(%{assigns: %{pin_refresh_running: true}} = socket, _), do: socket
-  defp start_pin_refresh(socket, []), do: socket
+  # Only an explicit refresh needs an announcement. A subsequent change of state
+  # supersedes its notice, even though the in-flight read may still complete.
+  defp pin_notice(socket, message) do
+    socket
+    |> update(:pin_refresh, fn
+      nil -> nil
+      pending -> %{pending | requested: nil}
+    end)
+    |> push_event("wotex:pin-updated", %{message: message})
+  end
 
-  defp start_pin_refresh(socket, pins) do
+  defp report_pin_refresh(socket, nil), do: socket
+
+  defp report_pin_refresh(socket, id) do
+    case Board.fetch(socket.assigns.board, id) do
+      {:ok, %{error: nil}} -> pin_notice(socket, "Metric refreshed.")
+      {:ok, _} -> pin_notice(socket, "Refresh unavailable. Previous data retained.")
+      {:error, _} -> socket
+    end
+  end
+
+  defp start_pin_refresh(socket, pins, requested \\ nil)
+  defp start_pin_refresh(socket, [], _), do: socket
+
+  defp start_pin_refresh(%{assigns: %{pin_refresh: %{}}} = socket, _, requested) do
+    if requested,
+      do: push_event(socket, "wotex:pin-updated", %{message: "Another refresh is in progress."}),
+      else: socket
+  end
+
+  defp start_pin_refresh(socket, pins, requested) do
     case room_history(socket.assigns.scope.room) do
       {:ok, binding} ->
         rotation = socket.assigns.pin_refresh_rotation
 
         socket
         |> assign(
-          pin_refresh_running: true,
-          pin_refresh_room: socket.assigns.scope.room,
+          pin_refresh: %{room: socket.assigns.scope.room, requested: requested},
           pin_refresh_rotation: rotation + 1
         )
         |> start_async(:pin_refresh, fn -> BoardHistory.load(binding, pins, rotation) end)
 
       {:error, _} ->
-        socket
+        if requested,
+          do: pin_notice(socket, "Refresh unavailable. Previous data retained."),
+          else: socket
     end
   end
 

@@ -4,7 +4,7 @@ interface BoardNotice {
   el: HTMLElement
   handleEvent: (event: string, callback: (payload: unknown) => void) => unknown
   removeHandleEvent: (reference: unknown) => void
-  listener?: unknown
+  listeners?: unknown[]
   timer?: number
 }
 
@@ -20,40 +20,46 @@ const needsBoardFocus = () =>
   document.activeElement === document.body ||
   document.activeElement?.matches("#main:not(:focus-visible)")
 
-export const createBoardNotice = (
-  event: string,
-  message: (payload: unknown) => string | undefined,
-  restoreFocus: () => void,
-) =>
+interface NoticeSource {
+  event: string
+  message: (payload: unknown) => string | undefined
+  restoreFocus?: () => void
+}
+
+export const createBoardNotice = (...sources: NoticeSource[]) =>
   createLiveViewHook<BoardNotice>({
     mounted: (hook) => {
-      hook.listener = hook.handleEvent(event, (payload) => {
-        const text = message(payload)
-        if (!text) {
-          return
-        }
-
-        clearNotice(hook)
-        if (needsBoardFocus()) {
-          restoreFocus()
-          if (needsBoardFocus()) {
-            document.getElementById("wl-board-toggle")?.focus({ preventScroll: true })
+      hook.listeners = sources.map(({ event, message, restoreFocus }) =>
+        hook.handleEvent(event, (payload) => {
+          const text = message(payload)
+          if (!text) {
+            return
           }
-        }
 
-        // Let the reader finish processing the new focus before announcing the result.
-        hook.timer = window.setTimeout(() => {
-          hook.timer = undefined
-          hook.el.textContent = text
-        }, 300)
-      })
+          clearNotice(hook)
+          if (restoreFocus && needsBoardFocus()) {
+            restoreFocus()
+            if (needsBoardFocus()) {
+              document.getElementById("wl-board-toggle")?.focus({ preventScroll: true })
+            }
+          }
+
+          // Let the reader finish processing the new focus before announcing the result.
+          hook.timer = window.setTimeout(() => {
+            hook.timer = undefined
+            hook.el.textContent = text
+          }, 300)
+        }),
+      )
     },
 
     disconnected: clearNotice,
 
     destroyed: (hook) => {
       clearNotice(hook)
-      hook.removeHandleEvent(hook.listener)
+      for (const listener of hook.listeners ?? []) {
+        hook.removeHandleEvent(listener)
+      }
     },
   })
 
@@ -67,8 +73,13 @@ const roomMessage = (payload: unknown) => {
   return payload.state === "ended" ? "Room ended." : undefined
 }
 
-export const WotexRoomNotice = createBoardNotice("wotex:room-changed", roomMessage, () => {
-  document
-    .querySelector<HTMLElement>(".wl-workbench-panel [data-canvas-close]")
-    ?.focus({ preventScroll: true })
+export const WotexRoomNotice = createBoardNotice({
+  event: "wotex:room-changed",
+  message: roomMessage,
+
+  restoreFocus: () => {
+    document
+      .querySelector<HTMLElement>(".wl-workbench-panel [data-canvas-close]")
+      ?.focus({ preventScroll: true })
+  },
 })

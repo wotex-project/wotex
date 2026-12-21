@@ -1,8 +1,17 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.21. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.22. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.22 checks the words spoken when a pin menu closes.
+Pause automatic refresh, refresh once, resume and remove the metric
+using the keyboard. Compare each confirmation with the accepted board
+state. Delay a manual reply, tab into Data and verify the reply leaves
+focus there. Submit a second refresh while the first is running. Then
+remove the pin before the first reply. Check for one removal message,
+no late success message and no restored pin. Include removal of a Run
+capture and a refused foreign identifier.
 
 Version 0.26.21 checks the Metrics panel with a screen reader. Run a
 metric query twice. Open its sources before the second submission.

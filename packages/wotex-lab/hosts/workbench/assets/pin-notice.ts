@@ -10,11 +10,28 @@ const pinMessage = (payload: unknown) => {
   return payload.kind === "run" ? "Run result pinned to the board." : undefined
 }
 
-export const WotexPinNotice = createBoardNotice("wotex:board-pinned", pinMessage, () => {
+const restoreFocus = () => {
   // A successful pin removes the panel and its submitter before this event.
   document
     .querySelector("[data-wotex-island='canvas'][data-wotex-island-state='mounted']")
     ?.dispatchEvent(
       new CustomEvent("wotex:restore-canvas-focus", { bubbles: true, detail: { patched: true } }),
     )
-})
+}
+
+const updateMessage = (payload: unknown) => {
+  if (
+    typeof payload === "object" &&
+    payload &&
+    "message" in payload &&
+    typeof payload.message === "string"
+  ) {
+    return payload.message
+  }
+  return undefined
+}
+
+export const WotexPinNotice = createBoardNotice(
+  { event: "wotex:board-pinned", message: pinMessage, restoreFocus },
+  { event: "wotex:pin-updated", message: updateMessage },
+)

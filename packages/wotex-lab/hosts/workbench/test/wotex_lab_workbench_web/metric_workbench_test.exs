@@ -7,24 +7,7 @@ defmodule WotexLabWorkbenchWeb.MetricWorkbenchTest do
   alias WotexLabWorkbenchWeb.Plugs.SessionToken
 
   test "an executed room query pins actual data and a saved layout restores paused", %{conn: conn} do
-    conn = get(conn, "/") |> track_session()
-    token = get_session(conn, SessionToken.key())
-    {:ok, view, _} = live(recycle(conn), "/experiments")
-    render_submit(element(view, "#run-thermal"))
-    assert_patch(view, "/runs/run-1")
-    render_patch(view, "/metrics")
-    refute has_element?(view, "#metric-compose-result")
-
-    render_submit(element(view, "#metric-compose-query"), %{
-      "metric" => "nx_duration_seconds",
-      "range" => "5m"
-    })
-
-    assert has_element?(view, "#metric-compose-result")
-    assert has_element?(view, "button[phx-click='pin_metric']:not([disabled])")
-    render_click(element(view, "button[phx-click='pin_metric']"))
-    assert_patch(view, "/")
-    [pin] = snapshot(view)["payload"]["pins"]
+    {conn, token, view, pin} = pin_metric(conn)
     assert pin["metric"] == "nx_duration_seconds"
     assert pin["source"] == "Room history" and pin["state"] == "Auto"
 
@@ -50,15 +33,20 @@ defmodule WotexLabWorkbenchWeb.MetricWorkbenchTest do
     send(restored.pid, :refresh_pins)
     render(restored)
     assert hd(snapshot(restored)["payload"]["pins"])["state"] == "Paused"
+    refute_push_event(restored, "wotex:pin-updated", _, 0)
     event(restored, "pin_resume", %{"id" => pin["id"]})
     render_async(restored)
+    assert_push_event(restored, "wotex:pin-updated", %{message: "Automatic refresh resumed."})
     assert hd(snapshot(restored)["payload"]["pins"])["auto_refresh"]
     send(restored.pid, :refresh_pins)
     render_async(restored)
+    refute_push_event(restored, "wotex:pin-updated", _, 0)
     event(restored, "pin_pause", %{"id" => pin["id"]})
+    assert_push_event(restored, "wotex:pin-updated", %{message: "Automatic refresh paused."})
     refute hd(snapshot(restored)["payload"]["pins"])["auto_refresh"]
     event(restored, "pin_refresh", %{"id" => pin["id"]})
     render_async(restored)
+    assert_push_event(restored, "wotex:pin-updated", %{message: "Metric refreshed."})
     refute hd(snapshot(restored)["payload"]["pins"])["auto_refresh"]
 
     event(restored, "inspect", %{"id" => pin["id"]})
@@ -69,6 +57,7 @@ defmodule WotexLabWorkbenchWeb.MetricWorkbenchTest do
 
     assert hd(snapshot(restored)["payload"]["pins"])["title"] == "Execution"
     event(restored, "pin_remove", %{"id" => pin["id"]})
+    assert_push_event(restored, "wotex:pin-updated", %{message: "Metric removed from the board."})
     assert snapshot(restored)["payload"]["pins"] == []
   end
 
@@ -90,6 +79,7 @@ defmodule WotexLabWorkbenchWeb.MetricWorkbenchTest do
 
     assert {:ok, %{layout: nil, pins: []}} = Sessions.board(token)
     event(view, "pin_resume", %{"id" => "foreign-pin"})
+    refute_push_event(view, "wotex:pin-updated", _, 0)
     assert {:ok, %{room: nil}} = Sessions.verify(token)
     html = render_patch(view, "/metrics?pin=foreign-pin")
     assert html =~ "Pin unavailable"
@@ -101,6 +91,74 @@ defmodule WotexLabWorkbenchWeb.MetricWorkbenchTest do
     })
 
     refute has_element?(view, "[data-wotex-island='canvas']")
+  end
+
+  test "a pending refresh never confirms a second request or a removed pin", %{conn: conn} do
+    {conn, token, _, pin} = pin_metric(conn)
+    {:ok, view, _} = live(recycle(conn), "/")
+    {:ok, %{room: room}} = Sessions.verify(token)
+    {:ok, %{history: history}} = Room.history(room)
+    id = %{"id" => pin["id"]}
+    runs = Room.runs(room)
+    :ok = :sys.suspend(history)
+
+    try do
+      event(view, "pin_refresh", id)
+      refute_push_event(view, "wotex:pin-updated", _, 0)
+      event(view, "pin_refresh", id)
+      assert_push_event(view, "wotex:pin-updated", %{message: "Another refresh is in progress."})
+      event(view, "pin_remove", id)
+      assert_push_event(view, "wotex:pin-updated", %{message: "Metric removed from the board."})
+    after
+      :ok = :sys.resume(history)
+    end
+
+    render_async(view)
+    refute_push_event(view, "wotex:pin-updated", _, 0)
+    assert snapshot(view)["payload"]["pins"] == []
+    assert Room.runs(room) == runs
+  end
+
+  test "a newer Pause supersedes a pending refresh announcement", %{conn: conn} do
+    {_, token, view, pin} = pin_metric(conn)
+    {:ok, %{room: room}} = Sessions.verify(token)
+    {:ok, %{history: history}} = Room.history(room)
+    id = %{"id" => pin["id"]}
+    :ok = :sys.suspend(history)
+
+    try do
+      event(view, "pin_refresh", id)
+      event(view, "pin_pause", id)
+      assert_push_event(view, "wotex:pin-updated", %{message: "Automatic refresh paused."})
+    after
+      :ok = :sys.resume(history)
+    end
+
+    render_async(view)
+    refute_push_event(view, "wotex:pin-updated", _, 0)
+    refute hd(snapshot(view)["payload"]["pins"])["auto_refresh"]
+  end
+
+  defp pin_metric(conn) do
+    conn = get(conn, "/") |> track_session()
+    token = get_session(conn, SessionToken.key())
+    {:ok, view, _} = live(recycle(conn), "/experiments")
+    render_submit(element(view, "#run-thermal"))
+    assert_patch(view, "/runs/run-1")
+    render_patch(view, "/metrics")
+    refute has_element?(view, "#metric-compose-result")
+
+    render_submit(element(view, "#metric-compose-query"), %{
+      "metric" => "nx_duration_seconds",
+      "range" => "5m"
+    })
+
+    assert has_element?(view, "#metric-compose-result")
+    assert has_element?(view, "button[phx-click='pin_metric']:not([disabled])")
+    render_click(element(view, "button[phx-click='pin_metric']"))
+    assert_patch(view, "/")
+    [pin] = snapshot(view)["payload"]["pins"]
+    {conn, token, view, pin}
   end
 
   defp event(view, event, payload) do

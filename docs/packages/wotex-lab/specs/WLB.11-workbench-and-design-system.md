@@ -1,7 +1,20 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.23. Contract: accepted. Implementation status:
+Specification version: 0.37.24. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.24 announces accepted changes to a board pin. While
+returning keyboard focus from Pause, Resume, Refresh or Remove, name
+the affected node as updating. Do not speak its old automatic refresh
+state as the result. Restore its actual label on reply or failure.
+Confirm a pause, resumption or removal only after the board accepts
+the change. Keep the existing focus and selection rules.
+
+Distinguish a manual refresh from the timer. Report the refresh only
+after the owning room accepts its results. Announce unavailable data
+or an already running refresh without claiming new values. A newer
+pause, resumption or removal supersedes a pending announcement. Keep
+automatic updates quiet. Never repeat the request to recover focus.
 
 Version 0.37.23 announces the result of each explicit measurement
 request. Report the retained sample count after Refresh and the frozen
