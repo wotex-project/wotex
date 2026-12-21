@@ -22,7 +22,39 @@ defmodule Wotex.Matter.Check.ArchiveMembers do
 
   @spec install!(package(), binary(), Path.t()) :: Path.t()
   def install!(app, archive, workspace) do
-    members = verify!(app, archive)
+    write!(app, archive, verify!(app, archive), workspace)
+  end
+
+  @doc "Installs a pinned Matter archive against an independently pinned software build."
+  @spec install_build!(binary(), map(), Path.t()) :: Path.t()
+  def install_build!(archive, source, workspace) do
+    files = unpack!(:wotex_matter, archive)
+
+    expected =
+      Map.filter(source, fn {name, _} ->
+        name in ~w(.formatter.exs mix.exs mix.lock) or
+          String.starts_with?(name, ["lib/", "native/", "test/", "priv/fixtures/"])
+      end)
+
+    names = Enum.uniq(@root ++ Map.keys(expected))
+    required = ~w(.formatter.exs mix.exs mix.lock lib/wotex/matter.ex native/src/bridge_host.cpp)
+
+    unless Enum.sort(Map.keys(files)) == Enum.sort(names) and
+             Enum.all?(required, &Map.has_key?(expected, &1)) and
+             Enum.all?(expected, fn {name, pin} ->
+               regular_name?(name) and digest(Map.fetch!(files, name)) == pin
+             end),
+           do: invalid("Matter archive does not match the pinned build inputs")
+
+    write!(:wotex_matter, archive, files, workspace)
+  end
+
+  defp regular_name?(name) do
+    Regex.match?(~r/\A[A-Za-z0-9._\/-]+\z/, name) and
+      Enum.all?(String.split(name, "/"), &(&1 not in ["", ".", ".."]))
+  end
+
+  defp write!(app, archive, members, workspace) do
     root = Path.join(workspace, Atom.to_string(app))
     File.mkdir!(root)
 
@@ -32,18 +64,25 @@ defmodule Wotex.Matter.Check.ArchiveMembers do
       File.write!(target, bytes, [:binary, :exclusive])
     end
 
-    IO.puts("#{app} #{map_size(members)} files sha256=#{digest(archive)}")
+    IO.binwrite(:stdio, "#{app} #{map_size(members)} files sha256=#{digest(archive)}\n")
     root
   end
 
   @spec verify!(package(), binary()) :: %{String.t() => binary()}
   def verify!(app, archive) do
+    files = unpack!(app, archive)
+
+    if admitted?(app, files),
+      do: files,
+      else: invalid("invalid #{app} archive member set")
+  end
+
+  defp unpack!(app, archive) do
     with {:ok, outer} <- members(archive, []),
          true <- Enum.sort(Map.keys(outer)) == @outer,
          %{"VERSION" => "3", "contents.tar.gz" => payload, "metadata.config" => metadata} <- outer,
          true <- Base.encode16(:crypto.hash(:sha256, ["3", metadata, payload])) == outer["CHECKSUM"],
-         {:ok, files} <- members(payload, [:compressed]),
-         true <- admitted?(app, files) do
+         {:ok, files} <- members(payload, [:compressed]) do
       files
     else
       _ -> invalid("invalid #{app} archive, checksum or member set")

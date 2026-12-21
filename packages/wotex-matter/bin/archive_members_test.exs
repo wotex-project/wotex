@@ -1,4 +1,5 @@
 Code.require_file("archive_members.exs", __DIR__)
+Code.require_file("../test/support/software/manifest.exs", __DIR__)
 
 defmodule Wotex.Matter.Check.ArchiveMembersTest do
   @moduledoc false
@@ -6,6 +7,7 @@ defmodule Wotex.Matter.Check.ArchiveMembersTest do
   use ExUnit.Case, async: false
 
   alias Wotex.Matter.Check.ArchiveMembers
+  alias Wotex.Matter.SoftwareManifest
 
   @moduletag :tmp_dir
 
@@ -70,12 +72,50 @@ defmodule Wotex.Matter.Check.ArchiveMembersTest do
           [{~c"AGENTS.md", "extra"} | ctx.files],
           [{~c"lib/../extra.ex", "extra"} | ctx.files]
         ] do
-      payload = tar(ctx.tmp_dir, entries, [:compressed])
-      outer = Map.new(ctx.envelope)
-      checksum = Base.encode16(:crypto.hash(:sha256, ["3", outer[~c"metadata.config"], payload]))
-      updated = %{outer | ~c"CHECKSUM" => checksum, ~c"contents.tar.gz" => payload}
-      refused(ctx.tmp_dir, tar(ctx.tmp_dir, Map.to_list(updated), []))
+      refused(ctx.tmp_dir, repack(ctx, entries))
     end
+  end
+
+  test "an offline install must match the complete shipped subset of the build", ctx do
+    inputs = SoftwareManifest.identity(File.cwd!())["source_files_sha256"]
+
+    for changed <- [
+          %{},
+          Map.delete(inputs, "mix.lock"),
+          Map.delete(inputs, "native/src/bridge_host.cpp"),
+          Map.put(inputs, "test/interop/exposed_bridge_test.exs", String.duplicate("0", 64)),
+          Map.put(inputs, "lib/unlisted.ex", ArchiveMembers.digest("extra"))
+        ] do
+      assert {:violation, _} =
+               catch_throw(ArchiveMembers.install_build!(ctx.bytes, changed, ctx.tmp_dir))
+
+      refute File.exists?(Path.join(ctx.tmp_dir, "wotex_matter"))
+    end
+
+    for name <- ~w(lib/../../outside test//other native/./source) do
+      entries = [{String.to_charlist(name), "extra"} | ctx.files]
+      bytes = repack(ctx, entries)
+      source = Map.put(inputs, name, ArchiveMembers.digest("extra"))
+
+      assert {:violation, _} =
+               catch_throw(ArchiveMembers.install_build!(bytes, source, ctx.tmp_dir))
+
+      refute File.exists?(Path.join(ctx.tmp_dir, "wotex_matter"))
+    end
+
+    root = ArchiveMembers.install_build!(ctx.bytes, inputs, ctx.tmp_dir)
+
+    for {name, bytes} <- ctx.files do
+      assert File.read!(Path.join(root, to_string(name))) == bytes
+    end
+  end
+
+  defp repack(ctx, entries) do
+    payload = tar(ctx.tmp_dir, entries, [:compressed])
+    outer = Map.new(ctx.envelope)
+    checksum = Base.encode16(:crypto.hash(:sha256, ["3", outer[~c"metadata.config"], payload]))
+    updated = %{outer | ~c"CHECKSUM" => checksum, ~c"contents.tar.gz" => payload}
+    tar(ctx.tmp_dir, Map.to_list(updated), [])
   end
 
   defp tar(root, files, options) do

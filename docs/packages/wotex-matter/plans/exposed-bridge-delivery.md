@@ -1,6 +1,6 @@
 # Exposed bridge delivery plan
 
-Version: 1.39.0. This plan covers the WMA.09 server target. The controller
+Version: 1.40.0. This plan covers the WMA.09 server target. The controller
 contract remains separate. The catalogue records execution status.
 
 The pure endpoint registry now allocates monotonically, tombstones removed
@@ -966,6 +966,21 @@ establish independent ecosystem or physical results.
 ## 4. Isolation and recovery
 
 Test commissioning window expiry, revoked fabric, malformed TLV, resource exhaustion, native process loss, store failure and consumer timeout. Server failure must not corrupt the independently owned controller role. Self-discovery and bridge-of-bridge compositions need an explicit consumer policy so reported state cannot loop into repeated commands.
+
+### Exact-artifact integration
+
+After the shared-SDK controller checks, test the archive installer with
+a missing lock, changed bridge or test input, extra member, duplicate
+member, invalid path, failed checksum and wrong pin. Require refusal
+before loading candidate code. Run the authenticated cases in the
+[installed profile](exposed-bridge-profile.md#installed-software-inputs)
+with both binary selections. Confirm that a changed software pin, source
+identity or installed measurement cannot select a native process. The
+existing six synthetic consumer cases continue to run independently.
+Record the build revision and tree, harness revision, all artifact
+digests, offline lock, runtime image, test and module counts, duration,
+cleanup and excluded targets. Require the exact live Port and Linux
+time namespace check during each startup, including stored reopen.
 
 ## 5. Evidence order
 

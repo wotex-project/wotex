@@ -1,6 +1,6 @@
 # Exposed bridge software profile
 
-Version: 1.36.0. Finite WMA.09 implementation target. The
+Version: 1.37.0. Finite WMA.09 implementation target. The
 [catalogue](../specs/catalogue.yaml) records implementation separately.
 Model generation, native storage, internal SDK server lifecycle and dynamic
 endpoint bindings, bounded BEAM consumer execution and explicit BEAM process
@@ -47,6 +47,27 @@ StartUpOnOff remains durable configuration. Consumer execution owns physical and
 delayed effects. Native timers establish no installed clock-rate or physical result.
 The [command rendering record](../provenance/bridge-command-rendering-2026-10.md)
 binds actual SDK command/response, timer/retirement and fresh-process results.
+
+## Installed software inputs
+
+Use the [installed bridge check](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/live/README.md)
+only with a verified software workspace and separately pinned archives.
+Its fixed projection contains both build manifests, the two public test
+anchors, chip-tool, both controller programs, both bridge programs and both
+test-material helpers. Select matching binaries for each mode. The test
+case set is four authenticated read, write and recovery cases, three
+command and fabric cases and one competing-controller case. The production
+host inventory does not include this test projection. Record the test
+image and selected dependencies separately.
+
+The Linux fixture reads the [OS monotonic time source](https://www.erlang.org/doc/apps/erts/erlang.html#system_info/1)
+and checks that the native unit represents one nanosecond. Compare the
+[device and inode](https://man7.org/linux/man-pages/man7/namespaces.7.html)
+of the BEAM process's [time namespace](https://man7.org/linux/man-pages/man7/time_namespaces.7.html),
+its child namespace and the live bridge's namespace. Match the clock type
+and inode in each procfs link. This binds the two readers to the same
+kernel clock for this fixture. A missing procfs entry cannot select a
+different clock.
 
 ## Source and generated data
 

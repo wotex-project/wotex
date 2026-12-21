@@ -172,7 +172,7 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
   def init(options) do
     {:unix, :linux} = :os.type()
     # Use the OS clock sample itself, not ERTS's frequency-corrected clock.
-    _ = now()
+    namespace = kernel_clock!()
     owner = self()
     parent = options[:parent]
 
@@ -315,6 +315,8 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
 
     case Connection.start_link(configuration) do
       {:ok, connection} ->
+        :ok = same_clock!(connection, namespace)
+
         {:ok,
          %{
            connection: connection,
@@ -433,12 +435,39 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
 
   defp principal(request), do: {request.generation, request.principal, request.fabric_scope}
 
+  # Time namespaces cover CLOCK_MONOTONIC. Only this Linux test fixture
+  # supplies the rate, and only for the process connected to this Port.
+  defp kernel_clock! do
+    _ = now()
+    namespace = namespace!("/proc/self/ns/time")
+    ^namespace = namespace!("/proc/self/ns/time_for_children")
+  end
+
+  defp same_clock!(connection, namespace) do
+    {:links, links} = Process.info(connection, :links)
+    [port] = Enum.filter(links, &is_port/1)
+    {:connected, ^connection} = Port.info(port, :connected)
+    {:os_pid, child} = Port.info(port, :os_pid)
+    true = is_integer(child) and child > 0
+    ^namespace = namespace!("/proc/#{child}/ns/time")
+    {:os_pid, ^child} = Port.info(port, :os_pid)
+    {:connected, ^connection} = Port.info(port, :connected)
+    :ok
+  end
+
+  defp namespace!(path) do
+    %{type: :regular, inode: inode, major_device: device} = File.stat!(path)
+    true = inode > 0 and File.read_link!(path) == "time:[#{inode}]"
+    {device, inode}
+  end
+
   defp now do
     source = :erlang.system_info(:os_monotonic_time_source)
     :clock_gettime = source[:function]
     :CLOCK_MONOTONIC = source[:clock_id]
     :no = source[:extended]
     1_000_000_000 = source[:used_resolution]
+    1_000_000_000 = :erlang.convert_time_unit(1, :second, :native)
     time = source[:time]
     true = is_integer(time) and time >= 0
     :erlang.convert_time_unit(time, :native, :millisecond)

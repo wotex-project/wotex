@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.40.0-target.
+Version: 0.41.0-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -783,6 +783,43 @@ cohort, exact source/artifacts and remaining qualification limits. The
 [command and fabric record](../provenance/bridge-command-fabrics-2026-10.md)
 binds twelve ordinary/sanitizer family executions, including the complete
 selected command set and two-fabric custody/removal, to their exact source.
+
+### Installed live bridge
+
+The installed profile repeats the eight authenticated bridge tests from
+the Matter archive. Use the same software peer, test material helper and
+production controller and bridge programs as the approved Linux software
+build. Check the ordinary and sanitizer variants separately. Neither run
+may resolve a workspace package or recompile the installed consumer.
+
+Before extraction require independent pins for all three Hex archives,
+the ready software manifest, repository commit and Matter package tree.
+Match every shipped Matter build input, including the lock, against the
+software manifest. Bind the other archive members to the archive pins.
+Verify the selected executable and test-anchor digests and modes on a
+read-only mount. Require the recorded native source identity, normal and
+sanitizer bridge checks and advisory result.
+
+Resolve and compile the production consumer offline, then measure its
+lock, installation identity, application resources, modules and test
+inputs. Supply that measurement independently at execution. Verify it
+before loading code and after the suite. Check the source and load path
+of every module of the three packages. All three applications must stay
+passive. Run each mode unprivileged with an isolated network and fresh
+private state. Require all eight cases, zero exclusions, empty temporary
+stores and no surviving SDK helper. Record only public identities and
+counts. Keep private fixtures, raw SDK output and keys out of evidence.
+
+Check the Linux clock requirement for each live bridge. Before opening
+the connection, match the BEAM time namespace with the one inherited by
+children. Before returning the owner, match the native child's time
+namespace to that same identity. Require a live Port belonging to the
+exact connection on both sides of the comparison. Missing or inconsistent
+clock evidence fails the fixture.
+
+This establishes an installed shared-SDK check on the selected target.
+An independent stack, an ecosystem controller, device effects and
+certification require separate evidence.
 
 ### Native callback custody
 
