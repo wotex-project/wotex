@@ -1090,6 +1090,11 @@ fieldset.wl-actions {
   color: var(--wl-color-muted);
 }
 
+.wl-error-state .wl-state-copy > p {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
 .wl-empty-action {
   margin-top: var(--wl-space-4);
 }

@@ -173,6 +173,62 @@ defmodule WotexLabWorkbenchWeb.E2E.ExperimentReconnectTest do
     assert [^run] = Room.runs(room)
   end
 
+  @tag browser_context_opts: [viewport: %{width: 320, height: 900}]
+  test "an unavailable link keeps Run absent until a keyboard choice, including after reconnect",
+       %{conn: conn, token: token} do
+    alert = "#wl-experiments-panel [role=alert]"
+    choices = "nav[aria-label='Experiment unavailable. Choose an experiment']"
+
+    conn
+    |> visit("/experiments?experiment=not-in-catalogue")
+    |> assert_has("[data-phx-main].phx-connected")
+    |> refute_has(".wl-experiment-form button[type=submit]:enabled")
+    |> assert_has(alert, text: "Experiment unavailable")
+    |> assert_has(choices)
+    |> assert_has(alert, text: "Choose an experiment")
+    |> refute_has(".wl-experiment-tabs [aria-pressed=true]")
+    |> refute_has(".wl-experiment-form")
+
+    disconnect(conn)
+    reconnect(conn)
+    assert_has(conn, alert, text: "Choose an experiment")
+    assert_has(conn, choices)
+    refute_has(conn, ".wl-experiment-form")
+
+    for theme <- ~w(light dark contrast) do
+      conn
+      |> click_button("Board menu")
+      |> select("Appearance", option: theme)
+      |> assert_has(".wl-shell[data-wotex-theme='#{theme}']")
+      |> press("#wl-theme", "Escape")
+      |> assert_has("#wl-board-toggle:focus[aria-expanded=false]")
+      |> assert_has(alert, text: "Experiment unavailable")
+
+      assert value(conn, """
+             (() => {
+               const panel = document.getElementById("wl-experiments-panel")
+               const message = panel.querySelector("[role=alert]")
+               return innerWidth === 320 && message.scrollWidth <= message.clientWidth &&
+                      panel.scrollWidth <= panel.clientWidth &&
+                      document.documentElement.scrollWidth <= innerWidth
+             })()
+             """)
+
+      BrowserAccessibility.audit(conn, {:unavailable_experiment, theme})
+    end
+
+    conn
+    |> press("button[phx-value-id=window_anomaly]", "Enter")
+    |> assert_path("/experiments", query_params: %{"experiment" => "window_anomaly"})
+    |> refute_has(alert)
+    |> assert_has("nav[aria-label='Choose experiment']")
+    |> assert_has("button[phx-value-id=window_anomaly][aria-pressed=true]:focus")
+    |> assert_has(@submit <> ":enabled")
+    |> refute_has("#run-thermal button[type=submit]:visible")
+
+    assert {:ok, %{room: nil}} = Sessions.verify(token)
+  end
+
   defp open(conn) do
     conn =
       conn

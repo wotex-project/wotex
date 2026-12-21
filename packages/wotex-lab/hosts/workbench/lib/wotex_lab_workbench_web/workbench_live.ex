@@ -141,6 +141,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
             connections_open: false,
             board_search_open: false,
             registration: nil,
+            experiment_link_error: nil,
             presentation_path: workbench_path(url)
           )
           |> cancel_investigation_on_navigation()
@@ -385,6 +386,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   def handle_event(event, %{"experiment_id" => id, "params" => raw}, socket)
       when event in ["edit_experiment", "run"] do
     with {:ok, scope} <- Scope.verify(socket),
+         nil <- socket.assigns.experiment_link_error,
          {:ok, experiment} <- Experiments.fetch(id),
          {:ok, draft} <- experiment_draft(experiment, raw) do
       admission = Experiments.admit(experiment, draft)
@@ -412,6 +414,8 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
           command(socket, :run, &start_experiment(&1, id, params))
       end
     else
+      # An unavailable link has no active form. Ignore a late edit or submission.
+      %Error{} -> {:noreply, socket}
       {:error, error} -> reject_event(socket, error)
     end
   end
@@ -973,6 +977,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
                 <.experiments_view
                   experiments={@experiments}
                   selected={@selected_experiment}
+                  link_error={@experiment_link_error}
                   forms={@experiment_forms}
                   runs={@runs}
                   room={@scope.room}
@@ -1306,6 +1311,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   defp restore_canvas_focus(js, false), do: JS.focus(js, to: "#wl-board-toggle")
 
   attr(:experiments, :list, required: true)
+  attr(:link_error, :any, required: true)
   attr(:selected, :string, required: true)
   attr(:forms, :map, required: true)
   attr(:runs, :list, required: true)
@@ -1313,21 +1319,37 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
 
   defp experiments_view(assigns) do
     ~H"""
-    <nav class="wl-experiment-tabs" aria-label="Choose experiment">
+    <.error_state
+      :if={@link_error}
+      title="Experiment unavailable"
+      code={to_string(@link_error.code)}
+      message="Choose an experiment below to review its parameters."
+    />
+    <nav
+      class="wl-experiment-tabs"
+      aria-label={
+        if @link_error, do: "Experiment unavailable. Choose an experiment", else: "Choose experiment"
+      }
+    >
       <button
         :for={experiment <- @experiments}
         type="button"
         phx-click="select_experiment"
         phx-value-id={experiment.id}
-        aria-pressed={to_string(experiment.id == @selected)}
-        aria-controls={"experiment-#{experiment.id}"}
+        aria-pressed={to_string(is_nil(@link_error) and experiment.id == @selected)}
+        aria-controls={if is_nil(@link_error), do: "experiment-#{experiment.id}"}
       >
         {experiment_label(experiment.id)}
       </button>
     </nav>
-    <button :if={is_nil(@room)} class="wl-button wl-button-secondary" phx-click="start_room">Start disposable room</button>
+    <button
+      :if={is_nil(@room) and is_nil(@link_error)}
+      class="wl-button wl-button-secondary"
+      phx-click="start_room"
+    >Start disposable room</button>
     <section
       :for={experiment <- @experiments}
+      :if={is_nil(@link_error)}
       id={"experiment-#{experiment.id}"}
       aria-label={experiment_label(experiment.id)}
       hidden={experiment.id != @selected}
@@ -3213,7 +3235,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
 
     case selected do
       {:ok, id} -> assign(socket, :selected_experiment, id)
-      {:error, error} -> error_flash(socket, error)
+      {:error, error} -> assign(socket, :experiment_link_error, error)
     end
   end
 

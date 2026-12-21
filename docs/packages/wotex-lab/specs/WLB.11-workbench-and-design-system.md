@@ -1,7 +1,15 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.14. Contract: accepted. Implementation status:
+Specification version: 0.37.15. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.15 requires an explicit choice after an unavailable
+experiment link. An unknown experiment or malformed selector hides
+the forms and shows a recovery message. Include the unavailable
+state in the accessible name of the experiment choices so keyboard
+users hear it even on initial page load. No previous or default
+experiment becomes runnable on that link. Ignore late edits and
+submissions there and preserve the last valid selection and draft.
 
 Version 0.37.14 keeps an open canvas menu reachable above a panel
 when the viewport changes. Escape returns to the opener if visible.

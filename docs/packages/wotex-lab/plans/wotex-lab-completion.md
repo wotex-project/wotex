@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.13. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.14. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.14 checks WLB.11 experiment links with unknown values,
+unexpected keys and a list in place of a name. Verify the unavailable
+state on reconnect, contrast in all three palettes at 320 CSS pixels,
+the spoken choice prompt, keyboard recovery and unchanged room
+ownership.
 
 Version 1.44.13 checks WLB.11 menu placement and keyboard return
 with a Thing inspector open. Exercise pointer activation, resize to

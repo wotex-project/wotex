@@ -249,6 +249,46 @@ defmodule WotexLabWorkbenchWeb.ExperimentFormsTest do
     assert {:ok, %{room: nil}} = Sessions.verify(token)
   end
 
+  test "invalid experiment links reject late form events and preserve the last valid draft", %{
+    conn: conn
+  } do
+    conn = get(conn, "/")
+    token = get_session(conn, SessionToken.key())
+    {:ok, view, _} = live(recycle(conn), "/experiments?experiment=window_anomaly")
+    draft = Map.put(@draft, "count", "32")
+    edit(view, draft)
+    assert_draft(view, draft)
+
+    for path <- [
+          "/experiments?experiment=not-in-catalogue",
+          "/experiments?experiment=thermal&extra=1",
+          "/experiments?experiment[]=thermal"
+        ] do
+      render_patch(view, path)
+      assert has_element?(view, "#wl-experiments-panel [role=alert]", "Experiment unavailable")
+      assert has_element?(view, "nav[aria-label='Experiment unavailable. Choose an experiment']")
+      refute has_element?(view, ".wl-experiment-form")
+      refute has_element?(view, ".wl-experiment-tabs [aria-pressed=true]")
+      refute render(view) =~ "not-in-catalogue"
+
+      for event <- ["edit_experiment", "run"] do
+        render_hook(view, event, %{
+          "experiment_id" => "window_anomaly",
+          "params" => Map.put(draft, "count", "64")
+        })
+
+        assert has_element?(view, "#wl-experiments-panel [role=alert]")
+        assert {:ok, %{room: nil}} = Sessions.verify(token)
+      end
+
+      render_patch(view, "/experiments")
+      refute has_element?(view, "#wl-experiments-panel [role=alert]")
+      assert has_element?(view, "nav[aria-label='Choose experiment']")
+      assert has_element?(view, "#experiment-window_anomaly:not([hidden])")
+      assert_draft(view, draft)
+    end
+  end
+
   defp edit(view, params),
     do:
       render_change(element(view, "#run-window_anomaly"), %{

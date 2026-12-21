@@ -1,8 +1,16 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.12. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.13. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.13 exercises the unavailable experiment alternative.
+Open an unknown experiment link. The message should explain how to
+choose again. Tab into the choices with a screen reader and check
+that it announces the unavailable experiment before the first option.
+Reconnect and verify that no experiment is selected
+and Run remains absent. Choose Anomaly by keyboard. Check focus,
+the selected name and the admitted form before starting any Run.
 
 Version 0.26.12 keeps the active menu above the board controls and
 inspector. Open the Actuator inspector, then its actions on a wide
