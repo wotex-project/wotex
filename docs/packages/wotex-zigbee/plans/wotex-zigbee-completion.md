@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.14.1. The catalogue is authoritative for implementation status.
+Version: 1.14.2. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -215,7 +215,10 @@ MIX_ENV=test mix pkg wotex-zigbee run --no-start bin/check_archive.exs --uart-co
 ```
 
 Supply an absolute path in `ARCHIVE` and the retained digest in `DIGEST`.
-Require the complete sixteen-case suite with zero failures, skips or exclusions.
+Require all seventeen cases with zero failures, skips or exclusions.
+Include a manufacturer-specific read in each ZCL header direction.
+Check the independent serial bytes, separate APS confirmation and exact
+response matching before using the host correlation.
 Compare module sources, loaded code and driver bytes across each suite.
 Exercise both macOS and Linux packages on both hosts. Check the
 [installed evidence contract](../specs/WZG.03-hardware-evidence.md#required-lanes)
@@ -223,7 +226,7 @@ before attributing any result to a coordinator. The
 [UART evidence](../provenance/uart-interview-2026-12.md) records the
 three toolchains, exact inputs and observed results for the earlier ten cases.
 The [reporting evidence](../provenance/uart-reporting-2026-12.md) covers
-all sixteen cases across nine installations.
+the preceding sixteen cases across nine installations.
 
 For [offline recovery](../specs/WZG.02-network-zcl.md#installed-offline-store-exercise)
 run a separate installed consumer with the same archive and independent

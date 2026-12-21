@@ -122,7 +122,7 @@ def interview(master, scenario):
     expect(master, bytes.fromhex("fe 05 25 04 34 12 34 12 03 27"))
     zdo(master, 4, "34 12 00 34 12 0a 03 04 01 00 01 01 01 00 00 00")
 
-    if scenario in ("interview", "interview_reset"):
+    if scenario in ("interview", "interview_reset", "interview_headers"):
         # Basic on another profile, Basic client only, second Basic server.
         expect(master, bytes.fromhex("fe 05 25 04 34 12 34 12 04 20"))
         zdo(master, 4, "34 12 00 34 12 0a 04 ff ff 00 01 02 01 00 00 00")
@@ -132,6 +132,23 @@ def interview(master, scenario):
         zdo(master, 4, "34 12 00 34 12 0c 0b 04 01 00 01 04 02 06 00 00 00 00")
 
     read_basic(master, scenario)
+
+
+def configuration(master):
+    # Basic server on 3, Basic client on 5. The reporting record's
+    # receive direction stays fixed while the ZCL header direction changes.
+    for request, endpoint, transaction, reply, reflected, wrong_code, stale in (
+        ("fe 12 24 01 34 12 03 02 00 00 21 50 05 08 04 42 10 3d 08 01 34 12 28",
+         3, 0x21, "0c 42 10 3d", "04 42 10 3d", "0c 43 10 3d", "0c 42 10 3c"),
+        ("fe 12 24 01 34 12 05 02 00 00 22 50 05 08 0c 42 10 3e 08 01 34 12 26",
+         5, 0x22, "04 42 10 3e", "0c 42 10 3e", "04 43 10 3e", "04 42 10 3d"),
+    ):
+        expect(master, bytes.fromhex(request))
+        callback = bytes.fromhex("09 00 01 34 12 3c 00")
+        for header in (reflected, wrong_code, stale, reply):
+            emit(master, incoming(endpoint, 1, bytes.fromhex(header) + callback))
+        emit(master, frame(b"\x44\x80", bytes([0, 2, transaction])))
+        emit(master, frame(b"\x64\x01", b"\x00"))
 
 
 def reporting(master, scenario):
@@ -182,10 +199,12 @@ def run(master, scenario):
     if scenario.startswith("report_"):
         return reporting(master, scenario)
     if scenario in ("interview", "interview_subset", "interview_restricted",
-                    "interview_mismatch", "interview_reset"):
+                    "interview_mismatch", "interview_reset", "interview_headers"):
         interview(master, scenario)
         print("interviewed")
-        if scenario == "interview_reset":
+        if scenario == "interview_headers":
+            configuration(master)
+        elif scenario == "interview_reset":
             expect(master, ACTIVE_EP)
             # Keep the UART connected. A matching SRSP follows the reset.
             reset = frame(b"\x41\x80", bytes.fromhex("01 02 00 03 02 00"))

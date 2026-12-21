@@ -16,7 +16,7 @@ defmodule Wotex.Zigbee.Check.Archive do
 
   @uart %{
     name: "UART",
-    count: 16,
+    count: 17,
     test: "test/wotex/zigbee/serial_pty_test.exs",
     support: ~w(test/support/reporting.exs test/support/znp_pty.py)
   }
@@ -39,8 +39,8 @@ defmodule Wotex.Zigbee.Check.Archive do
       bytes = archive!(args, temporary)
       package = Path.join(temporary, "wotex_zigbee")
       files = Members.verify!(bytes)
-      IO.puts("Zigbee verified #{map_size(files)} files")
-      IO.puts("archive sha256: #{Members.digest(bytes)}")
+      Mix.shell().info("Zigbee verified #{map_size(files)} files")
+      Mix.shell().info("archive sha256: #{Members.digest(bytes)}")
 
       if suite do
         Members.write!(package, files)
@@ -48,7 +48,7 @@ defmodule Wotex.Zigbee.Check.Archive do
         unchanged!(package, files)
       end
 
-      IO.puts("archive check passed")
+      Mix.shell().info("archive check passed")
     after
       File.rm_rf!(temporary)
     end
@@ -104,7 +104,7 @@ defmodule Wotex.Zigbee.Check.Archive do
         bytes = File.read!(source)
         File.mkdir_p!(Path.dirname(target))
         File.write!(target, bytes, [:exclusive])
-        IO.puts("#{source} sha256=#{Members.digest(bytes)}")
+        Mix.shell().info("#{source} sha256=#{Members.digest(bytes)}")
         {file, bytes}
       end
 
@@ -128,7 +128,7 @@ defmodule Wotex.Zigbee.Check.Archive do
     %{"tests" => ^expected} = :json.decode(report)
     unchanged!(consumer, inputs)
     for {target, files} <- dependencies, do: unchanged!(target, files)
-    IO.puts("verified #{suite.name} consumer " <> report)
+    Mix.shell().info("verified #{suite.name} consumer " <> report)
   end
 
   # Extract only the two archives whose full hashes occur in the project
@@ -153,7 +153,7 @@ defmodule Wotex.Zigbee.Check.Archive do
       receipt = File.read!(Path.join(Map.fetch!(paths, app), ".hex"))
       files = Map.put(files, ".hex", receipt)
       Members.write!(target, files)
-      IO.puts("#{app} #{version} sha256=#{pin}")
+      Mix.shell().info("#{app} #{version} sha256=#{pin}")
       {target, files}
     end
   end

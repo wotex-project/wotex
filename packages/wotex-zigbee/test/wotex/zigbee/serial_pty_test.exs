@@ -9,6 +9,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
 
   alias Wotex.Zigbee.{
     Config,
+    DataRequest,
     Error,
     Event,
     Firmware,
@@ -23,6 +24,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
   alias Wotex.Zigbee.Continuity.Profile
   alias Wotex.Zigbee.Interview.Result
   alias Wotex.Zigbee.Serial.CircuitsUART
+  alias Wotex.Zigbee.ZCL.Configuration
 
   @ieee <<8, 7, 6, 5, 4, 3, 2, 1>>
   @peer Path.expand("../../support/znp_pty.py", __DIR__)
@@ -100,6 +102,80 @@ defmodule Wotex.Zigbee.SerialPtyTest do
 
     assert {:ok, %{entry: %{peer_ieee: @ieee}, event: ^report}} =
              Routes.resolve(routes, report, now)
+
+    assert :ok = Zigbee.close(handle)
+    released(peer, monitors)
+  end
+
+  test "the UART separates both ZCL directions, manufacturer, sequence and host identity" do
+    {peer, handle, monitors, interview} = interview("interview_headers", [], 6)
+    assert {:ok, empty} = Routes.new(handle.epoch)
+    assert {:ok, routes} = Routes.adopt(empty, interview, now(), 5_000)
+    assert {:ok, %{events: [_, _], dropped: 0}} = Zigbee.drain_events(handle, 6)
+
+    for {endpoint, transaction, sequence, sender, receiver} <- [
+          {3, 0x21, 0x3D, :client_to_server, :server_to_client},
+          {5, 0x22, 0x3E, :server_to_client, :client_to_server}
+        ] do
+      record = %{id: 0x1234, report_direction: :receive}
+      assert {:ok, request} = Configuration.read_reporting([record], sequence, sender, 0x1042)
+      correlation = "read-#{endpoint}"
+
+      assert {:ok, af} =
+               DataRequest.new(
+                 peer_ieee: @ieee,
+                 route_address: 0x1234,
+                 destination_endpoint: endpoint,
+                 source_endpoint: 2,
+                 cluster: 0,
+                 transaction: transaction,
+                 correlation_id: correlation,
+                 data: request.payload
+               )
+
+      assert {:ok, %Reply{status: 0}} = Zigbee.send_routed_data(handle, routes, af, 1_000)
+
+      assert {:ok,
+              %{events: [reflected, other, stale, current, aps], dropped: 0, framing_faults: 0}} =
+               Zigbee.drain_events(handle, 6)
+
+      assert %Event{kind: :aps_confirm, transaction: ^transaction, status: 0} = aps
+
+      for {wrong, direction, manufacturer, token} <- [
+            {reflected, sender, 0x1042, sequence},
+            {other, receiver, 0x1043, sequence},
+            {stale, receiver, 0x1042, sequence - 1}
+          ] do
+        assert {:ok,
+                %{
+                  command: :read_reporting_response,
+                  direction: ^direction,
+                  manufacturer: ^manufacturer,
+                  sequence: ^token
+                }} = Configuration.decode_response(wrong.payload)
+
+        assert {:error, %Error{kind: :invalid_value, operation: :zcl_configuration}} =
+                 Configuration.observe(request, af, routes, wrong, now())
+      end
+
+      assert {:ok,
+              %{
+                outcome: :reported_success,
+                issues: [],
+                correlation_id: ^correlation,
+                event: ^current,
+                response: %{manufacturer: 0x1042, direction: ^receiver, sequence: ^sequence},
+                records: [
+                  %{
+                    basis: :record,
+                    request: ^record,
+                    status: :success,
+                    configuration: %{timeout_s: 60}
+                  }
+                ]
+              }} =
+               Configuration.observe(request, af, routes, current, now())
+    end
 
     assert :ok = Zigbee.close(handle)
     released(peer, monitors)
@@ -434,9 +510,9 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     result
   end
 
-  defp interview(scenario, options) do
+  defp interview(scenario, options, capacity \\ 2) do
     peer = peer(scenario)
-    {handle, monitors} = open(peer)
+    {handle, monitors} = open(peer, %{config() | max_events: capacity})
     defaults = [peer_ieee: @ieee, route_address: 0x1234, source_endpoint: 2]
     assert {:ok, request} = Interview.new(Keyword.merge(defaults, options))
     assert {:ok, result} = Zigbee.interview(handle, request, 3_000)
@@ -497,13 +573,13 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     config
   end
 
-  defp open(peer) do
-    {handle, serial, uart} = started(peer)
+  defp open(peer, options \\ config()) do
+    {handle, serial, uart} = started(peer, options)
     {handle, monitors([handle.owner, serial, uart])}
   end
 
-  defp started(peer) do
-    assert {:ok, %Handle{} = handle} = Zigbee.open(config())
+  defp started(peer, options \\ config()) do
+    assert {:ok, %Handle{} = handle} = Zigbee.open(options)
     expect_line(peer, "version")
     assert_receive {:opening, serial, uart}
     {handle, serial, uart}

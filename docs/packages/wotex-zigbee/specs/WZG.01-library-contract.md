@@ -1,6 +1,6 @@
 # WZG.01 — Coordinator host boundary
 
-Version: 0.17.0-target. The catalogue records implementation status; hardware
+Version: 0.17.1-target. The catalogue records implementation status; hardware
 qualification is separate.
 
 ## NCP architecture
@@ -140,6 +140,17 @@ caller correlation. Peer identity and caller correlation stay on the host;
 ZNP receives only its defined AF fields. The consumer verifies the route to
 IEEE mapping during interview and after rejoin. A route-only compatibility
 call remains available but does not claim durable identity.
+
+For a ZCL reporting configuration read, retain the typed request alongside
+the AF request. Keep header direction distinct from the record direction.
+The installed UART check must send manufacturer-specific requests to a
+server and a client on interviewed endpoints. For each, the independent
+peer checks the complete frame. Before the synchronous reply, deliver
+a reflected direction, a different manufacturer, an old ZCL sequence,
+the matching response and an APS confirmation. Preserve the indications
+separately. Only the matching opposite-direction response may supply the
+record result with its original host correlation. This checks header
+semantics, without assigning meaning to any manufacturer's attributes.
 
 `Wotex.Zigbee.Routes` is an inert, consumer-owned ledger keyed by raw IEEE
 identity. It admits a complete matching interview from its current owner
@@ -538,7 +549,7 @@ reply refusal and explicit version-only identity.
 | Serial adapter | `circuits_uart_test.exs` mocks the UART API and covers exact USB identity, post-open drift, open/write errors, owner cleanup and a `SYS_VERSION` handshake through `Wotex.Zigbee.Owner`. | A real coordinator on macOS and Nerves, unplug/replug, exclusive open and permissions on both hosts. |
 | Host protocol | `frame_test.exs`, `owner_test.exs`, `event_test.exs` and `zdo_test.exs` exercise the bounded software profile with an independently encoded simulated peer. | Exact firmware artifact, real NCP reset/recovery and physical endpoint evidence. |
 | Startup and teardown | `startup_test.exs` and `test/support/startup_serial.ex` exercise delayed serial open/write, queued version delivery, original and ready-caller loss, one ready waiter, shorter budgets, malformed input, redacted callback faults, immediate close on failed negotiation and one close attempt with an explicit failure result. Suspended callers exercise the version-to-ready gap, link-before-delivery, foreign handoff refusal and expiry within the original budget. Normal caller exit and linked adapter loss close once and preserve redacted pending failures. The owner tests cover queued calls and replies after process loss. `serial_pty_test.exs` checks idle and pending unlinked adapter loss with the real UART driver and a private pseudoterminal. | Qualified callback timing and cleanup on the physical serial hosts. |
-| Request identity | `data_request_test.exs` validates EUI-64, route, payload and caller correlation and sends through the simulated serial peer without placing host-only identity in the wire frame. | Manufacturer/direction semantics and resident credential qualification. |
+| Request identity | `data_request_test.exs` validates EUI-64, route, payload and caller correlation and sends through the simulated serial peer without placing host-only identity in the wire frame. The installed UART check exercises both header directions and manufacturer matching through `ZCL.Configuration.observe/5`. | Device-specific attribute semantics and resident credential qualification. |
 | Identity and node queries | `command_test.exs`, `zdo_test.exs` and `owner_test.exs` cover exact request bytes, bounded identity/node values, failed/malformed replies, independently framed later responses and owner rejection of uncatalogued commands. | Exact real firmware layouts and physical interview qualification. |
 | Bounded interview | `interview_test.exs` and `interview_owner_test.exs` cover the independently framed workflow, early responses, duplicate lists/records, wrong sources, identity conflict, partial failures, one deadline, caller death with replies queued before its monitor notification, real route/token exhaustion and a new route for the same IEEE. `owner_test.exs` covers queued late SRSPs and delayed/failed serial callbacks. | Physical firmware and endpoint qualification, resident credential qualification and remaining network administration. |
 | Adopted route custody | `routes_test.exs` covers rejoin, conflict quarantine at capacity, expiry, stale evidence, sequence order and epoch replacement. `routes_owner_test.exs` executes an independently framed interview, guarded AF admission, unchanged source security metadata, rejection before I/O, queued expiry and timeout after dispatch. It sets the sequence to its bound to exercise exhaustion; it does not execute that many observations. | Physical rejoin/source qualification, radio authentication and replay disposition from the selected stack. |
