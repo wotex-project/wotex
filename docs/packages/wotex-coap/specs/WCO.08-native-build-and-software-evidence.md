@@ -114,6 +114,9 @@ skip the newly allocated ID if it equals the last confirmable response ID.
 Allocate once more from the same session. Preserve acknowledgement order,
 sender sequence persistence, body limits and the original request deadline.
 
+<!-- Follow-up: evaluate the OSCORE client's Message ID handling in patch 0011
+with Daybreak or a comparable review tool, including the blockwise regression. -->
+
 The large transfer in `test/native/oscore_worker_exchange_test.c` aligns the
 server's next separate response ID with the client's next default request ID.
 The worker must finish the exchange with the original payload and no
