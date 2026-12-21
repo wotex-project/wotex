@@ -47,6 +47,25 @@ and Space, the first link, Tab to API, widening to the matching link
 and narrowing to the closed menu. The reader created no experiment
 sessions. These observations cover one software configuration.
 
+## Workbench browser tests
+
+The same commit passed the full Workbench browser suite in Chromium,
+Firefox and WebKit. Each engine passed 181 tests on its first run.
+The 42 reader cases above are part of that count. Each run excluded
+11 cases for the separate Workbench archive, documentation batches,
+coverage and publication, Grafana and GreptimeDB checks.
+
+After the frontend check, build Storybook once with
+`pnpm --dir packages/wotex-lab/hosts/workbench run storybook:build`.
+With the same browser selection as above, run the following command
+for each engine.
+
+```sh
+WOTEX_LAB_E2E=1 WOTEX_LAB_DOCUMENTATION=1 WOTEX_LAB_SIMULATORS=1 \
+  mix pkg wotex-lab cmd --cd hosts/workbench mix test \
+  test/e2e --warnings-as-errors --seed 23
+```
+
 ## Earlier publication and archive
 
 Commit `e39fd44cb6f461ae7c5a85df963a06420741b625` used DocShell
