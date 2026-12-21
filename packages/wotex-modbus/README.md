@@ -196,11 +196,11 @@ ordering. A different value or type retires the generation with a
 The supplied clock and the local elapsed limit must both allow the
 response when the Host accepts it. Stop dispatch consumes cleanup time.
 Keep the resource unavailable if release cannot be confirmed.
-The Host starts no replacement and provides no default native launcher. The driver
-must prove the exact immutable deployment, target closure, resource enforcement
-and descendant custody. Scripted tests establish owner behavior only; qualified
-native and independent-language delivery remain open in the
-[process owner contract](../../docs/packages/wotex-modbus/specs/WMB.10-process-codec-owner.md).
+The Host starts no replacement and provides no default native launcher.
+The driver must prove the exact immutable deployment, target closure,
+resource enforcement and descendant custody. Scripted tests cover the
+[process owner contract](../../docs/packages/wotex-modbus/specs/WMB.10-process-codec-owner.md)
+with a controlled driver.
 
 Two separately written C++ and Rust programs exercise the same contract through
 real stdin/stdout exchanges. Their reference lane checks canonical output,
@@ -208,11 +208,16 @@ configuration hashes, all register widths/orders, sign/scale limits, framing and
 malformed-input refusal. It also replays complete exchanges from a retired
 scripted Host through each program and compares the exact response bytes.
 The stream digests refer to the corresponding build receipt, which records
-the sources, Runtime modules, dependencies, compilers and executables. These programs are repository test assets and the ordinary archive
-excludes them. They qualify functional wire behavior on recorded targets;
-native custody, loader closure and clean offline adoption remain separate work.
-See the [independent codec specification](../../docs/packages/wotex-modbus/specs/WMB.11-independent-register-codecs.md)
-and the package's explicit reference-lane instructions.
+the sources, Runtime modules, dependencies, compilers and executables.
+These programs are test assets outside the ordinary package archive.
+
+The [installed Linux AArch64 checks](../../docs/packages/wotex-modbus/provenance/installed-register-2026-12.md)
+verified loader closure, resource limits, cleanup and replacement for the
+two pinned decoders. Each matched the trusted BEAM decoder on 1,792 calls
+per installed consumer. The consumer still selects the decoder explicitly.
+A new deployment needs its own checks and approval. See the
+[independent codec specification](../../docs/packages/wotex-modbus/specs/WMB.11-independent-register-codecs.md)
+for the reference inputs.
 
 The [ordered implementation sequence](../../docs/packages/wotex-modbus/plans/software-implementation.md)
 and [specifications](https://github.com/wotex-project/wotex/tree/main/docs/packages/wotex-modbus/specs) define the software profile's
