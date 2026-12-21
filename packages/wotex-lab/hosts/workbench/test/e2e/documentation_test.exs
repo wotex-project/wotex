@@ -5,7 +5,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
 
   import WotexLabWorkbench.Test.DocumentationBrowser
 
-  alias PlaywrightEx.Frame
+  alias PlaywrightEx.{Frame, Page, Route}
   alias WotexLabWorkbench.Documentation.BrowserFixture
   alias WotexLabWorkbench.Observability.Panels
   alias WotexLabWorkbench.{Room, Sessions}
@@ -248,8 +248,47 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     end
   end
 
+  for {mode, touchscreen} <- [pointer: false, touch: true] do
+    @tag browser_context_opts: [has_touch: touchscreen, service_workers: "block"]
+    test "narrow catalogue links remain reachable by #{mode} beside search", ctx do
+      mode = unquote(mode)
+      count = Sessions.count()
+      menu = "[data-doc-nav-toggle]"
+
+      for {_, origin} <- ctx.origins, width <- [375, 600], section <- ~w(api packages) do
+        command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+
+        conn = reader_at(ctx.conn, origin)
+        assert_header(conn, width)
+        assert value(conn, "navigator.maxTouchPoints > 0") == unquote(touchscreen)
+        assert_has(conn, "[data-doc-search-open]")
+
+        conn
+        |> activate(menu, mode)
+        |> assert_has("[data-doc-nav-state=open]")
+        |> activate(".doc-drawer-sections [data-doc-index=#{section}]", mode)
+        |> assert_focus("#doc-#{section} h1")
+
+        assert_has(conn, menu <> "[aria-expanded=false]")
+        value(conn, "history.back()")
+
+        conn
+        |> assert_has(".lab-docs[data-doc-view=article]")
+        |> assert_focus(menu)
+        |> activate("[data-doc-search-open]", mode)
+        |> assert_focus(@input)
+        |> key("Escape")
+        |> assert_focus("[data-doc-search-open]")
+
+        assert_clean_browser()
+      end
+
+      assert Sessions.count() == count
+    end
+  end
+
   test "narrow navigation opens on a link and never covers keyboard search", ctx do
-    for {_, origin} <- ctx.origins, width <- [320, 820] do
+    for {_, origin} <- ctx.origins, width <- [320, 375, 600, 820] do
       command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 760}})
 
       conn = reader_at(ctx.conn, origin)
@@ -592,6 +631,93 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
                  input.getBoundingClientRect().height >= 36
              })()
              """)
+    end
+  end
+
+  for width <- [320, 1280] do
+    test "a search with no matches clears the selected destination at #{width}px", ctx do
+      width = unquote(width)
+      count = Sessions.count()
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+
+      for {kind, origin} <- ctx.origins do
+        conn = reader_at(ctx.conn, origin)
+        before = reader(conn)
+
+        conn
+        |> press("body", "Control+k")
+        |> assert_focus(@input)
+
+        search(conn, "decode", "decode/1")
+        assert_selection(conn)
+        fill_search(conn, ~s("a missing article on lunar tides"))
+        assert_no_destination(conn, "ready", "No results")
+        BrowserAccessibility.audit(conn, {kind, :no_results, width})
+        search(conn, "decode", "decode/1")
+        assert_selection(conn)
+
+        conn
+        |> key("Escape")
+        |> assert_focus("[data-doc-search-open]")
+
+        assert reader(conn) == before
+        assert_clean_browser()
+      end
+
+      assert Sessions.count() == count
+    end
+
+    test "a missing search module leaves navigation usable at #{width}px", ctx do
+      width = unquote(width)
+      count = Sessions.count()
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: width, height: 900}})
+
+      for {kind, origin} <- ctx.origins do
+        conn = reader_at(ctx.conn, origin)
+        before = reader(conn)
+        blocked = block_index(conn, origin)
+
+        conn
+        |> click_button("Search documentation")
+        |> assert_focus(@input)
+
+        fill_search(conn, "decode")
+        assert_no_destination(conn, "error", "Search unavailable. Try again.")
+        BrowserAccessibility.audit(conn, {kind, :index_failure, width})
+
+        conn
+        |> key("Escape")
+        |> assert_focus("[data-doc-search-open]")
+
+        assert reader(conn) == before
+        assert_has(conn, "a[aria-label='Return to workbench'][href='/']")
+        assert_receive {:blocked_index, url}, 5_000
+
+        assert_receive {:playwright_msg,
+                        %{method: :console, params: %{type: "error", location: %{url: ^url}}}},
+                       5_000
+
+        assert {:ok, _} = Page.unroute(conn.page_id, blocked, timeout: 5_000)
+        assert_clean_browser()
+
+        # The renderer retains the module import for the document lifetime.
+        conn = reader_at(conn, origin)
+
+        conn
+        |> press("body", "Control+k")
+        |> assert_focus(@input)
+
+        search(conn, "decode", "decode/1")
+        assert_selection(conn)
+
+        conn
+        |> key("Enter")
+        |> assert_has("h1", text: "decode/1")
+
+        assert_clean_browser()
+      end
+
+      assert Sessions.count() == count
     end
   end
 
@@ -1120,6 +1246,13 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     conn
   end
 
+  defp activate(conn, selector, :touch), do: touch(conn, selector)
+
+  defp activate(conn, selector, :pointer) do
+    assert {:ok, _} = Frame.click(conn.frame_id, selector: selector, strict: true, timeout: 5_000)
+    conn
+  end
+
   defp touch(conn, selector) do
     command(conn.frame_id, :tap, %{selector: selector, strict: true, timeout: 5000})
     conn
@@ -1138,8 +1271,53 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
            """)
   end
 
-  defp search(conn, query, title) do
+  defp block_index(conn, origin) do
+    owner = self()
+    pattern = origin <> "/**/pagefind.js"
+
+    assert {:ok, _} =
+             Page.route(
+               conn.page_id,
+               pattern,
+               fn route, request ->
+                 send(owner, {:blocked_index, request.url})
+                 Route.abort(route, error_code: "blockedbyclient")
+               end,
+               timeout: 5_000
+             )
+
+    pattern
+  end
+
+  defp assert_no_destination(conn, state, message) do
+    status = "[data-doc-search-status][role=status]"
+    assert_has(conn, status, text: message)
+    assert {"status", message} in BrowserAccessibility.snapshot(conn.frame_id, status)
+    assert_focus(conn, @input)
+
+    assert value(conn, """
+             (() => {
+               const results = document.querySelector('[data-doc-search-results]')
+               return [results.dataset.docSearchState, results.querySelectorAll('a').length,
+                 document.activeElement.getAttribute('aria-activedescendant') || '']
+             })()
+           """) == [state, 0, ""]
+
+    conn
+    |> key("ArrowDown")
+    |> key("Enter")
+    |> assert_focus(@input)
+
+    assert_has(conn, status, text: message)
+    refute_has(conn, "[data-doc-search-results] [aria-selected=true]")
+  end
+
+  defp fill_search(conn, query) do
     assert {:ok, _} = Frame.fill(conn.frame_id, selector: @input, value: query, timeout: 5_000)
+  end
+
+  defp search(conn, query, title) do
+    fill_search(conn, query)
     assert_has(conn, @results, text: title)
   end
 

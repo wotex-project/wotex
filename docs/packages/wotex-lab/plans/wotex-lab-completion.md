@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.4. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.5. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.5 checks WLB-C14 at 320 and 1280 CSS pixels. Exercise
+empty and unavailable searches in both readers, verify the status
+and keyboard focus, and recover a working result without opening a room.
+Check that navigation and search remain separate targets at 375 and
+600 CSS pixels.
 
 Version 1.44.4 checks WLB-C13 in the browser at phone, tablet and
 desktop widths. Verify the served artwork against the selected source,

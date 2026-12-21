@@ -1,7 +1,22 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.1. Contract: accepted. Implementation status:
+Specification version: 0.13.2. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.2 requires the reader to distinguish a completed search with
+no matches from an unavailable index. In the live and static readers,
+announce each status, clear the active destination and keep the query
+focused. ArrowDown and Enter must not activate a stale destination.
+Escape returns focus to the search button on the same page. A different
+query can select a result after an empty search. If the index module
+failed to load, verify recovery in a fresh document after restoring the
+asset. Neither reader may allocate a Lab session.
+
+At 375 and 600 CSS pixels, open API and Packages from the navigation
+drawer with pointer and touch input. Check keyboard focus on the
+destination heading. Back must restore the menu trigger and leave
+search independently operable. Exercise the same widths in the
+keyboard-only navigation check.
 
 Version 0.13.1 excludes the producer's `NODE_PATH` from browser builds.
 The CLI can use that path to resolve its own dependencies. Two builds
