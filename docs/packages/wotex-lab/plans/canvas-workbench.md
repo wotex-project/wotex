@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.4. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.5. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.5 checks the compact board control on an empty canvas and
+after starting the room. Keep the approved mark at 28 by 20 pixels.
+At a height of 38 pixels the control has 12 pixels of padding on each
+side and a 4-pixel corner radius. Compare system and explicit appearances
+in the browser before comparing the editable designs.
 
 Version 0.26.4 follows an Action decision through a lost reply. Listen
 for the waiting notice, the unknown outcome and the current Run status

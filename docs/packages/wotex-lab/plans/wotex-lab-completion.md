@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.3. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.4. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.4 checks WLB-C13 in the browser at phone, tablet and
+desktop widths. Verify the served artwork against the selected source,
+measure controls and compare full screenshots across theme changes.
+These checks run independently of the private WLB-C15 and WLB-C16
+handoff.
 
 Version 1.44.3 checks WLB-C13 when a review ends. Verify the spoken
 result, Run identifier and state after a missing reply. Test an approval,

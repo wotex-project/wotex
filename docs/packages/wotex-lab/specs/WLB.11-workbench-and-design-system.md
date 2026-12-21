@@ -1,7 +1,23 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.6. Contract: accepted. Implementation status:
+Specification version: 0.37.7. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.7 checks the empty and connected boards in
+`hosts/workbench/test/e2e/board_appearance_test.exs`. At viewport widths
+of 320, 768 and 1440 pixels, compare the whole viewport after each
+appearance change with the board menu closed and focus on its button.
+System light and dark must match their explicit equivalents even when
+the OS preference opposes the explicit choice. High contrast must stay
+the same across both preferences. The three appearances must differ.
+Returning from dark to light must restore the light rendering.
+
+Check the board control's inset, height, side padding, radius, artwork
+bounds and colours against the compact system. Check the tool buttons
+and the identity of the decoded, same-origin SVG. Changing appearance
+on an empty board must leave the session without a room. Comparisons
+use one browser session and require no private files. They cover theme
+behaviour independently of editable design recovery and prototype Play.
 
 Version 0.37.6 keeps the current Run in focus when its decision controls
 disappear. If the approval or cancellation controls or their notice held
