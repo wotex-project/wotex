@@ -1,8 +1,15 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.22. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.23. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.23 checks the history budget at the snapshot and
+query steps. Hold the store at each step independently. Check that the
+waiting process has exited, the query slot is free and the result
+describes the timeout. A blocked manual refresh keeps the previous
+data visible as cached. Resume the store, explicitly refresh the pin
+and verify the previous pause remains in effect.
 
 Version 0.26.22 checks the words spoken when a pin menu closes.
 Pause automatic refresh, refresh once, resume and remove the metric

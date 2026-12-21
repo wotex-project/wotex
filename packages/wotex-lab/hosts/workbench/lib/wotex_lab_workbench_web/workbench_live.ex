@@ -2626,8 +2626,15 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
     measured = Enum.count(history.panels, &Board.measured?/1)
     panels = if count == 1, do: "panel", else: "panels"
 
-    message =
-      "History for #{range_label(history.range)}. #{measured} of #{count} #{panels} with samples."
+    summary = "#{measured} of #{count} #{panels} with samples."
+
+    issues =
+      history.panels
+      |> Enum.filter(&(&1.status in [:refused, :not_queried]))
+      |> Enum.map(&metric_absence/1)
+      |> Enum.uniq()
+
+    message = Enum.join(["History for #{range_label(history.range)}.", summary | issues], " ")
 
     socket
     |> assign(history: history, history_range: history.range)
@@ -2635,10 +2642,8 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   end
 
   defp apply_effect(socket, {:metric_result, result, draft, room}) do
-    samples =
-      if Enum.any?(result.panels, &Board.measured?/1),
-        do: "Samples available.",
-        else: "No samples in this range."
+    [panel] = result.panels
+    samples = if Board.measured?(panel), do: "Samples available.", else: metric_absence(panel)
 
     socket
     |> assign(metric_result: result, metric_draft: draft, metric_room: room)

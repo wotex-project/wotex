@@ -139,6 +139,74 @@ defmodule WotexLabWorkbenchWeb.MetricWorkbenchTest do
     refute hd(snapshot(view)["payload"]["pins"])["auto_refresh"]
   end
 
+  test "a blocked manual refresh keeps the last measured series and reports it as cached", %{
+    conn: conn
+  } do
+    {conn, token, _, pin} = pin_metric(conn)
+    {:ok, view, _} = live(recycle(conn), "/")
+    {:ok, %{room: room}} = Sessions.verify(token)
+    {:ok, %{history: history}} = Room.history(room)
+    id = %{"id" => pin["id"]}
+    :ok = :sys.suspend(history)
+
+    try do
+      event(view, "pin_refresh", id)
+
+      assert_push_event(
+        view,
+        "wotex:pin-updated",
+        %{message: "Refresh unavailable. Previous data retained."},
+        2_500
+      )
+
+      [cached] = snapshot(view)["payload"]["pins"]
+      assert cached["state"] == "Cached · Refresh unavailable"
+      assert cached["series"] == pin["series"]
+      refute cached["auto_refresh"]
+    after
+      :ok = :sys.resume(history)
+    end
+
+    event(view, "pin_refresh", id)
+    render_async(view)
+    assert_push_event(view, "wotex:pin-updated", %{message: "Metric refreshed."})
+    assert hd(snapshot(view)["payload"]["pins"])["state"] == "Paused"
+  end
+
+  test "an expired load cannot advertise an empty successful chart or enable pinning", %{
+    conn: conn
+  } do
+    {_, token, view, _} = pin_metric(conn)
+    render_patch(view, "/metrics")
+    {:ok, %{room: room}} = Sessions.verify(token)
+    {:ok, %{history: history}} = Room.history(room)
+    :ok = :sys.suspend(history)
+
+    try do
+      render_submit(element(view, "#metric-compose-query"), %{
+        "metric" => "nx_duration_seconds",
+        "range" => "5m"
+      })
+
+      assert has_element?(view, "#metric-compose-result", "History load timed out.")
+      refute has_element?(view, "#metric-compose-result", "No samples in this range")
+      assert has_element?(view, "#metric-compose-result button[disabled]")
+
+      assert_push_event(view, "wotex:measurement:metric-compose-query", %{
+        message: "Metric for 5 minutes. History load timed out."
+      })
+
+      render_submit(element(view, "#history-query"), %{"range" => "15m"})
+      assert has_element?(view, "#history-results", "not queried")
+
+      assert_push_event(view, "wotex:measurement:history-query", %{
+        message: "History for 15 minutes. 0 of 4 panels with samples. History load timed out."
+      })
+    after
+      :ok = :sys.resume(history)
+    end
+  end
+
   defp pin_metric(conn) do
     conn = get(conn, "/") |> track_session()
     token = get_session(conn, SessionToken.key())

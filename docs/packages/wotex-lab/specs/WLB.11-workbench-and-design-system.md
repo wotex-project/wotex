@@ -1,7 +1,21 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.24. Contract: accepted. Implementation status:
+Specification version: 0.37.25. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.25 starts the history load budget before requesting
+the room snapshot. Bound the snapshot read and every query by the
+remaining budget. Keep the 250 ms query deadline when the remaining
+budget is longer. End any outstanding read when its time runs out.
+An expired load leaves later panels not queried. An expired query
+refuses the affected panel. Never display partial series as a complete
+chart or enable pinning for a panel without samples.
+
+Keep an existing pin's last good series when its refresh times out.
+Identify the cached data and report unavailability. Distinguish an
+expired load or refused query from a completed query with no samples
+in both the visible result and the spoken summary. A new explicit
+refresh can use a recovered store.
 
 Version 0.37.24 announces accepted changes to a board pin. While
 returning keyboard focus from Pause, Resume, Refresh or Remove, name

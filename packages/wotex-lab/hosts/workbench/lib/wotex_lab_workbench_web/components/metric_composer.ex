@@ -109,7 +109,7 @@ defmodule WotexLabWorkbenchWeb.Components.MetricComposer do
         <p class="wl-muted">{@result.range} · {time(@result.end_ms)}</p>
         <div :for={panel <- @result.panels}>
           <.chart :if={panel.chart} id="composed-metric-chart" chart={panel.chart} compact />
-          <p :if={!Board.measured?(panel)}>No samples in this range</p>
+          <p :if={!Board.measured?(panel)}>{metric_absence(panel)}</p>
           <button
             class="wl-button wl-button-primary"
             phx-click="pin_metric"
@@ -150,6 +150,13 @@ defmodule WotexLabWorkbenchWeb.Components.MetricComposer do
     <% end %>
     """
   end
+
+  @doc "Describes why an executed metric panel has no values to display."
+  @spec metric_absence(HistoryPanels.panel()) :: String.t()
+  def metric_absence(%{status: :not_queried}), do: "History load timed out."
+  def metric_absence(%{error: "deadline_exceeded"}), do: "Metric query timed out."
+  def metric_absence(%{status: :refused}), do: "Metric query refused."
+  def metric_absence(_), do: "No samples in this range."
 
   defp time(ms) do
     ms

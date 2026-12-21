@@ -192,6 +192,80 @@ defmodule WotexLabWorkbench.HistoryPanelsTest do
              HistoryPanels.load(binding, ["nx_operations_total"], "5m")
   end
 
+  test "a delayed snapshot cannot start a fresh query budget or outlive the load" do
+    %{binding: binding, history: history, collector: collector} = fixture_history()
+    emit_encode(2, 2, 3)
+    put(history, collector, DateTime.to_unix(@now, :millisecond) - 5_000)
+    :ok = :sys.suspend(history)
+
+    try do
+      task =
+        Task.async(fn ->
+          HistoryPanels.load(binding, ["nx_operations_total", "nx_batch_rows"], "5m",
+            now: @now,
+            budget_ms: 30
+          )
+        end)
+
+      assert {:ok, {:ok, %{panels: [first, second]}}} = Task.yield(task, 600)
+
+      for panel <- [first, second] do
+        assert %{status: :not_queried, error: "budget_exhausted", digests: [], chart: nil} = panel
+      end
+    after
+      :ok = :sys.resume(history)
+    end
+
+    assert {:ok, %{panels: [%{status: :available}]}} =
+             HistoryPanels.load(binding, ["nx_operations_total"], "5m", now: @now)
+  end
+
+  test "a stalled history query leaves no live caller or occupied query slot" do
+    %{binding: binding, history: history, collector: collector} = fixture_history()
+    emit_encode(2, 2, 3)
+    put(history, collector, DateTime.to_unix(@now, :millisecond) - 5_000)
+    handler = {__MODULE__, make_ref()}
+
+    :ok =
+      :telemetry.attach(
+        handler,
+        [:wotex, :lab, :metrics, :query, :start],
+        &__MODULE__.hold_query/4,
+        {self(), history}
+      )
+
+    try do
+      task =
+        Task.async(fn ->
+          HistoryPanels.load(binding, ["nx_operations_total"], "5m", now: @now)
+        end)
+
+      assert_receive {:held, worker}, 1_000
+      assert {:ok, {:ok, %{panels: [panel]}}} = Task.yield(task, 1_000)
+      assert %{status: :refused, error: "deadline_exceeded", digests: [], chart: nil} = panel
+      refute Process.alive?(worker)
+    after
+      :ok = :telemetry.detach(handler)
+      :ok = :sys.resume(history)
+    end
+
+    assert History.stats(history).active_queries == 0
+
+    assert {:ok, %{panels: [%{status: :available}]}} =
+             HistoryPanels.load(binding, ["nx_operations_total"], "5m", now: @now)
+  end
+
+  @doc false
+  @spec hold_query([atom()], map(), map(), {pid(), pid()}) :: :ok
+  def hold_query(_, _, _, {owner, history}) do
+    if owner in Process.get(:"$callers", []) do
+      :ok = :sys.suspend(history)
+      send(owner, {:held, self()})
+    end
+
+    :ok
+  end
+
   defp fixture_history do
     collector = start_supervised!({Collector, id: :panels, attribute_to: self()})
     history = start_supervised!({History, id: :panels, instance: "panels-test"})

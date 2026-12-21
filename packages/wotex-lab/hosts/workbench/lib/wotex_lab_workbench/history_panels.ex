@@ -14,8 +14,9 @@ defmodule WotexLabWorkbench.HistoryPanels do
 
   Every query carries the binding's server-owned scope and reduced limits: a
   one-hour range, 5-second minimum step, 2,000 points, 256 KiB output, a
-  250 ms deadline and two concurrent queries. The whole load stops starting
-  queries after 1.5 seconds; later panels report `not_queried`. A step without
+  250 ms deadline and two concurrent queries. One 1.5-second budget includes
+  waiting for the stored snapshots and for each query. A panel that runs
+  out of that budget reports `not_queried` and no partial chart. A step without
   a stored sample is a chart gap, never zero. Rates start at the first capture
   inside the range. Responses keep freshness, query digests and gap, reset,
   stale, evicted and clock-rollback markers. A panel without captured series
@@ -96,11 +97,11 @@ defmodule WotexLabWorkbench.HistoryPanels do
          {:ok, panels} <- Panels.select(panel_ids),
          {:ok, budget} <- budget(opts),
          {:ok, now} <- now(opts),
-         {:ok, rows} <- rows(history) do
+         deadline = System.monotonic_time(:millisecond) + budget,
+         {:ok, rows} <- rows(history, deadline) do
       step = window.step_ms
       end_ms = div(DateTime.to_unix(now, :millisecond) + step - 1, step) * step
       start_ms = end_ms - window.range_ms
-      deadline = System.monotonic_time(:millisecond) + budget
 
       context = %{
         now_ms: DateTime.to_unix(now, :millisecond),
@@ -153,12 +154,45 @@ defmodule WotexLabWorkbench.HistoryPanels do
     end
   end
 
-  defp rows(history) do
-    {:ok, Enum.map(History.snapshots(history), & &1.snapshot)}
-  catch
-    :exit, _ ->
-      {:error, Error.new(:history_unavailable, :metrics, "room history is unavailable")}
+  defp rows(history, deadline) do
+    case read_before(deadline, fn -> History.snapshots(history) end) do
+      :expired -> {:ok, []}
+      {:error, error} -> {:error, error}
+      snapshots -> {:ok, Enum.map(snapshots, & &1.snapshot)}
+    end
   end
+
+  # Acquiring history and reading its metadata also wait on the store. Keep
+  # those waits inside the same budget as the query, even if the store stalls.
+  defp read_before(deadline, read) do
+    if remaining(deadline) == 0 do
+      :expired
+    else
+      task = Task.async(fn -> read_history(deadline, read) end)
+
+      case Task.yield(task, remaining(deadline)) do
+        {:ok, result} ->
+          result
+
+        nil ->
+          Task.shutdown(task, :brutal_kill)
+          :expired
+      end
+    end
+  end
+
+  defp read_history(deadline, read) do
+    if remaining(deadline) == 0, do: :expired, else: read.()
+  rescue
+    ArgumentError -> unavailable()
+  catch
+    :exit, _ -> unavailable()
+  end
+
+  defp remaining(deadline), do: max(deadline - System.monotonic_time(:millisecond), 0)
+
+  defp unavailable,
+    do: {:error, Error.new(:history_unavailable, :metrics, "room history is unavailable")}
 
   defp panel(descriptor, context) do
     {:ok, metric} = Catalogue.fetch(String.to_existing_atom(descriptor.id))
@@ -181,11 +215,11 @@ defmodule WotexLabWorkbench.HistoryPanels do
     }
 
     cond do
+      remaining(context.deadline) == 0 ->
+        %{base | status: :not_queried, error: "budget_exhausted"}
+
       shown == [] ->
         base
-
-      System.monotonic_time(:millisecond) >= context.deadline ->
-        %{base | status: :not_queried, error: "budget_exhausted"}
 
       true ->
         query_panel(base, metric, shown, context)
@@ -239,8 +273,23 @@ defmodule WotexLabWorkbench.HistoryPanels do
                step_ms: context.step_ms,
                limits: @limits
              ) do
-        History.query(context.history, query)
+        read_query(context.history, query, context.deadline)
       end
+    end
+  end
+
+  defp read_query(history, query, deadline) do
+    stop = min(deadline, System.monotonic_time(:millisecond) + query.limits.deadline_ms)
+
+    case read_before(stop, fn -> History.query(history, query) end) do
+      :expired when stop == deadline ->
+        {:error, Error.new(:budget_exhausted, :metrics, "history budget is exhausted")}
+
+      :expired ->
+        {:error, Error.new(:deadline_exceeded, :metrics, "history query exceeded its deadline")}
+
+      result ->
+        result
     end
   end
 
