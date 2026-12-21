@@ -1,6 +1,6 @@
 # Protected Observe notifications through the native helper
 
-One native OSCORE observation (`Wotex.CoAP.subscribe/2`, the helper `wotex.coap.native.build` built, under custody) of a dynamic resource on libcoap 4.3.5's `coap-server` on loopback, built and started as for the unary benchmark. Each iteration changes the resource with an unprotected UDP PUT from a second session and waits until the subscription's receiver holds the protected notification carrying the new 16-byte or 512-byte value: the PUT exchange, the peer's notification, its OSCORE verification and freshness check in the helper, report credit and the relay to the receiver.
+One native OSCORE observation (`Wotex.CoAP.subscribe/2`, the helper `wotex.coap.native.build` built, under custody) of a dynamic resource on libcoap 4.3.5b's `coap-server` on loopback, built and started as for the unary benchmark. Each iteration changes the resource with an unprotected UDP PUT from a second session and waits until the subscription's receiver holds the new 16-byte, 512-byte or 40 KiB value. This includes the PUT exchange, the peer's notification, its OSCORE verification and freshness check in the helper, report credit and the relay to the receiver.
 
 ## System
 
@@ -63,20 +63,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">change and notify, 16-byte value</td>
-    <td style="white-space: nowrap; text-align: right">1.28 K</td>
-    <td style="white-space: nowrap; text-align: right">0.78 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;26.02%</td>
-    <td style="white-space: nowrap; text-align: right">0.78 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.26 ms</td>
+    <td style="white-space: nowrap; text-align: right">1340.53</td>
+    <td style="white-space: nowrap; text-align: right">0.75 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;24.63%</td>
+    <td style="white-space: nowrap; text-align: right">0.73 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.09 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">change and notify, 512-byte value</td>
-    <td style="white-space: nowrap; text-align: right">0.69 K</td>
-    <td style="white-space: nowrap; text-align: right">1.45 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;12.67%</td>
-    <td style="white-space: nowrap; text-align: right">1.43 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.90 ms</td>
+    <td style="white-space: nowrap; text-align: right">553.47</td>
+    <td style="white-space: nowrap; text-align: right">1.81 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;17.78%</td>
+    <td style="white-space: nowrap; text-align: right">1.84 ms</td>
+    <td style="white-space: nowrap; text-align: right">2.54 ms</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">change and notify, 40 KiB value</td>
+    <td style="white-space: nowrap; text-align: right">5.73</td>
+    <td style="white-space: nowrap; text-align: right">174.57 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5.58%</td>
+    <td style="white-space: nowrap; text-align: right">173.49 ms</td>
+    <td style="white-space: nowrap; text-align: right">196.33 ms</td>
   </tr>
 
 </table>
@@ -91,14 +100,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">change and notify, 16-byte value</td>
-    <td style="white-space: nowrap;text-align: right">1.28 K</td>
+    <td style="white-space: nowrap;text-align: right">1340.53</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">change and notify, 512-byte value</td>
-    <td style="white-space: nowrap; text-align: right">0.69 K</td>
-    <td style="white-space: nowrap; text-align: right">1.84x</td>
+    <td style="white-space: nowrap; text-align: right">553.47</td>
+    <td style="white-space: nowrap; text-align: right">2.42x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">change and notify, 40 KiB value</td>
+    <td style="white-space: nowrap; text-align: right">5.73</td>
+    <td style="white-space: nowrap; text-align: right">234.01x</td>
   </tr>
 
 </table>

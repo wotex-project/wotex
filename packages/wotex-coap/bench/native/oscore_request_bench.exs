@@ -6,11 +6,8 @@ alias Wotex.CoAP.Message
 
 # Protected unary requests through the public API: one native OSCORE session
 # (the Mix-built helper under custody) against the pinned libcoap peer. The
-# resources are dynamic ones a plain UDP writer creates before the run. Every
-# request and response fits one datagram. Multi-block transfers are left out:
-# in a Block2 transfer the peer intermittently acknowledges a block request
-# whose Message ID equals that of its own separate response, which the helper
-# acknowledges right after the request, and then never sends the response.
+# small resources are seeded over plain UDP. Use the same protected session
+# for the larger resource and verify every Block2 body, including echoed PUTs.
 workspace = System.fetch_env!("WOTEX_COAP_BENCH_WORKSPACE")
 scratch = System.fetch_env!("WOTEX_COAP_BENCH_SCRATCH")
 peer = LibcoapPeer.start!(workspace, scratch, [<<1>>])
@@ -25,6 +22,7 @@ end
 
 small = pattern.(64)
 medium = pattern.(512)
+large = pattern.(16_384)
 body = :binary.copy(<<0x5A>>, 512)
 
 try do
@@ -42,6 +40,9 @@ try do
   {:ok, session} = CoAP.connect(LibcoapPeer.session_options(peer, <<1>>))
 
   try do
+    {:ok, %Message{code: 65, payload: ^large}} =
+      CoAP.put(session, "/bench/block", large, content_format: :octet_stream)
+
     Benchee.run(
       %{
         "GET, 64-byte representation" => fn ->
@@ -49,6 +50,13 @@ try do
         end,
         "GET, 512-byte representation" => fn ->
           {:ok, %Message{code: 69, payload: ^medium}} = CoAP.get(session, "/bench/medium")
+        end,
+        "GET, 16 KiB representation" => fn ->
+          {:ok, %Message{code: 69, payload: ^large}} = CoAP.get(session, "/bench/block")
+        end,
+        "PUT, 16 KiB body" => fn ->
+          {:ok, %Message{code: 68, payload: ^large}} =
+            CoAP.put(session, "/bench/block", large, content_format: :octet_stream)
         end,
         "PUT, 512-byte body" => fn ->
           {:ok, %Message{code: 68}} =

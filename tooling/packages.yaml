@@ -535,8 +535,8 @@ packages:
           - ["{workspace}/bin/faults/oscore-worker-exchange", "{workspace}/native/bin/wotex-coap-oscore"]
     # The helper's SDK-free components (nanobench, built with the helper's
     # flags against yyjson and OpenSSL), then the helper end to end through the
-    # public API against the software lane's libcoap peer (elixir), with
-    # single-datagram exchanges only (see bench/native/oscore_request_bench.exs).
+    # public API against the software lane's libcoap peer (elixir), including
+    # protected blockwise bodies and streamed notifications.
     native_bench:
       - bench: oscore_command
         kind: nanobench
@@ -637,13 +637,13 @@ packages:
         description: >-
           `Wotex.CoAP.get/3` and `Wotex.CoAP.put/4` on one native OSCORE session (the
           helper `wotex.coap.native.build` built, under custody) against libcoap
-          4.3.5's `coap-server` on loopback, built as the software lane builds its
+          4.3.5b's `coap-server` on loopback, built as the software lane builds its
           same-stack peer (the workspace's verified archive and the lane's CMake
           options) and started with the lane's OSCORE context and arguments, but
-          warnings-only logging: GETs of 64-byte and 512-byte representations and a
-          PUT of a 512-byte body, each request and response one datagram. Each call
-          returns after the helper has relayed the complete, verified response to
-          the session.
+          warnings-only logging. GETs read 64 bytes, 512 bytes and 16 KiB. PUTs
+          write 512 bytes and 16 KiB. Each call returns after the helper relays the
+          complete, verified response to the session. Both large cases check the
+          entire blockwise response against the original representation.
         env:
           WOTEX_COAP_BENCH_WORKSPACE: "{workspace}"
           WOTEX_COAP_BENCH_SCRATCH: "{scratch}"
@@ -653,11 +653,11 @@ packages:
         description: >-
           One native OSCORE observation (`Wotex.CoAP.subscribe/2`, the helper
           `wotex.coap.native.build` built, under custody) of a dynamic resource on
-          libcoap 4.3.5's `coap-server` on loopback, built and started as for the
+          libcoap 4.3.5b's `coap-server` on loopback, built and started as for the
           unary benchmark. Each iteration changes the resource with an unprotected
           UDP PUT from a second session and waits until the subscription's receiver
-          holds the protected notification carrying the new 16-byte or 512-byte value:
-          the PUT exchange, the peer's notification, its OSCORE verification and
+          holds the new 16-byte, 512-byte or 40 KiB value. This includes the PUT
+          exchange, the peer's notification, its OSCORE verification and
           freshness check in the helper, report credit and the relay to the receiver.
         env:
           WOTEX_COAP_BENCH_WORKSPACE: "{workspace}"

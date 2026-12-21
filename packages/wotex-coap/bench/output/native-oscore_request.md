@@ -1,6 +1,6 @@
 # Protected unary requests through the native helper
 
-`Wotex.CoAP.get/3` and `Wotex.CoAP.put/4` on one native OSCORE session (the helper `wotex.coap.native.build` built, under custody) against libcoap 4.3.5's `coap-server` on loopback, built as the software lane builds its same-stack peer (the workspace's verified archive and the lane's CMake options) and started with the lane's OSCORE context and arguments, but warnings-only logging: GETs of 64-byte and 512-byte representations and a PUT of a 512-byte body, each request and response one datagram. Each call returns after the helper has relayed the complete, verified response to the session.
+`Wotex.CoAP.get/3` and `Wotex.CoAP.put/4` on one native OSCORE session (the helper `wotex.coap.native.build` built, under custody) against libcoap 4.3.5b's `coap-server` on loopback, built as the software lane builds its same-stack peer (the workspace's verified archive and the lane's CMake options) and started with the lane's OSCORE context and arguments, but warnings-only logging. GETs read 64 bytes, 512 bytes and 16 KiB. PUTs write 512 bytes and 16 KiB. Each call returns after the helper relays the complete, verified response to the session. Both large cases check the entire blockwise response against the original representation.
 
 ## System
 
@@ -62,30 +62,48 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">GET, 64-byte representation</td>
-    <td style="white-space: nowrap; text-align: right">1.94 K</td>
-    <td style="white-space: nowrap; text-align: right">516.24 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.00%</td>
-    <td style="white-space: nowrap; text-align: right">509.75 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">686.47 &micro;s</td>
+    <td style="white-space: nowrap">GET, 512-byte representation</td>
+    <td style="white-space: nowrap; text-align: right">1.68 K</td>
+    <td style="white-space: nowrap; text-align: right">593.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;15.55%</td>
+    <td style="white-space: nowrap; text-align: right">569.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">994.33 &micro;s</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">GET, 512-byte representation</td>
-    <td style="white-space: nowrap; text-align: right">1.87 K</td>
-    <td style="white-space: nowrap; text-align: right">534.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.15%</td>
-    <td style="white-space: nowrap; text-align: right">527.67 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">704.34 &micro;s</td>
+    <td style="white-space: nowrap">GET, 64-byte representation</td>
+    <td style="white-space: nowrap; text-align: right">1.63 K</td>
+    <td style="white-space: nowrap; text-align: right">614.72 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.06%</td>
+    <td style="white-space: nowrap; text-align: right">596.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">969.60 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">PUT, 512-byte body</td>
-    <td style="white-space: nowrap; text-align: right">1.43 K</td>
-    <td style="white-space: nowrap; text-align: right">698.24 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.56%</td>
-    <td style="white-space: nowrap; text-align: right">687.23 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">882.95 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.06 K</td>
+    <td style="white-space: nowrap; text-align: right">946.24 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;15.85%</td>
+    <td style="white-space: nowrap; text-align: right">934 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1374.00 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">GET, 16 KiB representation</td>
+    <td style="white-space: nowrap; text-align: right">0.41 K</td>
+    <td style="white-space: nowrap; text-align: right">2467.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.11%</td>
+    <td style="white-space: nowrap; text-align: right">2450.94 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">3234.54 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">PUT, 16 KiB body</td>
+    <td style="white-space: nowrap; text-align: right">0.23 K</td>
+    <td style="white-space: nowrap; text-align: right">4402.74 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;54.19%</td>
+    <td style="white-space: nowrap; text-align: right">4306.27 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">5769.02 &micro;s</td>
   </tr>
 
 </table>
@@ -99,21 +117,33 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">GET, 64-byte representation</td>
-    <td style="white-space: nowrap;text-align: right">1.94 K</td>
+    <td style="white-space: nowrap">GET, 512-byte representation</td>
+    <td style="white-space: nowrap;text-align: right">1.68 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">GET, 512-byte representation</td>
-    <td style="white-space: nowrap; text-align: right">1.87 K</td>
+    <td style="white-space: nowrap">GET, 64-byte representation</td>
+    <td style="white-space: nowrap; text-align: right">1.63 K</td>
     <td style="white-space: nowrap; text-align: right">1.03x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">PUT, 512-byte body</td>
-    <td style="white-space: nowrap; text-align: right">1.43 K</td>
-    <td style="white-space: nowrap; text-align: right">1.35x</td>
+    <td style="white-space: nowrap; text-align: right">1.06 K</td>
+    <td style="white-space: nowrap; text-align: right">1.59x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">GET, 16 KiB representation</td>
+    <td style="white-space: nowrap; text-align: right">0.41 K</td>
+    <td style="white-space: nowrap; text-align: right">4.15x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">PUT, 16 KiB body</td>
+    <td style="white-space: nowrap; text-align: right">0.23 K</td>
+    <td style="white-space: nowrap; text-align: right">7.41x</td>
   </tr>
 
 </table>

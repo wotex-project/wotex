@@ -8,8 +8,8 @@ alias Wotex.CoAP.{Message, Subscription}
 # Protected Observe through the public API: one native OSCORE observation (the
 # Mix-built helper under custody) of a dynamic resource on the pinned libcoap
 # peer. Each iteration changes the resource with a plain UDP PUT and waits for
-# the protected notification carrying the new value. Values fit one datagram;
-# see oscore_request_bench.exs for why multi-block transfers are left out.
+# the protected notification carrying the exact new value. The largest case
+# exercises blockwise delivery and the helper's streamed report path.
 workspace = System.fetch_env!("WOTEX_COAP_BENCH_WORKSPACE")
 scratch = System.fetch_env!("WOTEX_COAP_BENCH_SCRATCH")
 peer = LibcoapPeer.start!(workspace, scratch, [<<2>>])
@@ -39,7 +39,8 @@ try do
     Benchee.run(
       %{
         "change and notify, 16-byte value" => fn -> notify.(16) end,
-        "change and notify, 512-byte value" => fn -> notify.(512) end
+        "change and notify, 512-byte value" => fn -> notify.(512) end,
+        "change and notify, 40 KiB value" => fn -> notify.(40_960) end
       },
       warmup: 1,
       time: 5,
