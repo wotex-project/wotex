@@ -330,7 +330,7 @@ pin/policy decisions. BEAM has no isolated process-memory claim here.
 }
 ```
 
-## A06 — Acceptance obligations
+## A06. Acceptance obligations
 
 Exercise each numeric ceiling in the descriptor, registration and policy
 independently. Compare the effective limits and reject re-use after a

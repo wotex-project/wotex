@@ -1,7 +1,7 @@
 # Concurrent update decisions in an installed Runtime consumer
 
 On 2026-12-19, six isolated consumers exercised
-[update admission](../specs/WRT.04-implementation-admission.md#a06--acceptance-obligations)
+[update admission](../specs/WRT.04-implementation-admission.md#a06-acceptance-obligations)
 at commit `ba69cae302c9ce9195228ee47ee7014e7aad4809`. Runtime and Core came from
 `packages/wotex-runtime` and `packages/wotex` respectively. The consumer
 owned the signing policy, clock, checks and local version file. The
