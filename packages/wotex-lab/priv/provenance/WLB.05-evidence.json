@@ -41,7 +41,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 18,
+  "attempt": 19,
   "budgets": {
     "capacity": 64,
     "deadline_ms": 60000,
@@ -94,9 +94,9 @@
       "version": "0.1.0-source"
     },
     {
-      "archive": "sha256:f83350f2d29a38be1fd38f39081dd36f41fc51bbacf0f4c2927d01308ae331d0",
+      "archive": "sha256:022abd2dd731eb0f766f3b4bb717dc7d9212a132f8ecee736fb0afa6725b563f",
       "name": "exqlite",
-      "version": "0.40.0"
+      "version": "0.44.0"
     },
     {
       "archive": "sha256:20556ea36c1e9732c1d87eebbf7c0773517e876e92af4ff592b974f80db0b9d9",
@@ -104,54 +104,56 @@
       "version": "0.13.1"
     },
     {
-      "archive": "sha256:3ebc3f84f6f9f829c31f107bc3c2cb484705163d9cb7c62ed2e0405913360595",
+      "archive": "sha256:2e421247277a3d3b3bd5f658564d5788a5552702aa4d3cef8c387cf25182b1e8",
       "name": "explorer",
-      "version": "0.12.0"
+      "version": "0.13.0"
     },
     {
-      "archive": "sha256:c5684ca062fa407cac115aec3256383f3e2ec9fdced7904d59cf5a7bb7ed6181",
+      "archive": "sha256:87c7ee5e08fb5f22d4e072e681e1101266a21432889b08ef8d0cb0c1450f8bba",
       "name": "bandit",
-      "version": "1.12.5"
+      "version": "1.14.1"
     },
     {
-      "archive": "sha256:4b192d63253e8dcc6221ef992ea9ebef7d3555166e8423aa5b553e86bc3c69a2",
+      "archive": "sha256:576853c4bf403faa3c1fa5d093e0759227083b78f8a6864c67d62c0a9c45514d",
       "name": "req",
-      "version": "0.7.4"
+      "version": "0.7.5"
     },
     {
-      "archive": "sha256:9ae72f46d6afc5d95a1de2f5b190a6e24b668f7d3e17b74bbf2f499542b4ce0d",
+      "archive": "sha256:7c1a4e8ecc2fda6159b7c823b407f53b3059cfb7d493e6917c8ebd173a9c6545",
       "name": "emqtt",
-      "version": "1.16.0"
+      "version": "1.16.2"
     },
     {
-      "archive": "sha256:6f8d8a947c506f8a2290ec65cd4bd2bc7cb4d43fb5f6271f861cb013e2ef9797",
+      "archive": "sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4",
       "name": "eclipse-mosquitto",
-      "version": "2.1.2"
+      "version": "2.1.4"
     }
   ],
   "durations": {
-    "run_ms": 34200
+    "run_ms": 32700
   },
   "fixtures": {
     "loopback/thing-description.json": "sha256:59da3c2a80403a794cbc38bb8a4a91d0d671df481fa2dd441004b4f3c99d90ec"
   },
   "inputs": [
-    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 WOTEX_LAB_BROKER=1 mix test test/wotex/lab/continuum_test.exs test/wotex/lab/cookbook_test.exs test/wotex/lab/directory_test.exs test/wotex/lab/smart_room_test.exs --seed 1",
+    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 WOTEX_LAB_BROKER=1 mix test test/wotex/lab/continuum_test.exs test/wotex/lab/cookbook_test.exs test/wotex/lab/directory_test.exs test/wotex/lab/smart_room_test.exs --seed 1 --warnings-as-errors",
     "broker-image:eclipse-mosquitto:2",
     "fault-schedule:1.0.0",
-    "verification:2026-09-17-default-gate-and-integration-lane;seed=1;manifest-integrity-checked-separately"
+    "source:packages/wotex-lab",
+    "workspace:sha256:8cb4f3aec941af8f2bcc1661cd04df32186516a699dc64485812dc38fe414771",
+    "verification:2026-12-21-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
-  "lock_digest": "sha256:f43db45a4bdfcc9a55e73dab8465de210b26773f9083329b3a200f4d2655bfe5",
+  "lock_digest": "sha256:b7eaf4e7f1aed8f328cc1e1ae534746dc18366c494eb47b9ff7e88108cf50132",
   "outcomes": {
     "broker_enabled": true,
     "excluded_count": 0,
-    "test_count": 66
+    "test_count": 63
   },
-  "revision": "997f9d30e0019e3019feba8941b24f43497be42a",
+  "revision": "4539f51becfa5ea8f4eda8ae70b13f8e0333c425",
   "scenario_id": "WLB.05-directory-continuum-and-smart-room",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:d1cf68737fb8841ee31e1c278722f3b823d83344ffa1dc90d1ae3ef4f4ba1c73",
+  "source_tree_digest": "sha256:8ddc94d9b7687350b684beb569a1fd55ae374f2453b5d88b5909aad65867eba2",
   "toolchain": {
     "backend": "Nx.BinaryBackend-and-BEAM-network",
     "elixir": "1.20.2",

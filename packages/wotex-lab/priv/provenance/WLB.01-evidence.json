@@ -25,7 +25,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 34,
+  "attempt": 35,
   "budgets": {
     "default_children_per_role": 128,
     "max_children_per_role": 10000,
@@ -55,29 +55,31 @@
       "version": "0.13.1"
     },
     {
-      "archive": "sha256:928f6495066506077862c0d1646609eed891a4326bee3126ba54b60af61febb1",
+      "archive": "sha256:17a63581cf2e832a238287f5fe6811e8ca1f333249f1376ad653164a3c4770d4",
       "name": "telemetry",
-      "version": "1.4.2"
+      "version": "1.4.3"
     }
   ],
   "durations": {
-    "run_ms": 80
+    "run_ms": 70
   },
   "fixtures": {},
   "inputs": [
-    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 mix test test/wotex/lab/library_contract_test.exs test/wotex/lab/supervisor_test.exs --seed 1",
+    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 mix test test/wotex/lab/library_contract_test.exs test/wotex/lab/supervisor_test.exs --seed 1 --warnings-as-errors",
     "cohort:source-and-public-api-review",
-    "verification:2026-09-17-default-gate-and-integration-lane;seed=1;manifest-integrity-checked-separately"
+    "source:packages/wotex-lab",
+    "workspace:sha256:8cb4f3aec941af8f2bcc1661cd04df32186516a699dc64485812dc38fe414771",
+    "verification:2026-12-21-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
-  "lock_digest": "sha256:f43db45a4bdfcc9a55e73dab8465de210b26773f9083329b3a200f4d2655bfe5",
+  "lock_digest": "sha256:b7eaf4e7f1aed8f328cc1e1ae534746dc18366c494eb47b9ff7e88108cf50132",
   "outcomes": {
     "test_count": 12
   },
-  "revision": "2fe704fd7c02096bda8f0d382bc8aeaab12652fe",
+  "revision": "4539f51becfa5ea8f4eda8ae70b13f8e0333c425",
   "scenario_id": "WLB.01-library-foundation",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:29fe0731dd90edcdf673b3576982d5d8eee4d6196f4079f15bb206f23de3202b",
+  "source_tree_digest": "sha256:d5e978b790874f78a13a9942d3e15957838ae08970c1c9e79c094cc8c154c622",
   "toolchain": {
     "backend": "BEAM-supervision",
     "elixir": "1.20.2",

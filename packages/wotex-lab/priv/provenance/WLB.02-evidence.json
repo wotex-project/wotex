@@ -53,7 +53,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 27,
+  "attempt": 28,
   "budgets": {
     "children_per_role": 128,
     "cleanup_ms": 5000,
@@ -92,9 +92,9 @@
       "version": "0.13.1"
     },
     {
-      "archive": "sha256:928f6495066506077862c0d1646609eed891a4326bee3126ba54b60af61febb1",
+      "archive": "sha256:17a63581cf2e832a238287f5fe6811e8ca1f333249f1376ad653164a3c4770d4",
       "name": "telemetry",
-      "version": "1.4.2"
+      "version": "1.4.3"
     },
     {
       "archive": "sha256:b0c823996102bcd0239b3c2444eb00409b72f6a140c1950bc8b457d836b30684",
@@ -103,31 +103,33 @@
     }
   ],
   "durations": {
-    "run_ms": 1400
+    "run_ms": 1390
   },
   "fixtures": {
     "loopback/thing-description.json": "sha256:59da3c2a80403a794cbc38bb8a4a91d0d671df481fa2dd441004b4f3c99d90ec"
   },
   "inputs": [
-    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 mix test test/wotex/lab/runner_test.exs test/wotex/lab/scenario_test.exs test/wotex/lab/scenario_frontends_test.exs --seed 1",
-    "command:hosts/workbench:WOTEX_PATH_DEPS=1 mix test test/wotex_lab_workbench_web/control_controller_test.exs --seed 1",
-    "workbench-lock:sha256:aa636355943bef14952b7be7cf324fd24a787c5d6a1391b838a56039ec231093",
+    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 mix test test/wotex/lab/runner_test.exs test/wotex/lab/scenario_test.exs test/wotex/lab/scenario_frontends_test.exs --seed 1 --warnings-as-errors",
+    "command:hosts/workbench:WOTEX_PATH_DEPS=1 mix test test/wotex_lab_workbench_web/control_controller_test.exs --seed 1 --warnings-as-errors",
+    "workbench-lock:sha256:58e73959038d3408852225c1daadb758216732a62e55ba0780982424cb0c5564",
     "frontends:cli+mcp-resource+workbench-control-api+cookbook",
     "exclusions:runner-allocates-no-broker-topic-or-repository-context",
-    "verification:2026-09-17-default-gate-and-integration-lane;seed=1;manifest-integrity-checked-separately"
+    "source:packages/wotex-lab",
+    "workspace:sha256:8cb4f3aec941af8f2bcc1661cd04df32186516a699dc64485812dc38fe414771",
+    "verification:2026-12-21-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
-  "lock_digest": "sha256:f43db45a4bdfcc9a55e73dab8465de210b26773f9083329b3a200f4d2655bfe5",
+  "lock_digest": "sha256:b7eaf4e7f1aed8f328cc1e1ae534746dc18366c494eb47b9ff7e88108cf50132",
   "outcomes": {
     "admitted_scenarios": 16,
     "frontends": 4,
-    "test_count": 30,
+    "test_count": 31,
     "workbench_test_count": 2
   },
-  "revision": "2fe704fd7c02096bda8f0d382bc8aeaab12652fe",
+  "revision": "4539f51becfa5ea8f4eda8ae70b13f8e0333c425",
   "scenario_id": "WLB.02-scenarios-and-reference-components",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:3bbbd8befcd86f0829a952bcc05ce98b56c17e1eed83a0b255109dbb07d0acb8",
+  "source_tree_digest": "sha256:e3b4815de7b2999738be5a1a98215e6321216283113b6ac14f40e2766b959889",
   "toolchain": {
     "backend": "BEAM-supervision",
     "elixir": "1.20.2",

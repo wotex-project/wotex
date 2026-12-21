@@ -49,7 +49,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 50,
+  "attempt": 51,
   "budgets": {
     "deadline_ms": 120000,
     "max_depth": 1000,
@@ -82,19 +82,19 @@
       "version": "0.13.1"
     },
     {
-      "archive": "sha256:3ebc3f84f6f9f829c31f107bc3c2cb484705163d9cb7c62ed2e0405913360595",
+      "archive": "sha256:2e421247277a3d3b3bd5f658564d5788a5552702aa4d3cef8c387cf25182b1e8",
       "name": "explorer",
-      "version": "0.12.0"
+      "version": "0.13.0"
     },
     {
-      "archive": "sha256:ab5290be17c19a3bd61ffde1d54937d32f36f81f6d755f6c1f232b92f7a35266",
+      "archive": "sha256:8029c24078d01afef912f8bf630bf9e8e8e44de89b9f2d2e7d43c7f2f0e1c866",
       "name": "ex_maude",
-      "version": "0.4.1"
+      "version": "0.5.0"
     },
     {
-      "archive": "sha256:928f6495066506077862c0d1646609eed891a4326bee3126ba54b60af61febb1",
+      "archive": "sha256:17a63581cf2e832a238287f5fe6811e8ca1f333249f1376ad653164a3c4770d4",
       "name": "telemetry",
-      "version": "1.4.2"
+      "version": "1.4.3"
     },
     {
       "archive": "sha256:95851274f57b3853aab833674e2b770ed800f38fb1f3d03c97dcac56346c13dc",
@@ -103,33 +103,34 @@
     }
   ],
   "durations": {
-    "run_ms": 37800
+    "run_ms": 32000
   },
   "fixtures": {
     "model:thermal-control-v1": "sha256:04d49d3e2f8c80e4b1e1199bbc41a22f410c76bbb7606a378a5b0be3ae005b13"
   },
   "inputs": [
-    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 WOTEX_LAB_MAUDE=pinned-maude-3.5.1 mix test test/wotex/lab/cookbook_test.exs test/wotex/lab/formal_maude_mcp_test.exs test/wotex/lab/formal_maude_test.exs test/wotex/lab/formal_search_test.exs test/wotex/lab/formal_test.exs test/wotex/lab/mcp_formal_tool_test.exs --seed 1",
-    "catalogue-rebind:WLB.08-0.9.2",
+    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 WOTEX_LAB_MAUDE=pinned-maude-3.5.1 mix test test/wotex/lab/cookbook_test.exs test/wotex/lab/formal_maude_mcp_test.exs test/wotex/lab/formal_maude_test.exs test/wotex/lab/formal_search_test.exs test/wotex/lab/formal_test.exs test/wotex/lab/mcp_formal_tool_test.exs --seed 1 --warnings-as-errors",
     "engine-executable:sha256:266eed04679fde6029a18e5e2b1828223d4a7169ac55503aa15d67e126792fbf",
     "model:thermal-control-v1",
     "cookbook:formal-control",
-    "verification:2026-09-17-default-gate-and-integration-lane;seed=1;manifest-integrity-checked-separately"
+    "source:packages/wotex-lab",
+    "workspace:sha256:8cb4f3aec941af8f2bcc1661cd04df32186516a699dc64485812dc38fe414771",
+    "verification:2026-12-21-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
-  "lock_digest": "sha256:f43db45a4bdfcc9a55e73dab8465de210b26773f9083329b3a200f4d2655bfe5",
+  "lock_digest": "sha256:b7eaf4e7f1aed8f328cc1e1ae534746dc18366c494eb47b9ff7e88108cf50132",
   "outcomes": {
     "broken_variants": 5,
     "cookbook_checks": 9,
     "excluded_count": 2,
     "reachable_states": 253,
     "safe_properties": 5,
-    "test_count": 49
+    "test_count": 50
   },
-  "revision": "2fe704fd7c02096bda8f0d382bc8aeaab12652fe",
+  "revision": "4539f51becfa5ea8f4eda8ae70b13f8e0333c425",
   "scenario_id": "WLB.09-formal-control-verification",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:d3e53d4c549045a47424fd9ef093140acfdf93445481539ec3aef666f9c0f19f",
+  "source_tree_digest": "sha256:351963f0b4b7b17ddb8b5fa86f0d8d4081de4ea07876fc4a2d8665b2f86183cf",
   "toolchain": {
     "backend": "Maude-3.5.1-port",
     "elixir": "1.20.2",

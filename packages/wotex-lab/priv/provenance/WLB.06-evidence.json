@@ -69,7 +69,7 @@
       "status": "not_run"
     }
   ],
-  "attempt": 54,
+  "attempt": 55,
   "budgets": {
     "cpu_seconds": 8,
     "deadline_ms": 30000,
@@ -108,9 +108,9 @@
       "version": "0.13.1"
     },
     {
-      "archive": "sha256:928f6495066506077862c0d1646609eed891a4326bee3126ba54b60af61febb1",
+      "archive": "sha256:17a63581cf2e832a238287f5fe6811e8ca1f333249f1376ad653164a3c4770d4",
       "name": "telemetry",
-      "version": "1.4.2"
+      "version": "1.4.3"
     },
     {
       "archive": "sha256:b0c823996102bcd0239b3c2444eb00409b72f6a140c1950bc8b457d836b30684",
@@ -140,17 +140,17 @@
     {
       "archive": "missing",
       "name": "darwin-sandbox-exec",
-      "version": "25.6.0"
+      "version": "27.2.0"
     },
     {
-      "archive": "sha256:70d5a06adf388bd09b652f47ddc9ca31663a3e5353d24188bdb0054b3014ab3e",
+      "archive": "sha256:7e467a03338a013f15bb617cf60f03c66343c222ba70a554b1e85afe0a99029d",
       "name": "oci-runtime-cli",
-      "version": "29.4.0"
+      "version": "29.1.3"
     },
     {
       "archive": "missing",
       "name": "container-engine",
-      "version": "29.4.0-linux-arm64-kernel-7.0.14"
+      "version": "29.1.3-linux-arm64-kernel-6.8.0-147-generic"
     },
     {
       "archive": "sha256:5858ed10da646c8d82a049d2c8c23ccb29c4ecedeb04e96414be3253609689da",
@@ -169,46 +169,48 @@
     }
   ],
   "durations": {
-    "container_concurrent_ms": 836,
-    "container_corpora_td_ms": 7241,
-    "container_corpora_tm_ms": 3380,
-    "container_isolation_ms": 405,
-    "run_ms": 50100
+    "container_concurrent_ms": 446,
+    "container_corpora_td_ms": 4461,
+    "container_corpora_tm_ms": 2436,
+    "container_isolation_ms": 199,
+    "run_ms": 18200
   },
   "fixtures": {
     "corpus:thing-description-1.1": "sha256:b1f9c259c24c7edf9faf8979204bf3105efcdf49e9b3dc69330c9475c4903154",
     "corpus:thing-model-1.1": "sha256:800bfc2ea61f6c14167898e64bcdb8c8aff0a1fe9857505ed65f2837d6bd10a5"
   },
   "inputs": [
-    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 RUST_TEST_THREADS=1 mix test test/wotex/lab/benchmark_test.exs test/wotex/lab/conformance_target_process_test.exs test/wotex/lab/conformance_test.exs test/wotex/lab/continuum_test.exs test/wotex/lab/evidence_test.exs test/wotex/lab/graph_test.exs test/wotex/lab/kernel_containment_test.exs test/wotex/lab/telemetry_test.exs --seed 1",
-    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 WOTEX_LAB_CONTAINER=1 mix test test/wotex/lab/kernel_containment_lane_test.exs --seed 1",
+    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 RUST_TEST_THREADS=1 mix test test/wotex/lab/benchmark_test.exs test/wotex/lab/conformance_target_process_test.exs test/wotex/lab/conformance_test.exs test/wotex/lab/continuum_test.exs test/wotex/lab/evidence_test.exs test/wotex/lab/graph_test.exs test/wotex/lab/kernel_containment_test.exs test/wotex/lab/telemetry_test.exs --seed 1 --warnings-as-errors",
+    "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 WOTEX_LAB_CONTAINER=1 mix test test/wotex/lab/kernel_containment_lane_test.exs --seed 1 --warnings-as-errors",
+    "command:elixir bin/check_linux_containment.exs",
     "containment:darwin-sandbox-exec+linux-bubblewrap+profile-2.0.2+contained-exec-2.0.0",
     "kernel-containment:oci-linux-namespaces-cgroup-v2+profile-1.0.0",
-    "command:elixir bin/check_linux_containment.exs",
-    "linux-lane:image=sha256:3b1bd935f5b6039b9e471230940d0a0cf87a79702b89eb2d80f89d05082878bf;log=sha256:bc9449b0ce41e3e2104b2597d38c584bce791ed3650af5d197ef703cd3d6fc11",
+    "linux-lane:image=sha256:a708b7bead1fb8a1576e14ab1f33ba539db72de762e6ba25a2d611b89fe2c7ca;log=sha256:94a80ab469e660297cf1c07ce1d11497c8a658323d8121aa3f567e6c2f84df59",
     "linux-lane-security:seccomp-unconfined+systempaths-unconfined+calling-user",
-    "cargo-lock:sha256:de17a723dc3ce87ad3360a2fde43c0ddfb8ce056dae95c4cd1f35329274b1ee5",
+    "cargo-lock:sha256:c86f994b6a0399af6bfc161a21e31dd4a65337a528df538cc0e55c59e5c2784f",
     "fault-schedule:1.0.0",
     "excluded-corpus:WCF-C05-discovery-not-applicable-to-core-target",
-    "launcher-executable:sha256:9869d6abd176877643e58ce853061bc4f962806577654d96b0024522520fb024",
+    "launcher-executable:sha256:d76debbe80d9162a6dc949ba16f8c9031e97c2d881b03f272d82a1be640f678e",
     "launcher-toolchain:rustc-1.97.1",
     "exclusion-scope:one-discovery-corpus;exunit-excluded=0",
-    "verification:2026-09-17-default-gate-and-integration-lane;seed=1;manifest-integrity-checked-separately"
+    "source:packages/wotex-lab",
+    "workspace:sha256:8cb4f3aec941af8f2bcc1661cd04df32186516a699dc64485812dc38fe414771",
+    "verification:2026-12-21-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
-  "lock_digest": "sha256:f43db45a4bdfcc9a55e73dab8465de210b26773f9083329b3a200f4d2655bfe5",
+  "lock_digest": "sha256:b7eaf4e7f1aed8f328cc1e1ae534746dc18366c494eb47b9ff7e88108cf50132",
   "outcomes": {
     "container_test_count": 5,
     "excluded_count": 1,
-    "linux_test_count": 17,
-    "test_count": 59,
+    "linux_test_count": 12,
+    "test_count": 58,
     "thing_description_vectors": 16,
     "thing_model_vectors": 8
   },
-  "revision": "2fe704fd7c02096bda8f0d382bc8aeaab12652fe",
+  "revision": "4539f51becfa5ea8f4eda8ae70b13f8e0333c425",
   "scenario_id": "WLB.06-evidence-conformance-and-observability",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:68f120a464b91df6efb32ce85ed5ba3502f37ddb48f501fafb76f4956de6eaab",
+  "source_tree_digest": "sha256:b648b9959aaf78a83eb72a17670d0585e795d823ce4a1abaa3c60a02a82edcf5",
   "toolchain": {
     "backend": "Nx.BinaryBackend-and-Darwin-sandbox-exec",
     "elixir": "1.20.2",
