@@ -5,6 +5,256 @@ ones where their source identities differ. Source implementation status is
 separate from platform qualification. No consumer parity, certification,
 publication or complete-standard claim is inferred from these results.
 
+## Software and archive checks on 2026-12-21
+
+These results cover `packages/wotex-opcua` at commit
+`cc6996fcfaca47d9020337af1ae75233eb3b30a7`, package tree
+`ef09a97bf09b605857d78aa4d49edd30e357ad43`. The two dependency
+archives came from the same commit. The input trees for `priv/native`
+and `test/interop/rust_peer` were
+`77cac4a14cad6dce64b1d4f3618568119d72ed3e` and
+`110cc382173f4903ea8e12bd8099a780ea07e81c`. The tests use the OpenSSL 3.5.10 release
+and the refreshed Rust and Python locks. Older records below retain their own scope.
+
+### Repeating the checks
+
+Use a separate, initially empty absolute workspace and output directory per
+runtime. Build the two inputs in production mode. From the repository root
+run the [software checks](../plans/qualification.md#build) against those
+exact files. The archive lane builds the third archive and installs all three
+in an isolated consumer.
+
+```sh
+(cd packages/wotex && env -u WOTEX_PATH_DEPS MIX_ENV=prod mix hex.build --output "$archives/wotex.tar")
+(cd packages/wotex-runtime && env -u WOTEX_PATH_DEPS MIX_ENV=prod mix hex.build --output "$archives/wotex_runtime.tar")
+mix pkg wotex-opcua wotex.software.build --workspace "$workspace"
+mix pkg wotex-opcua wotex.software.run --workspace "$workspace" \
+  --core-archive "$archives/wotex.tar" \
+  --runtime-archive "$archives/wotex_runtime.tar"
+```
+
+Minimum means Elixir 1.18.4 on OTP 27.3.4.18. Current means Elixir 1.20.2
+on OTP 29.0.4. Both used Cargo 1.97.1 and cargo-audit 0.22.2.
+
+| Host | Compiler | CMake | curl | Python | Hex |
+| --- | --- | --- | --- | --- | --- |
+| macOS 27.2.1 arm64, Darwin 27.2.0 | Apple Clang 21.0.0 | 4.5.2 | 8.7.1 | 3.15.3 | 2.5.1 |
+| Debian 12.15 arm64, Linux 6.8.0-147-generic | GCC 12.2.0 | 3.25.1 | 8.24.0 | 3.11.2 | 2.8.0 |
+| Debian 12.15 x86_64 under Rosetta, same arm64 kernel | GCC 12.2.0 | 3.25.1 | 8.24.0 | 3.11.2 | 2.8.0 |
+
+The first Linux build refused curl 7.88 as expected. Fresh workspaces used
+curl 8.24.0 with the same minimum version check. On translated x86_64,
+GNU Make 4.3 reported a bad jobserver file descriptor during link-time
+optimization. GNU Make 4.4.1 completed the same link. The reported results
+use new workspaces with 4.4.1 and `ERL_FLAGS="+JMsingle true +S 4:4"`.
+Native x86_64 qualification remains open.
+
+### Measured results
+
+The two archive commands, software build and software run exited zero on
+each recorded runtime. All nine lanes returned zero. Both the source
+and installed workflows built the helper, guardian and C peer. The SDK
+and native CMake builds used Unix Makefiles, RelWithDebInfo and four
+parallel jobs. The sanitizer build used `-DWOTEX_SANITIZERS=ON`.
+In all three CMake caches the C compiler and Make matched the paths and
+hashes in the native build receipt. The post-run check compared all 17
+build modules, 55 native inputs,
+26 artifacts and 11 step logs per build to their recorded hashes and sizes
+where available. It also checked the 533 Rust sources, seven software
+outputs and nine lane logs against their receipts.
+
+- The interop and software selection passed 512 cases including ten doctests
+  and four properties. One separate native build case was excluded. The
+  Rust peer passed both of its own tests.
+- Ordinary CTest passed 207 cases per host. Linux passed 216 sanitizer cases
+  including leak checks. macOS passed 207 ASan/UBSan cases.
+- `test/software/lifecycle_stress_test.exs` completed two batches of
+  900 reads and 100 calls, then exercised 32 concurrent callers with 16
+  calls each. Each run then issued 50 reads with a one-millisecond
+  timeout. Pending and control queues drained. A later read succeeded.
+  The 100 open/close cycles retired the native children. The
+  100 receiver deaths returned both peer counters to zero. For the 100
+  unsolicited replies from `test/native/host_probe.c`, the host reported
+  `invalid_native_frame` once per generation. The probe and guardian
+  both exited.
+- The archive case WOP-X-F48 completed six operations with zero runtime
+  Python processes, shell processes or remaining local resources. The
+  observation matched the pinned corpus.
+- Both Mix dependency checks, the pip check on the locked distributions
+  (29 on macOS and 30 on Linux), Cargo audit and the native audit passed.
+  The existing `RUSTSEC-2023-0071` exception applies only to the loopback
+  Rust test peer. The source query returned no matches for the selected
+  open62541 1.5.10, OpenSSL 3.5.10 and yyjson 0.12.0 revisions. These are
+  point-in-time results on the named inputs.
+
+Each row gives the initial, warm and final observations from one session.
+The test bounds growth from the warm observation to less than 1 MiB for
+the BEAM host and less than 16 MiB for native resident memory.
+
+| Runtime | Host memory in bytes | Native RSS in KiB | Deadline or busy |
+| --- | --- | --- | --- |
+| macOS arm64, current | 2880, 2880, 2880 | 10416, 10720, 10784 | 50/50 |
+| macOS arm64, minimum | 2872, 2872, 2872 | 10304, 10528, 10576 | 50/50 |
+| Linux arm64, current | 2880, 2880, 2880 | 9876, 9884, 9892 | 50/50 |
+| Linux arm64, minimum | 2872, 2872, 2872 | 9880, 9888, 9896 | 50/50 |
+| Linux x86_64 translated, current | 2888, 2888, 2888 | 15916, 15984, 20080 | 50/50 |
+| Linux x86_64 translated, minimum | 2880, 2880, 2880 | 15788, 15908, 15976 | 50/50 |
+
+### Input and receipt digests
+
+All digests below are SHA-256. File paths in this section are relative to
+`packages/wotex-opcua`. The two archive sets have different Hex metadata
+and file order. Across the two current arm64 runs, the 191 payload entries
+matched in path, bytes, mode, owner IDs and modification time. The comparison
+also checked each archive checksum and the payload bytes against source.
+
+| Shared input or receipt | SHA-256 |
+| --- | --- |
+| `mix.lock` | `f0d057b664755329c58f06df3df46c4c178b314c40e1d3fba677ec1d17de6219` |
+| `priv/fixtures/contract-v1.json` | `c862c2ab8ee76c2bb932c7c0d2f02e7d4619b2cb47cb0aefc7c7e7a7c18601d9` |
+| `priv/fixtures/custody-contract-v1.json` | `bd69b4c0bff4a43ae7318c95702d23e925ca93190c62bc88f52b508b4b306144` |
+| `priv/fixtures/wotex-integration-v1.json` | `ea833add56b940314aaac56f5ea6abeaf0d7308996d3ba160a9f2e36dea51634` |
+| `priv/fixtures/native-json-v1.json` | `edd258fa6588891f8c0ddf316a33811936ccb7857e512d0b1fbce89aa442a2de` |
+| `priv/fixtures/native-ready-v1.json` | `9fc54cfff36325b5a45586f430a2d19febf0a196d6255a546051900973ba6c1f` |
+| `test/native/host_probe.c` | `a02c68a46ae174f9078cd6f21f7e9ec91f4699a961ef143fb06b1584659bbe7a` |
+| `test/interop/audit-requirements.lock` | `5e2498fc9cbfca87bc479b5d0f70e594b9474d3c0f50bd331cc76328a0dda6fd` |
+| `test/interop/rust_peer/Cargo.lock` | `2675434bee1d525466f935422466c4ca15bf41f91f75ccb7a36608a55570ba73` |
+| `priv/fixtures/native-sources-v1.json` | `9bc5c93b5ce6612fec38da6a8a38f832a515cae6f9d3887d126d527cd0cc55b6` |
+| `priv/fixtures/native-contract-v1.json` | `c59b65b8de69ea34d1a6a8e237e7d65c202811bfb9bb920e554a704d925ebc1c` |
+| Installed consumer lock | `ed41f04d85c5ab5aeaf124bb2223d5880b0b95650a745cb6f6b7b94ad40f0845` |
+| `native-audit.json` | `8eadfd3a38c9a8df3ca3e7f8f66bc1c42257ace26a866d733b8625e438b38984` |
+
+| Archive set | SHA-256 |
+| --- | --- |
+| Hex 2.5.1 `wotex.tar` | `315801c6dd2b48527cca10f3d6e6a3d333cadf58db2a03ef2088b05490b5c58b` |
+| Hex 2.5.1 `wotex_runtime.tar` | `bbfb52c32add7b1be7e55e205e05f14a5be85cd68cd3e6f72ad95ea49de85443` |
+| Hex 2.5.1 `wotex_opcua.tar` | `215056e3e421e34a9550966b30304ac4fcbf6c44789703b843db5a11440b9df8` |
+| Hex 2.5.1 `archive-consumer.json` | `2f1aec5ffa7affa88d109287b517388e18456cff84e3eabd62f6135923295bcc` |
+| Hex 2.8.0 `wotex.tar` | `baf76ef1aec86ce4968bc55939375a74cc6e8a17ff5453bec9aab22b1aa7a9c8` |
+| Hex 2.8.0 `wotex_runtime.tar` | `6486f3873fec9bb7cf945e7eafa50648391b9e6bd2e3eb753fc293bbc2780766` |
+| Hex 2.8.0 `wotex_opcua.tar` | `e943015ee62af8ffadc48478c18808dcdd939f11620e15b06634c026099f89a3` |
+| Hex 2.8.0 `archive-consumer.json` | `dc48dae7aff06fc9ada6649c41262fef3a485639da13611108bfca3550761db9` |
+
+The two native manifests record the recipe, tool hashes, build inputs,
+commands and outputs for each build. The software manifests bind the
+helper and peers to the lane results and log hashes. The native executable
+digests below refer to the helper used for the software suite. The installed
+consumer used its own build from the unpacked sources.
+
+#### macOS arm64, current
+
+| File or program | SHA-256 |
+| --- | --- |
+| `software-build.json` | `d469f0597479597f7fc418261cc222eb90a30f79cf6977ec1163541375e44be5` |
+| `software-run.json` | `e8afb8e0223ffb5a84fb54b9f208444542b8a0eb1809dc65d264011c3590458d` |
+| `native/wotex-native-build.json` | `016f36b39f8c5751c7f065b324eb7d98d68c5930067a5f0978d3b504d667c5bd` |
+| `consumer/native/wotex-native-build.json` | `ccd9955aceb041270d0305f0cebda17b2e89259980db1709cd12e56a580ce3c9` |
+| Native helper | `bdf78d18558abbfb0f4e05157e6cbed61d46fe3f23e2ee0478a27d3acb784366` |
+| Guardian | `a05e52f4bb950ccab6fd25637c45b0434aa14ef0acc2f8773d5de970aa6b66c1` |
+| C peer | `a7b8a15d447633ba5c8f647c5e7204e561099d4999cb607ff9884621856f5990` |
+| Independent Rust peer | `029f7eb23dfc9866c81fd612c4a99e8233ca140ddd2151095deb8d837f4dd782` |
+| Paged peer | `197e851c327eedfb2027f7061c586029a6df63fd17233bb0b6dc782923db2d5b` |
+| Session probe | `9b1166cfab91622945f66d8a874b0a2ec6f4687a0b1c23fb270f6a244d89e83d` |
+| Sanitizer helper | `2c788aaf2a1912e5d7f6ad09314f3c3eecf3b1d9353c24e78f545ec2a718d9a0` |
+| Installed helper | `39d9bbf65b7bcfbf949465e7287d8795d1dfd8d7b2ce313dc358de100870ae99` |
+| Installed guardian | `ecc0b6f51be530846f42ed14e3c144141b34cdaada9ff166e48044bfa22b9411` |
+| Installed C peer | `8bd8a8be6741770f874e7194948ac9e171b75fc847b387a43e1720aa9166b8d1` |
+
+#### macOS arm64, minimum
+
+| File or program | SHA-256 |
+| --- | --- |
+| `software-build.json` | `e889ba8f4159b71fa173fb58c7f4b2859af986edf819a68194afd6afe449a7ec` |
+| `software-run.json` | `b901651740fea2119c5fc72aeae691ee6a64f7bdb6d912d3d4146371439ce550` |
+| `native/wotex-native-build.json` | `f6af6f9368c8b6bb1a9bc792e925ccbbe35ac024a775093a98255221b1584b37` |
+| `consumer/native/wotex-native-build.json` | `f61838a15a63f68ad8923265fb7f6863bdd7916f9027bb631818d417724ed660` |
+| Native helper | `9198d6f9a31871c777046dae9997571948e35577863006252d00637e5e69c4c5` |
+| Guardian | `1394189a9d467f5af5ae6ba3515ce21c90da49acbc9ef20e9c9f00c36dca6868` |
+| C peer | `276bec317574c38d498671bab702a2dadf8e403091da5235edcc228a730d3efb` |
+| Independent Rust peer | `2ee67b656646a5aebabff8e51bf619ce522a72f6fbe8db637c51024b65842344` |
+| Paged peer | `e58aaa9f9e8d1cdb50c0b538a5daf4fca0386ec0e741d3be671881626ac8b727` |
+| Session probe | `dfd0a931de5811c3f079ce690e108d7e09361a2abc3f02ebe7ea3f06ba7634bf` |
+| Sanitizer helper | `ab25227a3c56ee8ba6463c90ba638d9a808910759d2113a43d8d6948b771ab72` |
+| Installed helper | `c90e208115e781094f27b4aef778752a2543e6a6d2aee76fae8d0c8261b56adb` |
+| Installed guardian | `8f9b925b1f8d6cf94e2c666ea34ca1aee033acf463c7e731d2710d3e45bc14f6` |
+| Installed C peer | `6add2e2cc2647331833e07a38bf16c978a732b0b488e8ac5af7dec838f0680c8` |
+
+#### Linux arm64, current
+
+| File or program | SHA-256 |
+| --- | --- |
+| `software-build.json` | `89bc661d3b09ce083a999db3152312902d404d776e7d83cb255b88d49ed1e81c` |
+| `software-run.json` | `e742f7229256b541f0fc7877f9f301e4369439f065807815529e05dc39ba7b0c` |
+| `native/wotex-native-build.json` | `cfc1835273f3ab681e8533d723a5d54e03106712758ad65da819e8a2205a7e99` |
+| `consumer/native/wotex-native-build.json` | `6184a4e145242b3d3b2cd425639afc82f81c081bb6e712f5143945a3f15f8738` |
+| Native helper | `9e19c7f9c2020406a05db4cb509727e2f3792ed8d78b754c658440e1ff527671` |
+| Guardian | `a9f0193110cfafbfac1ef182bfb3281a4976d8fcdee4123bd7a2dec98e4d0a9c` |
+| C peer | `5adcf2c677b2f1de772173b92c169afc47bffe608076f4c933f111d18817b23d` |
+| Independent Rust peer | `bdc66fb7588c73fd3ac4e77e2879842ad68f9a7fa53ef6762a22b93dd59bbc74` |
+| Paged peer | `f8aae4cc73004ba78ab01a21d5b42372c39d0d68bec4444191a1fd59424048d1` |
+| Session probe | `a7a422f3580d6404a7b32e6070a62a22985a6dd6da8193635f7dd3068d389915` |
+| Sanitizer helper | `8f842bf826a3bd1bee2f04e13d8f5ed28bfaafaee272144257ebecaf948980cd` |
+| Installed helper | `7548761907dc76e11faf5e9aeeac9f81a4214c05e2655ba5a9566667375e6fba` |
+| Installed guardian | `03fc1e08c19de35c99e4178743bc6952d9ec325c628d7cd62fe46df18907fa81` |
+| Installed C peer | `55ac3e6dc52a586e73ef04b467d6b2b25a6bbdde5021a7a3c00b4effee43bd30` |
+
+#### Linux arm64, minimum
+
+| File or program | SHA-256 |
+| --- | --- |
+| `software-build.json` | `9ff2cb3b1897a2f34e99a40facac9f367942ace3c34bcff1ca9fbeaea413563c` |
+| `software-run.json` | `80d94a5474e5a13b9677ccfd00269d4d742b079bd1461c2b969e2086190c7cb1` |
+| `native/wotex-native-build.json` | `7c7d7d25444ced96f58546f1057d305aedd91058876f292378d333b32ce68e0d` |
+| `consumer/native/wotex-native-build.json` | `ce0b6ba59aee8960264b749ec425dccf6f460633dc5bff08755f333d1e83f12b` |
+| Native helper | `619eaec8f22831ca86c57a5a078ee08c8fd5c0ded086f6626908e15f5a13b25c` |
+| Guardian | `a9f0193110cfafbfac1ef182bfb3281a4976d8fcdee4123bd7a2dec98e4d0a9c` |
+| C peer | `6c22ee250c8e464fa5a91528f5cca1aaa0b10c7396501e3b937e270b8e3cbca6` |
+| Independent Rust peer | `bdc66fb7588c73fd3ac4e77e2879842ad68f9a7fa53ef6762a22b93dd59bbc74` |
+| Paged peer | `79a4c91296769c1a0d18156e8775b21c050aa70923c86416e63c3cceea475b73` |
+| Session probe | `a7a422f3580d6404a7b32e6070a62a22985a6dd6da8193635f7dd3068d389915` |
+| Sanitizer helper | `02d1cac4c0895b3531ee9f0998b3e31c69a4cd07238640957387d4f68a90520f` |
+| Installed helper | `899201fdc67b9a4421ed6a4b7320eb8367d60305c0959d1dd3f3017c1ffdfaa6` |
+| Installed guardian | `03fc1e08c19de35c99e4178743bc6952d9ec325c628d7cd62fe46df18907fa81` |
+| Installed C peer | `07cfd0dbd650528c02864f9e8cb04221e1f053cf6122750d139d380b35d1edd7` |
+
+#### Linux x86_64 translated, current
+
+| File or program | SHA-256 |
+| --- | --- |
+| `software-build.json` | `99bcbdf3d136780346562630c12af3cd3392b24e3a772f3c85d62f5bef54b1b6` |
+| `software-run.json` | `1a816b06b87c745298ac3b4f20df9ae651574a722d65bbf3802ebafbdcc3908b` |
+| `native/wotex-native-build.json` | `2b965032190553273ee81a186310788ff5c9e9d953cc49108f545016ac6153cd` |
+| `consumer/native/wotex-native-build.json` | `2649e40212ea54b569eea3dc5d34a74869b87a31137c47743631e829714ec754` |
+| Native helper | `b44291d877e2dbd510e92136d9ed90253048bdcea4e0205fb517f3ed5bd6daf7` |
+| Guardian | `765fe36671b1f9d0a2b0947c85ca734f659f9fd9872c51c804e51596a7b0adee` |
+| C peer | `7b76c30a29cf766f2f65f959dc0cd788df69294747fe988184615b8607f0f8b3` |
+| Independent Rust peer | `478f37ee176efbe679538597956e1d24d6fdccc35353321f5edf102715adbc52` |
+| Paged peer | `6ffd49666f3e945872dbbcf58297c61529a183792db47000907e72fbac2620ff` |
+| Session probe | `b34470b82d01ae80832cbe9f9bf595482d5be96be2e37480deda01bb6c6bb665` |
+| Sanitizer helper | `7c88a3a681fbe6df8150a20a6918cb0fdb3cd61eac1d17971720094c7d902cd1` |
+| Installed helper | `9b9ec5017612476b5f704252808f4ae2081c4c17592034de098e0d2b1574526f` |
+| Installed guardian | `9e6da0c2c0963a9240f1fcc0dbab7a5d4cef28bb7d3b42aec2063c57274e28ce` |
+| Installed C peer | `e76d9bf6adbeeabb82f5c2dab858a05938824bbd925dce8d944891b7140d7bb8` |
+
+#### Linux x86_64 translated, minimum
+
+| File or program | SHA-256 |
+| --- | --- |
+| `software-build.json` | `a215163c228dae28c8f2d230321d4625cfd042194604cfb01defb2f2681d4620` |
+| `software-run.json` | `13561f9834f1d52009d4f688a5c4aac7ca9608fcd86c3448755590d978d34067` |
+| `native/wotex-native-build.json` | `eca0ea5057379a40fd4e27814d2967acb84d791d5f843d3245c554aa98f977c9` |
+| `consumer/native/wotex-native-build.json` | `14f0c46db84bdbd3d41ef63111581145c94a6d26992e7658a596dde686dbaf39` |
+| Native helper | `08a31a35ed944c2d6a78e1ed0022f1d096c88b3d16c2132b7e22b904dba50642` |
+| Guardian | `765fe36671b1f9d0a2b0947c85ca734f659f9fd9872c51c804e51596a7b0adee` |
+| C peer | `5e1416c674daaca4be2cd3e821266bc5a865d6bf873d76b6734a6ba3db33aaf3` |
+| Independent Rust peer | `478f37ee176efbe679538597956e1d24d6fdccc35353321f5edf102715adbc52` |
+| Paged peer | `c65c3ee068957cca4e65f8260954242501ced841fa66f3ea8bae92e5ab00cca7` |
+| Session probe | `b34470b82d01ae80832cbe9f9bf595482d5be96be2e37480deda01bb6c6bb665` |
+| Sanitizer helper | `6e71fdfc47d62b2366a402b62de07846eaa3e45e2fd1d08bf50da321441e3ab0` |
+| Installed helper | `f3d6d904bae6322bb396887f5f5112dd6edaf54a14b22c0470481d15906a686b` |
+| Installed guardian | `9e6da0c2c0963a9240f1fcc0dbab7a5d4cef28bb7d3b42aec2063c57274e28ce` |
+| Installed C peer | `b79c3d89552888ec6712bb8e7688654a15bef5fa8237ecc23c623241559b22dd` |
+
 ## Source completion audit, 2026-09-20
 
 The final source audit maps WOP-C01..C10, S01..S05, N01..N05, I01..I06 and

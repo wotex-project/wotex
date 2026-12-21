@@ -51,4 +51,7 @@ satisfy independent-stack acceptance. Acceptance
 is bound by native protocol workflows and supported cells through public
 core/Runtime APIs. Dependency artifacts and local source evidence remain
 separately identified; environment-dependent refreshes follow the
-[qualification runbook](qualification.md).
+[qualification runbook](qualification.md). The
+[December 2026 results](../provenance/executable-evidence.md#software-and-archive-checks-on-2026-12-21)
+include the compiler and Make checks, archive comparisons and the limits of
+translated x86_64 testing.
