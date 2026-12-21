@@ -92,7 +92,7 @@ before allocation and multiplication, including decoded arrays, nested values,
 decompressed output and aggregate transfers. Byte and element limits are separate.
 The protocol-specific table supplies exact wire and value limits.
 
-## WBL-C03 — Session ownership and deadlines
+## WBL-C03. Session ownership and deadlines
 
 Each explicit connection owns exactly the processes, ports, sockets, subscriptions
 and timers it starts. Borrowed SDK clients, system daemons, buses and consumer

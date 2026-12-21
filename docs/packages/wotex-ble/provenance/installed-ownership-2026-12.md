@@ -4,7 +4,7 @@ On 2026-12-19, both isolated consumers ran against repository commit
 `f276fa24e2324e383ac7b5990f21494f8714c9cd` on macOS arm64.
 The subject was `packages/wotex-ble` with `packages/wotex` and
 `packages/wotex-runtime` from the same commit. The tests exercise
-[WBL.01 § C03](../specs/WBL.01-library-contract.md#wbl-c03--session-ownership-and-deadlines),
+[WBL.01 § C03](../specs/WBL.01-library-contract.md#wbl-c03-session-ownership-and-deadlines),
 [WBL.07](../specs/WBL.07-native-backend.md) and
 [WBL.08](../specs/WBL.08-write-modes-and-native-hosts.md).
 
