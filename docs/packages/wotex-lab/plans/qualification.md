@@ -77,8 +77,11 @@ This emulates input and resolution on the test host.
 
 The browser suite owns ephemeral loopback listeners and contexts. It covers
 backend journeys, state/focus/reconnect behavior, responsive profiles and
-server fallbacks. The Storybook suite renders every emitted story in light
-and dark themes and requires no accessibility-addon violations. Record the
+server fallbacks. In static Storybook, select Light, Dark, High contrast
+and System with the preview toolbar. Test System with both browser color
+preferences. Verify keyboard selection, Escape and focus return. Each
+emitted story must resolve the expected colors and pass the accessibility
+addon in all five cases. Record the
 engines actually exercised. The scans and browser journeys establish
 source behavior only. WCAG conformance, packaged browser behavior and
 native FigCraft prototype acceptance require separate evidence. The explicitly selected

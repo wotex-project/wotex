@@ -1,7 +1,12 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.28. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.29. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.29 checks WLB-C13 appearance selection with the static
+Storybook toolbar. Verify keyboard focus and the actual canvas.
+Exercise each story under the three explicit choices and both
+system preferences.
 
 Version 1.44.28 adds the WLB-C14 full-height Firefox check. Compare
 the entire document across the built-in reader and both static base

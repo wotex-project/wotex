@@ -1,7 +1,23 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.25. Contract: accepted. Implementation status:
+Specification version: 0.37.26. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.26 gives the static Storybook preview an appearance
+selector. Use a [Storybook global](https://storybook.js.org/docs/10/essentials/toolbars-and-globals)
+to choose Light, Dark, High contrast or System. Start in Light and
+fall back to Light for an unknown value. System must respond to the
+browser preference without reloading. The canvas grid, icons and text
+must agree with the selected appearance. Keep the selected tool icon
+legible against its accent background in every mode.
+
+Use the actual toolbar with Enter and Arrow Down. Check the preview
+and return focus to the selector on selection and Escape. Open the
+individual story URLs with the corresponding global. Check their
+rendered colors against the Lab tokens before each accessibility scan.
+Exercise each explicit choice against a different system setting and
+exercise System in both light and dark environments. Do not edit the
+theme attribute from the test.
 
 Version 0.37.25 starts the history load budget before requesting
 the room snapshot. Bound the snapshot read and every query by the
@@ -1561,7 +1577,7 @@ loopback endpoint and browser supervisor. Ordinary host tests exclude this
 lane; frontend asset tests remain unit tests. Connection coverage includes
 origin and row focus, retained drafts, native Remove, concurrent revision
 conflicts, edge replacement and the 599/600, 839/840 and 320-pixel profiles.
-The suite also renders every static Storybook story in light and dark themes,
+The suite also checks all five static Storybook appearance cases per story,
 requires no accessibility-addon violations, exercises component/island keyboard
 controls and verifies no-JavaScript server fallbacks without replay. Build both
 the Workbench assets and Storybook before invoking it. The normal host gate
@@ -1604,7 +1620,7 @@ This bounded suite does not close the wider acceptance matrix above.
 | WLB-V11-06 | Props and client events reject credentials, socket assigns, PIDs, functions, unrestricted structs, full tensors, unbounded telemetry and unknown fields before transport. |
 | WLB-V11-07 | Enhanced charts preserve gaps, units, labels, evidence/query identity, accessible description and the bounded table fallback across themes and updates. |
 | WLB-V11-08 | JavaScript-disabled, blocked-chunk, mount-failure and invalid-snapshot cohorts retain shell, fallback, ordinary navigation and every declared safe server action. |
-| WLB-V11-09 | The static Storybook imports the same component chunks, CSS and fixture digests as the Workbench; mocks are visibly distinct from real server operation. Every emitted story renders in light and dark themes without accessibility-addon violations; the full frontend lock audit passes without suppressed advisories. |
+| WLB-V11-09 | The static Storybook imports the same component chunks, CSS and fixture digests as the Workbench; mocks are visibly distinct from real server operation. Every emitted story renders in Light, Dark, High contrast and both System appearances without accessibility-addon violations. The full frontend lock audit passes without suppressed advisories. |
 | WLB-V11-10 | The Workbench application and its Phoenix Storybook route browser cohorts cover keyboard/pointer interaction, focus recovery, 320-pixel reflow, 400% zoom, themes, high contrast, reduced motion, loading/error/disconnected states and assistive-content handoff. |
 | WLB-V11-11 | Production asset inspection finds one manifest, declared chunks within budget and no Storybook manager, source map, remote runtime URL, runtime compiler, arbitrary import or Node production process. |
 | WLB-V11-12 | The clone-free Workbench artifact runs the three experiments, metrics, evidence, documentation entry and no-LLM flow with islands enabled and with their client chunks deliberately unavailable. |

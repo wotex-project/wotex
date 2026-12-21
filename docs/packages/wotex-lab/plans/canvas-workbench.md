@@ -1,8 +1,14 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.23. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.24. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.24 checks the static catalogue appearance selector.
+Switch the canvas between light, dark, high contrast and system by
+keyboard. Compare the system grid and tool icons with each explicit
+appearance while changing the browser preference. Check every
+story's colors and accessibility results in all five cases.
 
 Version 0.26.23 checks the history budget at the snapshot and
 query steps. Hold the store at each step independently. Check that the

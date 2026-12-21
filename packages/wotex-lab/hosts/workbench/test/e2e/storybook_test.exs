@@ -33,6 +33,53 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookTest do
     %{origin: "http://127.0.0.1:#{port}", stories: stories}
   end
 
+  @tag :appearance
+  test "system appearance follows changes without overriding explicit canvas choices", ctx do
+    light = canvas(ctx, "light", "dark")
+    dark = canvas(ctx, "dark", "light")
+    contrast = canvas(ctx, "contrast", "dark")
+    assert MapSet.size(MapSet.new([light, dark, contrast])) == 3
+    assert light == canvas(ctx, "system", "light")
+    media(ctx.conn, "dark")
+    assert dark == canvas_paint(ctx.conn, "system", "dark")
+    media(ctx.conn, "light")
+    assert light == canvas_paint(ctx.conn, "system", "light")
+    assert light == canvas(ctx, "unknown", "dark")
+  end
+
+  @tag :appearance
+  test "keyboard selection changes the real preview and returns focus to the toolbar", ctx do
+    selector = "button[aria-label^='Preview appearance ']"
+    conn = visit(ctx.conn, "#{ctx.origin}/index.html?path=/story/components-canvas--connected")
+    assert_has(conn, "#storybook-preview-iframe")
+    preview(conn, "light")
+
+    for {current, next, theme} <- [
+          {"Light", "Dark", "dark"},
+          {"Dark", "High contrast", "contrast"},
+          {"High contrast", "System", "system"}
+        ] do
+      conn
+      |> assert_has(selector, text: current)
+      |> press(selector, "Enter")
+      |> assert_has("[role=option]:focus", text: current)
+      |> press("[role=option]:focus", "ArrowDown")
+      |> assert_has("[role=option]:focus", text: next)
+      |> press("[role=option]:focus", "Enter")
+      |> assert_has(selector <> ":focus[aria-expanded=false]", text: next)
+
+      preview(conn, theme)
+    end
+
+    conn
+    |> press(selector, "Enter")
+    |> assert_has("[role=option]:focus", text: "System")
+    |> press("[role=option]:focus", "Escape")
+    |> assert_has(selector <> ":focus[aria-expanded=false]", text: "System")
+
+    preview(conn, "system")
+  end
+
   test "canvas stories mount every connection without a resize loop or a page scrollbar", ctx do
     conn = ctx.conn
     :ok = PlaywrightEx.subscribe(conn.page_id)
@@ -98,28 +145,40 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookTest do
     end
   end
 
-  test "every published story renders and passes the accessibility addon in both themes", context do
-    stories = Enum.filter(context.stories, fn {_, entry} -> entry["type"] == "story" end)
-    assert length(stories) >= 30
+  for {theme, system} <- [
+        {"light", "dark"},
+        {"dark", "light"},
+        {"contrast", "dark"},
+        {"system", "light"},
+        {"system", "dark"}
+      ] do
+    @tag :appearance
+    test "all stories pass the accessibility addon in #{theme} on #{system}", ctx do
+      theme = unquote(theme)
+      system = unquote(system)
+      palette = if theme == "system", do: system, else: theme
+      stories = Enum.filter(ctx.stories, fn {_, entry} -> entry["type"] == "story" end)
+      assert length(stories) >= 30
+      command(ctx.conn.page_id, :emulate_media, %{color_scheme: system})
 
-    failures =
-      for {id, _} <- stories, theme <- ["light", "dark"] do
-        conn =
-          context.conn
-          |> story(context.origin, id)
-          |> evaluate(
-            "document.documentElement.setAttribute('data-wotex-theme', '#{theme}')",
-            fn _ -> :ok end
-          )
+      failures =
+        for {id, _} <- stories do
+          conn = story(ctx.conn, ctx.origin, id, theme)
+          assert_has(conn, "html[data-wotex-theme='#{theme}']")
+          assert_palette(conn, palette)
 
-        assert {:ok, result} =
-                 Frame.evaluate(conn.frame_id, expression: accessibility_scan(id), timeout: 15_000)
+          assert {:ok, result} =
+                   Frame.evaluate(conn.frame_id,
+                     expression: accessibility_scan(id),
+                     timeout: 15_000
+                   )
 
-        if result != [], do: {id, theme, result}
-      end
-      |> Enum.reject(&is_nil/1)
+          if result != [], do: {id, theme, system, result}
+        end
+        |> Enum.reject(&is_nil/1)
 
-    assert failures == [], inspect(failures, pretty: true, limit: :infinity)
+      assert failures == [], inspect(failures, pretty: true, limit: :infinity)
+    end
   end
 
   test "component tabs and menus support keyboard selection and disabled buttons stay inert", %{
@@ -221,8 +280,81 @@ defmodule WotexLabWorkbenchWeb.E2E.StorybookTest do
     |> assert_has("#storybook-root button:focus", text: "Apply filters")
   end
 
-  defp story(conn, origin, id) do
-    conn = visit(conn, "#{origin}/iframe.html?id=#{id}&viewMode=story")
+  defp preview(conn, theme) do
+    assert {:ok, _} =
+             Frame.wait_for_function(conn.frame_id,
+               expression: """
+               theme => {
+                 const doc = document.querySelector('#storybook-preview-iframe')?.contentDocument
+                 return doc?.documentElement.dataset.wotexTheme === theme &&
+                   doc.querySelectorAll('.wl-connected-canvas .svelte-flow__node').length === 2
+               }
+               """,
+               is_function: true,
+               arg: theme,
+               timeout: 5000
+             )
+  end
+
+  defp media(conn, scheme) do
+    command(conn.page_id, :emulate_media, %{color_scheme: scheme, reduced_motion: "reduce"})
+  end
+
+  defp canvas(ctx, requested, system) do
+    media(ctx.conn, system)
+    conn = story(ctx.conn, ctx.origin, "components-canvas--connected", requested)
+    assert_has(conn, ".wl-connected-canvas .svelte-flow__node", count: 2)
+    theme = if requested == "unknown", do: "light", else: requested
+    canvas_paint(conn, theme, if(theme == "system", do: system, else: theme))
+  end
+
+  defp canvas_paint(conn, theme, expected) do
+    assert_has(conn, "html[data-wotex-theme='#{theme}']")
+    assert_palette(conn, expected)
+
+    assert {:ok, [grid, icons]} =
+             Frame.evaluate(conn.frame_id,
+               expression: """
+               (() => {
+                 const grid = getComputedStyle(document.querySelector('.wl-connected-canvas')).backgroundImage
+                 const icons = Array.from(document.querySelectorAll('.wl-canvas-tools img, .wl-canvas-node img'),
+                   icon => [!!icon.closest('button[aria-pressed=true]'), getComputedStyle(icon).filter])
+                 return [grid, icons]
+               })()
+               """,
+               timeout: 5_000
+             )
+
+    refute grid == "none"
+    assert [true, "invert(1)"] in icons
+    inactive = for [false, filter] <- icons, do: filter
+    assert Enum.uniq(inactive) == [if(expected == "dark", do: "invert(1)", else: "none")]
+    :crypto.hash(:sha256, grid)
+  end
+
+  defp assert_palette(conn, theme) do
+    tokens = Wotex.Lab.DesignSystem.tokens()[theme]
+
+    assert {:ok, values} =
+             Frame.evaluate(conn.frame_id,
+               expression: """
+               (() => {
+                 const style = getComputedStyle(document.querySelector('#storybook-root > *'))
+                 return ['canvas','surface','text','border'].map(key =>
+                   style.getPropertyValue('--wotex-semantic-color-' + key).trim().toLowerCase()
+                     .replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/, '#$1$1$2$2$3$3'))
+               })()
+               """,
+               timeout: 5_000
+             )
+
+    assert values ==
+             Enum.map(~w(canvas surface text border), &Map.fetch!(tokens, "semantic.color." <> &1))
+  end
+
+  defp story(conn, origin, id, appearance \\ nil) do
+    suffix = if appearance, do: "&globals=appearance:#{appearance}", else: ""
+    conn = visit(conn, "#{origin}/iframe.html?id=#{id}&viewMode=story#{suffix}")
 
     assert {:ok, _} =
              Frame.wait_for_selector(conn.frame_id,

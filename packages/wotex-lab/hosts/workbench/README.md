@@ -332,11 +332,20 @@ the `e2e` tag and starts no browser or HTTP listener. The connection suite check
 keyboard focus, retained drafts, Apply/Remove, concurrent stale edits, replaced
 edges and layout boundaries. Other journeys cover backend metric pins,
 captures/downloads, Action review/cancel/approval, observations, reconnect,
-search and no-JavaScript fallbacks. Static Storybook runs on an owned loopback
-server: every story renders in light/dark themes and passes the accessibility
-addon, with keyboard regressions for component and island controls. Asset tests
-cover frontend units separately. The current Lab CI lane explicitly installs
-Chromium and runs these journeys; ordinary local checks do not download browsers.
+search and no-JavaScript fallbacks. The current Lab CI lane explicitly
+installs Chromium and runs these journeys. Ordinary local checks do not
+download browsers.
+
+In static Storybook, open the preview appearance menu in the toolbar.
+Choose Light, Dark, High contrast or System. System follows changes in
+your browser's color preference. Light is the default. For a direct
+preview link, use the Storybook global, for example
+`iframe.html?id=components-canvas--connected&viewMode=story&globals=appearance:dark`.
+
+The browser suite runs static Storybook on an owned loopback server.
+It checks the keyboard menu and focus return, then verifies each story's
+colors and accessibility results for all three explicit appearances and
+both system preferences. Asset tests cover frontend units separately.
 
 ## Interactive charts and browser evidence
 

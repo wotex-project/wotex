@@ -363,11 +363,11 @@
   background-image: url("./assets/workbench-grid-contrast.svg");
 }
 @media (prefers-color-scheme: dark) {
-  .wotex-lab:not([data-wotex-theme]) .wl-connected-canvas {
+  :is(.wotex-lab:not([data-wotex-theme]), [data-wotex-theme="system"]) .wl-connected-canvas {
     background-image: url("./assets/workbench-grid-dark.svg");
   }
-  .wotex-lab:not([data-wotex-theme]) .wl-canvas-node img,
-  .wotex-lab:not([data-wotex-theme]) .wl-canvas-tools img {
+  :is(.wotex-lab:not([data-wotex-theme]), [data-wotex-theme="system"]) .wl-canvas-node img,
+  :is(.wotex-lab:not([data-wotex-theme]), [data-wotex-theme="system"]) .wl-canvas-tools img {
     filter: invert(1);
   }
 }
