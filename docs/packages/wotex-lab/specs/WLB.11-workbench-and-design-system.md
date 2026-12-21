@@ -1,7 +1,25 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.12. Contract: accepted. Implementation status:
+Specification version: 0.37.13. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.13 announces the last explicit Property read in the
+inspector. After admission, send a presentation event only for a
+readable Property. Scope it to the matching read form. The message names
+the Property and gives the displayed numeric value with its unit or the
+same short failure shown beside that Property. Never include a binding,
+request body or raw error. Keep the existing per-Property error link.
+For readable Properties, use the same polite status for successful and
+failed reads. A competing assertive alert can displace the focused
+button. Keep the alert for other operations.
+
+A live observation, pause, unrelated form or restored snapshot must not
+announce a new read. Clear the previous message on submission, disconnect
+or removal. Wait 300 ms for focus and the visible receipt to settle before
+announcing the reply. A repeated failure must still be audible. Share
+submit focus handling with registration. Restore the read button only if
+the user has not moved to another control. Reading a result must never
+issue another request.
 
 Version 0.37.12 reports an empty board, no matches or a result count
 in the search field's status. Update the list and its visible summary

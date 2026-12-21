@@ -1,7 +1,13 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.11. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.12. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.12 checks WLB.11 keyboard focus and the spoken outcome
+for explicit Property reads. Keep one handler call per admitted read,
+including repeated failures, and none for status delivery. Retain the
+previous receipt on failure. Verify that a retry clears only its own
+error and that the form respects later user focus.
 
 Version 1.44.11 checks WLB.11 board search with a second edit during
 the announcement delay. Check both kinds of empty results, the count

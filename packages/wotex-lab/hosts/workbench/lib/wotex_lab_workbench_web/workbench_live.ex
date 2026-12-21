@@ -1771,6 +1771,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
                 :if={property.readable}
                 id={"read-#{@selected.key}-#{property.name}"}
                 phx-submit="read"
+                phx-hook="WotexPropertyRead"
               >
                 <input type="hidden" name="thing" value={@selected.key} /><input
                   type="hidden"
@@ -1783,6 +1784,13 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
                   phx-disable-with="Reading…"
                   aria-describedby={if error, do: error_id}
                 >Read {property.name}</button>
+                <span
+                  id={"read-status-#{@selected.key}-#{property.name}"}
+                  role="status"
+                  aria-atomic="true"
+                  class="wl-sr-only"
+                  phx-update="ignore"
+                ></span>
               </form>
               <button
                 :if={property.observable}
@@ -1796,7 +1804,14 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
                 {if watching, do: "Pause", else: "Observe"}
               </button>
             </div>
-            <p :if={error} id={error_id} class="wl-error wl-help wl-property-error" role="alert">
+            <%!-- A manual read already has a post-submit status. A second,
+            assertive alert can move a screen reader out of the form. --%>
+            <p
+              :if={error}
+              id={error_id}
+              class="wl-error wl-help wl-property-error"
+              role={if error.operation != "read" or not property.readable, do: "alert"}
+            >
               {property_error_text(error)}
             </p>
           </section>
@@ -2162,7 +2177,12 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
              (operation in ~w(observe pause) and property.observable),
          {:ok, socket} <-
            perform_thing_operation(assign(socket, :scope, scope), operation, key, name) do
-      {:ok, update(socket, :property_errors, &Map.delete(&1, {key, name}))}
+      socket =
+        socket
+        |> update(:property_errors, &Map.delete(&1, {key, name}))
+        |> announce_read(operation, key, property, nil)
+
+      {:ok, socket}
     else
       {:error, error} ->
         {:error, error}
@@ -2173,17 +2193,36 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
     end
   end
 
+  defp announce_read(socket, "read", key, %{readable: true} = property, failure) do
+    outcome =
+      if failure do
+        property_error_text(failure)
+      else
+        reading = ThingReadings.get(socket.assigns.canvas_readings, key, property.name)
+        String.trim_trailing("#{inspect(reading.value)} #{property.unit}")
+      end
+
+    push_event(socket, "wotex:property-read:read-#{key}-#{property.name}", %{
+      message: "Last read of #{property.name}. #{outcome}"
+    })
+  end
+
+  defp announce_read(socket, _, _, _, _), do: socket
+
   defp property_failure(socket, operation, key, name, %{code: code} = error)
        when operation in ~w(read observe pause) and is_atom(code) do
     with {:ok, scope} <- Scope.verify(socket),
          true <- is_pid(scope.room) and scope.room == socket.assigns.board_room,
          %{} = thing <- Enum.find(socket.assigns.things, &(&1.key == key)),
-         true <- Enum.any?(ThingProperties.rows(thing), &(&1.name == name)) do
+         %{} = property <- Enum.find(ThingProperties.rows(thing), &(&1.name == name)) do
+      failure = %{operation: operation, code: code}
+
       socket =
         socket
         |> assign(:scope, scope)
         |> refresh_thing_stats(scope.room)
-        |> update(:property_errors, &Map.put(&1, {key, name}, %{operation: operation, code: code}))
+        |> update(:property_errors, &Map.put(&1, {key, name}, failure))
+        |> announce_read(operation, key, property, failure)
 
       if socket.assigns.live_action == :things and
            socket.assigns.canvas_selection == Canvas.id(thing) and

@@ -5,6 +5,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
 
   alias Wotex.Lab.Reference.Thing
   alias WotexLabWorkbench.{Room, Sessions}
+  alias WotexLabWorkbench.Test.BrowserAccessibility
   alias WotexLabWorkbenchWeb.{Endpoint, Plugs.SessionToken}
 
   @moduletag :e2e
@@ -46,7 +47,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
       |> assert_has(@statistics <> "[open]")
       |> assert_has(@sources <> "[open] time")
       |> click_button("Read label")
-      |> assert_has(@label <> " [role='alert']", text: "Invalid numeric reading")
+      |> assert_has(@label <> " .wl-property-error", text: "Invalid numeric reading")
       |> refute_has(".wl-flash-error")
       |> assert_has(@statistics <> "[open]")
       |> assert_has(@sources <> "[open]")
@@ -113,6 +114,51 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
     |> assert_has(@sources <> ":not([open])")
   end
 
+  test "keyboard reads restore the submitter unless focus moved during the request", %{
+    conn: conn,
+    token: token
+  } do
+    label = "#read-actuator-label button"
+    target = "#read-actuator-target button"
+
+    conn =
+      conn
+      |> start_room()
+      |> click_button("Actions for Actuator")
+      |> click("[role='menuitem']", "Inspect")
+      |> press(target, "Enter")
+      |> assert_has(@target <> " [role=status]", text: "Last read of target. 21.0 °C")
+      |> assert_has(target <> ":focus")
+      |> press(label, "Enter")
+      |> assert_has(@label <> " [role=status]", text: "Last read of label. Invalid numeric reading")
+      |> refute_has(@label <> " [role=alert]")
+      |> assert_has(label <> ":focus")
+
+    {:ok, %{room: room}} = Sessions.verify(token)
+    host = :sys.get_state(room).things["actuator"].pid
+    assert Thing.stats(host).handler_calls == 2
+
+    :ok = :sys.suspend(room)
+
+    try do
+      conn
+      |> press(target, "Enter")
+      |> assert_has(target <> "[disabled]")
+      |> refute_has(@target <> " [role=status]", text: "Last read of target")
+      |> press(@inspector <> " .wl-panel-close", BrowserAccessibility.navigation_key("Tab"))
+      |> assert_has(label <> ":focus")
+    after
+      :ok = :sys.resume(room)
+    end
+
+    conn
+    |> assert_has(target <> ":enabled")
+    |> assert_has(@target <> " [role=status]", text: "Last read of target. 21.0 °C")
+    |> assert_has(label <> ":focus")
+
+    assert Thing.stats(host).handler_calls == 3
+  end
+
   test "a failed read stays with its Property and a successful retry clears only that error", %{
     conn: conn,
     token: token
@@ -124,8 +170,10 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
       |> click("[role='menuitem']", "Inspect")
       |> click_button("Read temperature")
       |> assert_has(@temperature <> " .wl-inspector-reading", text: "20.0°C")
+      |> assert_has(@temperature <> " [role=status]", text: "Last read of temperature. 20.0 °C")
       |> click_button("Read label")
-      |> assert_has(@label <> " [role='alert']", text: "Invalid numeric reading")
+      |> assert_has(@label <> " [role=status]", text: "Last read of label. Invalid numeric reading")
+      |> assert_has(@label <> " .wl-property-error", text: "Invalid numeric reading")
 
     {:ok, %{room: room}} = Sessions.verify(token)
     host = :sys.get_state(room).things["actuator"].pid
@@ -135,7 +183,10 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
       conn
       |> click_button("Read temperature")
       |> assert_has(@temperature <> " .wl-inspector-reading", text: "20.0°C")
-      |> assert_has(@temperature <> " [role='alert']", text: "Invalid numeric reading")
+      |> assert_has(@temperature <> " .wl-property-error", text: "Invalid numeric reading")
+      |> assert_has(@temperature <> " [role=status]",
+        text: "Last read of temperature. Invalid numeric reading"
+      )
       |> assert_has(
         "#read-actuator-temperature button[aria-describedby='wl-property-error-actuator-temperature']"
       )
@@ -149,10 +200,11 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
     conn
     |> click_button("Read temperature")
     |> assert_has(@temperature <> " .wl-inspector-reading", text: "21.2°C")
-    |> refute_has(@temperature <> " [role='alert']")
+    |> assert_has(@temperature <> " [role=status]", text: "Last read of temperature. 21.2 °C")
+    |> refute_has(@temperature <> " .wl-property-error")
     |> refute_has("#read-actuator-temperature button[aria-describedby]")
     |> refute_has(@sources <> " .wl-property-errors dt", text: "temperature error")
-    |> assert_has(@label <> " [role='alert']", text: "Invalid numeric reading")
+    |> assert_has(@label <> " .wl-property-error", text: "Invalid numeric reading")
     |> assert_has(@sources <> " .wl-property-errors dt", text: "label error")
     |> assert_has(@sources <> "[open]")
     |> assert_has("button[aria-label='Close inspector'].wl-panel-close img[src='/icons/x.svg']")
@@ -179,7 +231,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
       |> press(":focus", "Enter")
       |> assert_has(".wl-shell[data-wotex-theme='#{theme}']")
       |> click_button("Read label")
-      |> assert_has(@label <> " [role='alert']", text: "Invalid numeric reading")
+      |> assert_has(@label <> " .wl-property-error", text: "Invalid numeric reading")
       |> refute_has(".wl-flash-error")
       |> evaluate(
         """
@@ -214,7 +266,10 @@ defmodule WotexLabWorkbenchWeb.E2E.ThingInspectorTest do
     conn
     |> click_button("Actions for Thermostat")
     |> click("[role='menuitem']", "Read Property")
-    |> assert_has(@temperature <> " [role='alert']", text: "Invalid numeric reading")
+    |> assert_has(@temperature <> " .wl-property-error", text: "Invalid numeric reading")
+    |> assert_has(@temperature <> " [role=status]",
+      text: "Last read of temperature. Invalid numeric reading"
+    )
     |> click(@sources <> " > summary", "Sources")
     |> assert_has(@sources <> " .wl-property-errors code", text: "invalid_property_reading")
     |> refute_has(".wl-canvas-notice[role='alert']")

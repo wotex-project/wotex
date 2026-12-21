@@ -1,8 +1,12 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.10. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.11. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.11 announces explicit reads beside their Property.
+The last read and a later live observation are separate. Preserve focus
+after an error, a retry or a slow reply while the user moves away.
 
 Version 0.26.10 separates immediate board filtering from the polite
 result announcement. The field describes the same summary after

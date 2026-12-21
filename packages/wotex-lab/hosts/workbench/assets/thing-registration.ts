@@ -1,51 +1,21 @@
+import { manageSubmitFocus } from "$lib/form-focus.ts"
 import { createLiveViewHook } from "$lib/live-view-hook.ts"
 
 interface Registration {
   el: HTMLFormElement
   draft?: { field: HTMLTextAreaElement; value: string; start: number; end: number }
-  releaseFocus?: () => void
-  onPush?: (event: Event) => void
-  pending?: Promise<unknown>
-}
-
-const observePush = (hook: Registration, event: Event) => {
-  if (!(event instanceof CustomEvent) || event.target !== hook.el) {
-    return
-  }
-
-  const { event: action, loadingComplete } = event.detail ?? {}
-  if (action !== "register_td" || !(loadingComplete instanceof Promise)) {
-    return
-  }
-
-  hook.pending = loadingComplete
-  void loadingComplete.then(() => {
-    if (hook.pending !== loadingComplete) {
-      return
-    }
-
-    hook.pending = undefined
-    if (hook.el.isConnected && document.activeElement === document.body) {
-      const result = hook.el.querySelector<HTMLElement>("#registration-result")
-      const target = result ?? hook.el.querySelector("textarea")
-      target?.focus()
-    }
-  })
+  focus?: ReturnType<typeof manageSubmitFocus>
 }
 
 export const WotexThingRegistration = createLiveViewHook<Registration>({
   mounted: (hook) => {
-    // LiveView restores the submitter after a reply. Release it first so
-    // someone who moves on while the request is pending keeps their focus.
-    hook.releaseFocus = () => {
-      const active = document.activeElement
-      if (active instanceof HTMLElement && hook.el.contains(active)) {
-        active.blur()
-      }
-    }
-    hook.onPush = (event) => observePush(hook, event)
-    hook.el.addEventListener("submit", hook.releaseFocus, true)
-    hook.el.addEventListener("phx:push", hook.onPush)
+    hook.focus = manageSubmitFocus(
+      hook.el,
+      "register_td",
+      () =>
+        hook.el.querySelector<HTMLElement>("#registration-result") ??
+        hook.el.querySelector("textarea"),
+    )
   },
 
   beforeUpdate: (hook) => {
@@ -79,17 +49,11 @@ export const WotexThingRegistration = createLiveViewHook<Registration>({
   },
 
   disconnected: (hook) => {
-    hook.pending = undefined
+    hook.focus?.cancel()
   },
 
   destroyed: (hook) => {
-    hook.pending = undefined
-    if (hook.onPush) {
-      hook.el.removeEventListener("phx:push", hook.onPush)
-    }
-    if (hook.releaseFocus) {
-      hook.el.removeEventListener("submit", hook.releaseFocus, true)
-    }
+    hook.focus?.destroy()
     hook.draft = undefined
   },
 })

@@ -47,6 +47,7 @@ defmodule WotexLabWorkbenchWeb.ThingObservationsTest do
     assert has_element?(view, "details[open] summary", "Statistics")
     assert has_element?(view, "#read-thermostat-temperature")
     assert has_element?(view, "button[phx-click='pause_observation']", "Pause")
+    refute_push_event(view, "wotex:property-read:read-thermostat-temperature", _, 0)
 
     canvas_event(view, "pause")
     eventually(fn -> Thing.stats(host).subscriptions == 0 end)
@@ -180,10 +181,14 @@ defmodule WotexLabWorkbenchWeb.ThingObservationsTest do
     assert canvas_node(view)["value"] == "—"
     assert Thing.stats(host).handler_calls == 1
 
+    assert_push_event(view, "wotex:property-read:read-thermostat-temperature", failure)
+    assert failure == %{message: "Last read of temperature. Invalid numeric reading"}
+
     for key <- ["unknown", %{"unexpected" => "value"}] do
       render_hook(view, "read", %{"thing" => key, "property" => "temperature"})
       assert has_element?(view, ".wl-flash-error", "unsupported_property_operation")
       assert has_element?(view, "#wl-property-error-thermostat-temperature")
+      refute_push_event(view, "wotex:property-read:read-thermostat-temperature", _, 0)
       assert Thing.stats(host).handler_calls == 1
     end
 
@@ -191,6 +196,8 @@ defmodule WotexLabWorkbenchWeb.ThingObservationsTest do
     canvas_event(view, "read")
     refute has_element?(view, "#wl-property-error-thermostat-temperature")
     assert canvas_node(view)["value"] == "22.7"
+    assert_push_event(view, "wotex:property-read:read-thermostat-temperature", success)
+    assert success == %{message: "Last read of temperature. 22.7 °C"}
     assert Thing.stats(host).handler_calls == 2
     assert Thing.stats(host).subscriptions == 0
     assert Room.runs(room) == []
