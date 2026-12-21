@@ -177,6 +177,30 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLiveTest do
     refute render_hook(other, "inspect_run", %{}) =~ "Explorer.PolarsBackend"
   end
 
+  test "registration errors stay with the open form and omit rejected text", %{conn: conn} do
+    conn = get(conn, "/things") |> track_session()
+    {:ok, view, _} = live(recycle(conn), "/things")
+    render_click(element(view, "button[phx-click='start_room']"))
+    render_click(element(view, "button[phx-click='import_thing']"))
+
+    for {invalid, reason} <- [
+          {"{unparsed-sentinel", "Check the JSON"},
+          {String.duplicate("é", 8193), "16,384 UTF-8 bytes"}
+        ] do
+      html = render_submit(element(view, "#register-td"), %{"thing_description" => invalid})
+      refute html =~ invalid
+      assert has_element?(view, "#thing-description-error[role=alert]", reason)
+      assert has_element?(view, "#thing-description[aria-invalid=true]")
+      refute has_element?(view, "#register-td [role=status]", "Registered")
+    end
+
+    render_click(element(view, "#wl-thing-inspector-import .wl-panel-close"))
+    render_click(element(view, "button[phx-click='import_thing']"))
+    assert has_element?(view, "#register-td")
+    refute has_element?(view, "#thing-description-error")
+    refute has_element?(view, "#thing-description[aria-invalid]")
+  end
+
   test "Things escape untrusted TD text and reports stay in the caller session", %{conn: conn} do
     conn = get(conn, "/things") |> track_session()
     {:ok, view, _} = live(recycle(conn), "/things")

@@ -5,6 +5,7 @@ import { WotexDocumentationLink } from "$lib/documentation-link.ts"
 import { WotexExperimentRun } from "$lib/experiment-run.ts"
 import { WotexLabSvelteIsland } from "$lib/islands/hook.ts"
 import { observeLayoutProfileWithin, preserveShellFocusWithin } from "$lib/layout-profile.ts"
+import { WotexThingRegistration } from "$lib/thing-registration.ts"
 
 interface PhoenixSocketConstructor {
   new (path: string, options?: Record<string, unknown>): unknown
@@ -170,6 +171,7 @@ if (window.Phoenix && window.LiveView && csrf) {
       WotexActionApproval,
       WotexRunFocus,
       WotexExperimentRun,
+      WotexThingRegistration,
       WotexBoardSearch,
     },
     params: {

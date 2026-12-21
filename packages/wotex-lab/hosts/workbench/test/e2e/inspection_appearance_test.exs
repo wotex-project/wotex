@@ -93,15 +93,121 @@ defmodule WotexLabWorkbenchWeb.E2E.InspectionAppearanceTest do
     |> click_button("Add Thing Description")
     |> fill_in("Thing Description JSON", with: "{")
     |> click_button("Register TD")
-    |> assert_has(".wl-flash-error[role=alert]")
+    |> assert_has("#thing-description-error[role=alert]")
 
     for width <- [1440, 320] do
       resize(conn, width)
       BrowserAccessibility.audit(conn, {:registration_error, width})
-      assert_contrast(conn, ".wl-flash-error")
+      assert_contrast(conn, "#thing-description-error")
     end
 
     assert Room.things(room) == before
+  end
+
+  test "keyboard correction registers only the corrected Thing Description", %{
+    conn: conn,
+    room: room
+  } do
+    initial = Room.things(room)
+    resize(conn, 320)
+    field = "#thing-description"
+    message = "#thing-description-error[role=alert]"
+
+    conn
+    |> press("#wl-board-toggle", "Enter")
+    |> assert_has("#wl-board-toggle[aria-expanded=true]")
+    |> press("button[phx-click='import_thing']", "Enter")
+    |> assert_has(field <> ":focus")
+    |> submit_description("{")
+    |> assert_has(message, text: "Check the JSON")
+    |> assert_has(field <> ":focus[aria-invalid=true]")
+    |> assert_has(field <> "[aria-describedby='thing-description-help thing-description-error']")
+    |> refute_has(".wl-flash-error")
+
+    assert Browser.value(conn, "document.activeElement.value") == "{"
+    assert Room.things(room) == initial
+
+    json = keyboard_description()
+
+    conn
+    |> submit_description(json)
+    |> assert_has("#register-td [role=status]", text: "Registered")
+    |> assert_has("#registration-result:focus")
+    |> assert_has(field <> "[aria-describedby='thing-description-help']")
+    |> refute_has(field <> "[aria-invalid]")
+    |> refute_has(message)
+
+    assert Browser.value(conn, "document.querySelector('#thing-description').value") == ""
+    BrowserAccessibility.audit(conn, :corrected_description)
+
+    assert [%{id: "urn:test:keyboard", consumable: false, stats: %{handler_calls: 0}}] =
+             Room.things(room) -- initial
+  end
+
+  test "late registration replies leave focus where the user moved it", %{
+    conn: conn,
+    room: room
+  } do
+    before = Room.things(room)
+    elsewhere = "#wl-thing-inspector-import .wl-panel-close"
+
+    conn
+    |> click_button("Board menu")
+    |> click_button("Add Thing Description")
+    |> assert_has("#thing-description:focus")
+
+    conn
+    |> complete_elsewhere(room, "{unfinished", elsewhere)
+    |> assert_has("#thing-description-error[role=alert]")
+    |> assert_has(elsewhere <> ":focus")
+
+    assert Browser.value(conn, "document.querySelector('#thing-description').value") ==
+             "{unfinished"
+
+    assert Room.things(room) == before
+
+    conn
+    |> complete_elsewhere(room, keyboard_description(), elsewhere)
+    |> assert_has("#register-td [role=status]", text: "Registered")
+    |> assert_has(elsewhere <> ":focus")
+    |> refute_has("#thing-description-error")
+
+    assert Browser.value(conn, "document.querySelector('#thing-description').value") == ""
+
+    assert [%{id: "urn:test:keyboard", consumable: false, stats: %{handler_calls: 0}}] =
+             Room.things(room) -- before
+  end
+
+  defp complete_elsewhere(conn, room, text, elsewhere) do
+    :ok = :sys.suspend(room)
+
+    try do
+      conn
+      |> submit_description(text)
+      |> assert_has("#register-td button[disabled]")
+      |> press("#thing-description", BrowserAccessibility.navigation_key("Shift+Tab"))
+      |> assert_has(elsewhere <> ":focus")
+    after
+      :ok = :sys.resume(room)
+    end
+  end
+
+  defp keyboard_description do
+    JSON.encode!(%{
+      "@context" => Wotex.td_context_1_1(),
+      "id" => "urn:test:keyboard",
+      "title" => "Reading desk",
+      "security" => ["nosec_sc"],
+      "securityDefinitions" => %{"nosec_sc" => %{"scheme" => "nosec"}}
+    })
+  end
+
+  defp submit_description(conn, text) do
+    conn
+    |> fill_in("Thing Description JSON", with: text)
+    |> press("#thing-description", BrowserAccessibility.navigation_key("Tab"))
+    |> assert_has("#register-td button:focus")
+    |> press(":focus", "Enter")
   end
 
   defp contrast(conn) do

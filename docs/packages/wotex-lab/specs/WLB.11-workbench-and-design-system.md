@@ -1,7 +1,21 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.10. Contract: accepted. Implementation status:
+Specification version: 0.37.11. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.37.11 links registration errors to the Thing Description
+editor. Keep a rejected draft in the browser so the author can correct
+it. Explain the UTF-8 byte limit separately from other admission
+failures. Never echo the submitted text in the error or send extra
+events to preserve the draft.
+
+After an explicit submission, wait for the reply before returning focus
+to the invalid field or to the success heading. Leave focus alone if the
+author has moved to another control. Clear the editor and announce a
+successful registration as an inert entry in this room's Directory.
+Closing and reopening the editor must clear the old outcome. Test both
+the correction path and delayed replies. No transport starts and no
+handler runs on registration.
 
 Version 0.37.10 gives each full-height canvas story the whole iframe.
 Mount the first connection labels on the animation frame after the

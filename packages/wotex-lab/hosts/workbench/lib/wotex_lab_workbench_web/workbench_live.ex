@@ -67,6 +67,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
       |> assign(:experiment_forms, experiment_forms())
       |> assign(:runs, [])
       |> assign(:things, [])
+      |> assign(:registration, nil)
       |> assign(:room_profiles, [])
       |> assign(:connection_state, Connections.new([]))
       |> assign(:connection_draft, nil)
@@ -139,6 +140,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
             sidebar_open: false,
             connections_open: false,
             board_search_open: false,
+            registration: nil,
             presentation_path: workbench_path(url)
           )
           |> cancel_investigation_on_navigation()
@@ -473,8 +475,10 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   end
 
   def handle_event("register_td", %{"thing_description" => source}, socket) do
-    command(socket, :register, fn scope ->
-      with {:ok, _} <- Room.register_td(scope.room, source), do: {:ok, scope, nil}
+    command(assign(socket, :registration, nil), :register, fn scope ->
+      with {:ok, _} <- Room.register_td(scope.room, source) do
+        {:ok, scope, {:assign, :registration, :registered}}
+      end
     end)
   end
 
@@ -1046,6 +1050,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
                   </.tool_panel>
                 <% true -> %>
                   <.things_view
+                    registration={@registration}
                     things={@things}
                     room={@scope.room}
                     readings={@canvas_readings}
@@ -1636,6 +1641,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   attr(:readings, :map, required: true)
 
   attr(:selection, :any, default: nil)
+  attr(:registration, :atom, default: nil)
   attr(:menu_open, :boolean, default: false)
   attr(:observations, :map, required: true)
   attr(:errors, :map, required: true)
@@ -1717,6 +1723,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
             :if={@room}
             id="register-td"
             phx-submit="register_td"
+            phx-hook="WotexThingRegistration"
             class="wl-stack"
             phx-mounted={JS.focus(to: "#thing-description")}
           >
@@ -1728,12 +1735,18 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
               maxlength="16384"
               rows="8"
               help="Inert Directory entry"
+              error={registration_error(@registration)}
             />
             <button
               class="wl-button wl-button-secondary"
               type="submit"
               phx-disable-with="Registering…"
             >Register TD</button>
+            <div role="status" aria-atomic="true">
+              <h3 :if={@registration == :registered} id="registration-result" tabindex="-1">
+                Registered in this room's Directory. No transport is enabled.
+              </h3>
+            </div>
           </form>
         <% @selected -> %>
           <p :if={!@selected.consumable} class="wl-muted">Directory entry · not connected</p>
@@ -3565,6 +3578,18 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
     |> stop_observations()
     |> assign(scope: nil, denied: Atom.to_string(code))
   end
+
+  defp registration_error(:td_rejected),
+    do: "Thing Description not registered. Check the JSON, required fields and Thing ID."
+
+  defp registration_error(:td_too_large),
+    do: "Use at most 16,384 UTF-8 bytes for the Thing Description."
+
+  defp registration_error(_), do: nil
+
+  defp error_flash(%{assigns: %{canvas_selection: "import"}} = socket, %Error{code: code})
+       when code in [:td_rejected, :td_too_large],
+       do: assign(socket, :registration, code)
 
   defp error_flash(socket, %Error{} = error),
     do: put_flash(socket, :error, "#{error.code}: #{error.message}")

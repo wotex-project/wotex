@@ -1,8 +1,12 @@
 # Canvas Workbench: journeys and design proposal
 
-Plan version: 0.26.8. Status: iterative design review. Implementation: persistent
+Plan version: 0.26.9. Status: iterative design review. Implementation: persistent
 canvas and contextual tools; full workbench migration remains open. Owners: WLB.11 and
 WLB.12. Package: `packages/wotex-lab`.
+
+Version 0.26.9 keeps rejected Thing Description input available for
+correction. Associate the reason with the editor and announce success
+in the inspector. Preserve focus on another control during slow replies.
 
 Version 0.26.8 waits for measured nodes before displaying the first
 connections. Check each Storybook canvas without a surrounding gutter
