@@ -1,16 +1,9 @@
 defmodule Wotex.OPCUA.Native.Toolchain do
   @moduledoc """
-  Identifies host executables for an explicitly requested native build.
+  Finds the compiler and other tools for the build.
 
-  `resolve/0` locates the finite compiler/build/download tool set and records each
-  absolute executable path and SHA-256. Resolution occurs only on invocation;
-  dependency loading does not search PATH or inspect the filesystem. Missing
-  tools, unresolved link chains and unsupported OS/CPU tuples are errors.
-
-  `identify/2` also accepts an explicit tool map for an isolated build environment.
-  `version_steps/2` supplies bounded version probes for the command guardian.
-  Version outputs, OS details and executable hashes are separate receipt fields;
-  a successful tool probe is not SDK or protocol acceptance evidence.
+  `resolve/0` gives the path and SHA-256 of each. A missing tool, or a system that is not supported, is an error. You can also
+  give your own tools to `identify/2`.
   """
 
   alias Wotex.OPCUA.Native.Workspace
@@ -41,7 +34,7 @@ defmodule Wotex.OPCUA.Native.Toolchain do
     identify(paths, target)
   end
 
-  @doc "Validates and hashes an explicit finite tool map without executing its tools."
+  @doc "Checks your own tools and calculates their SHA-256. They are not started."
   @spec identify(term(), term()) :: {:ok, t()} | {:error, term()}
   def identify(paths, target) when is_map(paths) do
     cond do

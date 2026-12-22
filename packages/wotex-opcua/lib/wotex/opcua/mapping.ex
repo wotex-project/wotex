@@ -1,23 +1,12 @@
 defmodule Wotex.OPCUA.Mapping do
   @moduledoc """
-  Maps a W3C Web of Things Form to a concrete OPC UA request.
+  Turns a Form into an OPC UA request.
 
-  `command/4` accepts Property reads, writes and observation start/stop
-  operations declared by the Form; observation maps to an `:observe` message
-  that only a streaming transport path uses. It parses
-  an `opc.tcp` href, requires exactly one NodeId in the `id` query parameter,
-  supplies the default port 4840, and constructs an immutable request map. A
-  write value is converted through `Wotex.OPCUA.Value` when the Form declares
-  `wotex:variantType`, or when the supplied value already carries its type. The original Form map is retained
-  with unknown extension terms.
+  `command/4` needs an `opc.tcp` address with the NodeId in `id`, such as
+  `opc.tcp://plc.example/?id=ns=2;s=temperature`. The default port is 4840. You can read, write and observe a Property.
 
-  Mapping is pure and opens no secure channel. It rejects malformed endpoints,
-  user information, fragments, invalid NodeIds, missing type information, and
-  unsupported operations. A Form that supplies `contentType` returns
-  `unsupported_content_type`: the binding profiles declare no media type and the
-  native protocol values are not a serialized content format.
-  Success does not authorize service access, prove that
-  the node exists, or establish canonical Property state.
+  To write, OPC UA must know the type. Put it in the Form as `wotex:variantType`, or give a value that has its type. A
+  `contentType` is an error, because values are not documents. Other terms are kept.
   """
   alias Wotex.Form
   alias Wotex.OPCUA.{Address, Error, Value}
@@ -29,7 +18,7 @@ defmodule Wotex.OPCUA.Mapping do
     unobserveproperty: :observe
   }
 
-  @doc "Maps a selected Form, preserving extensions and requiring an explicit target identity."
+  @doc "Turns a Form into a request. The Form must have a complete address."
   @spec command(Form.t(), atom(), term(), String.t() | nil) :: {:ok, map()} | {:error, Error.t()}
   def command(form, operation, input, href \\ nil)
 

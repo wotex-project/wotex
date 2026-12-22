@@ -1,34 +1,23 @@
 defmodule Wotex.OPCUA.Value do
   @moduledoc """
-  Converts explicitly typed OPC UA Variants at the WoT boundary.
+  Converts values to and from OPC UA types.
 
-  `encode/2` accepts a value with a supported OPC UA built-in type name. With
-  a nil type argument, the value must be a map containing `type` and `value`.
-  An array Write takes an explicit typed envelope with `array: true`, a flat
-  element list or nil, and optional dimensions, for any of the scalar types
-  below. The value is validated through
-  `Wotex.OPCUA.Binary`; byte strings are represented as Base64 for the JSON
-  bridge. The module never infers a Variant type from an arbitrary Elixir value.
+  `encode/2` needs the type, because a server refuses a number of the wrong type. Give it as text, or give a map with `type` and
+  `value`. For an array, add `array: true` and perhaps dimensions. Bytes become Base64.
 
-  `result/1` accepts a native value with a 32-bit StatusCode and type name. It
-  rejects bad StatusCodes, preserves non-bad status and type as protocol
-  metadata, and decodes scalar or bounded flat-array ByteString envelopes. It does not validate
-  other returned types against their payloads; values without a StatusCode envelope
-  pass through with empty metadata. Invalid status envelopes and malformed
-  Base64 return `Wotex.OPCUA.Error`. `native_result/1` projects one native typed
-  DataValue map, from a persistent Read or an observation: Bad status and an
-  absent value fail, and a scalar or array Variant of a Null, Boolean, integer,
-  Float, Double, String, DateTime, Guid, ByteString, NodeId or StatusCode type
-  becomes the payload only after `Wotex.OPCUA.Binary.encode_variant/1` accepts
-  every element against its declared type, the element and byte limits and any
-  dimensions. ByteString elements become raw binaries and arrays stay flat.
-  Metadata keeps the type, status, `opcua_dimensions` of a multidimensional
-  array and any timestamps or picosecond fractions. Other types, such as
-  QualifiedName or ExtensionObject, an element that contradicts its declared
-  type and dimensions on a scalar fail with `:unsupported_type`; exceeded
-  limits fail with `:response_limit`. Conversion
-  does not validate an application DataSchema, perform unit conversion, or
-  establish Property state.
+  | Function | Converts |
+  | --- | --- |
+  | `result/1` | A value with its status |
+  | `native_result/1` | A complete DataValue, from a persistent session or an observation |
+
+  A bad status is an error. Otherwise you get the value, and the type, status, dimensions and times as metadata. An array of
+  more dimensions is returned as one flat list.
+
+  | Error | Cause |
+  | --- | --- |
+  | `:variant_type_required` | The value does not fit the type, or there is no type |
+  | `:unsupported_type` | A type such as QualifiedName or ExtensionObject |
+  | `:response_limit` | Too large |
 
   ## Examples
 
@@ -37,7 +26,6 @@ defmodule Wotex.OPCUA.Value do
       iex> {:error, error} = Wotex.OPCUA.Value.encode(256, "Byte")
       iex> error.code
       :variant_type_required
-
   """
   import Bitwise
   alias Wotex.OPCUA.{Binary, Error}
@@ -58,7 +46,7 @@ defmodule Wotex.OPCUA.Value do
     "ByteString" => :bytestring
   }
 
-  @doc "Wraps a value in an explicitly named and validated Variant."
+  @doc "Checks a value and adds its type."
   @spec encode(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def encode(%{type: name, array: true, value: values} = typed, nil) do
     with {:ok, _} <- Map.fetch(@types, name),

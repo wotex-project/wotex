@@ -1,16 +1,9 @@
 defmodule Wotex.OPCUA.Native.Recipe do
   @moduledoc """
-  Constructs the explicit command sequence for a pinned native client build.
+  Lists the steps to build the OPC UA program.
 
-  `new/4` accepts an absolute workspace, the packaged native source directory,
-  an identified tool map and a supported OS/CPU tuple. It returns separate
-  executable/argument vectors with their working directories and environment
-  overrides. No command runs and no directory is created by this module.
-
-  The build owner verifies source and tool digests, owns the workspace and runs
-  each step with finite time/output/cleanup limits. Commands use only workspace
-  SDK/OpenSSL prefixes; ambient compiler, linker, include and pkg-config settings
-  are cleared. A recipe is not build evidence or a native connection capability.
+  `new/4` gives for each step the program, arguments, folder and environment. It runs nothing. Settings of your own shell for
+  compilers are not used, so that each build is the same.
   """
 
   alias Wotex.OPCUA.Native.Source
@@ -23,7 +16,7 @@ defmodule Wotex.OPCUA.Native.Recipe do
     {:darwin, :aarch64} => "darwin64-arm64-cc"
   }
 
-  @typedoc "One bounded command executed by the explicit build owner."
+  @typedoc "One step of the build."
   @type step :: %{
           id: atom(),
           executable: String.t(),
@@ -35,7 +28,7 @@ defmodule Wotex.OPCUA.Native.Recipe do
           cleanup_ms: pos_integer()
         }
 
-  @doc "Returns the exact native build steps, or rejects an incomplete configuration."
+  @doc "Lists the steps of the build. A missing tool is an error."
   @spec new(term(), term(), term(), term()) ::
           {:ok, [step()]} | {:error, :invalid_build_recipe | :unsupported_native_target}
   def new(workspace, native, tools, target)

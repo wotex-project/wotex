@@ -1,18 +1,12 @@
 defmodule Wotex.OPCUA.Native.Workspace do
   @moduledoc """
-  Owns a disposable native build directory and its content-bound completion receipt.
+  Keeps track of a build folder.
 
-  `run/4` accepts an absolute workspace, an explicit JSON-compatible build
-  identity, relative artifact paths and a builder callback. A new workspace is
-  locked with exclusive creation before the callback runs. A completed workspace
-  is reusable only when its identity, artifact set and freshly computed file
-  digests match. Reuse performs no write and never invokes the builder.
+  `run/4` builds in a new folder and locks it. When it is finished, it writes a list of all files with their SHA-256. Later the
+  folder is used again only if all are the same.
 
-  A failed or interrupted build retains its owned files for diagnosis and cannot
-  be mistaken for a complete build. Unrelated nonempty directories, symlink
-  artifacts and malformed receipts fail without repair or deletion. The receipt
-  describes build artifacts; it does not establish OPC UA service correctness.
-  Callbacks run in the caller and remain responsible for bounded subprocesses.
+  If a build fails, its files stay so that you can look at them. Use another folder for the next try. Nothing is deleted for
+  you.
   """
 
   @receipt "wotex-native-build.json"

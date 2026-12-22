@@ -1,28 +1,21 @@
 defmodule Mix.Tasks.Wotex.Opcua.Native.Build do
-  @shortdoc "Builds the explicitly owned pinned OPC UA native executable"
+  @shortdoc "Builds the program for OPC UA"
 
   @moduledoc """
-  Builds the pinned OPC UA native executable in an explicit disposable workspace.
+  Builds the program that this package uses to connect to OPC UA servers.
 
-  Invoke `mix wotex.opcua.native.build --workspace ABSOLUTE_PATH` inside the
-  package; its project also supplies the alias `mix wotex.native.build`. From the
-  repository root, `mix native.build --package wotex-opcua --workspace ABSOLUTE_PATH`
-  dispatches the same task. The qualified task module is unique to this
-  dependency so a consumer can compile multiple Wotex protocol packages without
-  Mix task module conflicts.
+      mix wotex.opcua.native.build --workspace /absolute/path
 
-  The task downloads only reviewed archives, verifies source and tool identities,
-  runs bounded commands and writes a content-bound completion receipt. An existing
-  complete workspace is reusable only after fresh artifact and tool-version
-  verification. Invalid arguments and unrelated directories fail without repair.
-  Build completion does not imply native Session or interoperability acceptance.
+  The folder must be empty or have a finished build. The task downloads the source of open62541 and OpenSSL, checks it, and
+  builds it. A finished build is used again only if nothing changed. In this package you can also use
+  `mix wotex.native.build`.
   """
 
   use Mix.Task
 
   alias Wotex.OPCUA.Native.Build
 
-  @doc "Runs the explicit native build and reports its executable and receipt paths."
+  @doc "Builds the program and shows where it is."
   @spec run([String.t()]) :: :ok
   @impl Mix.Task
   def run(args) do

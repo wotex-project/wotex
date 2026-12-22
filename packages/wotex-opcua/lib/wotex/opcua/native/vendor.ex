@@ -1,17 +1,8 @@
 defmodule Wotex.OPCUA.Native.Vendor do
   @moduledoc """
-  Verifies vendored native files against their reviewed upstream identities.
+  Checks the files of other projects that are in this package.
 
-  `verify/1` reads the fixed file list from the source manifest compiled into the
-  package. Each source and license must be a regular file of exactly its recorded
-  byte length and SHA-256 digest. A symlink, missing file or altered byte fails
-  before the native build starts a compiler or downloads a dependency. The build
-  identity separately records these files and rechecks its complete input set.
-
-  Verification is explicit filesystem work; loading this module performs no
-  runtime read. The caller supplies an absolute package-native directory and
-  retains ownership of that directory. Verification changes no source file and
-  does not establish an SDK service or runtime capability.
+  Each must have exactly the recorded size and SHA-256. The build stops if one was changed.
   """
 
   alias Wotex.OPCUA.Native.Workspace

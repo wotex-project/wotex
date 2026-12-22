@@ -1,13 +1,14 @@
 defmodule Wotex.OPCUA.Native.HostOptions do
   @moduledoc """
-  Validates explicit native bootstrap options before filesystem or process I/O.
+  Checks the options to start the OPC UA program.
 
-  Four options are required: `:executable`, `:executable_digest`, `:guardian`,
-  and `:guardian_digest`. Paths are absolute UTF-8 strings of at most 4096 bytes
-  without NUL; digests are lowercase SHA-256 hexadecimal. `:timeout` defaults to
-  5000 milliseconds and accepts 1..60000. Unknown, duplicate and malformed keyword
-  entries fail instead of being discarded. This constructor does not read files
-  or establish that an executable exists or matches its supplied digest.
+  | Option | Meaning |
+  | --- | --- |
+  | `:executable`, `:executable_digest` | The absolute path of the program and its SHA-256 in lowercase. Required |
+  | `:guardian`, `:guardian_digest` | The same for the program that guards it. Required |
+  | `:timeout` | From 1 to 60,000 ms. Default 5,000 |
+
+  The files are not read here. `mix wotex.opcua.native.build` makes both.
 
   ## Examples
 

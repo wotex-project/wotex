@@ -1,18 +1,9 @@
 defmodule Wotex.OPCUA.Binary.Element do
   @moduledoc """
-  Encodes one element from the finite OPC UA Variant type profile.
+  Converts one value of a known OPC UA type.
 
-  `Wotex.OPCUA.Binary.Variant` selects a type through this module's fixed table
-  before processing a scalar or array. Integers retain their exact width,
-  DateTime remains signed 100 ns ticks, GUIDs use canonical lowercase text, and
-  NodeId values use `Wotex.OPCUA.Address`. Opaque ExtensionObjects retain their
-  encoding identity and nullable body without loading or instantiating a type.
-
-  Strings and byte bodies have the scalar codec's 65536-byte ceiling. Structured
-  identities use the bounded name codecs. Reserved IDs 26 through 31 decode as
-  ByteString payloads for the read-only Variant envelope; encoders reject those
-  IDs. Unsupported known types and malformed selectors produce structured
-  errors. This module owns no transport, clock, SDK memory or namespace lookup.
+  A text or byte value has at most 65,536 bytes. A structure of a server (ExtensionObject) stays bytes, with its type. The type
+  numbers 26 to 31 are reserved: they can be read as bytes, but not written.
   """
 
   alias Wotex.OPCUA.{Address, Binary, Error}
@@ -43,7 +34,7 @@ defmodule Wotex.OPCUA.Binary.Element do
     {22, "ExtensionObject", :extension_object}
   ]
 
-  @doc "Looks up an explicit type name without converting input to atoms."
+  @doc "Finds a type by its name."
   @spec type(term()) :: {:ok, 0..22} | {:error, Error.t()}
   def type(name) do
     case List.keyfind(@types, name, 1) do
@@ -66,7 +57,7 @@ defmodule Wotex.OPCUA.Binary.Element do
 
   def name(_), do: error(:invalid_binary)
 
-  @doc "Encodes one element with explicit type, numeric and byte limits."
+  @doc "Converts one value of this type."
   @spec encode(non_neg_integer(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(0, nil), do: {:ok, <<>>}
   def encode(0, _), do: error(:invalid_value)
@@ -84,7 +75,7 @@ defmodule Wotex.OPCUA.Binary.Element do
 
   def encode(_, _), do: error(:unsupported_type)
 
-  @doc "Decodes one bounded element, preserving its original unconsumed suffix."
+  @doc "Reads one value and returns it with the rest of the bytes."
   @spec decode(non_neg_integer(), term()) :: {:ok, term(), binary()} | {:error, Error.t()}
   def decode(0, bytes) when is_binary(bytes), do: {:ok, nil, bytes}
   def decode(14, bytes), do: decode_guid(bytes)

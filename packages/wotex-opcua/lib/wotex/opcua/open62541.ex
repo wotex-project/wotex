@@ -1,21 +1,16 @@
 defmodule Wotex.OPCUA.Open62541 do
   @moduledoc """
-  Runs explicit OPC UA operations through the owned open62541 C executable.
+  Connects to OPC UA servers with open62541.
 
-  `connect/1` validates the native configuration. Persistent mode opens
-  one secure Session and binds its temporary native host to the calling process.
-  Any process may send Read, Write and Call through a persistent handle; the
-  host admits at most 64 outstanding requests and monitors each caller. Browse
-  and disconnect remain owner-only because they own continuation and Session
-  cleanup.
-  One-shot mode defers credential reads and process startup until `request/3`.
-  This client projects Value Read, typed Write and Method Call results as
-  validated native maps and complete, bounded child Browse pages as canonical
-  NodeIds. One-shot Read, Write and Call preserve the existing adapter's result
-  shapes. Persistent typed pagination and bounded child-list pagination use the
-  same native Session; subscriptions and other compatibility cells remain
-  separate work. No operation invokes Python or retries a
-  transmitted mutation.
+  First build the program with `mix wotex.opcua.native.build`. There are two ways to use it:
+
+  | Mode | Use |
+  | --- | --- |
+  | Persistent | One session that stays open and belongs to the calling process |
+  | One-shot | Opens a session for each request, and reads the keys only then |
+
+  With a persistent session, any process can read, write and call, with at most 64 requests at the same time. Only the owner can
+  browse and disconnect. A write or call is never repeated by itself.
   """
 
   @behaviour Wotex.OPCUA.Client
@@ -37,7 +32,7 @@ defmodule Wotex.OPCUA.Open62541 do
   end
 
   @impl Wotex.OPCUA.Client
-  @doc "Runs one validated native service request within the supplied timeout."
+  @doc "Sends one request and waits for the answer."
   def request(%{owner: owner, config: %Config{} = config, host: host} = handle, message, timeout)
       when is_pid(owner) and is_integer(timeout) and timeout in 1..60_000 do
     with {:ok, operation, parameters} <- service(message),

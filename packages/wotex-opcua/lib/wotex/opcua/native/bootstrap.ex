@@ -1,17 +1,9 @@
 defmodule Wotex.OPCUA.Native.Bootstrap do
   @moduledoc """
-  Compiles the build guardian through an explicit trusted C compiler.
+  Compiles the small C program that guards all other build steps.
 
-  The guardian cannot supervise its own initial compilation. This bootstrap
-  therefore opens the selected compiler directly, clears inherited environment,
-  and bounds the caller's wait to 20 seconds and captured output to 1 MiB.
-  Every later build command uses `Wotex.OPCUA.Native.Command` and its process group
-  owner. A failed bootstrap closes its direct Port; descendant cleanup is
-  explicitly unverified and cannot be reported as guardian lifecycle evidence.
-
-  `compile/4` requires absolute compiler, source, output and working-directory
-  paths. It uses a separate argument vector, fixed C11 warning flags and only
-  system tool directories in PATH. It runs only during an explicit native build.
+  Nothing guards this first step itself. It may take 20 seconds and write 1 MiB. The next steps use
+  `Wotex.OPCUA.Native.Command`.
   """
 
   @typedoc "Bounded compiler output; direct bootstrap descendant cleanup is always unverified."

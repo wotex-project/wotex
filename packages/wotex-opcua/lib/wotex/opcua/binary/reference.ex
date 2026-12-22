@@ -1,18 +1,9 @@
 defmodule Wotex.OPCUA.Binary.Reference do
   @moduledoc """
-  Composes the complete OPC UA ReferenceDescription binary structure.
+  Converts one reference to another node, as you get it from Browse.
 
-  `Wotex.OPCUA.Binary` delegates reference encoding and decoding to this pure
-  helper. Each reference retains its type, direction, target identity, qualified
-  browse name, localized display name, NodeClass and expanded type definition.
-  A remote server index or namespace URI remains data; decoding does not follow
-  it, open a connection or infer that it belongs to a local Session.
-
-  Encoders require exactly seven atom-keyed fields. NodeClass admits zero and
-  the eight individual standard classes, excluding combinations and unknown
-  bits. The name and identity codecs enforce their own finite string and numeric
-  bounds, so one reference consumes fewer than 1 MiB. Invalid structures return
-  `Wotex.OPCUA.Error`; successful decoding returns every unconsumed byte.
+  It has the kind of reference, its direction, the other node, its names, class and type. The other node can be on another
+  server; no connection is made to it.
   """
 
   alias Wotex.OPCUA.{Address, Binary, Error}
@@ -56,7 +47,7 @@ defmodule Wotex.OPCUA.Binary.Reference do
 
   def encode(_), do: {:error, Error.new(:invalid_value)}
 
-  @doc "Decodes each bounded reference field and rejects unsupported NodeClass values."
+  @doc "Reads a reference. An unknown NodeClass is an error."
   @spec decode(term()) :: {:ok, t(), binary()} | {:error, Error.t()}
   def decode(bytes) do
     with {:ok, type, rest} <- Binary.decode_node_id(bytes),

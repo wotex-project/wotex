@@ -1,18 +1,9 @@
 defmodule Wotex.OPCUA.Native.Executable do
   @moduledoc """
-  Admits one immutable deployment executable by its explicit SHA-256 identity.
+  Checks the SHA-256 of a program before it is started.
 
-  `verify/3` requires an absolute path, lowercase digest and BEAM monotonic
-  deadline. It reads only an executable regular file of at most 512 MiB, hashes
-  in 64 KiB chunks, and checks file identity before and after reading. Deadline
-  equality is expired; hashing cannot restart the caller's budget. Errors contain
-  no file content or filesystem exception text, and inspection omits the path.
-
-  Verification performs filesystem I/O only when called. The consumer must keep
-  admitted deployment files immutable: a later path-based spawn does not provide
-  atomic execution of the hashed inode against adversarial file replacement.
-  A bootstrap owner can run verification in a monitored worker so owner loss or
-  its total deadline also interrupts a blocked filesystem operation.
+  The file must be a normal, executable file of at most 512 MiB. It is also checked that nobody replaced it while it was read.
+  Someone who can write to that folder could still replace it between the check and the start, so protect the folder.
   """
 
   alias Wotex.OPCUA.Error
@@ -31,7 +22,7 @@ defmodule Wotex.OPCUA.Native.Executable do
           identity: map()
         }
 
-  @doc "Verifies bounded regular-file content and stable metadata within an existing absolute deadline."
+  @doc "Checks the file and its SHA-256, before the deadline."
   @spec verify(term(), term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def verify(path, digest, deadline) do
     with :ok <- validate(path, digest, deadline),

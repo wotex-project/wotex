@@ -1,16 +1,9 @@
 defmodule Wotex.OPCUA.Native.Source do
   @moduledoc """
-  Supplies the reviewed source identities for the explicit native build.
+  Says which versions of open62541 and OpenSSL are used.
 
-  `fetch/1` returns the SDK or cryptographic library archive identity and its
-  required extraction root. The identities are compiled from the packaged
-  source manifest; querying them performs no filesystem or network work.
-  The build must verify the archive digest before using its contents. A source
-  identity does not establish a successful build or admit a runtime capability.
-
-  `manifest_digest/0` identifies the complete reviewed manifest, including its
-  SDK reuse and independent-peer boundary. Build reuse additionally requires
-  matching toolchain, options, source and executable identities.
+  `fetch/1` gives the version, SHA-256 and folder of one. `manifest_digest/0` is the SHA-256 of the complete list; if it changes,
+  the program must be built again.
 
   ## Examples
 
@@ -32,7 +25,7 @@ defmodule Wotex.OPCUA.Native.Source do
     openssl: "openssl-938b2b47eb2a7c2d12fd0f23aa14b560249883ca"
   }
 
-  @typedoc "An exact reviewed archive and its one permitted extraction root."
+  @typedoc "An archive with its version, SHA-256 and folder."
   @type t :: %{
           name: String.t(),
           version: String.t(),

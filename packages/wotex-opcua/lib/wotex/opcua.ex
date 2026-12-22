@@ -183,11 +183,9 @@ defmodule Wotex.OPCUA do
   def health_check(_), do: {:error, Error.new(:probe_required)}
 
   @doc """
-  Checks that the server answers by reading `probe.node_id`.
+  Checks that the server works, by reading one node.
 
-  The probe map contains exactly `node_id`. The result is `:ok` only after the
-  selected client returns a successful Read; an open connection alone is not a
-  healthy OPC UA service. Failures keep the client's structured Error.
+  `probe` is `%{node_id: node}`. An open connection alone is not enough: the read must succeed.
   """
   @spec health_check(term(), term()) :: :ok | {:error, Error.t()}
   def health_check(%Session{} = session, %{node_id: node} = probe) when map_size(probe) == 1 do

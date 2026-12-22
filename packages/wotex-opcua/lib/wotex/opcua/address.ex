@@ -1,18 +1,17 @@
 defmodule Wotex.OPCUA.Address do
   @moduledoc """
-  Represents a validated OPC UA NodeId in all four identifier forms.
+  The NodeId of a node on an OPC UA server.
 
-  A `t:t/0` contains a 16-bit namespace index and a numeric, string, globally
-  unique identifier (GUID), or opaque identifier. `new/1` accepts a struct, a
-  `{namespace, identifier}` tuple, or standard NodeId text. String identifiers
-  preserve reserved characters verbatim; opaque identifiers use Base64 in the
-  text form. No input string is converted to an atom.
+  It has a namespace and a number, text, GUID or bytes. Write it as in other OPC UA tools:
 
-  `to_string/1` emits standard text notation, and `validate_message/1` requires
-  an explicit value for write and call requests while preserving `nil` as a
-  possible supplied value. Construction checks syntax and bounds only. It does
-  not browse a server, resolve a namespace URI, or establish that the addressed
-  node exists.
+  | Text | Kind |
+  | --- | --- |
+  | `ns=2;i=1001` | Number |
+  | `ns=2;s=plant/temperature` | Text |
+  | `ns=2;g=...` | GUID |
+  | `ns=2;b=...` | Bytes, in Base64 |
+
+  `new/1` also takes `{namespace, identifier}`. The number of a namespace can change when the server restarts.
 
   ## Examples
 
@@ -21,7 +20,6 @@ defmodule Wotex.OPCUA.Address do
       {2, :string, "plant/temperature"}
       iex> Wotex.OPCUA.Address.to_string(node)
       "ns=2;s=plant/temperature"
-
   """
   alias Wotex.OPCUA.Error
   @enforce_keys [:namespace, :kind, :identifier]
@@ -84,7 +82,7 @@ defmodule Wotex.OPCUA.Address do
     "ns=#{node.namespace};" <> suffix
   end
 
-  @doc "Validates operation targets and explicit write/call input."
+  @doc "Checks the NodeId, and that a write or call has a value."
   @spec validate_message(map()) :: :ok | {:error, Error.t()}
   def validate_message(message) do
     with {:ok, _} <- new(Map.get(message, :node_id)) do

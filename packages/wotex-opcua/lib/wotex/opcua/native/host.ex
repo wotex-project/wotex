@@ -1,37 +1,21 @@
 defmodule Wotex.OPCUA.Native.Host do
   @moduledoc """
-  Owns a verified native bootstrap process and its independent custody guardian.
+  Runs the OPC UA program for one session.
 
-  `start_link/1` accepts the explicit executable identities described by
-  `Wotex.OPCUA.Native.HostOptions`. Its caller owns this temporary child. A native
-  Session must start the host itself, so a short-lived establishment worker does
-  not become the native process owner. Source hashing runs in one linked worker;
-  hashing, spawn and readiness share the deadline captured at API entry.
+  `start_link/1` takes the options of `Wotex.OPCUA.Native.HostOptions`. It checks the program, starts it and waits until it is
+  ready.
 
-  The successful return includes the decoded process readiness and the BEAM
-  monotonic receive sample. This bootstrap does not send credentials or
-  protocol requests at startup. Its internal `request/4` path admits at most 64
-  outstanding service requests from monitored callers, correlates each native
-  success or request-scoped failure by identity and replenishes credit for every
-  validated output line. A caller timeout or caller death retires the request
-  locally and sends a bounded native `cancel` control; a sent Write or Call keeps
-  unknown effect. Browse pages map a native continuation to an owner-bound
-  reference; only one is live per native Session.
+  64 requests can wait. If you stop waiting, the request is cancelled. A write or call that was already sent may still work, so
+  its effect is `:unknown`.
 
-  A terminal control, invalid or unsolicited output, a response for another
-  generation, failed control cleanup or native exit ends the generation. Every
-  unanswered request then receives one error whose effect is `:unknown` only for
-  a sent Write or Call. When no request is waiting, the owner receives one
-  `{:wotex_opcua_native, pid, {:error, error}}` message.
+  It stops if the program ends or says something unexpected, or if the owner ends. Every waiting request then gets an error. If
+  there is none, the owner gets `{:wotex_opcua_native, pid, {:error, error}}`. It does not start again by itself.
 
-  Fallible initialization is unlinked; successful readiness requires a one-use
-  claim from the original owner before its original deadline. That claim links
-  the child to its owner. Owner death, an expired claim, failed initialization
-  and OTP termination close the owned Port.
-  The independently executing guardian then closes and reaps its SDK child under
-  the separate 500 ms custody budget. Closing a Port alone is not an observed
-  guardian exit status or evidence of remote Session deletion. The child
-  specification is temporary: no automatic reconnect or replay occurs.
+  ## Notes for maintainers
+
+  The process that calls `start_link/1` must take the program over in time; only then are they linked. A second program, the
+  guardian, stops the first one within 500 ms after Elixir closes the port. That the port is closed does not prove that the
+  session on the server is gone.
   """
 
   use GenServer
@@ -80,10 +64,9 @@ defmodule Wotex.OPCUA.Native.Host do
   end
 
   @doc """
-  Sends one bounded request to the native generation.
+  Sends one request to the program and waits for the answer.
 
-  `open` and `close` are owner-only. Read, health, Write and Call requests may
-  come from any process; each caller is monitored while its request is open.
+  Only the owner can open and close. Any process can read, write and call.
   """
   @spec request(pid(), String.t(), map(), pos_integer()) :: {:ok, term()} | {:error, Error.t()}
   def request(host, operation, parameters, timeout)
@@ -127,10 +110,7 @@ defmodule Wotex.OPCUA.Native.Host do
   def subscribe(_, _, _, _, _), do: {:error, Error.new(:invalid_value)}
 
   @doc """
-  Cancels one subscription on this owner.
-
-  A handle whose owner has already stopped, or one this owner recently closed,
-  returns `:ok` without protocol I/O.
+  Stops a subscription. Stopping it twice returns `:ok`.
   """
   @spec unsubscribe(pid(), Subscription.t(), pos_integer()) :: :ok | {:error, Error.t()}
   def unsubscribe(host, %Subscription{pid: host} = subscription, timeout)
@@ -153,7 +133,7 @@ defmodule Wotex.OPCUA.Native.Host do
 
   def unsubscribe(_, _, _), do: {:error, Error.new(:invalid_subscription)}
 
-  @doc "Starts one bounded Browse page and binds any native token to this owner."
+  @doc "Fetches one page of a Browse. Only the calling process can ask for the next one."
   @spec browse_page(pid(), map(), map(), pos_integer()) ::
           {:ok, map()} | {:error, Error.t()}
   def browse_page(host, parameters, limits, timeout)
@@ -200,7 +180,7 @@ defmodule Wotex.OPCUA.Native.Host do
 
   defp continue(_, _, _, _), do: {:error, Error.new(:invalid_continuation)}
 
-  @doc "Returns a temporary OTP child specification with a bounded local shutdown."
+  @doc "Returns a child specification. The process is not restarted."
   @spec child_spec(term()) :: Supervisor.child_spec()
   def child_spec(options) do
     %{

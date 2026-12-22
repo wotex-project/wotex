@@ -1,40 +1,23 @@
 defmodule Wotex.OPCUA.Transport do
   @moduledoc """
-  Executes Wotex Runtime requests through a scoped OPC UA client session.
+  Connects `Wotex.Runtime` to OPC UA.
 
-  The transport validates the Runtime request and execution context, maps the
-  selected Form through `Wotex.OPCUA.Mapping`, opens the configured client,
-  performs one read or write, normalizes the result, and closes the exact
-  session. A persistent native Read returns the value and metadata from
-  `Wotex.OPCUA.Value.native_result/1`; a persistent Write returns a nil payload
-  with its non-Bad `status` metadata.
+  Give it to a ConsumedThing with the options of the client. The settings must name the server (`:target`), and it must be the
+  one in the Form.
 
-  `subscribe/4` accepts only `observeproperty` with nil input and a nil
-  credential. After the Form target matches `:target`, it starts one
-  `Wotex.OPCUA.RuntimeRelay` for the Runtime owner pid. The relay opens its own
-  Session with the remaining options and one Value MonitoredItem. The optional
-  `:subscription` map supplies the interval, queue, discard, keepalive and
-  lifetime parameters, and `:max_queue_length` (default 1000, 1..10000) bounds
-  the owner's queue. `subscribeevent` returns `unsupported_operation` without
-  starting a process. `decode_frame/3` validates observation metadata and
-  projects a native DataValue with `Wotex.OPCUA.Value.native_result/1`.
-  `unsubscribe/4` releases the relay; a stopped relay returns `:ok`.
-  For an explicitly selected native client, it converts the Form mapper's
-  validated scalar or flat-array ByteString base64 back to raw bytes before
-  a typed Value Write.
+  | Request | Result |
+  | --- | --- |
+  | Read | The value, with its status and times |
+  | Write | `nil`, with the status |
+  | Observe | A new value each time, until you stop |
+  | Subscribe to an Event | `unsupported_operation` |
 
-  ## Runtime boundary
+  A read or write opens a session and closes it again. Observing keeps its own session open in a `Wotex.OPCUA.RuntimeRelay`.
+  With `:subscription` you set the interval, queue, keepalive and lifetime. `:max_queue_length` is the number of messages that
+  may wait in your process: 1 to 10,000, default 1,000.
 
-  Credentials are rejected at this boundary because the client configuration
-  owns the secure-channel material. Runtime Form selection is not
-  authorization, and successful service completion does not establish canonical
-  Property truth or a physical effect. The consumer owns endpoint policy,
-  credential provisioning, deadlines, supervision, data-model validation, and
-  interpretation of returned status metadata.
-
-  Every error returned to Runtime passes through `Wotex.OPCUA.Error.classify/1`,
-  so Runtime retry decisions see the finite class while native details and effect
-  stay on the library Error.
+  Passwords belong in the options of the client; passing one with a request is an error. Errors have a class, so that the
+  Runtime knows whether trying again can help.
   """
   @behaviour Wotex.Runtime.Transport
   alias Wotex.OPCUA

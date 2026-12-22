@@ -1,21 +1,22 @@
 defmodule Wotex.OPCUA.Native.Build do
   @moduledoc """
-  Builds the packaged native executable from its reviewed source archives.
+  Builds the OPC UA program from source.
 
-  `run/1` is an explicit build operation for a disposable absolute workspace.
-  It identifies the host toolchain, owns the workspace, verifies source downloads,
-  executes the fixed static OpenSSL/open62541 recipe and retains bounded command
-  logs. A completion receipt binds source, tool, recipe and artifact hashes.
-  Existing receipts are read-only: changed inputs, output or tool version probes
-  reject reuse. Failed builds retain diagnostic files and require a new workspace.
-  A failed version command retains its finite step, command code and exit status;
-  it is not reported as a content mismatch without that evidence.
+  `run/1` needs an empty directory that you can throw away, given as an absolute path. It
+  finds your compiler, downloads the sources and checks their digests, builds OpenSSL and
+  open62541 as static libraries, and saves a log of each command. You need `curl` 8.4.0 or
+  newer, because older ones do not always limit the size of a download, and Python, which the
+  open62541 build uses.
 
-  Build success proves source and artifact identity only; secure Session and
-  service behavior require separate executable and independent-peer evidence.
-  Download curl must be at least 8.4.0 so its 100 MiB limit also bounds responses
-  without a declared Content-Length. Python is used by the upstream SDK generator
-  during this explicit build, independently of the production process contract.
+  At the end it writes a receipt with the digests of the sources, tools, steps and result. An
+  existing receipt is only read. If anything changed since then, also the version of a tool,
+  it is refused and you need a new directory.
+
+  If a build fails, its files stay so that you can look at them. Use a new directory for the
+  next try. If a version command fails, the error says which one and its exit code.
+
+  A successful build says which sources the program was made from. It does not test whether the
+  connection is secure or works with other servers.
   """
 
   alias Wotex.OPCUA.Native.{
@@ -90,7 +91,7 @@ defmodule Wotex.OPCUA.Native.Build do
 
   def run(_), do: {:error, :invalid_build_workspace}
 
-  @doc "Validates the exact root-task argument shape before build I/O."
+  @doc "Reads the arguments of the task."
   @spec arguments(term()) :: {:ok, String.t()} | {:error, :invalid_native_build_arguments}
   def arguments(["--workspace", workspace]) when is_binary(workspace) do
     if String.valid?(workspace) and byte_size(workspace) in 1..4096 and

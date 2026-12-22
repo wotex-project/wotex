@@ -1,19 +1,9 @@
 defmodule Wotex.OPCUA.Binary.Names do
   @moduledoc """
-  Composes bounded OPC UA identity and text structures from scalar codecs.
+  Converts names: ExpandedNodeId, QualifiedName and LocalizedText.
 
-  `Wotex.OPCUA.Binary` delegates ExpandedNodeId, QualifiedName and LocalizedText
-  work to this pure helper. Decoding retains unconsumed bytes and distinguishes
-  null text from empty text. An explicit namespace URI makes the encoded numeric
-  namespace immaterial; decoded identities normalize that index to zero while
-  retaining the URI and server index. No identity authorizes a remote connection
-  or performs namespace resolution.
-
-  Encoders require each structure's exact atom-keyed fields. URI identities are
-  nonempty UTF-8 of at most 4096 bytes, names and localized strings have the
-  scalar codec's 65536-byte limit, and numeric indexes retain their declared
-  widths. Unsupported masks, truncated bytes and invalid values produce
-  structured errors before transport or SDK allocation.
+  A text that is null is not the same as an empty one. If a namespace has a URI, its number is not used and becomes zero. A URI
+  has at most 4,096 bytes and a text 65,536.
   """
 
   import Bitwise
@@ -28,7 +18,7 @@ defmodule Wotex.OPCUA.Binary.Names do
   @type qualified_name :: %{namespace: 0..65_535, name: String.t() | nil}
   @type localized_text :: %{locale: String.t() | nil, text: String.t() | nil}
 
-  @doc "Encodes one exact identity or text structure with explicit numeric and byte bounds."
+  @doc "Converts one name."
   @spec encode(kind(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(:qualified_name, %{namespace: ns, name: name} = value) when map_size(value) == 2 do
     with {:ok, encoded_ns} <- Binary.encode(:uint16, ns),
@@ -65,7 +55,7 @@ defmodule Wotex.OPCUA.Binary.Names do
 
   def encode(_, _), do: invalid(:invalid_value)
 
-  @doc "Decodes one structure and its exact tail, rejecting unsupported masks and malformed fields."
+  @doc "Reads one name and returns it with the rest of the bytes."
   @spec decode(kind(), term()) :: {:ok, map(), binary()} | {:error, Error.t()}
   def decode(:qualified_name, bytes) do
     with {:ok, ns, rest} <- Binary.decode(:uint16, bytes),

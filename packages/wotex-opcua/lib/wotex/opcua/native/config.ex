@@ -1,13 +1,9 @@
 defmodule Wotex.OPCUA.Native.Config do
   @moduledoc """
-  Validates explicit native Session configuration and snapshots credential files.
+  Checks the settings of a session and reads the files with certificates and keys.
 
-  `new/1` checks only option shape and does no file or network I/O. The caller
-  passes one original monotonic deadline to `open_parameters/2`; that function
-  reads only named regular files, bounds each input to 64 KiB, and returns the
-  closed native `open` map. The native executable performs DER, trust and peer
-  verification before service admission. One-shot callers can defer file reads
-  until an operation without introducing a Python runtime dependency.
+  `new/1` checks only the form. `open_parameters/2` reads the files, of at most 64 KiB each, when the session opens. The program
+  then checks the certificates.
   """
 
   alias Wotex.OPCUA.Error
@@ -45,7 +41,7 @@ defmodule Wotex.OPCUA.Native.Config do
 
   @type t :: %__MODULE__{}
 
-  @doc "Checks the exact native option keys and values without reading files."
+  @doc "Checks the options. No file is read."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) when is_list(options) do
     with true <- Keyword.keyword?(options),
@@ -91,7 +87,7 @@ defmodule Wotex.OPCUA.Native.Config do
 
   def new(_), do: configuration_error()
 
-  @doc "Returns the exact native open parameters from bounded files before the caller's deadline."
+  @doc "Reads the files with certificates and keys, before the deadline."
   @spec open_parameters(t(), integer()) :: {:ok, map()} | {:error, Error.t()}
   def open_parameters(%__MODULE__{} = config, deadline) when is_integer(deadline) do
     with {:ok, validated} <- new(Map.to_list(Map.from_struct(config))),

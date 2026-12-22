@@ -1,63 +1,25 @@
 defmodule Wotex.OPCUA.Native.Software do
   @moduledoc """
-  Builds and runs the explicit software acceptance lanes from a source checkout.
+  Builds and runs the tests with real OPC UA servers.
 
-  `build/2` requires the checkout's native C peer and native sources.
-  It builds the pinned native workspace under `WORKSPACE/native`, which runs the
-  native CTest step, and a separate ASan/UBSan tree under `WORKSPACE/asan` from
-  that workspace's SDK and OpenSSL prefixes. Before configuring the sanitizer
-  build, it verifies the C compiler and Make program against the native receipt
-  and passes their absolute paths to CMake. It creates an audit environment
-  under `WORKSPACE/audit/venv` from
-  `test/interop/audit-requirements.lock` the same way. The second independent
-  peer, on the independent async-opcua Rust stack, is built from
-  `test/interop/rust_peer` copied to `WORKSPACE/rust/project`. Cargo fetches the
-  exact lock once, then builds offline into `WORKSPACE/rust/output`; the two
-  patched upstream crates are vendored with the project. It records the audit
-  lock digest, installed distributions, Cargo version and peer project digests,
-  and every executable digest in
-  `WORKSPACE/software-build.json`. A non-empty directory without that manifest
-  is rejected.
+  You need the source of this repository. `build/2` makes everything and `run/2` runs it, in one folder.
 
-  `run/2` verifies the manifest against the current locks, peer project and
-  executables. It starts the compiled C peer and then the Rust peer, which
-  reuses the C peer's certificates and stops when its standard input closes,
-  each with a finite readiness deadline. It then runs the
-  interop and software ExUnit lanes with `WOTEX_REQUIRE_SOFTWARE=1`, native and
-  sanitizer CTest, `mix deps.audit`, `mix hex.audit`, `pip-audit` over its own
-  lock, `cargo audit` over the Rust peer lock, and the native source audit.
-  `pip-audit` runs from the audit environment
-  with `--require-hashes --disable-pip`, so it neither installs nor resolves
-  anything and exits nonzero on a known vulnerability. The native source audit
-  requires the checkout's `priv/fixtures/native-sources-v1.json` to be the
-  manifest compiled into the build, asks the OSV database
-  (`https://api.osv.dev/v1/querybatch`, through `curl`) for advisories whose
-  affected git ranges contain the pinned open62541, OpenSSL and vendored yyjson
-  commits, and writes `WORKSPACE/native-audit.json` with those sources, the SDK
-  patch digests and every advisory identifier; any advisory fails the lane.
-  OSV matches only advisories that record git ranges.
+  | Part | What it does |
+  | --- | --- |
+  | Program | Builds it and runs its own tests |
+  | Sanitizers | Does the same with checks for memory errors |
+  | C server | A test server with open62541, which this package also uses |
+  | Rust server | A test server with async-opcua, which shares no code with this package |
+  | Security | Looks for known problems in all dependencies |
+  | Archives | Uses the package as an application would, from its Hex archive |
 
-  The `archive_consumer` lane is the isolated exact-archive consumer of X-F48.
-  The caller names the `wotex` and `wotex_runtime` archives with the
-  `:archives` option; the lane builds this package's archive with
-  `mix hex.build` under Hex requirements, unpacks all three under
-  `WORKSPACE/consumer` and writes a consumer project whose only first-party
-  dependencies are those unpacked archives. It fetches the Hex dependencies,
-  builds the native helper with the dependency's own `wotex.opcua.native.build`
-  task, and runs the consumer's test with a `PATH` of the Elixir and Erlang
-  directories and a directory of links to a few POSIX utilities, so no Python
-  is reachable. The
-  test opens a secure Session to the running peer, reads, writes, subscribes,
-  receives the written value, cancels and closes through `Wotex.OPCUA`, finds no
-  Python or shell process among its descendants while the Session runs and no
-  descendant helper after it closes, and loads every package from the
-  consumer's build rather than this checkout. `WORKSPACE/archive-consumer.json`
-  records the three archive digests and the consumer lock digest.
+  The security check sends the versions of open62541, OpenSSL and yyjson to `api.osv.dev`. Any known problem makes the run fail.
+  Only problems that are recorded with Git versions are found.
 
-  The run stops the peers it started and writes `WORKSPACE/software-run.json`
-  with each lane's exit status and log digest. Any failed lane makes the run
-  fail. The peer and audit environments are test infrastructure; no Python
-  process is part of the runtime package. Loading this module performs no I/O.
+  For the archives, give those of `wotex` and `wotex_runtime` with `:archives`. That test also checks that no Python is needed.
+
+  The results are in `software-build.json`, `software-run.json`, `native-audit.json` and `archive-consumer.json`. If one part
+  fails, the run fails. The servers are always stopped.
   """
 
   alias Wotex.OPCUA.Native.{Build, Source, Workspace}
@@ -219,13 +181,14 @@ defmodule Wotex.OPCUA.Native.Software do
   }
 
   @doc """
-  Builds the native, sanitizer and peer lanes into an explicit workspace.
+  Builds everything for the tests in one folder.
 
-  Options are `:root` (checkout, default current directory), `:tools` (explicit
-  `python`, `cmake`, `ctest`, `mix`, `curl` and `cargo` paths), `:native_build` (a one-argument
-  native build function returning the result of `Wotex.OPCUA.Native.Build.run/1`)
-  and `:command` (a runner receiving executable,
-  arguments, options and a log path and returning an exit status).
+  | Option | Meaning |
+  | --- | --- |
+  | `:root` | The source of the package. Default: the current folder |
+  | `:tools` | Paths of `python`, `cmake`, `ctest`, `mix`, `curl` and `cargo` |
+  | `:native_build` | A function to use in place of `Wotex.OPCUA.Native.Build.run/1` |
+  | `:command` | A function that runs a program and returns its exit status |
   """
   @spec build(term(), keyword()) :: {:ok, map()} | {:error, term()}
   def build(workspace, opts \\ []) do

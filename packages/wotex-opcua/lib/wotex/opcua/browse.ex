@@ -1,12 +1,9 @@
 defmodule Wotex.OPCUA.Browse do
   @moduledoc """
-  Returns bounded native Browse pages with typed references.
+  Lists the nodes that belong to a node.
 
-  `references/3` requires an explicitly selected persistent `Open62541`
-  Session. It validates the node and strict finite options before service I/O,
-  retains all seven ReferenceDescription fields in server order and never
-  follows a remote ExpandedNodeId. A continuation belongs to the original
-  persistent native Session and must be consumed or released.
+  `references/3` returns one page, in the order of the server. It needs a session that stays open. If there are more, you get a
+  continuation. Use it for the next page in the same session, or release it.
   """
 
   alias Wotex.OPCUA.{Address, Binary, Error, Open62541, Session}
@@ -24,7 +21,9 @@ defmodule Wotex.OPCUA.Browse do
   ]
   @keys [:timeout_ms | Keyword.keys(@defaults)]
 
-  @doc "Browses one bounded service-level page on the caller-owned persistent native Session."
+  @doc """
+  Returns one page of references. The session must stay open and belong to the calling process.
+  """
   @spec references(Session.t(), term(), keyword()) :: {:ok, Page.t()} | {:error, Error.t()}
   def references(session, node, opts \\ [])
 

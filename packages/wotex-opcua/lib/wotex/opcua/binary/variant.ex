@@ -1,20 +1,22 @@
 defmodule Wotex.OPCUA.Binary.Variant do
   @moduledoc """
-  Encodes explicitly typed OPC UA Variants with finite array and byte budgets.
+  Reads and writes OPC UA Variants: values that carry their own type.
 
-  `Wotex.OPCUA.Binary` delegates Variant operations to this pure codec. Every
-  value declares its type name, Boolean `array` flag and payload. A scalar null,
-  null array and empty array remain distinct. Multidimensional arrays retain a
-  flat element list and two through eight positive dimensions whose product
-  equals the element count; one-dimensional arrays omit dimensions.
+  Use the functions of `Wotex.OPCUA.Binary`, which call this module. You always name the type
+  and say with `array` whether it is a list. The type is never guessed from the value.
 
-  Arrays contain at most 1024 elements and a complete Variant consumes at most
-  1 MiB. Decoding exposes only that bounded prefix to element codecs, then
-  restores the exact original suffix. Unsupported nested Variant/DataValue
-  types cannot introduce recursive structures; supported values remain below
-  the profile's depth-eight ceiling. Reserved IDs 26 through 31 retain their
-  original ID and nullable byte payloads on decode and are rejected on encode.
-  No type is inferred from a payload, and no process or SDK object is created.
+  | Value | Meaning |
+  | --- | --- |
+  | Scalar `nil` | No value |
+  | Array `nil` | No list |
+  | Array `[]` | An empty list |
+
+  An array with more dimensions is a flat list with 2 to 8 `dimensions`. Their product must be
+  the number of elements. Leave the dimensions out for a normal list.
+
+  An array has at most 1,024 elements and a Variant at most 1 MiB. A Variant or DataValue
+  inside a Variant is not supported. The type numbers 26 to 31 are reserved: you can read
+  them, as a number and bytes, but not write them.
   """
 
   import Bitwise
@@ -30,7 +32,7 @@ defmodule Wotex.OPCUA.Binary.Variant do
           optional(:type_id) => 26..31
         }
 
-  @doc "Encodes a closed typed envelope, rejecting unknown fields and all inferred array shapes."
+  @doc "Converts a value with its type. For an array, you must say so."
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(%{type: "Reserved"}), do: error(:unsupported_type)
 
@@ -52,7 +54,7 @@ defmodule Wotex.OPCUA.Binary.Variant do
 
   def encode(_), do: error(:invalid_value)
 
-  @doc "Decodes one Variant within a 1 MiB prefix and returns the exact unconsumed original tail."
+  @doc "Reads a value of at most 1 MiB and returns it with the rest of the bytes."
   @spec decode(term()) :: {:ok, t(), binary()} | {:error, Error.t()}
   def decode(bytes) when is_binary(bytes) do
     prefix_size = min(byte_size(bytes), @limit)

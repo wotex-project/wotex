@@ -1,33 +1,25 @@
 defmodule Wotex.OPCUA.Binary do
   @moduledoc """
-  Encodes and decodes bounded OPC UA Part 6 values and reference identities.
+  Reads and writes values in the binary format of OPC UA (Part 6).
 
-  `encode/2` and `decode/2` support the declared integer widths, booleans,
-  single- and double-precision floating-point values, UTF-8 strings, and byte
-  strings in OPC UA little-endian form. Nullable strings and byte strings retain
-  their protocol distinction. Boolean decoding maps every nonzero byte to true;
-  encoding uses only zero and one. Decoding returns the unconsumed binary so callers
-  can compose larger structures without discarding trailing data.
+  The functions work on bytes only and use no connection. A decode function also returns the
+  bytes that are left, so you can read one value after another.
 
-  `encode_node_id/1` selects the compact numeric form where applicable and
-  preserves numeric, string, globally unique identifier, and opaque identities.
-  `decode_node_id/1` returns a validated `Wotex.OPCUA.Address` with the remaining
-  input. Operations are pure, bounded, and independent of secure-channel or
-  service ownership. Invalid lengths, encodings, and values return
-  `Wotex.OPCUA.Error`.
+  | Functions for | Notes |
+  | --- | --- |
+  | Numbers, booleans, strings and bytes | A string can be `nil` or empty; these are different. Any byte except 0 is read as `true` |
+  | Node IDs | Returned as a `Wotex.OPCUA.Address`. Numbers are written in the shortest form |
+  | Expanded node IDs | With the namespace URI and the server index |
+  | Qualified names and localized text | With the namespace or language |
+  | References | With the complete target, not only its name |
+  | Variants | You name the type. At most 1,024 elements |
+  | Data values | With value, status and times. Times are signed numbers of 100 ns. The extra parts of 10 ps are at most 9999; a higher number is read as 9999 |
 
-  ExpandedNodeId codecs preserve an explicit namespace URI and remote server
-  index. QualifiedName and LocalizedText codecs retain namespace, locale and
-  null-versus-empty text. ReferenceDescription codecs compose those values
-  without reducing references to display names or resolving remote identities.
-  These structured encoders require their exact atom-keyed fields.
+  A variant or data value has at most 1 MiB. Maps must have exactly the documented keys. An
+  error is a `Wotex.OPCUA.Error`.
 
-  Variant codecs require an explicit type and array flag, bound arrays to 1024
-  elements, and retain dimensions and opaque extension identities. DataValue
-  codecs preserve value presence, full status and signed 100 ns timestamp ticks.
-  They normalize 10 ps fractions according to Part 6. Both complete values have
-  a 1 MiB byte budget; decoding a Bad StatusCode is distinct from accepting a
-  successful service response.
+  A data value can be read correctly and still have a status that says that the value is bad.
+  Look at both.
 
   ## Examples
 
@@ -70,7 +62,10 @@ defmodule Wotex.OPCUA.Binary do
           | :string
           | :bytestring
 
-  @doc "Encodes an exact scalar type; integers never wrap and strings preserve null versus empty."
+  @doc """
+  Converts one value to bytes. A number that is too large is an error. Null is not the same as
+  an empty text.
+  """
   @spec encode(scalar(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(:sbyte, value) when is_integer(value) and value >= -128 and value <= 127,
     do: {:ok, <<value::8-little-signed>>}
@@ -117,7 +112,7 @@ defmodule Wotex.OPCUA.Binary do
 
   def encode(_, _), do: {:error, Error.new(:invalid_value)}
 
-  @doc "Decodes one scalar with unconsumed tail and bounded string allocation."
+  @doc "Reads one value and returns it with the rest of the bytes."
   @spec decode(scalar(), term()) :: {:ok, term(), binary()} | {:error, Error.t()}
   def decode(:sbyte, <<value::8-little-signed, rest::binary>>), do: {:ok, value, rest}
   def decode(:byte, <<value::8-little-unsigned, rest::binary>>), do: {:ok, value, rest}
@@ -177,7 +172,7 @@ defmodule Wotex.OPCUA.Binary do
 
   def decode_node_id(_), do: {:error, Error.new(:invalid_node_id)}
 
-  @doc "Encodes an explicit ExpandedNodeId; a supplied URI requires namespace index zero."
+  @doc "Converts an ExpandedNodeId. With a URI, the number of the namespace must be zero."
   @spec encode_expanded_node_id(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode_expanded_node_id(value), do: Names.encode(:expanded_node_id, value)
 
@@ -195,7 +190,7 @@ defmodule Wotex.OPCUA.Binary do
           {:ok, Names.qualified_name(), binary()} | {:error, Error.t()}
   def decode_qualified_name(bytes), do: Names.decode(:qualified_name, bytes)
 
-  @doc "Encodes independently nullable locale and text, retaining an explicitly empty field."
+  @doc "Converts a text with its language. Each can be null."
   @spec encode_localized_text(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode_localized_text(value), do: Names.encode(:localized_text, value)
 
@@ -204,16 +199,16 @@ defmodule Wotex.OPCUA.Binary do
           {:ok, Names.localized_text(), binary()} | {:error, Error.t()}
   def decode_localized_text(bytes), do: Names.decode(:localized_text, bytes)
 
-  @doc "Encodes the complete seven-field ReferenceDescription profile with a finite NodeClass."
+  @doc "Converts a reference with its seven fields."
   @spec encode_reference_description(term()) :: {:ok, binary()} | {:error, Error.t()}
   defdelegate encode_reference_description(value), to: Reference, as: :encode
 
-  @doc "Decodes a reference with both expanded identities, original names and exact tail."
+  @doc "Reads a reference and returns it with the rest of the bytes."
   @spec decode_reference_description(term()) ::
           {:ok, Reference.t(), binary()} | {:error, Error.t()}
   defdelegate decode_reference_description(bytes), to: Reference, as: :decode
 
-  @doc "Encodes an explicit Variant, preserving scalar, null-array, empty-array and dimension identity."
+  @doc "Converts a value with its type. An empty array is not the same as an array that is null."
   @spec encode_variant(term()) :: {:ok, binary()} | {:error, Error.t()}
   defdelegate encode_variant(value), to: Variant, as: :encode
 

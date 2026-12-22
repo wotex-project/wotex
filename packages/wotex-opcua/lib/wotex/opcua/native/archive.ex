@@ -1,19 +1,9 @@
 defmodule Wotex.OPCUA.Native.Archive do
   @moduledoc """
-  Verifies and extracts a bounded native source archive into a new directory.
+  Checks and unpacks the source code for the build.
 
-  The explicit build supplies the digest and root from
-  `Wotex.OPCUA.Native.Source`. `extract/3` reads one bounded archive snapshot,
-  verifies its SHA-256 and validates every tar entry before creating output.
-  Directories and regular files beneath the selected root are admitted. Links,
-  duplicate paths, traversal, special files, privileged modes and excessive
-  expanded sizes fail without extraction.
-
-  The destination must be an absent absolute path beneath a caller-owned build
-  workspace. Existing destinations are never reused or removed by this helper.
-  Failed extraction removes only the newly created destination. Source download,
-  workspace exclusivity, tool invocation and build-manifest reuse belong to the
-  build owner. This module performs I/O only when called explicitly.
+  The SHA-256 must be right. An archive with links, a file twice, or files outside its own folder is refused. It unpacks to a new
+  folder and removes that if something fails.
 
   ## Examples
 
@@ -45,7 +35,7 @@ defmodule Wotex.OPCUA.Native.Archive do
           | :extraction_failed
           | :cleanup_failed
 
-  @doc "Verifies an immutable archive snapshot and extracts only its permitted root."
+  @doc "Checks the SHA-256 and unpacks the archive."
   @spec extract(term(), term(), term()) :: :ok | {:error, failure()}
   def extract(archive, destination, %{root: root, sha256: sha256})
       when is_binary(archive) and is_binary(destination) and is_binary(root) and
@@ -62,7 +52,7 @@ defmodule Wotex.OPCUA.Native.Archive do
 
   def extract(_, _, _), do: {:error, :invalid_archive_options}
 
-  @doc "Checks tar metadata without writing files or trusting member-supplied paths."
+  @doc "Checks the list of files in an archive without unpacking it."
   @spec validate_entries(term(), term()) :: :ok | {:error, failure()}
   def validate_entries(entries, root) when is_list(entries) and is_binary(root) do
     if valid_root?(root) and length(entries) in 1..@entry_limit do

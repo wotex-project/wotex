@@ -1,20 +1,12 @@
 defmodule Wotex.OPCUA.Binary.DataValue do
   @moduledoc """
-  Preserves OPC UA DataValue presence, status and exact timestamp metadata.
+  Converts a value with its status and times (DataValue).
 
-  `Wotex.OPCUA.Binary` delegates DataValue encoding and decoding to this pure
-  helper. Every semantic value declares `has_value` and an unsigned StatusCode;
-  a present value contains an explicit Variant. Absent data and a present null
-  Variant are distinct. Bad and Uncertain statuses remain valid decoded data;
-  the service adapter separately decides whether an operation succeeds.
+  `has_value` says whether there is a value; that is not the same as a value that is null. The status can be good, uncertain or
+  bad.
 
-  Timestamps retain signed 64-bit ticks of 100 ns since the OPC UA epoch.
-  Optional fractions count 10 ps intervals and require their matching timestamp
-  on encode. Decoding clamps fractions at 9999 and consumes but omits orphan
-  fractions as required by Part 6. A complete value consumes at most 1 MiB,
-  including metadata, with an exact unconsumed tail. Unknown keys, reserved mask
-  bits and malformed values return structured errors without transport or SDK
-  activity.
+  Times are in steps of 100 ns since the year 1601. A more exact part, in steps of 10 ps, is possible with a time only. The
+  maximum is 1 MiB. Use it through `Wotex.OPCUA.Binary`.
   """
 
   import Bitwise
@@ -39,7 +31,7 @@ defmodule Wotex.OPCUA.Binary.DataValue do
           optional(:server_picoseconds) => 0..9999
         }
 
-  @doc "Encodes a closed DataValue envelope with validated field presence and exact integer metadata."
+  @doc "Converts a value with its status and times. Unknown fields are errors."
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(%{has_value: present, status: status} = value)
       when is_boolean(present) and map_size(value) <= 7 do

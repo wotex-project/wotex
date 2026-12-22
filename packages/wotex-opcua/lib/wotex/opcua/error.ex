@@ -1,25 +1,28 @@
 defmodule Wotex.OPCUA.Error do
   @moduledoc """
-  Represents a bounded, credential-free OPC UA failure.
+  An error of this package.
 
-  A `t:t/0` contains a stable code, an optional field, bounded diagnostic
-  details, a retry classification, and an effect classification. The effect is
-  `:none` when no state-changing service request reached the client and may be
-  `:unknown` when a transport or session failure prevents the package from
-  determining whether a write or call reached the server.
+  | Field | Meaning |
+  | --- | --- |
+  | `code` | What went wrong. Use this in your code |
+  | `field` | Which input was wrong, if any |
+  | `details` | More information |
+  | `retryable` | Whether trying again can help |
+  | `effect` | `:none`, or `:unknown` if a write or call may have reached the server |
+  | `class` | The kind of error, for `Wotex.Runtime` |
 
-  `new/3` stores supplied details without redaction or size validation. The
-  producer must enforce those constraints. `retryable` is a boolean hint.
-  `classify/1` sets the additive Runtime `class`: an unknown effect is
-  `:permanent`; otherwise deadlines are `:timeout`, connection and native process
-  loss `:unavailable`, admission `:rate_limited`, malformed or mismatched
-  responses `:protocol`, and invalid input, route, security or unsupported
-  operations `:permanent`. Other codes stay unclassified (`nil`). `retryable`
-  becomes true only for the first three classes with no effect. The class does
-  not schedule a retry. Consumers can branch on
-  structured fields instead of parsing Python, SDK, or service text. Details
-  must not contain credentials, private keys, certificate contents, opaque
-  session state, payload values, or unbounded remote output.
+  `classify/1` fills in the class:
+
+  | Class | Cause |
+  | --- | --- |
+  | `:timeout` | Too late |
+  | `:unavailable` | The connection or the program is gone |
+  | `:rate_limited` | Too many requests |
+  | `:protocol` | A wrong answer |
+  | `:permanent` | Wrong input, security, not supported, or an unknown effect |
+
+  Only the first three can be tried again, and only without an effect. `new/3` keeps the details as you give them, so never put
+  a password or value in them.
   """
 
   @enforce_keys [:code]

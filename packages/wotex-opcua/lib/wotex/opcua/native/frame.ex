@@ -59,7 +59,7 @@ defmodule Wotex.OPCUA.Native.Frame do
 
   def admission(_, _, _, _, _), do: {:error, Error.new(:invalid_native_frame, :deadline)}
 
-  @doc "Encodes one closed version-1 request line for the native process."
+  @doc "Writes one request for the program as one line."
   @spec request(term(), term(), term(), term(), term(), term()) ::
           {:ok, binary()} | {:error, Error.t()}
   def request(generation, id, operation, parameters, timeout_ms, deadline_ms)
@@ -86,7 +86,7 @@ defmodule Wotex.OPCUA.Native.Frame do
 
   def request(_, _, _, _, _, _), do: {:error, Error.new(:invalid_native_frame, :request)}
 
-  @doc "Encodes an initial or bounded replenishment credit control."
+  @doc "Writes the message that lets the program send more."
   @spec credit(term(), term(), term(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def credit(generation, sequence, messages, bytes)
       when is_integer(generation) and generation in 1..@maximum_generation and
@@ -193,10 +193,7 @@ defmodule Wotex.OPCUA.Native.Frame do
   end
 
   @doc """
-  Decodes one subscription report for the expected generation and token.
-
-  A data report carries a complete DataValue and exactly its six metadata
-  fields. An error report carries one finite error map and empty metadata.
+  Reads one message of a subscription: a value with its details, or an error.
   """
   @spec report(term(), term(), term()) ::
           {:data, map(), map()} | {:error_report, Error.t()} | {:error, Error.t()}

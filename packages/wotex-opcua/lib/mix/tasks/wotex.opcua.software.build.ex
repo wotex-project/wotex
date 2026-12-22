@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.Wotex.Opcua.Software.Build do
-  @shortdoc "Builds the OPC UA software acceptance lanes into an explicit workspace"
+  @shortdoc "Builds everything for the tests with real OPC UA servers"
 
   @moduledoc """
   Builds the native, sanitizer and independent-peer lanes from a source checkout.
