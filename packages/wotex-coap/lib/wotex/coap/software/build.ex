@@ -721,6 +721,7 @@ defmodule Wotex.CoAP.Software.Build do
   end
 
   defp json(value) when is_list(value), do: Enum.map(value, &json/1)
+  defp json(value) when value in [true, false, nil], do: value
   defp json(value) when is_atom(value), do: Atom.to_string(value)
   defp json(value), do: value
 end
