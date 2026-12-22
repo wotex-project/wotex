@@ -163,10 +163,10 @@ defmodule Wotex.Zigbee.Freshness do
          :ok <- same_epoch(table.epoch, routes.epoch),
          :ok <- same_epoch(table.epoch, event.owner_epoch),
          :ok <- observation_admission(table, event),
-         {:ok, source} <- Routes.resolve(routes, event, now),
+         {:ok, source} <- Routes.resolve_admitted(routes, event, now),
          {:ok, message} <- Observation.decode(event),
          {entries, matched} = match_entries(table.entries, source.entry.peer_ieee, event, message),
-         true <- Enum.all?(Map.values(entries), &valid_deadline?/1) do
+         true <- Enum.all?(matched, &valid_deadline?(entries[Policy.key(&1.policy)])) do
       updated = %{
         table
         | entries: entries,
@@ -252,22 +252,24 @@ defmodule Wotex.Zigbee.Freshness do
   end
 
   defp match_entries(entries, peer, event, message) do
-    {updated, matched} =
-      entries
-      |> Enum.sort_by(&elem(&1, 0))
-      |> Enum.reduce({entries, []}, fn {key, entry}, {updated, matched} ->
-        receipt = Observation.build(entry.policy, peer, event, message)
+    matched =
+      for {key, entry} <- entries,
+          event.received_at_ms >= entry.armed_at_ms,
+          receipt = Observation.build(entry.policy, peer, event, message),
+          do: {key, entry, receipt}
 
-        if receipt != nil and event.received_at_ms >= entry.armed_at_ms do
-          eligible = if Observation.eligible?(receipt), do: receipt, else: entry.eligible
-          entry = %{entry | latest: receipt, eligible: eligible}
-          {Map.put(updated, key, entry), [%{policy: entry.policy, receipt: receipt} | matched]}
-        else
-          {updated, matched}
-        end
+    updated =
+      Enum.reduce(matched, entries, fn {key, entry, receipt}, updated ->
+        eligible = if Observation.eligible?(receipt), do: receipt, else: entry.eligible
+        Map.put(updated, key, %{entry | latest: receipt, eligible: eligible})
       end)
 
-    {updated, Enum.reverse(matched)}
+    matched =
+      matched
+      |> Enum.sort_by(&elem(&1, 0))
+      |> Enum.map(fn {_, entry, receipt} -> %{policy: entry.policy, receipt: receipt} end)
+
+    {updated, matched}
   end
 
   defp reset_entry(policy, previous, now),
@@ -324,7 +326,7 @@ defmodule Wotex.Zigbee.Freshness do
       Policy.key(entry.policy) == key and valid_time?(entry.armed_at_ms) and
       valid_time?(table.last_now_ms) and entry.armed_at_ms <= table.last_now_ms and
       current_receipt?(entry.latest, entry, table) and
-      current_receipt?(entry.eligible, entry, table) and
+      (entry.eligible === entry.latest or current_receipt?(entry.eligible, entry, table)) and
       receipt_order?(entry) and valid_history?(entry.previous, key, entry.armed_at_ms) and
       valid_deadline?(entry)
   end

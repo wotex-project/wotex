@@ -167,16 +167,23 @@ defmodule Wotex.Zigbee.Routes do
   @spec resolve(t(), Event.t(), integer()) ::
           {:ok, %{entry: entry(), event: Event.t()}} | {:error, Error.t()}
   def resolve(table, %Event{} = event, now) do
-    with :ok <- table_admission(table),
-         :ok <- same_epoch(table.epoch, event.owner_epoch),
+    with :ok <- table_admission(table), do: resolve_admitted(table, event, now)
+  end
+
+  def resolve(_, _, _), do: failure(:invalid_value)
+
+  # The caller has already established `valid?/1` for this exact table.
+  @doc false
+  @spec resolve_admitted(t(), Event.t(), integer()) ::
+          {:ok, %{entry: entry(), event: Event.t()}} | {:error, Error.t()}
+  def resolve_admitted(table, event, now) do
+    with :ok <- same_epoch(table.epoch, event.owner_epoch),
          {:ok, entry} <- source_entry(table, event.source_address),
          :ok <- usable(entry, table.epoch, now),
          :ok <- observation_admission(event, entry, now) do
       {:ok, %{entry: entry, event: event}}
     end
   end
-
-  def resolve(_, _, _), do: failure(:invalid_value)
 
   @doc """
   Checks an explicit raw IEEE peer and unicast route in current receiver custody.
@@ -207,8 +214,15 @@ defmodule Wotex.Zigbee.Routes do
   @spec check_request(t(), DataRequest.t(), reference(), integer()) ::
           {:ok, integer()} | {:error, Error.t()}
   def check_request(table, request, epoch, now) do
-    with :ok <- table_admission(table),
-         :ok <- same_epoch(table.epoch, epoch),
+    with :ok <- table_admission(table), do: check_admitted(table, request, epoch, now)
+  end
+
+  # The caller has already established `valid?/1` for this exact table.
+  @doc false
+  @spec check_admitted(t(), DataRequest.t(), reference(), integer()) ::
+          {:ok, integer()} | {:error, Error.t()}
+  def check_admitted(table, request, epoch, now) do
+    with :ok <- same_epoch(table.epoch, epoch),
          :ok <- request_admission(request),
          {:ok, entry} <- peer_entry(table, request.peer_ieee),
          :ok <- usable(entry, epoch, now),

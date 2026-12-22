@@ -126,6 +126,19 @@ defmodule Wotex.Zigbee.FreshnessTest do
     refute Map.has_key?(long_row, :reachable)
   end
 
+  test "a retained receipt shared by both fields is still compared strictly" do
+    {table, routes, epoch} = context()
+    {:ok, %{table: table}} = Freshness.observe(table, routes, event(epoch, 2, 11, @report), 60)
+    [{key, entry}] = Map.to_list(table.entries)
+    assert entry.eligible == entry.latest
+    assert Freshness.valid?(table)
+
+    # A float compares equal to the integer sequence but is not a valid one.
+    forged = put_in(entry.eligible.event.owner_sequence, 2.0)
+    assert forged.eligible == forged.latest
+    refute Freshness.valid?(%{table | entries: %{key => forged}})
+  end
+
   test "receipt deadlines use owner observation time rather than delayed consumer time" do
     {table, routes, epoch} = context()
     event = event(epoch, 2, 11, @report)

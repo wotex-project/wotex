@@ -154,8 +154,8 @@ defmodule Wotex.Zigbee.Downlinks do
   @spec expire(t(), integer()) :: {:ok, %{queue: t(), expired: [entry()]}} | {:error, Error.t()}
   def expire(queue, now) do
     with :ok <- admission(queue, now) do
-      {expired, retained} = Enum.split_with(queue.entries, &(&1.expires_at_ms <= now))
-      {:ok, %{queue: %{queue | entries: retained, last_now_ms: now}, expired: expired}}
+      {current, expired} = split_expired(queue, now)
+      {:ok, %{queue: current, expired: expired}}
     end
   end
 
@@ -175,8 +175,8 @@ defmodule Wotex.Zigbee.Downlinks do
     with :ok <- admission(queue, now),
          true <- Routes.valid?(routes) and valid_ieee?(peer_ieee),
          true <- in_range?(limit, 1, queue.per_peer),
-         :ok <- same_epoch(queue.epoch, routes.epoch),
-         {:ok, %{queue: current, expired: expired}} <- expire(queue, now) do
+         :ok <- same_epoch(queue.epoch, routes.epoch) do
+      {current, expired} = split_expired(queue, now)
       {selected, retained} = select(current.entries, peer_ieee, limit)
       {ready, refused} = classify(selected, routes, queue.epoch, now)
 
@@ -218,6 +218,11 @@ defmodule Wotex.Zigbee.Downlinks do
     end
   end
 
+  defp split_expired(queue, now) do
+    {expired, retained} = Enum.split_with(queue.entries, &(&1.expires_at_ms <= now))
+    {%{queue | entries: retained, last_now_ms: now}, expired}
+  end
+
   defp select(entries, peer, limit) do
     {selected, retained, _} =
       Enum.reduce(entries, {[], [], limit}, fn entry, {selected, retained, left} ->
@@ -232,7 +237,7 @@ defmodule Wotex.Zigbee.Downlinks do
   defp classify(entries, routes, epoch, now) do
     {ready, refused} =
       Enum.reduce(entries, {[], []}, fn entry, {ready, refused} ->
-        case Routes.check_request(routes, entry.request, epoch, now) do
+        case Routes.check_admitted(routes, entry.request, epoch, now) do
           {:ok, custody_expiry} ->
             delivery = %{
               entry: entry,

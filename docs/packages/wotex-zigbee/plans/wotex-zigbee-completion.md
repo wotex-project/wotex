@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.14.2. The catalogue is authoritative for implementation status.
+Version: 1.14.3. The catalogue is authoritative for implementation status.
 
 ## Delivered software slice
 
@@ -46,9 +46,11 @@ Version: 1.14.2. The catalogue is authoritative for implementation status.
   attributes use explicit caller policy. Unknown widths retain the opaque
   remainder; malformed known types fail.
 - Simulated serial peer with its own frame builder, malformed/fragmented byte
-  tests, serial loss and timeout tests and coverage. The pure-code benchmark
-  is a historical baseline; the changed ZCL codec and configuration profile
-  have not been benchmarked.
+  tests, serial loss and timeout tests and coverage. Benchmarks cover
+  framing with coalesced and overlapping invalid input, the ZCL codecs and
+  configuration profile, consumer custody tables at 8, 128 and 1,024 entries
+  and the owner over an in-memory adapter. They include no UART or radio
+  time. Queued payloads own their bytes and never retain a receive buffer.
 - Inert revision 8 ordinary writes, send/receive reporting configuration and
   reporting readback with finite records and exact frame budgets. Explicit
   interval modes, scalar non-values and partial record outcomes retain raw
