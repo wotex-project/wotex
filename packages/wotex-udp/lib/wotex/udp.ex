@@ -88,16 +88,13 @@ defmodule Wotex.UDP do
   def local(handle), do: Owner.call(handle, :local, [])
 
   @doc """
-  Sends one binary datagram before a finite timeout, without retry.
+  Sends one packet. It is not tried again.
 
-  The owner charges each broadcast or multicast attempt once, even on a
-  socket error. A send that would exceed either rolling group limit in
-  `Wotex.UDP.Config` returns `:overload` before socket I/O. It never waits
-  for the window to clear.
+  Each packet to a group or to everyone counts for the limits in `Wotex.UDP.Config`, also if it fails. Over the limit, you get
+  `:overload` at once and nothing is sent.
 
-  A multicast route error (`:enodev`, `:enxio`, `:enetdown`, `:enetunreach` or
-  `:eaddrnotavail`) retires the owner and cancels other accepted operations.
-  The consumer must also close the owner on observed interface changes.
+  If the network for a group is gone (`:enodev`, `:enxio`, `:enetdown`, `:enetunreach` or `:eaddrnotavail`), the process stops
+  and other requests are cancelled. Also close it yourself when the network of the computer changes.
   """
   @spec send(Handle.t(), Endpoint.t(), binary(), non_neg_integer()) :: :ok | {:error, Error.t()}
   def send(handle, destination, data, timeout) do
@@ -105,10 +102,10 @@ defmodule Wotex.UDP do
   end
 
   @doc """
-  Receives one complete bounded datagram and its untrusted source.
+  Waits for one packet and returns it with the address of the sender. Anyone can fake that address.
 
-  A detected multicast membership mismatch returns `:membership_mismatch`
-  without the datagram. The same error discards a partial `recv_batch/3`.
+  If a packet came through the wrong network interface, you get `:membership_mismatch` and not the packet. For `recv_batch/3`, the
+  packets before it are lost too.
   """
   @spec recv(Handle.t(), non_neg_integer()) :: result(Datagram.t())
   def recv(handle, timeout), do: Owner.call(handle, :recv, [timeout])
@@ -118,12 +115,10 @@ defmodule Wotex.UDP do
   def recv_batch(handle, count, timeout), do: Owner.call(handle, :recv_batch, [count, timeout])
 
   @doc """
-  Joins a multicast group on a concrete IPv4 address or positive IPv6 interface index.
+  Joins a group. Give the IPv4 address of your network interface, or the number of an IPv6 interface.
 
-  Linux wildcard and group binds track up to 256 group and interface pairs.
-  An IPv4 membership address must identify exactly one local link. The
-  owner checks the incoming interface even for packets queued before leave.
-  Further joins return `:overload` until a successful leave frees a slot.
+  On Linux, a socket for all addresses can have 256 groups. After that you get `:overload`, until you leave one. An IPv4 address
+  must belong to exactly one interface.
   """
   @spec join(Handle.t(), Endpoint.t(), Endpoint.address() | pos_integer()) ::
           :ok | {:error, Error.t()}

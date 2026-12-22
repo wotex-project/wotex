@@ -19,12 +19,10 @@ defmodule Wotex.UDP.Backend do
   @type result(value) :: {:ok, value} | {:error, Error.t()}
 
   @doc """
-  Opens a UDP socket in the caller process and binds it to `config.local`.
+  Opens a socket on the address in `config.local`. It belongs to the calling process.
 
-  The requested kernel receive buffer is finite; the host may round its
-  actual size. On Linux, wildcard and group binds require multicast delivery
-  scoped to this socket's memberships. A failed option or bind closes
-  the newly opened socket.
+  The operating system can choose another size for the receive buffer. On Linux, the socket must get only packets of its own
+  groups. If an option fails, close the socket.
   """
   @spec open(Config.t()) :: result(t())
   def open(%Config{} = config) do
@@ -222,12 +220,10 @@ defmodule Wotex.UDP.Backend do
   end
 
   @doc """
-  Joins a multicast group on an explicit interface.
+  Joins a group on one network interface.
 
-  For IPv4 pass the interface's numeric IPv4 address. For IPv6 pass its
-  positive interface index. Wildcard IPv4 addresses and IPv6 index zero are
-  refused. A scoped IPv6 group must name this same index. The socket must have
-  `multicast: true` and an explicit egress interface in its configuration.
+  Give its IPv4 address, or its number for IPv6. An address for all interfaces is refused. The configuration must have
+  `multicast: true` and an interface to send with.
   """
   @spec join(t(), Endpoint.t(), Endpoint.address() | pos_integer()) ::
           :ok | {:error, Error.t()}

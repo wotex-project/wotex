@@ -24,7 +24,7 @@ defmodule Wotex.UDP.Owner do
   @spec start_link(Config.t()) :: GenServer.on_start()
   def start_link(%Config{} = config), do: GenServer.start_link(__MODULE__, config)
 
-  @doc "Starts an owner without linking until socket admission has succeeded."
+  @doc "Opens the socket. The process is linked only after that worked."
   @spec start(Config.t()) :: GenServer.on_start()
   def start(%Config{} = config), do: GenServer.start(__MODULE__, config)
 
@@ -32,7 +32,7 @@ defmodule Wotex.UDP.Owner do
   @spec start_owned(Config.t()) :: GenServer.on_start()
   def start_owned(%Config{} = config), do: GenServer.start(__MODULE__, {config, self()})
 
-  @doc "Gets this local owner's immutable handle without entering its mailbox."
+  @doc "Returns the handle of the process, without sending it a message."
   @spec handle(pid()) :: {:ok, Handle.t()} | {:error, Error.t()}
   def handle(owner) do
     with {:ok, {handle, _}} <- metadata(owner), do: {:ok, handle}

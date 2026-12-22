@@ -73,7 +73,7 @@ defmodule Wotex.UDP.Config do
           multicast_interface: nil | :inet.ip4_address() | 1..2_147_483_647
         }
 
-  @doc "Validates a finite configuration and rejects unknown or duplicate options."
+  @doc "Checks the options. Unknown and double options are errors."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) do
     case collect(options, %{}) do
@@ -94,7 +94,7 @@ defmodule Wotex.UDP.Config do
   defp collect([], seen), do: seen
   defp collect(_, _), do: :invalid
 
-  @doc "Returns whether a configuration has exactly the declared fields and finite bounds."
+  @doc "Says whether the configuration is complete and within its limits."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = config) when map_size(config) == length(@options) + 1 do
     Enum.all?(@options, &Map.has_key?(config, &1)) and
