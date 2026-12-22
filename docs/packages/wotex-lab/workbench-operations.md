@@ -307,6 +307,9 @@ Use `WOTEX_LAB_HOSTED_PROVIDER=ollama` to never use Codex. `WOTEX_LAB_HOSTED_PRO
 | `POST /v1/query` | A query as above. It cannot choose the instance or database |
 | `POST /v1/investigations` | `prompt`, `current` and `baseline` |
 
+An error is JSON with a `code` and `message`. Only 429 and the statuses from 502 are worth trying again:
+400 and 422 mean that the request itself has to change.
+
 Nothing else is available on this port. The worker gets no token of a tenant, of GreptimeDB or of the
 AI provider. The limits are in
 [WLB.10](specs/WLB.10-metrics-storage-and-ai-inspection.md#public-tenant-gateway).

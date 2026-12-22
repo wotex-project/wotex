@@ -13,7 +13,8 @@ defmodule WotexLabWorkbench.HostedListenerTest do
     HostedListener
   }
 
-  alias WotexLabWorkbench.FakeGreptime
+  alias WotexLabWorkbench.{FakeGreptime, ScriptedServer}
+  alias WotexLabWorkbench.Investigation.HostedBroker
 
   @token_a "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   @token_b "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -172,7 +173,9 @@ defmodule WotexLabWorkbench.HostedListenerTest do
     assert_receive {:fake_greptime, handler, exchange}, 2_000
     assert URI.decode_query(exchange.body)["query"] =~ ~s(instance="metrics-b")
     send(handler, {:reply, 200, matrix("metrics-b", [])})
-    assert Task.await(task).status == 200
+    empty = Task.await(task)
+    assert empty.status == 200
+    assert %{"points" => [], "freshness" => nil} = Jason.decode!(empty.resp_body)
   end
 
   test "investigation input cannot select tenant, provider or receiver" do
@@ -195,6 +198,46 @@ defmodule WotexLabWorkbench.HostedListenerTest do
     assert HostedAccess.stats().active_investigations == 0
   end
 
+  test "a wrong query is the client's mistake, and a refusal of GreptimeDB is not" do
+    {_, port} = FakeGreptime.start(self())
+    start_access(port)
+
+    for {change, status, code} <- [
+          {%{"filters" => %{"unknown" => "x"}}, 400, "invalid_request"},
+          {%{"quantile" => 0.5}, 400, "invalid_quantile"},
+          {%{"end_at" => "2025-01-01T00:00:00Z"}, 400, "invalid_range"},
+          {%{"aggregation" => "rate"}, 422, "unsupported_query"}
+        ] do
+      body = Jason.encode!(Map.merge(query(), change))
+      response = request("/v1/query", body, auth(@token_a) ++ framing(body))
+      assert {response.status, Jason.decode!(response.resp_body)["code"]} == {status, code}
+    end
+
+    body = Jason.encode!(query())
+    task = Task.async(fn -> request("/v1/query", body, auth(@token_a) ++ framing(body)) end)
+    assert_receive {:fake_greptime, handler, _}, 2_000
+    send(handler, {:reply, 400, ~s({"status":"error","errorType":"bad_data","error":"no"})})
+    assert Task.await(task).status == 502
+  end
+
+  test "a wrong question is 400, a full Workbench 429 and a stopped one 503" do
+    start_access(4000)
+    body = Jason.encode!(%{"prompt" => " ", "current" => nil, "baseline" => nil})
+
+    for {code, status} <- [
+          invalid_prompt: 400,
+          invalid_context: 400,
+          hosted_investigation_capacity: 429,
+          hosted_investigation_unavailable: 503
+        ] do
+      broker =
+        scripted_broker(fn {:ask, _, " ", nil, nil} -> {:error, Error.new(code, :hosted, "no")} end)
+
+      assert request("/v1/investigations", body, auth(@token_a) ++ framing(body)).status == status
+      stop_supervised!(broker)
+    end
+  end
+
   defp start_access(port) do
     {:ok, durable} = DurableReader.configure("http://127.0.0.1:#{port}", nil)
 
@@ -204,6 +247,11 @@ defmodule WotexLabWorkbench.HostedListenerTest do
     ]
 
     start_supervised!({HostedAccess, tenants: tenants, durable: durable})
+  end
+
+  defp scripted_broker(reply) do
+    start_supervised!({ScriptedServer, name: HostedBroker, reply: reply})
+    ScriptedServer
   end
 
   defp query do

@@ -15,7 +15,8 @@ defmodule WotexLabWorkbench.Observability.HostedListener do
   alias Wotex.Lab.Metrics.Gateway
 
   alias WotexLabWorkbench.Investigation.{Answer, HostedBroker}
-  alias WotexLabWorkbench.Observability.HostedAccess
+  alias WotexLabWorkbench.JsonValue
+  alias WotexLabWorkbench.Observability.{HostedAccess, QueryStatus}
 
   @max_query_bytes 8 * 1_024
   @max_investigation_bytes 16 * 1_024
@@ -206,7 +207,7 @@ defmodule WotexLabWorkbench.Observability.HostedListener do
   defp await_query(conn, gateway, reference) do
     receive do
       {:metric_query, ^gateway, ^reference, {:ok, answer}} ->
-        respond(conn, 200, json(answer), @max_query_response_bytes)
+        respond(conn, 200, JsonValue.from(answer), @max_query_response_bytes)
 
       {:metric_query, ^gateway, ^reference, {:error, error}} ->
         failure(conn, error)
@@ -225,11 +226,11 @@ defmodule WotexLabWorkbench.Observability.HostedListener do
       receive do
         {:hosted_investigation, ^reference, {:ok, result, provider}} ->
           answer = hosted_answer(Answer.from_result(result, provider))
-          respond(conn, 200, json(answer), @max_investigation_response_bytes)
+          respond(conn, 200, JsonValue.from(answer), @max_investigation_response_bytes)
 
         {:hosted_investigation, ^reference, {:error, reason}} ->
           answer = hosted_answer(Answer.from_result({:error, reason}, %{}))
-          respond(conn, 503, json(answer), @max_investigation_response_bytes)
+          respond(conn, 503, JsonValue.from(answer), @max_investigation_response_bytes)
       after
         32_000 ->
           _ = HostedBroker.cancel(reference)
@@ -268,18 +269,8 @@ defmodule WotexLabWorkbench.Observability.HostedListener do
     end
   end
 
-  defp failure(conn, %Error{code: code, message: message}) do
-    status =
-      case code do
-        code when code in [:tenant_concurrency, :tenant_rate_limited, :hosted_capacity] -> 429
-        code when code in [:invalid_request, :invalid_query, :invalid_range, :invalid_step] -> 400
-        code when code in [:unsupported_query, :query_too_large, :output_too_large] -> 422
-        :deadline_exceeded -> 504
-        _ -> 503
-      end
-
-    refuse(conn, status, code, message)
-  end
+  defp failure(conn, %Error{code: code, message: message}),
+    do: refuse(conn, QueryStatus.for_code(code), code, message)
 
   defp failure(conn, _), do: refuse(conn, 503, :hosted_unavailable, "hosted service unavailable")
 
@@ -339,20 +330,6 @@ defmodule WotexLabWorkbench.Observability.HostedListener do
 
   defp session,
     do: "hosted-" <> Base.encode16(:crypto.strong_rand_bytes(12), case: :lower)
-
-  defp json(%DateTime{} = value), do: DateTime.to_iso8601(value)
-
-  defp json(value) when is_map(value),
-    do: Map.new(value, fn {key, item} -> {json_key(key), json(item)} end)
-
-  defp json(value) when is_list(value), do: Enum.map(value, &json/1)
-  defp json(value) when is_atom(value), do: Atom.to_string(value)
-  defp json(value) when is_tuple(value), do: json(Tuple.to_list(value))
-  defp json(value), do: value
-
-  defp json_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp json_key(key) when is_binary(key), do: key
-  defp json_key(key), do: inspect(key)
 
   defp port(port) when is_binary(port) and byte_size(port) in 1..5 do
     case Integer.parse(port) do

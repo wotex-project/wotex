@@ -5,6 +5,7 @@ defmodule WotexLabWorkbenchWeb.HostedInvestigationQueryController do
 
   alias Wotex.Lab.Metrics.Gateway
   alias WotexLabWorkbench.Investigation.HostedBroker
+  alias WotexLabWorkbench.JsonValue
 
   @max_request_bytes 8 * 1_024
   @max_response_bytes 4 * 1_024
@@ -58,7 +59,7 @@ defmodule WotexLabWorkbenchWeb.HostedInvestigationQueryController do
   defp answer(conn, gateway, reference) do
     receive do
       {:metric_query, ^gateway, ^reference, {:ok, result}} ->
-        with {:ok, encoded} <- Jason.encode(json(result)),
+        with {:ok, encoded} <- Jason.encode(JsonValue.from(result)),
              true <- byte_size(encoded) <= @max_response_bytes do
           conn
           |> put_resp_content_type("application/json")
@@ -100,20 +101,6 @@ defmodule WotexLabWorkbenchWeb.HostedInvestigationQueryController do
 
   defp session,
     do: "hosted-worker-" <> Base.encode16(:crypto.strong_rand_bytes(12), case: :lower)
-
-  defp json(%DateTime{} = value), do: DateTime.to_iso8601(value)
-
-  defp json(value) when is_map(value),
-    do: Map.new(value, fn {key, item} -> {json_key(key), json(item)} end)
-
-  defp json(value) when is_list(value), do: Enum.map(value, &json/1)
-  defp json(value) when is_atom(value), do: Atom.to_string(value)
-  defp json(value) when is_tuple(value), do: json(Tuple.to_list(value))
-  defp json(value), do: value
-
-  defp json_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp json_key(key) when is_binary(key), do: key
-  defp json_key(key), do: inspect(key)
 
   defp refuse(conn, status, code) do
     conn

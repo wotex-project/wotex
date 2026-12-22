@@ -35,7 +35,14 @@ defmodule WotexLabWorkbench.Observability.QueryListener do
 
   alias Wotex.Lab.{Error, Options}
   alias Wotex.Lab.Metrics.Gateway
-  alias WotexLabWorkbench.Observability.{Inspection, OperatorListener, OperatorTransport}
+  alias WotexLabWorkbench.JsonValue
+
+  alias WotexLabWorkbench.Observability.{
+    Inspection,
+    OperatorListener,
+    OperatorTransport,
+    QueryStatus
+  }
 
   @token ~r/\A[A-Za-z0-9_-]{43,128}\z/
   @max_body_bytes 8_192
@@ -48,25 +55,6 @@ defmodule WotexLabWorkbench.Observability.QueryListener do
     output_bytes: 262_144,
     deadline_ms: 2_000,
     concurrent: 1
-  }
-  @statuses %{
-    invalid_request: 400,
-    invalid_query: 400,
-    invalid_filter: 400,
-    invalid_aggregation: 400,
-    invalid_range: 400,
-    invalid_step: 400,
-    invalid_quantile: 400,
-    clock_rollback: 409,
-    durable_refused: 502,
-    durable_invalid_response: 502,
-    unsupported_query: 422,
-    query_too_large: 422,
-    output_too_large: 422,
-    too_many_queries: 429,
-    inspection_active: 429,
-    inspection_capacity: 429,
-    deadline_exceeded: 504
   }
 
   @doc "Admits an explicit decimal port and URL-safe query token, returning only its digest."
@@ -244,7 +232,7 @@ defmodule WotexLabWorkbench.Observability.QueryListener do
   end
 
   defp respond(conn, {:ok, answer}) do
-    case Jason.encode(json(answer)) do
+    case Jason.encode(JsonValue.from(answer)) do
       {:ok, encoded} when byte_size(encoded) <= @max_response_bytes ->
         conn
         |> put_resp_content_type("application/json")
@@ -259,7 +247,7 @@ defmodule WotexLabWorkbench.Observability.QueryListener do
   defp respond(conn, {:error, %Error{} = error}), do: failure(conn, error)
 
   defp failure(conn, %Error{code: code, phase: phase, message: message}),
-    do: send_error(conn, Map.get(@statuses, code, 503), code, phase, message)
+    do: send_error(conn, QueryStatus.for_code(code), code, phase, message)
 
   defp refuse(conn, status, code, message),
     do: send_error(conn, status, code, :query_binding, message)
@@ -285,21 +273,6 @@ defmodule WotexLabWorkbench.Observability.QueryListener do
       0 -> :ok
     end
   end
-
-  defp json(%DateTime{} = value), do: DateTime.to_iso8601(value)
-
-  defp json(value) when is_map(value),
-    do: Map.new(value, fn {key, item} -> {json_key(key), json(item)} end)
-
-  defp json(value) when is_list(value), do: Enum.map(value, &json/1)
-  defp json(value) when is_boolean(value) or is_nil(value), do: value
-  defp json(value) when is_atom(value), do: Atom.to_string(value)
-  defp json(value) when is_tuple(value), do: json(Tuple.to_list(value))
-  defp json(value), do: value
-
-  defp json_key(key) when is_atom(key), do: Atom.to_string(key)
-  defp json_key(key) when is_binary(key), do: key
-  defp json_key(key), do: inspect(key)
 
   defp unavailable, do: Error.new(:history_unavailable, :query, "metric history is unavailable")
 

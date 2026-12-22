@@ -21,7 +21,7 @@ defmodule WotexLabWorkbench.Control do
   alias Wotex.Lab.{Error, Scenario}
   alias Wotex.Lab.Evidence.Record
   alias Wotex.Lab.Metrics.{Catalogue, Gateway}
-  alias WotexLabWorkbench.{Experiments, Room, Run, Runs}
+  alias WotexLabWorkbench.{Experiments, JsonValue, Room, Run, Runs}
 
   @max_deadline_ms 30_000
   @query_limits %{
@@ -307,7 +307,7 @@ defmodule WotexLabWorkbench.Control do
 
       try do
         case await(gateway, monitor, Gateway.query(gateway, request)) do
-          {:ok, answer} -> {:ok, json(answer)}
+          {:ok, answer} -> {:ok, JsonValue.from(answer)}
           {:error, %Error{}} = error -> error
         end
       after
@@ -362,14 +362,6 @@ defmodule WotexLabWorkbench.Control do
       0 -> :ok
     end
   end
-
-  defp json(%DateTime{} = value), do: DateTime.to_iso8601(value)
-  defp json(value) when is_map(value), do: Map.new(value, fn {k, v} -> {to_string(k), json(v)} end)
-  defp json(value) when is_list(value), do: Enum.map(value, &json/1)
-  defp json(value) when is_tuple(value), do: json(Tuple.to_list(value))
-  defp json(value) when is_boolean(value) or is_nil(value), do: value
-  defp json(value) when is_atom(value), do: Atom.to_string(value)
-  defp json(value), do: value
 
   @doc "Returns the complete versioned metric catalogue as JSON-compatible data."
   @spec metrics_catalogue() :: map()
