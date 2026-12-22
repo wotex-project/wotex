@@ -148,7 +148,7 @@ defmodule Wotex.Nx.OutputSchema do
     end
   end
 
-  @doc "Returns the stable inert output kinds accepted by the decoder."
+  @doc "Lists the kinds of output that can be decoded."
   @spec kinds() :: nonempty_list(kind())
   def kinds, do: @kinds
 

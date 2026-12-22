@@ -10,7 +10,7 @@ defmodule Wotex.Nx.ActionProposal do
   what happened.
   """
 
-  @typedoc "A caller-identified, timestamped Action proposal and its inert input value."
+  @typedoc "A proposed Action with an ID, a time and its input. Nothing is done with it."
   @opaque t :: %__MODULE__{
             id: String.t(),
             thing_id: String.t(),
@@ -23,7 +23,7 @@ defmodule Wotex.Nx.ActionProposal do
   @enforce_keys [:id, :thing_id, :action_name, :input, :proposed_at, :metadata]
   defstruct @enforce_keys
 
-  @doc "Returns the action proposal fields as a plain map; a read-only view, not an admission boundary."
+  @doc "Returns the fields as a map. They are not checked again."
   @spec to_map(t()) :: map()
   def to_map(%__MODULE__{} = value), do: Map.from_struct(value)
 end

@@ -9,7 +9,7 @@ defmodule Wotex.Nx.Prediction do
   store it as if it were measured.
   """
 
-  @typedoc "A timestamped numerical prediction that has no canonical-state authority."
+  @typedoc "A predicted number with a time. It is not a measured value."
   @opaque t :: %__MODULE__{
             id: String.t(),
             thing_id: String.t(),
@@ -35,7 +35,7 @@ defmodule Wotex.Nx.Prediction do
   ]
   defstruct @enforce_keys
 
-  @doc "Returns the prediction fields as a plain map; a read-only view, not an admission boundary."
+  @doc "Returns the fields as a map. They are not checked again."
   @spec to_map(t()) :: map()
   def to_map(%__MODULE__{} = value), do: Map.from_struct(value)
 end

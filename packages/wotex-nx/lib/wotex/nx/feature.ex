@@ -36,7 +36,7 @@ defmodule Wotex.Nx.Feature do
     :allow_non_finite?
   ]
 
-  @typedoc "An affordance-bound numerical feature with explicit conversion and quality policy."
+  @typedoc "One input of a model: an affordance, its unit and which quality is good enough."
   @opaque t :: %__MODULE__{
             name: String.t(),
             thing_id: String.t(),

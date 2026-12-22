@@ -9,7 +9,7 @@ defmodule Wotex.Nx.Anomaly do
   This is the opinion of a model, not an Event of the Thing.
   """
 
-  @typedoc "An auditable anomaly score and the explicit rule used to classify it."
+  @typedoc "A score that says how unusual something is, with the rule that was used."
   @opaque t :: %__MODULE__{
             id: String.t(),
             thing_id: String.t(),
@@ -37,7 +37,7 @@ defmodule Wotex.Nx.Anomaly do
   ]
   defstruct @enforce_keys
 
-  @doc "Returns the anomaly fields as a plain map; a read-only view, not an admission boundary."
+  @doc "Returns the fields as a map. They are not checked again."
   @spec to_map(t()) :: map()
   def to_map(%__MODULE__{} = value), do: Map.from_struct(value)
 end

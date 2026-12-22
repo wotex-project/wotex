@@ -17,7 +17,7 @@ defmodule Wotex.Nx.Window do
   @new_options [:start, :step, :count, :strategy, :max_age]
   @resample_options [:max_observations, :max_work]
 
-  @typedoc "A clock-free temporal grid and its deterministic selection policy."
+  @typedoc "A series of times and the rule to choose an observation for each."
   @opaque t :: %__MODULE__{
             start: integer(),
             step: pos_integer(),

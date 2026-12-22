@@ -23,7 +23,7 @@ defmodule Wotex.Nx.Encoded do
 
   alias Wotex.Nx.Schema
 
-  @typedoc "A lazy batch plus the schema, ordering, timestamps, and provenance that produced it."
+  @typedoc "A batch, with its schema, order, times and the observations it came from."
   @opaque t :: %__MODULE__{
             batch: Nx.Batch.t(),
             schema: Schema.t(),
@@ -61,7 +61,7 @@ defmodule Wotex.Nx.Encoded do
   @spec timestamps(t()) :: [integer()]
   def timestamps(%__MODULE__{timestamps: timestamps}), do: timestamps
 
-  @doc "Returns the per-row provenance maps (feature name to source observation id) in batch order."
+  @doc "Returns for each row which observation each feature came from."
   @spec provenance(t()) :: [map()]
   def provenance(%__MODULE__{provenance: provenance}), do: provenance
 
