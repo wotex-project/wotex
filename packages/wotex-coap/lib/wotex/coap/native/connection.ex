@@ -36,29 +36,19 @@ defmodule Wotex.CoAP.Native.Connection do
 
   use GenServer
 
-  alias Wotex.CoAP.{Error, NativeBackend, Security, Subscription, Telemetry}
-  alias Wotex.CoAP.Native.{Admission, Body, Command, Report, ReportLedger, Wire}
+  alias Wotex.CoAP.{Error, Subscription, Telemetry}
+  alias Wotex.CoAP.Native.{Admission, Body, Command, Options, Report, ReportLedger, Wire}
 
-  @keys [:host, :port, :timeout, :owner, :security, :native_backend]
   @maximum_frame_bytes 131_071
   @maximum_counter 0xFFFFFFFFFFFFFFFF
   @ready_timeout 5_000
   @close_timeout 350
   @cleanup_timeout 1_000
   @native_cleanup_timeout 550
-  @maximum_body_bytes 1_048_576
   @maximum_body_chunk_bytes 32_768
-  @mutating_methods [:post, :put, :delete]
 
-  @typedoc "Validated startup values for one native generation."
-  @type config :: %{
-          host: String.t(),
-          port: 1..65_535,
-          timeout: 1..60_000,
-          owner: pid(),
-          security: Security.t(),
-          native_backend: NativeBackend.t()
-        }
+  @typedoc "Checked startup settings. See `Wotex.CoAP.Native.Options`."
+  @type config :: Options.config()
 
   @doc "Starts the OSCORE program and opens the connection."
   @spec start(keyword()) :: {:ok, pid()} | {:error, Error.t()}
@@ -131,8 +121,8 @@ defmodule Wotex.CoAP.Native.Connection do
 
     case identity(pid) do
       {:owned, generation, admission} ->
-        with {:ok, maximum_body_bytes} <- request_options(options),
-             :ok <- valid_request(parameters, generation, timeout),
+        with {:ok, maximum_body_bytes} <- Options.request_options(options),
+             :ok <- Options.valid_request(parameters, generation, timeout),
              {:ok, lease} <- admit(admission, pid, generation, deadline) do
           await_request(
             pid,
@@ -165,7 +155,7 @@ defmodule Wotex.CoAP.Native.Connection do
       when is_integer(timeout) and timeout in 1..60_000 do
     deadline = now() + timeout
 
-    with {:ok, config} <- observation_options(path, receiver, options) do
+    with {:ok, config} <- Options.observation(path, receiver, options) do
       case identity(pid) do
         {:owned, generation, _} ->
           safe_observe(pid, generation, config, deadline, timeout)
@@ -204,25 +194,7 @@ defmodule Wotex.CoAP.Native.Connection do
 
   @doc "Validates native startup options and executable identity without starting a Port."
   @spec config(term()) :: {:ok, config()} | {:error, Error.t()}
-  def config(options) do
-    with {:ok, values} <- options(options, %{}),
-         :ok <- host(Map.get(values, :host)),
-         :ok <- port(Map.get(values, :port, 5683)),
-         :ok <- timeout(Map.get(values, :timeout, 5_000)),
-         :ok <- owner(Map.get(values, :owner, self())),
-         :ok <- oscore(Map.get(values, :security)),
-         {:ok, backend} <- NativeBackend.verify(Map.get(values, :native_backend)) do
-      {:ok,
-       %{
-         host: values.host,
-         port: Map.get(values, :port, 5683),
-         timeout: Map.get(values, :timeout, 5_000),
-         owner: Map.get(values, :owner, self()),
-         security: values.security,
-         native_backend: backend
-       }}
-    end
-  end
+  def config(options), do: Options.config(options)
 
   @impl GenServer
   def init({creator, config}) do
@@ -1421,82 +1393,6 @@ defmodule Wotex.CoAP.Native.Connection do
   defp close_result({:ok, nil}), do: :ok
   defp close_result({:error, %Error{}} = result), do: result
 
-  defp valid_request(parameters, generation, timeout) do
-    with {:ok, request} <- request_parameters(parameters, "body"),
-         {:ok, command} <- Command.new(generation),
-         {:ok, _, _, _} <- Command.encode(command, :request, request, timeout),
-         do: :ok,
-         else: (_ -> failure(:invalid_request))
-  end
-
-  defp request_parameters(parameters, body_id) do
-    allowed = [:method, :path, :confirmable, :accept, :content_format, :payload]
-
-    with true <- Map.keys(parameters) -- allowed == [],
-         :ok <- valid_payload(parameters) do
-      request = Map.delete(parameters, :payload)
-
-      if Map.has_key?(parameters, :payload),
-        do: {:ok, Map.put(request, :body_id, body_id)},
-        else: {:ok, request}
-    else
-      _ -> :error
-    end
-  end
-
-  defp valid_payload(parameters) do
-    case Map.fetch(parameters, :payload) do
-      :error -> :ok
-      {:ok, payload} when is_binary(payload) and byte_size(payload) <= @maximum_body_bytes -> :ok
-      _ -> :error
-    end
-  end
-
-  defp observation_options(path, receiver, options) do
-    with {:ok, values} <- observation_values(options, %{}),
-         true <- is_pid(receiver) and node(receiver) == node() and Process.alive?(receiver),
-         {:ok, _} <- Wotex.CoAP.message(%{method: :get, path: path}),
-         true <- is_boolean(Map.get(values, :renew, true)),
-         true <- is_boolean(Map.get(values, :confirmable, true)),
-         true <- Map.get(values, :observation_kind, :property) in [:property, :event],
-         true <-
-           is_integer(Map.get(values, :max_queue_length, 1000)) and
-             Map.get(values, :max_queue_length, 1000) in 1..10_000,
-         true <-
-           is_nil(Map.get(values, :accept)) or
-             (is_integer(Map.get(values, :accept)) and Map.get(values, :accept) in 0..65_535) do
-      parameters = %{
-        path: path,
-        confirmable: Map.get(values, :confirmable, true),
-        observation_kind: Map.get(values, :observation_kind, :property),
-        renew: Map.get(values, :renew, true)
-      }
-
-      parameters =
-        if is_nil(Map.get(values, :accept)),
-          do: parameters,
-          else: Map.put(parameters, :accept, values.accept)
-
-      {:ok,
-       %{
-         parameters: parameters,
-         receiver: receiver,
-         max_queue_length: Map.get(values, :max_queue_length, 1000)
-       }}
-    else
-      _ -> failure(:invalid_observation_options)
-    end
-  end
-
-  defp observation_values([], values), do: {:ok, values}
-
-  defp observation_values([{key, value} | rest], values)
-       when key in [:renew, :max_queue_length, :confirmable, :accept, :observation_kind] and
-              not is_map_key(values, key),
-       do: observation_values(rest, Map.put(values, key, value))
-
-  defp observation_values(_, _), do: failure(:invalid_observation_options)
-
   defp safe_observe(pid, generation, config, deadline, timeout) do
     GenServer.call(pid, {:observe, generation, config, deadline}, timeout + 100)
   catch
@@ -1552,7 +1448,7 @@ defmodule Wotex.CoAP.Native.Connection do
   defp request_call_failure(code, parameters, lease) do
     error = Error.new(code)
 
-    if mutating?(parameters) and Admission.cancel_unsubmitted(lease) == :submitted,
+    if Options.mutating?(parameters) and Admission.cancel_unsubmitted(lease) == :submitted,
       do: {:error, Error.with_effect(error, :unknown)},
       else: {:error, error}
   end
@@ -1604,13 +1500,13 @@ defmodule Wotex.CoAP.Native.Connection do
       Admission.closing?(state.admission) -> :connection_closed
       not Process.alive?(caller) or deadline <= now() -> :timeout
       not is_nil(state.observation) -> :observation_active
-      bounded_call(parameters) == :error -> :invalid_request
+      Options.bounded_call(parameters) == :error -> :invalid_request
       true -> nil
     end
   end
 
   defp put_call(state, parameters, deadline, lease, caller, from) do
-    {:ok, parameters, maximum_body_bytes} = bounded_call(parameters)
+    {:ok, parameters, maximum_body_bytes} = Options.bounded_call(parameters)
     monitor = Process.monitor(caller)
     timer = Process.send_after(self(), {:expire_call, lease}, max(deadline - now(), 0))
 
@@ -1698,7 +1594,7 @@ defmodule Wotex.CoAP.Native.Connection do
   defp dispatch_body_begin(state, lease, parameters, payload) do
     case allocate_body(state) do
       {:ok, body_id, state} ->
-        {:ok, request} = request_parameters(parameters, body_id)
+        {:ok, request} = Options.request_parameters(parameters, body_id)
 
         active = %{
           operation: :request,
@@ -1849,35 +1745,12 @@ defmodule Wotex.CoAP.Native.Connection do
   end
 
   defp call_result({:error, %Error{} = error}, parameters, lease) do
-    if mutating?(parameters) and Admission.cancel_unsubmitted(lease) == :submitted,
+    if Options.mutating?(parameters) and Admission.cancel_unsubmitted(lease) == :submitted,
       do: {:error, Error.with_effect(error, :unknown)},
       else: {:error, error}
   end
 
   defp call_result(result, _, _), do: result
-
-  defp mutating?(%{method: method}), do: method in @mutating_methods
-  defp mutating?(_), do: false
-
-  defp request_options(options), do: request_options(options, @maximum_body_bytes)
-
-  defp request_options([], maximum), do: {:ok, maximum}
-
-  defp request_options([{:max_body_size, value}], @maximum_body_bytes)
-       when is_integer(value) and value in @maximum_body_chunk_bytes..@maximum_body_bytes,
-       do: {:ok, value}
-
-  defp request_options(_, _), do: failure(:invalid_request)
-
-  defp bounded_call({parameters, maximum_body_bytes})
-       when is_map(parameters) and is_integer(maximum_body_bytes) and
-              maximum_body_bytes in @maximum_body_chunk_bytes..@maximum_body_bytes,
-       do: {:ok, parameters, maximum_body_bytes}
-
-  defp bounded_call(parameters) when is_map(parameters),
-    do: {:ok, parameters, @maximum_body_bytes}
-
-  defp bounded_call(_), do: :error
 
   defp body_limit(%{"event" => "body_begin", "length" => length}, maximum)
        when is_integer(length) and length > maximum,
@@ -2054,42 +1927,6 @@ defmodule Wotex.CoAP.Native.Connection do
         failure(:cleanup_timeout)
     end
   end
-
-  defp options([], values), do: {:ok, values}
-
-  defp options([{key, value} | rest], values)
-       when key in @keys and not is_map_key(values, key),
-       do: options(rest, Map.put(values, key, value))
-
-  defp options(_, _), do: failure(:invalid_options)
-
-  defp host(value) when is_binary(value) and byte_size(value) in 1..45 do
-    if String.valid?(value) and :binary.match(value, <<0>>) == :nomatch do
-      case :inet.parse_address(String.to_charlist(value)) do
-        {:ok, _} -> :ok
-        _ -> failure(:invalid_host)
-      end
-    else
-      failure(:invalid_host)
-    end
-  end
-
-  defp host(_), do: failure(:invalid_host)
-
-  defp port(value) when is_integer(value) and value in 1..65_535, do: :ok
-  defp port(_), do: failure(:invalid_port)
-
-  defp timeout(value) when is_integer(value) and value in 1..60_000, do: :ok
-  defp timeout(_), do: failure(:invalid_timeout)
-
-  defp owner(value) when is_pid(value) and node(value) == node() do
-    if Process.alive?(value), do: :ok, else: failure(:invalid_owner)
-  end
-
-  defp owner(_), do: failure(:invalid_owner)
-
-  defp oscore(%Security{mode: :oscore} = security), do: Security.validate(security)
-  defp oscore(_), do: failure(:unsupported_security)
 
   defp now, do: System.monotonic_time(:millisecond)
   defp failure(code), do: {:error, Error.new(code)}
