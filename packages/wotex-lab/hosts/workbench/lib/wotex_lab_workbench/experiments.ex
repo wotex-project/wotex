@@ -315,4 +315,11 @@ defmodule WotexLabWorkbench.Experiments do
        path: "/" <> parameter.name
      )}
   end
+
+  @doc "Returns the short name of an experiment."
+  @spec label(term()) :: String.t()
+  def label("thermal"), do: "Thermal"
+  def label("window_anomaly"), do: "Anomaly"
+  def label("smart_room"), do: "Smart room"
+  def label(_), do: "Experiment"
 end

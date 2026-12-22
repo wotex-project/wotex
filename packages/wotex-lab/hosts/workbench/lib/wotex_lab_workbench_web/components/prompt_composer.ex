@@ -75,4 +75,21 @@ defmodule WotexLabWorkbenchWeb.Components.PromptComposer do
     </section>
     """
   end
+
+  @doc "Explains why a question about a run can or cannot be asked now."
+  @spec reason(map(), boolean()) :: String.t()
+  def reason(%{state: :running}, _),
+    do: "Read-only investigation running; leaving this view cancels its owner-bound worker."
+
+  def reason(%{state: :idle}, true),
+    do: "Trusted-local only; one bounded read-only investigation, with no Action capability."
+
+  def reason(%{state: :idle}, false),
+    do: "Run an experiment before asking about its evidence."
+
+  def reason(%{state: :busy}, _),
+    do: "Another trusted-local investigation is running; this host does not queue prompts."
+
+  def reason(_, _),
+    do: "No investigation provider is configured."
 end
