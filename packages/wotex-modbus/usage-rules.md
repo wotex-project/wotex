@@ -1,36 +1,40 @@
 # Wotex Modbus usage rules
 
-These rules describe the completed WMB.01–WMB.11 contract. The package
-catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-modbus/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Open the owned Modbus TCP connection with an explicit numeric host, port,
-  unit identifier and finite deadline. Do not share its socket outside the
-  package.
-- Use only functions 1, 2, 3, 4, 5, 6, 15 and 16 through validated commands.
-  Specify zero-based offset, quantity or values and keep the command's unit
-  identifier authoritative.
-- Serialize exchanges through the owned connection so MBAP transaction
-  identifiers and responses remain correlated and bounded.
-- Specify scalar kind, register width, byte order and word order for conversion;
-  raw registers contain no semantic type information.
-- For the optional packed-decimal projection, register the exact
-  `Wotex.Modbus.RegisterCodec` contract and configuration schema. Supply width,
-  byte/word order, sign convention and scale explicitly. Decoded values are
-  inert; the projection grants no connection or write authority.
-- For process decoding, start one supervised Host per qualified driver.
-  Supply the exact admitted Plan. Clock and policy callbacks consume the
-  startup budget and must return promptly. Wait for ready before decoding.
-  Submit bounded bytes and flat metadata through
-  `Wotex.Runtime.Codec.decode/5` one request at a time. Overlapping calls
-  return `overloaded` without queuing. Readiness and stop each admit one
-  outstanding call per Host. A submitted stop survives caller exit. Keep the grant
-  fenced on unconfirmed cleanup.
-  Size both handshake frames and include LF in every frame budget.
-  A local frame refusal leaves the sequence available. A returned
-  decimal must reconstruct the exact requested registers. Treat a
-  mismatch as a terminal protocol fault.
-  Reference codecs supply no operating-system enforcement.
-- Never automatically retry a write. A timeout may leave effect unknown, and a
-  protocol acknowledgement does not prove physical state.
-- Authentication, encryption, polling, Modbus RTU and application device policy
-  are outside the final WMB contract.
+## Connections
+
+- Pass a numeric IP address, port, unit ID and timeout.
+- Close each session with `disconnect/1`, and do not use its socket directly.
+- Keep Modbus on a protected network. The protocol has no login or encryption.
+
+## Requests
+
+- Count from 0 in `Wotex.Modbus` functions and in `Wotex.Modbus.Command`. Forms count
+  from 1 unless `modv:zeroBasedAddressing` is `true`.
+- State the number type, byte order and word order. Registers do not say what they hold.
+- Never retry a write automatically. After `effect: :unknown`, read the value first.
+- A successful reply does not prove that the equipment acted.
+- Schedule polling in your application.
+
+## Packed decimals
+
+- Give `Wotex.Modbus.RegisterCodec` the width, byte order, word order, sign and scale.
+  It does not guess.
+- Register it with `Wotex.Runtime.Codec` yourself.
+
+## Decoding in another program
+
+These apply only to `Wotex.Modbus.RegisterCodec.Host`.
+
+- Start one supervised Host for each driver, with the approved Plan.
+- Call `Host.await_ready/1` before decoding. Return quickly from clock and policy
+  callbacks, because their time counts.
+- Send one request at a time through `Wotex.Runtime.Codec.decode/5`. A second one gets
+  `overloaded`; it does not wait.
+- Frame limits include the final newline.
+- After a `protocol_fault`, start a new Host. If cleanup could not be confirmed, do not
+  reuse its resource.
+- The driver must isolate the program. The Host and the reference decoders do not.

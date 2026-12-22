@@ -1,29 +1,27 @@
 defmodule Wotex.Modbus do
   @moduledoc """
-  Executes the supported Modbus TCP function subset through an explicit session.
+  Reads and controls equipment over Modbus TCP.
 
-  `Wotex.Modbus` provides lifecycle, native request, typed convenience, and
-  compatibility functions. `connect/1` opens one caller-owned
-  `Wotex.Modbus.Connection`; `request/2` sends a validated
-  `Wotex.Modbus.Command`; and `disconnect/1` closes the exact connection.
-  Helpers cover function codes 1, 2, 3, 4, 5, 6, 15, and 16, including
-  explicit floating-point register conversion.
+  Open a session with `connect/1`, use the read and write functions, then call
+  `disconnect/1`. Addresses count from 0. For full control over a request, build a
+  `Wotex.Modbus.Command` and pass it to `request/2`.
 
-  ## Execution boundary
+  A session belongs to the process that opened it and handles one request at a time.
+  The host must be a numeric IP address.
 
-  Loading this module opens no socket. The consumer supplies the numeric TCP
-  endpoint, Unit Identifier, deadline, authorization policy, and supervision.
-  Requests on a session are serialized. Writes are never retried silently, and
-  failures report when their effect may be unknown. The package does not
-  implement RTU or serial transport, Modbus Security, polling, or physical
-  certification.
+  Writes are never repeated. Once a write has been sent, any failure has
+  `effect: :unknown`, because the device may have carried it out.
+
+  `profile/0` describes the same features to Wotex Runtime, which uses them through
+  `Wotex.Modbus.Transport`. Serial connections, Modbus Security and polling are not
+  supported. Loading the package opens no connection.
   """
 
   import Kernel, except: [send: 2]
   alias Wotex.Modbus.{Address, Command, Connection, Error, Session, Value}
   @writes [:write_coil, :write_coils, :write_holding_register, :write_holding_registers]
 
-  @doc "Returns the pure Runtime profile for the implemented native Modbus TCP binding."
+  @doc "Returns the Runtime profile for Modbus TCP."
   @spec profile() :: Wotex.Runtime.BindingProfile.t()
   def profile do
     {:ok, profile} =
@@ -76,7 +74,7 @@ defmodule Wotex.Modbus do
     }
   end
 
-  @doc "Opens a linked, explicitly owned connection to a numeric IP address."
+  @doc "Opens a connection that belongs to the calling process."
   @spec connect(keyword()) :: {:ok, Session.t()} | {:error, term()}
   def connect(opts) do
     with {:ok, config} <- Connection.config(opts),
@@ -86,7 +84,7 @@ defmodule Wotex.Modbus do
     end
   end
 
-  @doc "Executes a typed command through its owning connection."
+  @doc "Sends a command and returns its result."
   @spec request(Session.t(), Command.t()) :: {:ok, term()} | {:error, Error.t()}
   def request(session, command) do
     with :ok <- Session.validate(session),
@@ -94,7 +92,7 @@ defmodule Wotex.Modbus do
          do: Connection.request(session.pid, command, session.timeout)
   end
 
-  @doc "Dispatches legacy-shaped read and write message maps through validated commands."
+  @doc "Sends a request described by a map with `:type`, `:address` and one input."
   @spec send(Session.t(), map()) :: {:ok, term()} | :ok | {:error, Error.t()}
   def send(session, %{type: operation, address: address} = message)
       when map_size(message) == 3 do
@@ -107,19 +105,19 @@ defmodule Wotex.Modbus do
 
   def send(_, _), do: {:error, Error.new(:invalid_message)}
 
-  @doc "Closes all resources owned by this session; repeated calls succeed."
+  @doc "Closes a session. Closing it again is not an error."
   @spec disconnect(Session.t()) :: :ok | {:error, Error.t()}
   def disconnect(session) do
     with :ok <- Session.validate(session), do: Connection.close(session.pid)
   end
 
-  @doc "Reads holding register zero as the compatibility health probe."
+  @doc "Checks that the device answers by reading holding register 0."
   @spec health_check(Session.t()) :: {:ok, :healthy} | {:error, Error.t()}
   def health_check(session) do
     with {:ok, [_]} <- read_holding_registers(session, 0, 1), do: {:ok, :healthy}
   end
 
-  @doc "Probes health using a validated read command, retaining its unit and address."
+  @doc "Checks that the device answers a read command that you choose."
   @spec health_check(Session.t(), Command.t()) :: {:ok, :healthy} | {:error, Error.t()}
   def health_check(session, command) do
     with :ok <- Session.validate(session),
@@ -133,68 +131,68 @@ defmodule Wotex.Modbus do
     end
   end
 
-  @doc "Modbus has no unsolicited receive operation in this profile."
+  @doc "Always returns `:not_supported`: Modbus devices only answer requests."
   @spec receive(term(), term()) :: {:error, Error.t()}
   def receive(_, _), do: {:error, Error.new(:not_supported)}
 
-  @doc "Polling scheduling belongs to the consumer."
+  @doc "Always returns `:not_supported`. Schedule polling in your application."
   @spec subscribe(term(), term()) :: :not_supported
   def subscribe(_, _), do: :not_supported
 
-  @doc "No native subscription is created by this profile."
+  @doc "Always returns `:not_supported`, because there are no subscriptions."
   @spec unsubscribe(term(), term()) :: :not_supported
   def unsubscribe(_, _), do: :not_supported
 
-  @doc "Reads an IEEE754 float using explicit big-endian register order."
+  @doc "Reads a 32-bit float from two holding registers, high word first."
   @spec read_float(Session.t(), term()) :: {:ok, float()} | {:error, Error.t()}
   def read_float(session, address) do
     with {:ok, registers} <- read_holding_registers(session, address, 2),
          do: Value.decode(registers, :float32)
   end
 
-  @doc "Writes an IEEE754 float as two holding registers, without retry."
+  @doc "Writes a 32-bit float to two holding registers, high word first."
   @spec write_float(Session.t(), term(), term()) :: :ok | {:error, Error.t()}
   def write_float(session, address, value) do
     with {:ok, registers} <- Value.encode(value, :float32),
          do: write_holding_registers(session, address, registers)
   end
 
-  @doc "Executes read holding registers with validated address and function limits."
+  @doc "Reads `quantity` holding registers as 16-bit integers."
   @spec read_holding_registers(Session.t(), term(), term()) :: {:ok, term()} | {:error, Error.t()}
   def read_holding_registers(session, address, count),
     do: execute_helper(session, :read_holding_registers, address, count)
 
-  @doc "Executes read input registers with validated address and function limits."
+  @doc "Reads `quantity` input registers as 16-bit integers."
   @spec read_input_registers(Session.t(), term(), term()) :: {:ok, term()} | {:error, Error.t()}
   def read_input_registers(session, address, count),
     do: execute_helper(session, :read_input_registers, address, count)
 
-  @doc "Executes read coils with validated address and function limits."
+  @doc "Reads `quantity` coils as booleans."
   @spec read_coils(Session.t(), term(), term()) :: {:ok, term()} | {:error, Error.t()}
   def read_coils(session, address, count),
     do: execute_helper(session, :read_coils, address, count)
 
-  @doc "Executes read discrete inputs with validated address and function limits."
+  @doc "Reads `quantity` discrete inputs as booleans."
   @spec read_discrete_inputs(Session.t(), term(), term()) :: {:ok, term()} | {:error, Error.t()}
   def read_discrete_inputs(session, address, count),
     do: execute_helper(session, :read_discrete_inputs, address, count)
 
-  @doc "Executes write holding register with validated address and function limits."
+  @doc "Writes one holding register."
   @spec write_holding_register(Session.t(), term(), term()) :: :ok | {:error, Error.t()}
   def write_holding_register(session, address, value),
     do: write_helper(session, :write_holding_register, address, value)
 
-  @doc "Executes write holding registers with validated address and function limits."
+  @doc "Writes a list of 16-bit integers to consecutive holding registers."
   @spec write_holding_registers(Session.t(), term(), term()) :: :ok | {:error, Error.t()}
   def write_holding_registers(session, address, values),
     do: write_helper(session, :write_holding_registers, address, values)
 
-  @doc "Executes write coil with validated address and function limits."
+  @doc "Switches one coil on or off."
   @spec write_coil(Session.t(), term(), term()) :: :ok | {:error, Error.t()}
   def write_coil(session, address, value),
     do: write_helper(session, :write_coil, address, value)
 
-  @doc "Executes write coils with validated address and function limits."
+  @doc "Switches consecutive coils on or off."
   @spec write_coils(Session.t(), term(), term()) :: :ok | {:error, Error.t()}
   def write_coils(session, address, values),
     do: write_helper(session, :write_coils, address, values)
