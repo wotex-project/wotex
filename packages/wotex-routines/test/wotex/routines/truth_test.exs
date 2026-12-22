@@ -87,4 +87,15 @@ defmodule Wotex.Routines.TruthTest do
     assert {:error, %Error{}} = Profile.new(Map.put(context.profile, :extra, nil))
     assert {:error, %Error{}} = Profile.to_map(struct!(Profile, data: nil))
   end
+
+  test "the internal fold agrees with the checked function for every short list", c do
+    truths = [true, false, "unknown"]
+    pairs = for a <- truths, b <- truths, do: [a, b]
+    triples = for a <- truths, pair <- pairs, do: [a | pair]
+
+    for operation <- ~w(all any), values <- Enum.map(truths, &[&1]) ++ pairs ++ triples do
+      assert {:ok, Truth.fold(operation, values)} ==
+               Truth.combine(operation, values, c.profile, c.limits)
+    end
+  end
 end

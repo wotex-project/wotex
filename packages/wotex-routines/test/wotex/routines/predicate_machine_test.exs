@@ -73,7 +73,7 @@ defmodule Wotex.Routines.PredicateMachineTest do
     assert {:error, %Error{code: :predicate_bound}} = run([], %{}, c)
   end
 
-  defp run(code, values, c), do: PredicateMachine.run(code, values, c.profile, c.limits)
+  defp run(code, values, c), do: PredicateMachine.run(code, values, c.profile)
 
   defp tree(0, random), do: leaf(random)
 

@@ -22,7 +22,7 @@ defmodule Wotex.Routines.Evaluation do
          {:ok, snapshot} <- Snapshot.new(snapshot, program, profile, limits),
          {:ok, time} <- Time.new(time, limits) do
       values = ObservationView.values(data, snapshot.data, time.data, limits)
-      PredicateMachine.run(data["ir"]["condition"], values, profile, limits)
+      PredicateMachine.run(data["ir"]["condition"], values, profile)
     end
   end
 end

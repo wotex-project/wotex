@@ -215,7 +215,7 @@ defmodule Wotex.Routines.Execution do
   end
 
   defp predicate(code, state),
-    do: PredicateMachine.run(code, state.values, state.profile, state.limits)
+    do: PredicateMachine.run(code, state.values, state.profile)
 
   defp put(state, node, record),
     do: %{state | records: Map.put(state.records, node["path"], record)}

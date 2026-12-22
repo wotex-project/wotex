@@ -22,7 +22,7 @@ defmodule Wotex.Routines.Pending do
   end
 
   defp gate(code, node, state) do
-    with {:ok, truth} <- PredicateMachine.run(code, state.values, state.profile, state.limits) do
+    with {:ok, truth} <- PredicateMachine.run(code, state.values, state.profile) do
       if truth == true, do: visit(node, state), else: {:ok, []}
     end
   end

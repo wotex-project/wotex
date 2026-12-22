@@ -118,6 +118,28 @@ defmodule Wotex.Routines.AnalysisTest do
     refute inspect(result) =~ options.maude_path
   end
 
+  test "wrong options are refused before the model is prepared", c do
+    good = options()
+
+    for bad <- [
+          nil,
+          [],
+          %{},
+          Map.delete(good, :deadline_ms),
+          Map.put(good, :extra, true),
+          %{good | deadline_ms: 1.5},
+          %{good | maude_path: nil},
+          %{good | maude_path: ""},
+          %{good | maude_path: "maude"},
+          %{good | maude_path: "/maude" <> <<0>>},
+          %{good | maude_path: "/" <> <<255>>},
+          %{good | maude_path: "/" <> String.duplicate("a", 4096)}
+        ] do
+      assert {:error, %Error{code: :invalid_analysis_options}} =
+               Analysis.run(:not_a_model, c.request, bad, c.profile, c.limits)
+    end
+  end
+
   test "every expected subject and the entire native model are checked before any backend", c do
     for key <- Map.keys(c.request["binding"]) do
       changed = put_in(c.request, ["binding", key], digest("changed"))
