@@ -1,9 +1,12 @@
 defmodule Wotex.Profiles.Proposal do
   @moduledoc """
-  A bounded inert interpretation proposal retaining complete reader provenance.
+  A converted value, with where and when it came from.
 
-  Construction checks representation and explicit limits. It does not establish
-  producer custody, semantic correspondence, source trust or consumer admission.
+  It has the Property or Event, the unit, the value, its quality, the source, both times and the
+  digest of the profile.
+
+  `new/2` checks the form. It cannot know whether the source is genuine or the conversion was
+  done with the right profile. To be sure, convert the raw value yourself.
   """
 
   alias Wotex.Profiles.{Error, Grammar, Limits, Report, Unit}

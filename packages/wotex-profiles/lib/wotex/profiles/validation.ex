@@ -1,5 +1,12 @@
 defmodule Wotex.Profiles.Validation do
-  @moduledoc "One shared deterministic profile-bundle validator for authoring, CI, import and explicit capture checks."
+  @moduledoc """
+  Checks a profile file and reports everything that is wrong.
+
+  Use the same check when you write a profile, in CI and when you import one, so that they always
+  agree. With a capture, it also checks whether the profile fits that device.
+
+  `mix wotex.profiles.validate` does this for a file.
+  """
 
   alias Wotex.Profiles.{AuthoringCandidate, Compiler, Error, Finalizer, ValidationReport}
 

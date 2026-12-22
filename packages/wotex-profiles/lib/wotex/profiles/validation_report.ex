@@ -1,5 +1,11 @@
 defmodule Wotex.Profiles.ValidationReport do
-  @moduledoc "Bounded deterministic authoring diagnostics tied to exact candidate and contract identities."
+  @moduledoc """
+  The result of checking a profile.
+
+  `"disposition"` says whether it can be used, and each message has a place in the file. The same
+  file and contract always give the same report. If there are too many messages, the report says
+  that some are missing.
+  """
 
   alias Wotex.Profiles.{Contract, Envelope, Error, Grammar}
 

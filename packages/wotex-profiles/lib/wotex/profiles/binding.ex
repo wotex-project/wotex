@@ -1,10 +1,13 @@
 defmodule Wotex.Profiles.Binding do
   @moduledoc """
-  An explicit installed selector, operation and raw-value contract registration.
+  Says how a protocol addresses a value, for example with a register number.
 
-  Digest verification establishes immutable correspondence to this registration,
-  not decoder correctness or device qualification. No reference selects a module,
-  starts a transport or supplies an instance route.
+  It has the form of an address, the operations, the form of a raw value and the decoders. You
+  install a binding together with the code that talks to the device; a profile refers to it by
+  its digest.
+
+  The digest shows that it is the same binding. It does not show that the code is right. A
+  binding never selects or starts code.
   """
 
   alias Wotex.Profiles.{Error, Grammar, Schema}

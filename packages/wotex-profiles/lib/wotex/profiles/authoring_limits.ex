@@ -1,5 +1,10 @@
 defmodule Wotex.Profiles.AuthoringLimits do
-  @moduledoc "Complete explicit reader, candidate, diagnostic and work budgets for profile authoring."
+  @moduledoc """
+  Limits for checking a profile that someone wrote.
+
+  They cover reading JSON, the size of the profile, the number of messages, the size of the
+  report and the amount of work. All are required.
+  """
 
   alias Wotex.Profiles.{Error, Grammar, Limits}
 

@@ -1,5 +1,9 @@
 defmodule Wotex.Profiles.Definitions do
-  @moduledoc "Bounded explicitly supplied descriptors, without discovering or scanning a catalogue."
+  @moduledoc """
+  A list of definitions, checked together.
+
+  Supply all definitions that a profile needs. None are searched for.
+  """
 
   alias Wotex.Profiles.{Definition, Error, Grammar, Limits}
 

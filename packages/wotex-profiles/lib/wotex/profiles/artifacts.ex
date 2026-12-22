@@ -1,5 +1,10 @@
 defmodule Wotex.Profiles.Artifacts do
-  @moduledoc "Installed compile-time authoring schemas, rule table and semantic release identity; no runtime I/O."
+  @moduledoc """
+  The schemas and rules for profiles that are part of this version of the package.
+
+  They are read when the package is compiled, not while it runs. `current/0` returns them, for
+  example to put in a `Wotex.Profiles.Contract`.
+  """
 
   @directory Path.expand("../../../priv/authoring", __DIR__)
   @files ~w(profile definition draft bundle semantic-rules)

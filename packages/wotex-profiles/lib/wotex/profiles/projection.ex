@@ -1,5 +1,12 @@
 defmodule Wotex.Profiles.Projection do
-  @moduledoc "Inert capture-bound plans with retained explicit inputs for deterministic regeneration."
+  @moduledoc """
+  A compiled profile for one device, ready for converting values.
+
+  `Wotex.Profiles.Compiler.compile/4` returns this, and `Wotex.Profiles.Interpreter` uses it. It
+  belongs to one capture. If the device was replaced, read a new capture and compile again.
+
+  The inputs are kept, and `to_map/2` checks them again.
+  """
 
   alias Wotex.Profiles.{Compiler, Error, Grammar, Limits}
 

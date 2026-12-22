@@ -1,10 +1,13 @@
 defmodule Wotex.Profiles.Interpreter do
   @moduledoc """
-  Exact mechanical projection of supplied decoded reports into inert proposals.
+  Turns a raw value from a device into a typed one.
 
-  Retained input, capture, source quality and receipt provenance are explicit.
-  A proposal makes no source-authenticity, freshness, qualification or authority
-  claim. No transport, clock, store, registry or effect is consulted.
+  `project/3` takes a compiled profile and a report: the raw value with its source, times and
+  quality. The result is a `Wotex.Profiles.Proposal`. The value is converted exactly or not at
+  all.
+
+  It is called a proposal because your application decides whether to accept it. This module does
+  not know whether the source can be trusted or the value is too old.
   """
 
   alias Wotex.Profiles.{Arithmetic, Binding, Error, Instance, Limits, Projection, Proposal, Report}

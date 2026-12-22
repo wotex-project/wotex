@@ -1,9 +1,13 @@
 defmodule Wotex.Profiles.Capture do
   @moduledoc """
-  Supplied immutable capture fields tied to one installed binding and epoch.
+  What you read from a device to find out which model it is.
 
-  A verified digest checks internal correspondence, not source authenticity,
-  model truth, current enrollment or physical qualification. No device is read.
+  `"fields"` has the values that the binding asks for, such as a manufacturer code, and
+  `"capture_epoch"` says when you read them. Read them again when the device may have been
+  replaced.
+
+  A device can say anything. A capture that matches a profile does not prove that the device is
+  genuine.
   """
 
   alias Wotex.Profiles.{Binding, Error, Grammar}

@@ -1,5 +1,9 @@
 defmodule Wotex.Profiles.Finalized do
-  @moduledoc "Derived canonical bundle bytes and separate original-draft, bundle and contract identities."
+  @moduledoc """
+  A finished profile, ready to publish.
+
+  `bundle_bytes` is the file. The digests tell you which draft and contract it was made from.
+  """
 
   @enforce_keys [:bundle_bytes, :draft_sha256, :bundle_sha256, :contract_sha256]
   defstruct [:bundle_bytes, :draft_sha256, :bundle_sha256, :contract_sha256]

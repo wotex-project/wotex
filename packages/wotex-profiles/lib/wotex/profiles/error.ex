@@ -1,5 +1,10 @@
 defmodule Wotex.Profiles.Error do
-  @moduledoc "Fixed, payload-free refusal from an external-profile boundary."
+  @moduledoc """
+  An error from this package.
+
+  `code` says what is wrong and `path` where. It never contains the value itself, so you can log
+  it.
+  """
   @enforce_keys [:code, :path]
   defstruct [:code, :path]
   @type t :: %__MODULE__{code: atom(), path: String.t()}

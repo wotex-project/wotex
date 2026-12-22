@@ -1,10 +1,18 @@
 defmodule Wotex.Profiles.Profile do
   @moduledoc """
-  Bounded external profile data with separate raw and semantic identities.
+  Says which values a device model has, and how to read each one.
 
-  Parsing retains the original-byte SHA-256. Construction from a map or native
-  value rechecks data and recomputes semantic identity, setting raw identity to
-  nil. An annotation, digest or fingerprint establishes no device qualification.
+  | Function | Use |
+  | --- | --- |
+  | `parse/2` | Read a profile from a file. `raw_sha256` is the digest of its bytes |
+  | `new/2` | Create one from a map. `raw_sha256` is `nil` |
+  | `reference/2` | How others refer to it |
+
+  `semantic_sha256` is the digest of the contents. It stays the same if only the layout of the
+  file changes.
+
+  A profile says what the author believes about a model. It does not prove anything about your
+  device.
   """
   alias Wotex.Profiles.{Error, Grammar, Parser, Reader}
 

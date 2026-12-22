@@ -1,10 +1,16 @@
 defmodule Wotex.Profiles.Compiler do
   @moduledoc """
-  Bounded selected-closure compilation into inert interpretation plans.
+  Checks that a profile, its definitions and bindings fit together.
 
-  Installed bindings, contracts, profile data and capture are explicit input.
-  No function selects executable code, discovers a device, installs trust or
-  authorizes an interaction. Consumers retain exact producer-artifact pins.
+  | Function | Use |
+  | --- | --- |
+  | `check/3` | Check a profile without a device |
+  | `compile/4` | Also compare it with a capture of a device, and make it ready for converting values |
+  | `references/3` | List which definitions and bindings it needs |
+  | `identity/0` | The version of this compiler |
+
+  You supply everything that the profile refers to. Nothing is looked up, and no code is loaded.
+  A compiled profile does not give permission to use a device.
   """
 
   alias Wotex.Profiles.{Capture, Checked, Closure, Error, Grammar, Instance, Projection}

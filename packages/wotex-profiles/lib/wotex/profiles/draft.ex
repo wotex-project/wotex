@@ -1,5 +1,13 @@
 defmodule Wotex.Profiles.Draft do
-  @moduledoc "Pure local-reference finalization of bounded consumer-owned profile drafts; no model facts are guessed."
+  @moduledoc """
+  Finishes a profile that someone wrote by hand.
+
+  In a draft, the parts refer to each other by a local name. `finalize/2` replaces these names by
+  digests and checks the result. It returns a `Wotex.Profiles.Finalized`, or a report that says
+  what is wrong. Missing facts are never guessed.
+
+  `mix wotex.profiles.finalize` does the same for a file.
+  """
 
   alias Wotex.Profiles.{
     AuthoringCandidate,

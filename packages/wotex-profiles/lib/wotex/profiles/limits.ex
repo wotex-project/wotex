@@ -1,5 +1,9 @@
 defmodule Wotex.Profiles.Limits do
-  @moduledoc "Complete caller-selected limits for one bounded profile closure; no defaults or catalogue scan."
+  @moduledoc """
+  Limits for one profile and everything that it needs.
+
+  All eight are required and there are no defaults. Each has a highest allowed value.
+  """
   alias Wotex.Profiles.Error
 
   @ceilings %{

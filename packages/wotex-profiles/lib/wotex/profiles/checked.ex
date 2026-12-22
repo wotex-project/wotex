@@ -1,5 +1,13 @@
 defmodule Wotex.Profiles.Checked do
-  @moduledoc "Static checked plans with explicit retained inputs for regeneration; no capture or authority."
+  @moduledoc """
+  A profile that was checked without a device.
+
+  `Wotex.Profiles.Compiler.check/3` returns this. It is useful when you write or import a
+  profile. To convert values you need a `Wotex.Profiles.Projection`, which also needs a capture
+  of the device.
+
+  The inputs are kept, and `to_map/2` checks them again.
+  """
 
   alias Wotex.Profiles.{Compiler, Error, Grammar, Limits}
 

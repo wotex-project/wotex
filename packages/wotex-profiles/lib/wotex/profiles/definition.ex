@@ -1,10 +1,12 @@
 defmodule Wotex.Profiles.Definition do
   @moduledoc """
-  A consumer-supplied semantic descriptor, bounded DataSchema and quantity unit.
+  Says what a value means: its type, quantity and unit.
 
-  Quantity identifiers are opaque input, never a built-in sensor enum. These
-  constructors check structure and integrity; installed behavior, model truth
-  and physical qualification remain separate obligations.
+  For example "a temperature in degrees Celsius, a whole number of tenths". You choose the names of
+  quantities; this package has no list of sensors.
+
+  Creating one checks its form. A profile refers to it by its digest, so a changed definition is
+  another definition.
   """
   alias Wotex.Profiles.{Error, Grammar, Parser, Reader}
 

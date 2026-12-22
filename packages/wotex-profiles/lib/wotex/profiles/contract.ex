@@ -1,10 +1,13 @@
 defmodule Wotex.Profiles.Contract do
   @moduledoc """
-  Installed authoring grammar and explicit consumer binding, contract and limit selections.
+  What a profile author may use: bindings, decoders, schemas, rules and limits.
 
-  Contract integrity is separate from trust, source/model correctness and current
-  consumer admission. Export, parse and native reuse compare the exact installed
-  artifact set before any candidate schema execution.
+  Export a contract from your application with `export/4` and give the file to the author. They
+  can then check a profile with `mix wotex.profiles.validate`, without your application.
+
+  A contract belongs to one version of this package. It is refused if the schemas or rules are
+  not the same as the ones installed here. It does not say that a profile is right about the real
+  device.
   """
 
   alias Wotex.Profiles.{Artifacts, AuthoringLimits, Binding, Envelope, Error, Grammar, Limits}

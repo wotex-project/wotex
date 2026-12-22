@@ -1,10 +1,17 @@
 defmodule Wotex.Profiles.Unit do
   @moduledoc """
-  Exact supplied quantity coordinates without a built-in quantity catalogue.
+  A unit, and exact conversion to another one.
 
-  Dimensions are ordered metre, kilogram, second, ampere, kelvin, mole, candela.
-  A coordinate maps to `x * scale_n / scale_d + offset_n / offset_d`.
-  Construction checks canonical reduced signed-64 rationals; it grants no trust.
+  A unit has a quantity, a dimension and how to get to the base unit:
+
+      base = value * scale_n / scale_d + offset_n / offset_d
+
+  These are whole numbers, so nothing is rounded. The fractions must be as small as possible and
+  fit in signed 64 bits. The dimension is a list of powers in this order: metre, kilogram, second,
+  ampere, kelvin, mole and candela.
+
+  Convert only between units of the same quantity. There is no list of quantities; you define
+  them.
   """
 
   alias Wotex.Profiles.{Arithmetic, Error, Grammar, Limits, Numeric}
