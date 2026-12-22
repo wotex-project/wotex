@@ -3,7 +3,7 @@
 `Wotex.Lab.Graph` over its real subject: this Lab checkout with the
 documentation tree `Wotex.Lab.Documentation` locates, the specification
 catalogue decoded before the run, a fixed source revision and a fixed
-generation time. For this run the graph has 238 nodes and 522
+generation time. For this run the graph has 250 nodes and 526
 edges. The subject changes with the repository, so results from
 different commits are not directly comparable.
 
@@ -89,47 +89,47 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">render llms.txt</td>
-    <td style="white-space: nowrap; text-align: right">70.06 K</td>
-    <td style="white-space: nowrap; text-align: right">14.27 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;32.62%</td>
-    <td style="white-space: nowrap; text-align: right">13.08 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">26.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">66.83 K</td>
+    <td style="white-space: nowrap; text-align: right">14.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;51.23%</td>
+    <td style="white-space: nowrap; text-align: right">13.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">27.25 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">answer every ownership question</td>
-    <td style="white-space: nowrap; text-align: right">11.65 K</td>
-    <td style="white-space: nowrap; text-align: right">85.86 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.09%</td>
-    <td style="white-space: nowrap; text-align: right">84.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">104.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">10.63 K</td>
+    <td style="white-space: nowrap; text-align: right">94.11 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;26.95%</td>
+    <td style="white-space: nowrap; text-align: right">90.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">244.06 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">render asyncapi.yaml</td>
-    <td style="white-space: nowrap; text-align: right">7.50 K</td>
-    <td style="white-space: nowrap; text-align: right">133.29 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;53.23%</td>
-    <td style="white-space: nowrap; text-align: right">85.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">268.14 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">6.57 K</td>
+    <td style="white-space: nowrap; text-align: right">152.14 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;49.64%</td>
+    <td style="white-space: nowrap; text-align: right">182.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">294.92 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">render ecosystem.ttl (Turtle)</td>
-    <td style="white-space: nowrap; text-align: right">0.21 K</td>
-    <td style="white-space: nowrap; text-align: right">4801.83 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.42%</td>
-    <td style="white-space: nowrap; text-align: right">4654.33 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">5548.47 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.137 K</td>
+    <td style="white-space: nowrap; text-align: right">7299.66 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.75%</td>
+    <td style="white-space: nowrap; text-align: right">7322.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">7720.52 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">generate</td>
-    <td style="white-space: nowrap; text-align: right">0.0447 K</td>
-    <td style="white-space: nowrap; text-align: right">22349.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.03%</td>
-    <td style="white-space: nowrap; text-align: right">21820.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">27587.74 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.0294 K</td>
+    <td style="white-space: nowrap; text-align: right">34057.49 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.85%</td>
+    <td style="white-space: nowrap; text-align: right">33736.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">40661.67 &micro;s</td>
   </tr>
 
 </table>
@@ -144,32 +144,32 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">render llms.txt</td>
-    <td style="white-space: nowrap;text-align: right">70.06 K</td>
+    <td style="white-space: nowrap;text-align: right">66.83 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">answer every ownership question</td>
-    <td style="white-space: nowrap; text-align: right">11.65 K</td>
-    <td style="white-space: nowrap; text-align: right">6.02x</td>
+    <td style="white-space: nowrap; text-align: right">10.63 K</td>
+    <td style="white-space: nowrap; text-align: right">6.29x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">render asyncapi.yaml</td>
-    <td style="white-space: nowrap; text-align: right">7.50 K</td>
-    <td style="white-space: nowrap; text-align: right">9.34x</td>
+    <td style="white-space: nowrap; text-align: right">6.57 K</td>
+    <td style="white-space: nowrap; text-align: right">10.17x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">render ecosystem.ttl (Turtle)</td>
-    <td style="white-space: nowrap; text-align: right">0.21 K</td>
-    <td style="white-space: nowrap; text-align: right">336.41x</td>
+    <td style="white-space: nowrap; text-align: right">0.137 K</td>
+    <td style="white-space: nowrap; text-align: right">487.85x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">generate</td>
-    <td style="white-space: nowrap; text-align: right">0.0447 K</td>
-    <td style="white-space: nowrap; text-align: right">1565.77x</td>
+    <td style="white-space: nowrap; text-align: right">0.0294 K</td>
+    <td style="white-space: nowrap; text-align: right">2276.12x</td>
   </tr>
 
 </table>
@@ -196,17 +196,17 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">render asyncapi.yaml</td>
-    <td style="white-space: nowrap">204.73 KB</td>
-    <td>30.4x</td>
+    <td style="white-space: nowrap">193.63 KB</td>
+    <td>28.75x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">render ecosystem.ttl (Turtle)</td>
-    <td style="white-space: nowrap">5371.47 KB</td>
-    <td>797.62x</td>
+    <td style="white-space: nowrap">6046.97 KB</td>
+    <td>897.93x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">generate</td>
-    <td style="white-space: nowrap">10695.81 KB</td>
-    <td>1588.24x</td>
+    <td style="white-space: nowrap">15505.36 KB</td>
+    <td>2302.42x</td>
   </tr>
 </table>

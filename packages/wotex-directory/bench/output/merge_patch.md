@@ -72,20 +72,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">MergePatch.apply</td>
-    <td style="white-space: nowrap; text-align: right">501.50 K</td>
-    <td style="white-space: nowrap; text-align: right">1.99 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;281.83%</td>
-    <td style="white-space: nowrap; text-align: right">1.75 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">4.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">478.22 K</td>
+    <td style="white-space: nowrap; text-align: right">2.09 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;289.75%</td>
+    <td style="white-space: nowrap; text-align: right">1.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">3.92 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">Directory.patch (merge, revalidation, replacement)</td>
-    <td style="white-space: nowrap; text-align: right">6.92 K</td>
-    <td style="white-space: nowrap; text-align: right">144.49 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.26%</td>
-    <td style="white-space: nowrap; text-align: right">143.29 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">177.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">7.16 K</td>
+    <td style="white-space: nowrap; text-align: right">139.61 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.79%</td>
+    <td style="white-space: nowrap; text-align: right">137.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">179.02 &micro;s</td>
   </tr>
 
 </table>
@@ -100,14 +100,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">MergePatch.apply</td>
-    <td style="white-space: nowrap;text-align: right">501.50 K</td>
+    <td style="white-space: nowrap;text-align: right">478.22 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">Directory.patch (merge, revalidation, replacement)</td>
-    <td style="white-space: nowrap; text-align: right">6.92 K</td>
-    <td style="white-space: nowrap; text-align: right">72.46x</td>
+    <td style="white-space: nowrap; text-align: right">7.16 K</td>
+    <td style="white-space: nowrap; text-align: right">66.77x</td>
   </tr>
 
 </table>
@@ -129,8 +129,8 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">Directory.patch (merge, revalidation, replacement)</td>
-    <td style="white-space: nowrap">302.09 KB</td>
-    <td>63.7x</td>
+    <td style="white-space: nowrap">298.35 KB</td>
+    <td>62.91x</td>
   </tr>
 </table>
 
@@ -152,20 +152,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">MergePatch.apply</td>
-    <td style="white-space: nowrap; text-align: right">29.57 K</td>
-    <td style="white-space: nowrap; text-align: right">33.82 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;11.61%</td>
-    <td style="white-space: nowrap; text-align: right">32.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">44.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">32.57 K</td>
+    <td style="white-space: nowrap; text-align: right">30.70 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.83%</td>
+    <td style="white-space: nowrap; text-align: right">30.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">38.79 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">Directory.patch (merge, revalidation, replacement)</td>
-    <td style="white-space: nowrap; text-align: right">1.10 K</td>
-    <td style="white-space: nowrap; text-align: right">910.99 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.36%</td>
-    <td style="white-space: nowrap; text-align: right">911.75 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">988.72 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.19 K</td>
+    <td style="white-space: nowrap; text-align: right">840.46 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.87%</td>
+    <td style="white-space: nowrap; text-align: right">836.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">941.35 &micro;s</td>
   </tr>
 
 </table>
@@ -180,14 +180,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">MergePatch.apply</td>
-    <td style="white-space: nowrap;text-align: right">29.57 K</td>
+    <td style="white-space: nowrap;text-align: right">32.57 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">Directory.patch (merge, revalidation, replacement)</td>
-    <td style="white-space: nowrap; text-align: right">1.10 K</td>
-    <td style="white-space: nowrap; text-align: right">26.94x</td>
+    <td style="white-space: nowrap; text-align: right">1.19 K</td>
+    <td style="white-space: nowrap; text-align: right">27.37x</td>
   </tr>
 
 </table>
@@ -209,8 +209,8 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">Directory.patch (merge, revalidation, replacement)</td>
-    <td style="white-space: nowrap">2.03 MB</td>
-    <td>29.84x</td>
+    <td style="white-space: nowrap">1.98 MB</td>
+    <td>29.14x</td>
   </tr>
 </table>
 
@@ -232,20 +232,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">MergePatch.apply</td>
-    <td style="white-space: nowrap; text-align: right">3.06 K</td>
+    <td style="white-space: nowrap; text-align: right">3.01 K</td>
     <td style="white-space: nowrap; text-align: right">0.33 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.91%</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;9.67%</td>
     <td style="white-space: nowrap; text-align: right">0.33 ms</td>
-    <td style="white-space: nowrap; text-align: right">0.45 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.50 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">Directory.patch (merge, revalidation, replacement)</td>
     <td style="white-space: nowrap; text-align: right">0.134 K</td>
     <td style="white-space: nowrap; text-align: right">7.48 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1.66%</td>
-    <td style="white-space: nowrap; text-align: right">7.47 ms</td>
-    <td style="white-space: nowrap; text-align: right">7.80 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.63%</td>
+    <td style="white-space: nowrap; text-align: right">7.57 ms</td>
+    <td style="white-space: nowrap; text-align: right">8.23 ms</td>
   </tr>
 
 </table>
@@ -260,14 +260,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">MergePatch.apply</td>
-    <td style="white-space: nowrap;text-align: right">3.06 K</td>
+    <td style="white-space: nowrap;text-align: right">3.01 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">Directory.patch (merge, revalidation, replacement)</td>
     <td style="white-space: nowrap; text-align: right">0.134 K</td>
-    <td style="white-space: nowrap; text-align: right">22.88x</td>
+    <td style="white-space: nowrap; text-align: right">22.47x</td>
   </tr>
 
 </table>
@@ -289,7 +289,7 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">Directory.patch (merge, revalidation, replacement)</td>
-    <td style="white-space: nowrap">18.50 MB</td>
-    <td>26.42x</td>
+    <td style="white-space: nowrap">18.04 MB</td>
+    <td>25.76x</td>
   </tr>
 </table>

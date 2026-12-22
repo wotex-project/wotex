@@ -86,38 +86,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">digest: canonical encoding and SHA-256</td>
-    <td style="white-space: nowrap; text-align: right">325.89</td>
-    <td style="white-space: nowrap; text-align: right">3.07 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.47%</td>
-    <td style="white-space: nowrap; text-align: right">3.03 ms</td>
-    <td style="white-space: nowrap; text-align: right">3.46 ms</td>
+    <td style="white-space: nowrap; text-align: right">707.87</td>
+    <td style="white-space: nowrap; text-align: right">1.41 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.83%</td>
+    <td style="white-space: nowrap; text-align: right">1.37 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.98 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new: validate and scan</td>
-    <td style="white-space: nowrap; text-align: right">242.29</td>
-    <td style="white-space: nowrap; text-align: right">4.13 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.10%</td>
-    <td style="white-space: nowrap; text-align: right">4.10 ms</td>
-    <td style="white-space: nowrap; text-align: right">4.43 ms</td>
+    <td style="white-space: nowrap; text-align: right">234.59</td>
+    <td style="white-space: nowrap; text-align: right">4.26 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.87%</td>
+    <td style="white-space: nowrap; text-align: right">4.21 ms</td>
+    <td style="white-space: nowrap; text-align: right">4.83 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">from_map: read back</td>
-    <td style="white-space: nowrap; text-align: right">238.92</td>
-    <td style="white-space: nowrap; text-align: right">4.19 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.46%</td>
-    <td style="white-space: nowrap; text-align: right">4.17 ms</td>
-    <td style="white-space: nowrap; text-align: right">5.02 ms</td>
+    <td style="white-space: nowrap; text-align: right">220.71</td>
+    <td style="white-space: nowrap; text-align: right">4.53 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.47%</td>
+    <td style="white-space: nowrap; text-align: right">4.42 ms</td>
+    <td style="white-space: nowrap; text-align: right">5.85 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">digest the fixture tree</td>
-    <td style="white-space: nowrap; text-align: right">20.71</td>
-    <td style="white-space: nowrap; text-align: right">48.28 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.36%</td>
-    <td style="white-space: nowrap; text-align: right">47.80 ms</td>
-    <td style="white-space: nowrap; text-align: right">55.46 ms</td>
+    <td style="white-space: nowrap; text-align: right">17.39</td>
+    <td style="white-space: nowrap; text-align: right">57.51 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;9.59%</td>
+    <td style="white-space: nowrap; text-align: right">55.39 ms</td>
+    <td style="white-space: nowrap; text-align: right">69.16 ms</td>
   </tr>
 
 </table>
@@ -132,26 +132,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">digest: canonical encoding and SHA-256</td>
-    <td style="white-space: nowrap;text-align: right">325.89</td>
+    <td style="white-space: nowrap;text-align: right">707.87</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new: validate and scan</td>
-    <td style="white-space: nowrap; text-align: right">242.29</td>
-    <td style="white-space: nowrap; text-align: right">1.35x</td>
+    <td style="white-space: nowrap; text-align: right">234.59</td>
+    <td style="white-space: nowrap; text-align: right">3.02x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">from_map: read back</td>
-    <td style="white-space: nowrap; text-align: right">238.92</td>
-    <td style="white-space: nowrap; text-align: right">1.36x</td>
+    <td style="white-space: nowrap; text-align: right">220.71</td>
+    <td style="white-space: nowrap; text-align: right">3.21x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">digest the fixture tree</td>
-    <td style="white-space: nowrap; text-align: right">20.71</td>
-    <td style="white-space: nowrap; text-align: right">15.73x</td>
+    <td style="white-space: nowrap; text-align: right">17.39</td>
+    <td style="white-space: nowrap; text-align: right">40.71x</td>
   </tr>
 
 </table>
@@ -168,23 +168,23 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">digest: canonical encoding and SHA-256</td>
-    <td style="white-space: nowrap">5.09 MB</td>
+    <td style="white-space: nowrap">3.06 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">new: validate and scan</td>
     <td style="white-space: nowrap">1.78 MB</td>
-    <td>0.35x</td>
+    <td>0.58x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">from_map: read back</td>
     <td style="white-space: nowrap">1.87 MB</td>
-    <td>0.37x</td>
+    <td>0.61x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">digest the fixture tree</td>
     <td style="white-space: nowrap">9.71 MB</td>
-    <td>1.91x</td>
+    <td>3.17x</td>
   </tr>
 </table>
 
@@ -206,38 +206,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">digest: canonical encoding and SHA-256</td>
-    <td style="white-space: nowrap; text-align: right">2.26 K</td>
-    <td style="white-space: nowrap; text-align: right">442.36 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;11.57%</td>
-    <td style="white-space: nowrap; text-align: right">425.96 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">644.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">5.23 K</td>
+    <td style="white-space: nowrap; text-align: right">191.14 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;14.74%</td>
+    <td style="white-space: nowrap; text-align: right">187.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">361.09 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new: validate and scan</td>
-    <td style="white-space: nowrap; text-align: right">1.64 K</td>
-    <td style="white-space: nowrap; text-align: right">609.99 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.28%</td>
-    <td style="white-space: nowrap; text-align: right">608.29 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">675.59 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.60 K</td>
+    <td style="white-space: nowrap; text-align: right">624.43 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.47%</td>
+    <td style="white-space: nowrap; text-align: right">617.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">810.18 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">from_map: read back</td>
-    <td style="white-space: nowrap; text-align: right">1.58 K</td>
-    <td style="white-space: nowrap; text-align: right">634.72 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.46%</td>
-    <td style="white-space: nowrap; text-align: right">629.83 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">743.65 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.50 K</td>
+    <td style="white-space: nowrap; text-align: right">666.69 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.50%</td>
+    <td style="white-space: nowrap; text-align: right">651.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">872.55 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">digest the fixture tree</td>
-    <td style="white-space: nowrap; text-align: right">0.190 K</td>
-    <td style="white-space: nowrap; text-align: right">5264.49 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.25%</td>
-    <td style="white-space: nowrap; text-align: right">5235.67 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">5799.93 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.164 K</td>
+    <td style="white-space: nowrap; text-align: right">6103.55 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.80%</td>
+    <td style="white-space: nowrap; text-align: right">5856.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">9005.66 &micro;s</td>
   </tr>
 
 </table>
@@ -252,26 +252,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">digest: canonical encoding and SHA-256</td>
-    <td style="white-space: nowrap;text-align: right">2.26 K</td>
+    <td style="white-space: nowrap;text-align: right">5.23 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new: validate and scan</td>
-    <td style="white-space: nowrap; text-align: right">1.64 K</td>
-    <td style="white-space: nowrap; text-align: right">1.38x</td>
+    <td style="white-space: nowrap; text-align: right">1.60 K</td>
+    <td style="white-space: nowrap; text-align: right">3.27x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">from_map: read back</td>
-    <td style="white-space: nowrap; text-align: right">1.58 K</td>
-    <td style="white-space: nowrap; text-align: right">1.43x</td>
+    <td style="white-space: nowrap; text-align: right">1.50 K</td>
+    <td style="white-space: nowrap; text-align: right">3.49x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">digest the fixture tree</td>
-    <td style="white-space: nowrap; text-align: right">0.190 K</td>
-    <td style="white-space: nowrap; text-align: right">11.9x</td>
+    <td style="white-space: nowrap; text-align: right">0.164 K</td>
+    <td style="white-space: nowrap; text-align: right">31.93x</td>
   </tr>
 
 </table>
@@ -288,23 +288,23 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">digest: canonical encoding and SHA-256</td>
-    <td style="white-space: nowrap">773.16 KB</td>
+    <td style="white-space: nowrap">470.69 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">new: validate and scan</td>
     <td style="white-space: nowrap">274.03 KB</td>
-    <td>0.35x</td>
+    <td>0.58x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">from_map: read back</td>
     <td style="white-space: nowrap">288.24 KB</td>
-    <td>0.37x</td>
+    <td>0.61x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">digest the fixture tree</td>
     <td style="white-space: nowrap">1267.42 KB</td>
-    <td>1.64x</td>
+    <td>2.69x</td>
   </tr>
 </table>
 
@@ -326,38 +326,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">digest: canonical encoding and SHA-256</td>
-    <td style="white-space: nowrap; text-align: right">11.11 K</td>
-    <td style="white-space: nowrap; text-align: right">89.97 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.74%</td>
-    <td style="white-space: nowrap; text-align: right">89.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">116.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">27.61 K</td>
+    <td style="white-space: nowrap; text-align: right">36.22 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.45%</td>
+    <td style="white-space: nowrap; text-align: right">35.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">46.54 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new: validate and scan</td>
-    <td style="white-space: nowrap; text-align: right">7.76 K</td>
-    <td style="white-space: nowrap; text-align: right">128.81 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;15.85%</td>
-    <td style="white-space: nowrap; text-align: right">126.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">164.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">7.57 K</td>
+    <td style="white-space: nowrap; text-align: right">132.15 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;16.20%</td>
+    <td style="white-space: nowrap; text-align: right">126.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">183.64 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">from_map: read back</td>
-    <td style="white-space: nowrap; text-align: right">7.57 K</td>
-    <td style="white-space: nowrap; text-align: right">132.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.45%</td>
-    <td style="white-space: nowrap; text-align: right">132.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">162.13 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">6.90 K</td>
+    <td style="white-space: nowrap; text-align: right">144.84 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;14.90%</td>
+    <td style="white-space: nowrap; text-align: right">141.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">232.36 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">digest the fixture tree</td>
-    <td style="white-space: nowrap; text-align: right">2.23 K</td>
-    <td style="white-space: nowrap; text-align: right">447.61 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.70%</td>
-    <td style="white-space: nowrap; text-align: right">442.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">536.97 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1.78 K</td>
+    <td style="white-space: nowrap; text-align: right">563.15 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;26.30%</td>
+    <td style="white-space: nowrap; text-align: right">514.94 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1224.17 &micro;s</td>
   </tr>
 
 </table>
@@ -372,26 +372,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">digest: canonical encoding and SHA-256</td>
-    <td style="white-space: nowrap;text-align: right">11.11 K</td>
+    <td style="white-space: nowrap;text-align: right">27.61 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new: validate and scan</td>
-    <td style="white-space: nowrap; text-align: right">7.76 K</td>
-    <td style="white-space: nowrap; text-align: right">1.43x</td>
+    <td style="white-space: nowrap; text-align: right">7.57 K</td>
+    <td style="white-space: nowrap; text-align: right">3.65x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">from_map: read back</td>
-    <td style="white-space: nowrap; text-align: right">7.57 K</td>
-    <td style="white-space: nowrap; text-align: right">1.47x</td>
+    <td style="white-space: nowrap; text-align: right">6.90 K</td>
+    <td style="white-space: nowrap; text-align: right">4.0x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">digest the fixture tree</td>
-    <td style="white-space: nowrap; text-align: right">2.23 K</td>
-    <td style="white-space: nowrap; text-align: right">4.98x</td>
+    <td style="white-space: nowrap; text-align: right">1.78 K</td>
+    <td style="white-space: nowrap; text-align: right">15.55x</td>
   </tr>
 
 </table>
@@ -408,22 +408,22 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">digest: canonical encoding and SHA-256</td>
-    <td style="white-space: nowrap">180.42 KB</td>
+    <td style="white-space: nowrap">112.38 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">new: validate and scan</td>
     <td style="white-space: nowrap">65.95 KB</td>
-    <td>0.37x</td>
+    <td>0.59x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">from_map: read back</td>
     <td style="white-space: nowrap">70.71 KB</td>
-    <td>0.39x</td>
+    <td>0.63x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">digest the fixture tree</td>
     <td style="white-space: nowrap">124.79 KB</td>
-    <td>0.69x</td>
+    <td>1.11x</td>
   </tr>
 </table>

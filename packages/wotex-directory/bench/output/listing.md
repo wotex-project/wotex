@@ -72,20 +72,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">first page</td>
-    <td style="white-space: nowrap; text-align: right">8.65 K</td>
-    <td style="white-space: nowrap; text-align: right">115.61 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.16%</td>
-    <td style="white-space: nowrap; text-align: right">114.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">136.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">9.68 K</td>
+    <td style="white-space: nowrap; text-align: right">103.30 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.38%</td>
+    <td style="white-space: nowrap; text-align: right">104.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">127.72 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">continuation page (cursor)</td>
-    <td style="white-space: nowrap; text-align: right">8.00 K</td>
-    <td style="white-space: nowrap; text-align: right">125.07 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.38%</td>
-    <td style="white-space: nowrap; text-align: right">125.54 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">145.11 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">8.60 K</td>
+    <td style="white-space: nowrap; text-align: right">116.28 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.03%</td>
+    <td style="white-space: nowrap; text-align: right">118.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">134.35 &micro;s</td>
   </tr>
 
 </table>
@@ -100,14 +100,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">first page</td>
-    <td style="white-space: nowrap;text-align: right">8.65 K</td>
+    <td style="white-space: nowrap;text-align: right">9.68 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">continuation page (cursor)</td>
-    <td style="white-space: nowrap; text-align: right">8.00 K</td>
-    <td style="white-space: nowrap; text-align: right">1.08x</td>
+    <td style="white-space: nowrap; text-align: right">8.60 K</td>
+    <td style="white-space: nowrap; text-align: right">1.13x</td>
   </tr>
 
 </table>
@@ -152,20 +152,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">continuation page (cursor)</td>
-    <td style="white-space: nowrap; text-align: right">48.20</td>
-    <td style="white-space: nowrap; text-align: right">20.75 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;0.90%</td>
-    <td style="white-space: nowrap; text-align: right">20.75 ms</td>
-    <td style="white-space: nowrap; text-align: right">21.30 ms</td>
+    <td style="white-space: nowrap; text-align: right">52.27</td>
+    <td style="white-space: nowrap; text-align: right">19.13 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;0.94%</td>
+    <td style="white-space: nowrap; text-align: right">19.11 ms</td>
+    <td style="white-space: nowrap; text-align: right">20.14 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">first page</td>
-    <td style="white-space: nowrap; text-align: right">48.13</td>
-    <td style="white-space: nowrap; text-align: right">20.78 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;0.90%</td>
-    <td style="white-space: nowrap; text-align: right">20.79 ms</td>
-    <td style="white-space: nowrap; text-align: right">21.20 ms</td>
+    <td style="white-space: nowrap; text-align: right">51.63</td>
+    <td style="white-space: nowrap; text-align: right">19.37 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.13%</td>
+    <td style="white-space: nowrap; text-align: right">19.29 ms</td>
+    <td style="white-space: nowrap; text-align: right">23.85 ms</td>
   </tr>
 
 </table>
@@ -180,14 +180,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">continuation page (cursor)</td>
-    <td style="white-space: nowrap;text-align: right">48.20</td>
+    <td style="white-space: nowrap;text-align: right">52.27</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">first page</td>
-    <td style="white-space: nowrap; text-align: right">48.13</td>
-    <td style="white-space: nowrap; text-align: right">1.0x</td>
+    <td style="white-space: nowrap; text-align: right">51.63</td>
+    <td style="white-space: nowrap; text-align: right">1.01x</td>
   </tr>
 
 </table>
@@ -232,20 +232,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">first page</td>
-    <td style="white-space: nowrap; text-align: right">193.39</td>
-    <td style="white-space: nowrap; text-align: right">5.17 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1.49%</td>
-    <td style="white-space: nowrap; text-align: right">5.17 ms</td>
-    <td style="white-space: nowrap; text-align: right">5.34 ms</td>
+    <td style="white-space: nowrap; text-align: right">206.00</td>
+    <td style="white-space: nowrap; text-align: right">4.85 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.75%</td>
+    <td style="white-space: nowrap; text-align: right">4.83 ms</td>
+    <td style="white-space: nowrap; text-align: right">5.21 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">continuation page (cursor)</td>
-    <td style="white-space: nowrap; text-align: right">191.06</td>
-    <td style="white-space: nowrap; text-align: right">5.23 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.17%</td>
-    <td style="white-space: nowrap; text-align: right">5.23 ms</td>
-    <td style="white-space: nowrap; text-align: right">5.50 ms</td>
+    <td style="white-space: nowrap; text-align: right">205.97</td>
+    <td style="white-space: nowrap; text-align: right">4.86 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1.92%</td>
+    <td style="white-space: nowrap; text-align: right">4.82 ms</td>
+    <td style="white-space: nowrap; text-align: right">5.16 ms</td>
   </tr>
 
 </table>
@@ -260,14 +260,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">first page</td>
-    <td style="white-space: nowrap;text-align: right">193.39</td>
+    <td style="white-space: nowrap;text-align: right">206.00</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">continuation page (cursor)</td>
-    <td style="white-space: nowrap; text-align: right">191.06</td>
-    <td style="white-space: nowrap; text-align: right">1.01x</td>
+    <td style="white-space: nowrap; text-align: right">205.97</td>
+    <td style="white-space: nowrap; text-align: right">1.0x</td>
   </tr>
 
 </table>
