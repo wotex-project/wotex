@@ -26,11 +26,11 @@ defmodule Wotex.Profiles.Proposal do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Returns the installed representation-contract identity, separate from artifact custody."
+  @doc "Returns the ID and SHA-256 of this format."
   @spec identity() :: %{String.t() => String.t()}
   def identity, do: @identity
 
-  @doc "Revalidates a complete proposal map or exact native value under explicit limits."
+  @doc "Checks a proposal again."
   @spec new(term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{data: data} = value, limits) when map_size(value) == 2,
     do: new(data, limits)
@@ -55,7 +55,7 @@ defmodule Wotex.Profiles.Proposal do
     end
   end
 
-  @doc "Revalidates and returns all proposal members without inferring missing provenance."
+  @doc "Checks the proposal again and returns it as a map."
   @spec to_map(term(), Limits.t() | map()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(value, limits) do
     with {:ok, checked} <- new(value, limits), do: {:ok, checked.data}

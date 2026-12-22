@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.Wotex.Profiles.Finalize do
-  @shortdoc "Finalize a profile draft against an explicit contract"
+  @shortdoc "Finishes a draft of a device profile"
   @moduledoc """
   Finishes a profile draft and writes the result to a file.
 

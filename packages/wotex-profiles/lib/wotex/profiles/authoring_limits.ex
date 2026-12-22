@@ -18,7 +18,7 @@ defmodule Wotex.Profiles.AuthoringLimits do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Revalidates all selections; no missing or ambient default is supplied."
+  @doc "Checks all limits. There are no defaults."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{data: data} = value) when map_size(value) == 2, do: new(data)
 

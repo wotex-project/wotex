@@ -10,7 +10,10 @@ defmodule Wotex.Profiles.Validation do
 
   alias Wotex.Profiles.{AuthoringCandidate, Compiler, Error, Finalizer, ValidationReport}
 
-  @doc "Checks bundle shape, exact closure and installed mechanics, then optional supplied capture; never grants admission."
+  @doc """
+  Checks a profile, everything it refers to and, if you give one, a capture. That does not
+  approve it.
+  """
   @spec check(term(), term(), term()) :: {:ok, ValidationReport.t()} | {:error, Error.t()}
   def check(bytes, contract, capture) do
     status = if capture == nil, do: "not_supplied", else: "not_checked"

@@ -18,7 +18,7 @@ defmodule Wotex.Profiles.Binding do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Computes the exact installed registration identity from the closed map without sha256."
+  @doc "Calculates the SHA-256 of a registration, without its own `sha256`."
   @spec digest(term(), term()) :: {:ok, String.t()} | {:error, Error.t()}
   def digest(data, limits) do
     with {:ok, data, limits} <- Grammar.admit(data, limits),
@@ -50,7 +50,7 @@ defmodule Wotex.Profiles.Binding do
     with {:ok, checked} <- new(value, limits), do: {:ok, checked.data}
   end
 
-  @doc "Returns the exact id, version and verified contract digest."
+  @doc "Returns the ID, version and checked SHA-256."
   @spec reference(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def reference(value, limits) do
     with {:ok, checked} <- new(value, limits),

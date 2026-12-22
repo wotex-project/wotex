@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.Wotex.Profiles.Validate do
-  @shortdoc "Validate a profile bundle against an explicit contract"
+  @shortdoc "Checks a device profile"
   @moduledoc """
   Checks a profile and prints a report as JSON.
 

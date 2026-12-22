@@ -17,7 +17,7 @@ defmodule Wotex.Profiles.Contract do
   defstruct [:data, :sha256]
   @type t :: %__MODULE__{data: map(), sha256: String.t()}
 
-  @doc "Exports the installed grammar with only explicit trusted consumer selections."
+  @doc "Makes a contract with the parts that you trust."
   @spec export(term(), term(), term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def export(bindings, contracts, limits, artifacts) do
     with {:ok, limits} <- AuthoringLimits.new(limits),
@@ -45,13 +45,13 @@ defmodule Wotex.Profiles.Contract do
     end
   end
 
-  @doc "Parses bounded contract bytes and verifies the installed artifacts and registrations."
+  @doc "Reads a contract and checks that everything in it is installed."
   @spec parse(term()) :: {:ok, t()} | {:error, Error.t()}
   def parse(bytes) do
     with {:ok, data} <- Envelope.decode(bytes), do: document(data)
   end
 
-  @doc "Revalidates an exact native Contract; a forged retained identity is refused."
+  @doc "Checks a contract again, with its SHA-256."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{data: data, sha256: digest} = value) when map_size(value) == 3 do
     with {:ok, checked} <- document(data), true <- digest == checked.sha256 do
@@ -64,7 +64,7 @@ defmodule Wotex.Profiles.Contract do
 
   def new(_), do: Error.refusal(:invalid_contract)
 
-  @doc "Returns the deterministic contract document bytes after native revalidation."
+  @doc "Checks a contract and writes it. The same contract always gives the same bytes."
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(value) do
     with {:ok, value} <- new(value), do: Envelope.encode(value.data)

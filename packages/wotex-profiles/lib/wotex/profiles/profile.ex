@@ -20,7 +20,7 @@ defmodule Wotex.Profiles.Profile do
   defstruct [:data, :raw_sha256, :semantic_sha256]
   @type t :: %__MODULE__{data: map(), raw_sha256: String.t() | nil, semantic_sha256: String.t()}
 
-  @doc "Parses bounded original bytes, refusing duplicate members and numeric rounding."
+  @doc "Reads a profile. Double keys and numbers that would be rounded are errors."
   @spec parse(term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def parse(bytes, limits) do
     with {:ok, data, limits} <- Parser.decode(bytes, limits),
@@ -29,7 +29,7 @@ defmodule Wotex.Profiles.Profile do
     end
   end
 
-  @doc "Revalidates a closed map or native Profile; native hashes are never trusted."
+  @doc "Checks a profile and calculates its SHA-256 again."
   @spec new(term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def new(value, limits) do
     with {:ok, fields} <- Reader.new(:profile, value, limits), do: {:ok, struct(__MODULE__, fields)}
@@ -41,7 +41,7 @@ defmodule Wotex.Profiles.Profile do
     with {:ok, checked} <- new(value, limits), do: {:ok, checked.data}
   end
 
-  @doc "Returns an exact reference to recomputed semantic identity, excluding annotations."
+  @doc "Returns the ID, version and calculated SHA-256. Annotations do not change it."
   @spec reference(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def reference(value, limits) do
     with {:ok, checked} <- new(value, limits) do

@@ -15,7 +15,9 @@ defmodule Wotex.Profiles.Interpreter do
   @identity %{"scale_n" => "1", "scale_d" => "1", "offset_n" => "0", "offset_d" => "1"}
   @provenance ~w(channel_id quality quality_reason continuity source_ref source_epoch sequence source_time receipt_time profile_sha256)
 
-  @doc "Revalidates the projection and report, preserving provenance and refusing stale basis or inexact values."
+  @doc """
+  Converts a report with a projection. Old data or a number that would be rounded is an error.
+  """
   @spec project(term(), term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def project(projection, report, limits) do
     with {:ok, limits} <- Limits.new(limits),

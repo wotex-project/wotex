@@ -19,7 +19,10 @@ defmodule Wotex.Profiles.Draft do
     ValidationReport
   }
 
-  @doc "Resolves the exact included DAG and derives canonical bundle bytes without approval or activation."
+  @doc """
+  Finds everything the draft refers to and writes the finished profile. That does not approve
+  it.
+  """
   @spec finalize(term(), term()) ::
           {:ok, Finalized.t() | ValidationReport.t()} | {:error, Error.t()}
   def finalize(bytes, contract) do

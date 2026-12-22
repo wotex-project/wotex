@@ -20,7 +20,7 @@ defmodule Wotex.Profiles.Unit do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Revalidates a closed map or native Unit under complete caller limits."
+  @doc "Checks a unit again."
   @spec new(term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{data: data} = value, limits) when map_size(value) == 2, do: new(data, limits)
 

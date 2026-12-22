@@ -18,7 +18,7 @@ defmodule Wotex.Profiles.Capture do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Computes the exact capture digest from its closed three-field map."
+  @doc "Calculates the SHA-256 of a capture."
   @spec digest(term(), term(), term()) :: {:ok, String.t()} | {:error, Error.t()}
   def digest(data, binding, limits) do
     with {:ok, data, limits} <- Grammar.admit(data, limits),
@@ -47,7 +47,7 @@ defmodule Wotex.Profiles.Capture do
     end
   end
 
-  @doc "Returns checked capture data under the explicit selected binding and limits."
+  @doc "Checks the capture again and returns it as a map."
   @spec to_map(term(), term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(value, binding, limits) do
     with {:ok, checked} <- new(value, binding, limits), do: {:ok, checked.data}

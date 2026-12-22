@@ -29,11 +29,11 @@ defmodule Wotex.Profiles.Compiler do
       )
   }
 
-  @doc "Returns the installed immutable compiler-contract identity, separately from archive identity."
+  @doc "Returns the ID and SHA-256 of the compiler rules. This is not the version of the package."
   @spec identity() :: %{String.t() => String.t()}
   def identity, do: @identity
 
-  @doc "Checks static mechanics and returns the exact reachable reference array used by closure identity."
+  @doc "Checks the profile and lists everything it refers to."
   @spec references(term(), term(), term()) :: {:ok, [map()]} | {:error, Error.t()}
   def references(profile, closure, limits) do
     with {:ok, state} <- Closure.prepare(profile, closure, limits),
@@ -80,7 +80,7 @@ defmodule Wotex.Profiles.Compiler do
     end
   end
 
-  @doc "Rechecks static mechanics and matches the explicit capture before creating an inert projection."
+  @doc "Checks the profile and the capture, and makes a projection."
   @spec compile(term(), term(), term(), term()) :: {:ok, Projection.t()} | {:error, Error.t()}
   def compile(profile, closure, capture, limits) do
     with {:ok, checked} <- check(profile, closure, limits),

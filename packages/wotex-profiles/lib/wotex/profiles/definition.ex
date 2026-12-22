@@ -14,7 +14,7 @@ defmodule Wotex.Profiles.Definition do
   defstruct [:data, :raw_sha256, :semantic_sha256]
   @type t :: %__MODULE__{data: map(), raw_sha256: String.t() | nil, semantic_sha256: String.t()}
 
-  @doc "Parses original descriptor bytes with exact numeric admission and raw identity."
+  @doc "Reads a definition. Numbers are never rounded."
   @spec parse(term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def parse(bytes, limits) do
     with {:ok, data, limits} <- Parser.decode(bytes, limits),
@@ -36,7 +36,7 @@ defmodule Wotex.Profiles.Definition do
     with {:ok, checked} <- new(value, limits), do: {:ok, checked.data}
   end
 
-  @doc "Returns the exact id, version and recomputed semantic digest."
+  @doc "Returns the ID, version and calculated SHA-256."
   @spec reference(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def reference(value, limits) do
     with {:ok, checked} <- new(value, limits) do

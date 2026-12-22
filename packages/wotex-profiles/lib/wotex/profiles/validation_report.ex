@@ -17,7 +17,7 @@ defmodule Wotex.Profiles.ValidationReport do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Returns checked safe diagnostics under their original supplied Contract."
+  @doc "Checks the report again and returns it as a map. Use the same contract."
   @spec to_map(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(%__MODULE__{data: data} = value, contract) when map_size(value) == 2 do
     with {:ok, contract} <- Contract.new(contract),
@@ -51,7 +51,7 @@ defmodule Wotex.Profiles.ValidationReport do
 
   def to_map(_, _), do: Error.refusal(:invalid_input, "/report")
 
-  @doc "Returns canonical JSON only after report and Contract revalidation."
+  @doc "Checks the report again and writes it as JSON with sorted keys."
   @spec encode(term(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(value, contract) do
     with {:ok, data} <- to_map(value, contract), do: Envelope.encode(data)

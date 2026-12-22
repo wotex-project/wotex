@@ -20,7 +20,7 @@ defmodule Wotex.Profiles.Limits do
   defstruct [:data]
   @type t :: %__MODULE__{data: %{String.t() => pos_integer()}}
 
-  @doc "Checks every required selection and the exact native shape against the engineering ceilings."
+  @doc "Checks that all limits are given and none is above the maximum."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{data: data} = value) when map_size(value) == 2, do: new(data)
 
