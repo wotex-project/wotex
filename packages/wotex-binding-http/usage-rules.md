@@ -1,20 +1,30 @@
 # Wotex HTTP Binding usage rules
 
-These rules describe the completed WBH.01–WBH.03 contract. The package
-catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-binding-http/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Obtain the binding profile, configuration and transport from
-  `Wotex.Binding.HTTP`, and provide `Wotex.Binding.HTTP.Client` explicitly.
-- Apply only the nine specified operation mappings and their documented HTTP
-  defaults or explicit Form method. Draft-derived mappings are package
-  behavior, not a W3C Profile or Binding Registry conformance claim.
-- Keep DNS, TLS, proxies, redirects, pools, framing, backpressure,
-  cancellation and reconnection in the client and consumer host.
-- Pass credentials only through `Wotex.Runtime.ExecutionContext`; request,
-  response, delivery and public error values remain credential-free. Redirect
-  credential audience is consumer policy.
-- Treat responses as exchange results, not proof of physical effect. Do not
-  retry or redirect an unsafe operation without explicit application policy.
-- Supervise Server-Sent Events subscriptions through Runtime. The client
-  supplies already-framed events, and close or reconnect failure remains
-  explicit rather than becoming an exactly-once guarantee.
+## Setup
+
+- Write a `Wotex.Binding.HTTP.Client`. The package contains no HTTP client.
+- Get the profile, configuration and transport from `Wotex.Binding.HTTP`.
+- Use only the operations and methods that the README lists, or the method in the Form.
+
+## In the client
+
+- Handle DNS, TLS, proxies, redirects, connection pools and reconnecting yourself.
+- Check every address before you connect, also after a redirect.
+- Use the credential for one request. Do not store it, log it or put it in a result.
+- Return `{:error, :timeout}` when the deadline passes.
+
+## Results
+
+- A successful response means that the server answered, not that a device moved.
+- Do not repeat or redirect a write or an Action unless your application knows that it is
+  safe.
+
+## Streams
+
+- Start the subscription through Wotex Runtime, under your supervisor.
+- Send complete `Wotex.Binding.HTTP.SSE.Event` values to the owner.
+- Report a lost session. Events can be missed or repeated after a reconnect.

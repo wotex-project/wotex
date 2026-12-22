@@ -1,25 +1,19 @@
 defmodule Wotex.Binding.HTTP do
   @moduledoc """
-  Caller-owned HTTP and Server-Sent Events binding for Wotex Runtime.
+  Connects Wotex Runtime to Things over HTTP and Server-Sent Events.
 
-  The package maps selected TD Forms to immutable HTTP values and delegates all
-  network activity to a consumer-supplied `Wotex.Binding.HTTP.Client`. It ships
-  no client, pool, application callback, supervisor, or credential source.
+  You provide the HTTP client as a `Wotex.Binding.HTTP.Client`. This package decides which
+  request to send and what the response means.
 
-  The public entry points form one small composition surface:
+  | Call | To get |
+  | --- | --- |
+  | `profile/0` | What the binding supports, for the Runtime profile list |
+  | `config/1` | A checked configuration with your client, headers and size limits |
+  | `transport/1` | The entry for the Runtime transport map, under `:http` |
+  | `empty_body/0` | An Action input that sends no body; `nil` sends JSON `null` |
 
-  * `profile/0` describes the supported schemes, operations, and media type to
-    Wotex Runtime.
-  * `config/1` validates the client port, static fields, and resource limits.
-  * `transport/1` returns the Runtime transport tuple for that configuration.
-  * `empty_body/0` distinguishes an absent Action body from JSON `null`.
-
-  Client callbacks receive credential material separately from immutable HTTP
-  requests. See `Wotex.Binding.HTTP.Client` for the request, subscription, and
-  close contracts and their lifecycle responsibilities.
-
-  This API implements a documented standards baseline; it does not claim W3C
-  WoT Profile conformance or registration in the pilot Binding Registry.
+  Passwords and tokens are passed to your client separately for each request, and never
+  appear in requests, results or errors. Loading the package starts nothing.
   """
 
   alias Wotex.Binding.HTTP.{Config, EmptyBody, Error, Transport}

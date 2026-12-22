@@ -1,50 +1,24 @@
 # Wotex HTTP Binding
 
-**Caller-owned HTTP and Server-Sent Events transport for Wotex Runtime.**
+Use Things over HTTP and Server-Sent Events with the HTTP client that you already have.
 
 [![Hex.pm](https://img.shields.io/hexpm/v/wotex_binding_http.svg)](https://hex.pm/packages/wotex_binding_http)
 [![HexDocs](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/wotex_binding_http)
 [![CI](https://github.com/wotex-project/wotex/actions/workflows/ci.yml/badge.svg)](https://github.com/wotex-project/wotex/actions/workflows/ci.yml)
 [![License](https://img.shields.io/hexpm/l/wotex_binding_http.svg)](https://github.com/wotex-project/wotex/blob/main/packages/wotex-binding-http/LICENSE)
 
-[Documentation](https://hexdocs.pm/wotex_binding_http) ·
-[Hex package](https://hex.pm/packages/wotex_binding_http) ·
-[Source](https://github.com/wotex-project/wotex/tree/main/packages/wotex-binding-http) ·
-[Wotex](https://wotex.io)
+A Thing Description says which address, method and headers belong to each Property, Action
+and Event. This package turns that into HTTP requests for your client, and turns the
+responses back into values.
 
----
-
-`wotex_binding_http` maps selected W3C Web of Things Thing Description (TD)
-Forms to immutable HTTP messages. A consumer-supplied client performs every
-network action, so the package adds protocol semantics without imposing a
-client library, pool, supervision tree, credential store, or deployment model.
-
-The package implements a dated standards baseline. It does **not** claim
-conformance with a W3C WoT Profile or registration in the pilot WoT Binding
-Registry. See the [standards baseline](../../docs/packages/wotex-binding-http/standards-baseline.md).
-
-## Why the client is supplied
-
-HTTP ownership is intentionally split at a narrow port:
-
-| The binding owns | The consumer client owns |
-| --- | --- |
-| TD Form and WoT operation mapping | DNS, sockets, TLS, proxies, and redirects |
-| Immutable request and response values | Connection pools and supervision |
-| Header, URI, and JSON admission limits | Deadlines and transport cancellation |
-| Runtime result and delivery mapping | SSE framing, reconnect, and backpressure |
-| Credential-free error normalization | Applying an ephemeral credential to a request |
-
-This keeps network policy in the consumer host while preserving one stable,
-testable HTTP meaning for Wotex interactions.
+It does not include an HTTP client. You write a small adapter, and your application keeps
+control of connections, TLS, passwords, redirects and retries.
 
 ## Installation
 
 Wotex HTTP Binding 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through
 Elixir 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
 in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
-Add it to your dependencies; Hex resolves `wotex` and
-`wotex_runtime` from the package's own requirements:
 
 ```elixir
 def deps do
@@ -54,204 +28,191 @@ def deps do
 end
 ```
 
-## Implement the client port
+## Write the adapter
 
-The consumer host implements `Wotex.Binding.HTTP.Client` and chooses the
-underlying HTTP library:
+This one uses `:httpc`, which comes with Erlang. Add `:inets` and `:ssl` to
+`extra_applications` in your `mix.exs`:
 
 ```elixir
-defmodule ConsumerHTTPClient do
+defmodule MyApp.HTTPClient do
   @behaviour Wotex.Binding.HTTP.Client
+
+  alias Wotex.Binding.HTTP.{Request, Response}
+  alias Wotex.Runtime.Context
+
+  @methods %{"GET" => :get, "PUT" => :put, "POST" => :post, "DELETE" => :delete}
 
   @impl true
   def request(request, credential, config) do
-    # Perform one finite request and return:
-    # {:ok, response} = Wotex.Binding.HTTP.Response.new(status, headers, body)
+    options = [timeout: timeout(request, config), autoredirect: false]
+
+    with {:ok, method} <- Map.fetch(@methods, Request.method(request)),
+         {:ok, {{_, status, _}, headers, body}} <-
+           :httpc.request(method, message(request, credential), options, body_format: :binary) do
+      Response.new(status, for({name, value} <- headers, do: {"#{name}", "#{value}"}), body)
+    else
+      :error -> {:error, :unsupported_method}
+      {:error, :timeout} -> {:error, :timeout}
+      {:error, _} -> {:error, :request_failed}
+    end
   end
 
+  # :httpc is not used for streams here. See "Follow changes" below.
   @impl true
-  def subscribe(request, credential, owner, config) do
-    # Open one SSE response and parse framing. Send every complete Event value
-    # to the Runtime subscription process as {:wotex_transport_frame, event},
-    # optionally report {:wotex_transport_status, :reconnected | :session_lost |
-    # :transport_down}, and return {:ok, opaque_handle, handshake_response}.
-    # The client does not JSON-decode event data. Monitor owner and close the
-    # exact connection on DOWN, including while establishment is pending.
-  end
+  def subscribe(_request, _credential, _owner, _config), do: {:error, :not_supported}
 
   @impl true
-  def close(opaque_handle, config) do
-    # Close exactly the SSE connection represented by opaque_handle.
+  def close(_handle, _config), do: :ok
+
+  defp message(request, credential) do
+    {types, headers} =
+      Enum.split_with(Request.headers(request), fn {name, _} -> name == "content-type" end)
+
+    headers =
+      for {name, value} <- authorization(credential) ++ headers,
+          do: {String.to_charlist(name), String.to_charlist(value)}
+
+    url = String.to_charlist(Request.uri(request))
+
+    case {Request.body(request), types} do
+      {nil, _} -> {url, headers}
+      {body, [{_, type}]} -> {url, headers, String.to_charlist(type), body}
+      {body, []} -> {url, headers, ~c"application/octet-stream", body}
+    end
+  end
+
+  defp authorization({:bearer, token}), do: [{"authorization", "Bearer " <> token}]
+  defp authorization(nil), do: []
+
+  # The time left for this call, but never more than your own limit.
+  defp timeout(request, config) do
+    deadline = Request.deadline(request)
+
+    now =
+      if is_struct(deadline, DateTime),
+        do: DateTime.utc_now(),
+        else: System.monotonic_time(:millisecond)
+
+    # Without a deadline this is :infinity, which sorts after every number.
+    min(Context.remaining_ms(deadline, now), config.timeout)
   end
 end
 ```
 
-The credential is a separate, immediate callback argument. It must never be
-retained, logged, included in the opaque handle, captured by a connection
-process, or returned in an error. Client configuration must contain no
-credentials.
+`credential` is whatever your Runtime credential module returned; the shapes here are an
+example. Use it for this one request only. Do not store or log it, and do not put
+passwords in the configuration.
 
-Each request carries response/event byte, field-count, aggregate field-byte,
-and URI-byte ceilings so the client can abort oversized input while reading it,
-plus an absolute `deadline` the client honors with its own clock reading. An
-integer deadline is a `System.monotonic_time(:millisecond)` point and a
-`DateTime` is UTC; use `Wotex.Runtime.Context.remaining_ms/2` for the remaining
-budget. A client that expires a call returns `{:error, :timeout}`, the single
-reason the binding interprets.
-
-The client and consumer host authorize the final request target, each DNS/IP
-result, proxy route, and every redirect before I/O. Apply an ephemeral
-credential only while the exact target remains inside its audience. URI syntax
-and length checks in this package are not SSRF protection, redirect policy, or
-credential authorization.
-
-## Configure the Runtime transport
+Then tell Wotex Runtime to use the adapter:
 
 ```elixir
-{:ok, profile} = Wotex.Binding.HTTP.profile()
+alias Wotex.Binding.HTTP
+
+{:ok, profile} = HTTP.profile()
 
 {:ok, config} =
-  Wotex.Binding.HTTP.config(
-    client: {ConsumerHTTPClient, %{transport_options: []}},
-    headers: [{"user-agent", "consumer-host"}],
-    max_request_bytes: 1_048_576,
-    max_response_bytes: 4_194_304,
-    max_event_bytes: 1_048_576,
-    max_header_count: 64,
-    max_header_bytes: 65_536,
-    max_uri_bytes: 8_192
+  HTTP.config(
+    client: {MyApp.HTTPClient, %{timeout: 5_000}},
+    headers: [{"user-agent", "my-app"}],
+    max_response_bytes: 1_048_576
   )
 
-transport = Wotex.Binding.HTTP.transport(config)
+profiles = [profile]
+transports = %{http: HTTP.transport(config)}
 ```
 
-Pass `profile` in the Runtime profile list and put `transport` under profile id
-`:http`. The consumer host supplies the Runtime credential port separately.
+The [`wotex_runtime` README](https://hexdocs.pm/wotex_runtime) shows how to use a Thing
+with these.
 
-For an Action with no input, pass `Wotex.Binding.HTTP.empty_body()`. Elixir
-`nil` remains the JSON value `null` and is encoded as such.
+### Before you use it with addresses you do not control
 
-## HTTP mapping
+A Thing Description can contain any address, including one inside your own network. This
+package checks that an address is well formed, not that it is safe. In your adapter:
 
-The binding accepts absolute `http` and `https` targets without user information
-or fragments. It supports JSON representations and maps these WoT operations:
+- Check the host, and every IP address it resolves to, before you connect.
+- Check again for each redirect, or do not follow redirects.
+- Send a password or token only to the server it is meant for.
+- Stop reading when a response is larger than `Request.max_response_bytes/1`. `:httpc`
+  cannot do this easily: it reads the complete response first.
 
-| Operation | Default method | Body or target behavior |
+## Which request is sent
+
+| Operation | Method | Body |
 | --- | --- | --- |
-| `readproperty` | `GET` | no body |
-| `writeproperty` | `PUT` | JSON input required |
-| `invokeaction` | `POST` | JSON input or explicit empty body |
-| `queryaction` | `GET` | action target from prior result |
-| `cancelaction` | `DELETE` | action target from prior result |
-| `observeproperty` | `GET` | SSE stream |
-| `subscribeevent` | `GET` | SSE stream |
+| `readproperty` | `GET` | None |
+| `writeproperty` | `PUT` | JSON, required |
+| `invokeaction` | `POST` | JSON, or none |
+| `queryaction` | `GET` | None; uses the address from the Action's result |
+| `cancelaction` | `DELETE` | None; uses the address from the Action's result |
+| `observeproperty`, `subscribeevent` | `GET` | None; opens a stream |
+| `unobserveproperty`, `unsubscribeevent` | No request | Closes the stream |
 
-The [HTTP operation inventory](../../docs/packages/wotex-binding-http/http-operation-inventory.md) records the
-complete nine-operation open/close matrix, the unsupported aggregate cell,
-exact authorities, and named positive/negative vectors.
+A Form can choose another method with `htv:methodName`, and add headers with
+`htv:headers`. Passwords, connection settings and the host cannot be set there.
 
-A single-operation Form may declare `htv:methodName`. Static headers and
-`htv:headers` are normalized and composed deterministically. Credential,
-connection, host, and message-framing fields are rejected case-insensitively;
-the client owns those concerns.
+`nil` as Action input is sent as JSON `null`. To send no body, use
+`Wotex.Binding.HTTP.empty_body()`.
 
-## Server-Sent Events
+## Follow changes
 
-Only `observeproperty` and `subscribeevent` Forms with `"subprotocol": "sse"`
-open streams. Runtime returns a child specification, and the consumer chooses
-where and when to supervise it.
+Forms with `"subprotocol": "sse"` use Server-Sent Events. For these, your adapter's
+`subscribe/4` opens the connection and sends each event to `owner`:
 
-The client parses SSE framing into `Wotex.Binding.HTTP.SSE.Event` values and
-sends each one to the subscription process it received as `owner`. Decoding
-happens in that process, not on the client's connection: the binding checks the
-event byte limit and decodes the JSON `data`, and the Runtime receiver observes
+| Send to `owner` | When |
+| --- | --- |
+| `{:wotex_transport_frame, event}` | An event arrived, as a `Wotex.Binding.HTTP.SSE.Event` |
+| `{:wotex_transport_status, :reconnected}` | You reconnected and missed nothing |
+| `{:wotex_transport_status, :session_lost}` | The server no longer has the subscription |
+| `{:wotex_transport_status, :transport_down}` | You cannot continue |
 
-```elixir
-{:wotex_runtime, subscription_id, {:ok, data, meta}}
-```
+Close the connection when `owner` exits, even if you are still connecting.
 
-where `meta` is `%{event: ..., id: ..., retry: ..., request_id: ..., operation: ...}`.
-A frame with empty data is a keep-alive and produces no delivery. Malformed or
-oversized event data becomes
-`{:wotex_runtime, subscription_id, {:error, %Wotex.Runtime.Error{code: :undecodable_frame}}}`,
-and a client session status becomes `{:status, :reconnected | :session_lost |
-:transport_down}`. `unobserveproperty` and `unsubscribeevent` call
-`Client.close/2`; they never issue a hidden HTTP request.
+Your application receives
+`{:wotex_runtime, subscription_id, {:ok, data, metadata}}` for each event, or an error if
+the data is not valid JSON or is too large.
 
-The [client and SSE lifecycle inventory](../../docs/packages/wotex-binding-http/client-lifecycle-inventory.md)
-maps callback failures, handshake cleanup, close concurrency, configuration
-identity, and owner failure to named vectors. It also identifies
-pending-establishment owner monitoring as a supplied-client obligation.
+For a complete adapter with streaming, see
+[`ReqClient`](https://github.com/wotex-project/wotex/blob/main/packages/wotex-lab/lib/wotex/lab/adapters/http/req_client.ex)
+in Wotex Lab. It also shows the address checks above.
 
-The [exact archive and reference-consumer inventory](../../docs/packages/wotex-binding-http/reference-consumer-inventory.md)
-maps the isolated three-archive installation, finite request, redirect/audience,
-limit, supervised SSE and failure-redaction vectors. The generated consumer and
-run artifacts remain outside this repository.
+## Errors
 
-The [limits and security inventory](../../docs/packages/wotex-binding-http/limits-security-inventory.md) records
-exact thresholds, native JSON admission, sustained receiver overload, deadline
-and destination policy seams, redaction vectors, and the remaining client-owned
-nonclaims.
+Errors are `Wotex.Binding.HTTP.Error` values. `class` says whether another try could help:
 
-## Failure model
+| `class` | Cause | Try again? |
+| --- | --- | --- |
+| `:timeout` | Status 408, or your client returned `{:error, :timeout}` | Possibly |
+| `:rate_limited` | Status 429 | Possibly, later |
+| `:unavailable` | Status 502, 503 or 504, or your client failed | Possibly |
+| `:protocol` | The response was not what the Form promised | No |
+| `:permanent` | Anything else | No |
 
-Public failures are `Wotex.Binding.HTTP.Error` values with a stable `code`, a
-boundary `phase`, a retry `class`, a human-readable `message`, and safe
-`details`. Client reasons, exceptions, exits, and throws are normalized rather
-than copied, which prevents transport objects or secrets from crossing the
-binding boundary.
+Only repeat an operation that is safe to do twice. After a failed `POST`, the device may
+already have acted. Errors never contain your client's own error, because that may
+include a password.
 
-The class feeds `Wotex.Runtime.Retry.decision/3`: status 408 and a client
-timeout are `:timeout`, 429 is `:rate_limited`, 502, 503, 504 and any failing
-client call are `:unavailable`, codec, representation, handshake, and
-client-contract failures are `:protocol`, and everything else is `:permanent`.
-Only the first three are retryable, and only for an operation the consumer
-admits as idempotent.
+## Standards
 
-The package also enforces these invariants:
-
-- Request, response, subscription, delivery, and error values contain no credentials.
-- Request, response, and event payload limits are measured in encoded bytes; fields and URIs have separate explicit admission ceilings, and JSON uses bounded `Wotex.JSON` admission.
-- Loading the application starts no process and defines no application callback.
-- No database, web framework, endpoint, global registry, or built-in client is present.
+The mapping follows [dated versions](../../docs/packages/wotex-binding-http/standards-baseline.md)
+of the W3C documents. This is not a claim of conformance with a W3C profile.
 
 ## Development
 
-Run commands from the repository root; the
-[contributing guide](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md)
-describes the workflow and validation tiers.
+Run commands from the repository root. The tests need no server.
 
 ```console
-mix pkg wotex-binding-http test test/wotex/binding/http/form_test.exs  # one test file
-mix check.fast --package wotex-binding-http                            # compile, format, Credo, tests
-mix pkg wotex-binding-http check --no-retry                            # full gate
+mix pkg wotex-binding-http test test/wotex/binding/http/form_test.exs
+mix check.fast --package wotex-binding-http
+mix pkg wotex-binding-http check --no-retry
 ```
 
-The full gate is the same as `WOTEX_PATH_DEPS=1 mix check --no-retry` inside
-`packages/wotex-binding-http`. It compiles with warnings as errors, checks the
-lock and unused dependencies, formatting, `mix deps.audit` and `mix hex.audit`,
-Credo, Doctor, `mix docs --warnings-as-errors` (in the `docs` environment),
-tests with the coverage floor (`mix coveralls`), Dialyzer, the public
-boundary scan (`elixir bin/check_boundary.exs`) and `git diff --check`, and
-then runs the exact-archive check
-(`mix run --no-start bin/check_archive.exs`). That check builds the `wotex`,
-`wotex_runtime` and `wotex_binding_http` archives from `packages/` without
-path dependencies, inspects their contents and runs an isolated reference
-consumer against the unpacked artifacts.
-
-The local toolchain is the Elixir and Erlang/OTP pair pinned in the root
-`mise.toml`; CI also runs the gate on the minimum pair declared in
-`tooling/packages.yaml`. The broader `elixir: "~> 1.18"` package requirement is
-not a tested runtime matrix. The gate uses the `wotex` and `wotex-runtime`
-packages from the same commit. This package has no native build, software
-profile, interop or container lane.
-
-The boundary and exact-archive commands are focused proofs. The
-[public release-candidate inventory](../../docs/packages/wotex-binding-http/release-candidate-inventory.md)
-documents package metadata, legal/security, dependency, documentation,
-toolchain, and publication-order evidence.
+| Read | For |
+| --- | --- |
+| [Operations](../../docs/packages/wotex-binding-http/http-operation-inventory.md) | Every operation and how it is tested |
+| [Client and streams](../../docs/packages/wotex-binding-http/client-lifecycle-inventory.md) | What an adapter must do when things fail |
+| [Limits and security](../../docs/packages/wotex-binding-http/limits-security-inventory.md) | Sizes, deadlines and what your adapter must check |
+| [Example application](../../docs/packages/wotex-binding-http/reference-consumer-inventory.md) | How the published package is tested |
 
 ## License
 
-Apache-2.0. See [LICENSE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-binding-http/LICENSE)
-and [NOTICE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-binding-http/NOTICE).
+[Apache-2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-binding-http/LICENSE)
