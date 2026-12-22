@@ -6,31 +6,31 @@ defmodule WotexLabWorkbench.Test.ReaderViewport do
   alias PlaywrightEx.Frame
   alias WotexLabWorkbench.Test.DocumentationBrowser
 
-  @type t :: %{png: binary(), buttons: [list()]}
+  @type t :: %{png: binary(), boxes: [list()]}
 
-  @doc "Captures a publication page and the exact positions of its visible Copy buttons."
+  @doc "Captures a publication page and the exact geometry of its visible rounded boxes."
   @spec capture(PhoenixTest.Playwright.t()) :: t()
   def capture(conn) do
     png = DocumentationBrowser.viewport_png(conn)
 
-    buttons =
+    boxes =
       DocumentationBrowser.value(conn, """
-      Array.from(document.querySelectorAll('[data-doc-copy]'), button => {
-        const {left, top, width, height} = button.getBoundingClientRect()
-        const style = getComputedStyle(button)
+      Array.from(document.querySelectorAll('body *'), element => {
+        const {left, top, width, height} = element.getBoundingClientRect()
+        const style = getComputedStyle(element)
         return [left, top, width, height, style.borderRadius, style.borderColor,
                 style.backgroundColor, devicePixelRatio]
-      }).filter(([x, y, w, h]) =>
+      }).filter(([x, y, w, h, radius]) => radius !== '0px' &&
         w > 0 && h > 0 && x < innerWidth && y < innerHeight && x + w > 0 && y + h > 0)
       """)
 
-    %{png: png, buttons: buttons}
+    %{png: png, boxes: boxes}
   end
 
-  @doc "Compares every pixel, allowing a rounding level only at identical Copy button corners."
+  @doc "Compares every pixel, allowing a rounding level only at the corners of identical rounded boxes."
   @spec assert_same(PhoenixTest.Playwright.t(), t(), t(), String.t()) :: :ok
   def assert_same(conn, left, right, label) do
-    assert left.buttons == right.buttons, "Copy buttons differ at #{label}"
+    assert left.boxes == right.boxes, "Rounded boxes differ at #{label}"
 
     if left.png != right.png do
       result = compare_pixels(conn, left, right)
@@ -50,7 +50,7 @@ defmodule WotexLabWorkbench.Test.ReaderViewport do
     try do
       upload(conn, key, 0, left.png)
       upload(conn, key, 1, right.png)
-      evaluate(conn, compare(), [key, left.buttons])
+      evaluate(conn, compare(), [key, left.boxes])
     after
       assert true == evaluate(conn, "key => delete window[key]", key)
     end
@@ -80,10 +80,11 @@ defmodule WotexLabWorkbench.Test.ReaderViewport do
   end
 
   # Chromium can round a coverage blend up or down by one RGB level at an
-  # antialiased edge. Keep alpha, the icon, straight edges and text exact.
+  # antialiased corner, even between two loads of the same page. Keep alpha,
+  # box contents and straight edges exact. Pills and mixed radii get no allowance.
   defp compare do
     """
-    async ([key, buttons]) => {
+    async ([key, boxes]) => {
       const [left, right] = window[key]
       async function pixels(data) {
         const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0))
@@ -96,12 +97,10 @@ defmodule WotexLabWorkbench.Test.ReaderViewport do
       }
 
       function corner(x, y) {
-        return buttons.some(([left, top, w, h, radius, , , scale]) => {
-          if (w !== 28 || h !== 28 || radius !== '4px' || scale !== 1) return false
-          const dx = x - Math.round(left), dy = y - Math.round(top)
-          return dx >= 0 && dx < w && dy >= 0 && dy < h &&
-            (dx < 4 || dx >= w - 4) && (dy < 4 || dy >= h - 4)
-        })
+        const near = (at, start, size) => at >= Math.floor(start) && at < Math.ceil(start + size) &&
+          (at < Math.ceil(start + 4) || at >= Math.floor(start + size - 4))
+        return boxes.some(([left, top, w, h, radius, , , scale]) =>
+          radius === '4px' && scale === 1 && near(x, left, w) && near(y, top, h))
       }
 
       const a = await pixels(left), b = await pixels(right)

@@ -1,7 +1,12 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.9. Contract: accepted. Implementation status:
+Specification version: 0.13.10. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.10 extends the publication pixel rule from Copy buttons
+to every visible box with a four-pixel radius. Chromium can round these
+corners differently on two loads of the same static page. Both readers
+must now agree on the geometry and colors of every rounded box.
 
 Version 0.13.9 keeps keyboard focus visible when the reader crosses
 840 CSS pixels. When the rail closes, move focus from a hidden link
@@ -328,17 +333,19 @@ Contrast using each reader's controls. Restore focus, wait for fonts
 and compare both surfaces in the same browser at the same viewport.
 Each theme must produce a distinct image for the same page and size.
 For each sampled publication page at the domain root, compare article
-content, the article accessibility tree, visible Copy button positions
-and the entire viewport at both widths. An exact image match passes
+content, the article accessibility tree, the geometry of every visible
+rounded box and the entire viewport at both widths. An exact image match passes
 immediately. Otherwise transfer the PNGs in bounded parts and compare
 decoded pixels of equal-sized images. A failed transfer fails the check.
 Test message lengths that previously failed in the browser transport
 with equal pixels and with a changed pixel.
 In Chromium at device scale one, equivalent antialiased edges may differ
 by one code value per RGB channel inside the four 4-by-4 corner squares
-of the same 28-pixel Copy button with a four-pixel radius. Require
-identical bounds, radius, border and background colors in both readers.
-Reject every alpha change and any other pixel difference. At a repository
+of the same visible box with a four-pixel radius. A box with fractional
+bounds includes the pixels it partly covers. Require identical bounds,
+radius, border and background colors for all rounded boxes in both
+readers. Other radii receive no allowance. Reject every alpha change
+and any other pixel difference. At a repository
 prefix, check the static reader alone because Workbench mounts at
 `/docs/`. Matching images do not constitute design approval.
 

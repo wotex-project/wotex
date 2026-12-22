@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.32. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.33. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.33 compares every visible rounded box in the WLB-C14
+publication checks. Allow one RGB level only at matching four-pixel
+corners. Reject changed geometry, other radii and larger differences.
 
 Version 1.44.32 requires visible keyboard focus as WLB-C14
 navigation moves between the header, rail and drawer. Verify

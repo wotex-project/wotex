@@ -626,17 +626,24 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
       |> assert_has("[data-doc-copy]")
 
     before = ReaderViewport.capture(conn)
-    assert [_ | _] = before.buttons
+    assert [_ | _] = before.boxes
 
     value(conn, "document.querySelector('[data-doc-copy]').style.transform = 'translateX(1px)'")
     moved = ReaderViewport.capture(conn)
 
-    assert_raise ExUnit.AssertionError, ~r/Copy buttons differ/, fn ->
+    assert_raise ExUnit.AssertionError, ~r/Rounded boxes differ/, fn ->
       ReaderViewport.assert_same(conn, before, moved, "moved")
     end
 
     value(conn, "document.querySelector('[data-doc-copy]').style.transform = ''")
-    value(conn, "document.querySelector('article pre code').textContent = 'different'")
+    # A monospaced replacement keeps the block's size, so only its pixels differ.
+    value(conn, """
+    (() => {
+      const code = document.querySelector('article pre code')
+      code.textContent = code.textContent.replace(/\\S/, first => first === 'X' ? 'O' : 'X')
+    })()
+    """)
+
     changed = ReaderViewport.capture(conn)
 
     assert_raise ExUnit.AssertionError, ~r/Different pixels/, fn ->
@@ -659,7 +666,7 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
         return canvas.toDataURL().split(',')[1]
       })
       """)
-      |> Enum.map(&%{png: Base.decode64!(&1), buttons: []})
+      |> Enum.map(&%{png: Base.decode64!(&1), boxes: []})
 
     for size <- [40_800, 850_000] do
       extended = %{base | png: add_png_comment(base.png, size)}
@@ -686,9 +693,9 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
   test "only one RGB level at matching rounded corners can vary", ctx do
     conn = reader_at(ctx.conn, ctx.origins[:static])
 
-    [base, corner, darker, alpha, straight, icon, outside, taller] =
+    [base, corner, far, darker, alpha, straight, inside, outside, taller] =
       value(conn, """
-      [[3,3,0,255],[3,3,1,255],[3,3,2,255],[3,3,0,254],
+      [[3,3,0,255],[3,3,1,255],[29,29,1,255],[3,3,2,255],[3,3,0,254],
        [12,3,1,255],[15,15,1,255],[1,1,1,255],[3,3,1,255,36]].map(([x,y,r,a,h=32]) => {
         const canvas = document.createElement('canvas')
         canvas.width = 32
@@ -700,14 +707,33 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
         return canvas.toDataURL().split(',')[1]
       })
       """)
-      |> Enum.map(&%{png: Base.decode64!(&1), buttons: [[2, 2, 28, 28, "4px", "", "", 1]]})
+      |> Enum.map(&%{png: Base.decode64!(&1), boxes: [[2, 2, 28, 28, "4px", "", "", 1]]})
 
-    assert :ok = ReaderViewport.assert_same(conn, base, corner, "corner")
+    for other <- [corner, far] do
+      assert :ok = ReaderViewport.assert_same(conn, base, other, "corner")
+    end
 
-    for other <- [darker, alpha, straight, icon, outside, taller] do
+    for other <- [darker, alpha, straight, inside, outside, taller] do
       assert_raise ExUnit.AssertionError, ~r/Different pixels/, fn ->
         ReaderViewport.assert_same(conn, base, other, "outside allowance")
       end
+    end
+
+    # A fractional box owns the pixels it partly covers. Other radii stay exact.
+    for {box, allowed} <- [
+          {[3.5, 3.5, 24, 24, "4px", "", "", 1], true},
+          {[4.5, 3.5, 24, 24, "4px", "", "", 1], false},
+          {[2, 2, 28, 28, "14px", "", "", 1], false},
+          {[2, 2, 28, 28, "4px 0px", "", "", 1], false},
+          {[2, 2, 28, 28, "4px", "", "", 2], false}
+        ] do
+      check = fn ->
+        ReaderViewport.assert_same(conn, %{base | boxes: [box]}, %{corner | boxes: [box]}, "box")
+      end
+
+      if allowed,
+        do: assert(:ok = check.()),
+        else: assert_raise(ExUnit.AssertionError, ~r/Different pixels/, check)
     end
   end
 
