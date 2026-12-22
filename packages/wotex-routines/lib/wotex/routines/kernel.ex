@@ -112,7 +112,7 @@ defmodule Wotex.Routines.Kernel do
          {:ok, time} <- Time.to_map(time, limits),
          {:ok, prior} <- ExecutionPrior.for_program(prior, program, limits),
          :ok <- correspondence(program, event, snapshot, prior, time),
-         {:ok, edge} <- edge(program, event, snapshot, time, prior, profile, limits),
+         {:ok, edge} <- edge(program, event, snapshot, time, prior, limits),
          {:ok, run, proposals, outcome} <-
            transition(program, event, snapshot, time, prior, edge, profile, limits) do
       result = %{
@@ -147,10 +147,10 @@ defmodule Wotex.Routines.Kernel do
     end
   end
 
-  defp edge(program, %{"kind" => "fact"} = event, snapshot, time, prior, profile, limits),
-    do: Edge.advance(program, event, snapshot, time, prior["edge"], profile, limits)
+  defp edge(program, %{"kind" => "fact"} = event, snapshot, time, prior, limits),
+    do: Edge.advance_checked(program, event, snapshot, time, prior["edge"], limits)
 
-  defp edge(_, _, _, _, prior, _, _), do: {:ok, %{"edge" => prior["edge"], "eligible" => true}}
+  defp edge(_, _, _, _, prior, _), do: {:ok, %{"edge" => prior["edge"], "eligible" => true}}
 
   defp correspondence(program, event, snapshot, prior, time) do
     with :ok <- correspondence(program, event, snapshot, prior) do

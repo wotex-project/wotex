@@ -105,7 +105,16 @@ defmodule Wotex.Routines.Edge do
          {:ok, snapshot} <- Snapshot.for_program(snapshot, program, profile, limits),
          {:ok, time} <- Time.to_map(time, limits),
          {:ok, prior} <- retained(prior, program, limits),
-         {:ok, fact} <- input(program, event, snapshot),
+         do: advance_checked(program, event, snapshot, time, prior, limits)
+  end
+
+  # Call only with values that this operation has already checked. Checking the
+  # program means compiling it again, so `Kernel.advance/7` does that once.
+  @doc false
+  @spec advance_checked(map(), map(), map(), map(), map() | nil, Limits.t()) ::
+          {:ok, map()} | {:error, Error.t()}
+  def advance_checked(program, event, snapshot, time, prior, limits) do
+    with {:ok, fact} <- input(program, event, snapshot),
          {:ok, digest} <- Validation.hash(fact, limits),
          {:ok, result} <- evaluate(program, event, snapshot, time, prior, fact, digest, limits),
          {:ok, _} <- for_program(result["edge"], program, limits) do

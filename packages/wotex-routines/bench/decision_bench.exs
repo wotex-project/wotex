@@ -37,7 +37,7 @@ Benchee.run(
   },
   inputs: inputs,
   warmup: 1,
-  time: 15,
+  time: 5,
   memory_time: 1,
   formatters: [
     Benchee.Formatters.Console,
