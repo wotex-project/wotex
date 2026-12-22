@@ -68,7 +68,7 @@ defmodule Wotex.Routines.Decision do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Checks the full claimed collection against independently supplied point input."
+  @doc "Checks a collection by calculating it again from the input."
   @spec verify_point(term(), term(), Profile.t(), Limits.t()) :: :ok | {:error, Error.t()}
   def verify_point(input, claimed, profile, limits) do
     with {:ok, profile} <- Profile.new(profile),
@@ -79,7 +79,7 @@ defmodule Wotex.Routines.Decision do
     end
   end
 
-  @doc "Independently verifies a complete Collection@2 and derives its canonical time cell."
+  @doc "Checks a collection and makes the decision with its period of time."
   @spec new(term(), Profile.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(claimed, profile, limits) do
     with {:ok, profile} <- Profile.new(profile),
@@ -98,7 +98,7 @@ defmodule Wotex.Routines.Decision do
     end
   end
 
-  @doc "Rechecks the complete point, canonical cell and digest before returning plain data."
+  @doc "Checks the decision again and returns it as a map."
   @spec to_map(term(), Profile.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(value, profile, limits) do
     with {:ok, profile} <- Profile.new(profile),

@@ -46,7 +46,7 @@ defmodule Wotex.Routines.Input do
     "replayed" => {"lost", "replayed"}
   }
 
-  @doc "Builds an inert external snapshot/edge binding from a completely installed mapping."
+  @doc "Says which source and clock belong to a mapping, for snapshots and edges."
   @spec binding_basis(term(), Registry.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def binding_basis(mapping, registry, limits) do
     with {:ok, limits} <- Limits.new(limits),
@@ -66,7 +66,7 @@ defmodule Wotex.Routines.Input do
     end
   end
 
-  @doc "Revalidates current reader/mapping/source/clock basis and returns a Fact with exact witnesses."
+  @doc "Makes a fact from an observation, after checking its mapping, source and clock."
   @spec project(term(), term(), term(), map()) :: {:ok, map()} | {:error, Error.t()}
   def project(proposal, mapping, metadata, context) do
     with :ok <- Validation.fields(context, ~w(registry limits reader_limits)),

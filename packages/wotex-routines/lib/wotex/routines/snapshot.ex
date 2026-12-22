@@ -68,7 +68,7 @@ defmodule Wotex.Routines.Snapshot do
       else: Error.refusal(:definition_bound, "/active_programs")
   end
 
-  @doc "Revalidates a complete snapshot before projection."
+  @doc "Checks the snapshot again and returns it as a map."
   @spec to_map(term(), term(), Profile.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(snapshot, program, profile, limits) do
     with {:ok, snapshot} <- new(snapshot, program, profile, limits), do: {:ok, snapshot.data}

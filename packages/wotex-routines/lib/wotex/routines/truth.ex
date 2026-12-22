@@ -24,7 +24,7 @@ defmodule Wotex.Routines.Truth do
   def negate("unknown"), do: {:ok, "unknown"}
   def negate(_), do: Error.refusal(:invalid_truth)
 
-  @doc "Combines a finite nonempty truth array using all or any under explicit limits."
+  @doc ~S(Combines a list of values with `"all"` or `"any"`. An empty list is an error.)
   @spec combine(term(), term(), Profile.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def combine(operation, values, profile, limits) do
     with {:ok, profile} <- Profile.new(profile),

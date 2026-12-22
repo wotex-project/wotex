@@ -45,7 +45,7 @@ defmodule Wotex.Routines.Profile do
   defstruct [:data]
   @type t :: %__MODULE__{data: %{String.t() => pos_integer()}}
 
-  @doc "Validates all explicit selections against the executable profile's closed ceilings."
+  @doc "Checks that all choices are given and none is above the maximum."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{data: data} = value) when map_size(value) == 2, do: new(data)
 

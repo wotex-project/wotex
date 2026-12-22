@@ -14,7 +14,7 @@ defmodule Wotex.Routines.Driver do
   @causes [:manual, :basis_changed, :poll]
   @maximum 9_223_372_036_854_775_807
 
-  @doc "Validates explicit options and returns an OTP child map without starting anything."
+  @doc "Checks the options and returns a child specification. Nothing starts."
   @spec specification(term()) :: {:ok, map()} | {:error, Error.t()}
   def specification(options) do
     with :ok <- options(options) do
@@ -29,7 +29,7 @@ defmodule Wotex.Routines.Driver do
     end
   end
 
-  @doc "Starts the configured driver only when explicitly invoked by its consumer."
+  @doc "Starts the driver."
   @spec start_link(term()) :: GenServer.on_start() | {:error, Error.t()}
   def start_link(options) do
     with :ok <- options(options), do: GenServer.start_link(__MODULE__, options)
@@ -44,7 +44,7 @@ defmodule Wotex.Routines.Driver do
     end
   end
 
-  @doc "Atomically publishes a bounded wakeup. A refused wakeup never occupies a queue slot."
+  @doc "Asks the driver to run. If the queue is full, this returns an error and changes nothing."
   @spec notify(term(), term()) :: :ok | {:error, Error.t()}
   def notify(handle, cause) do
     with :ok <- DriverInbox.validate(handle),
@@ -57,7 +57,7 @@ defmodule Wotex.Routines.Driver do
     end
   end
 
-  @doc "Returns bounded operational counters, never private consumer context or semantic admission."
+  @doc "Returns the counters of the driver, without private data."
   @spec status(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def status(handle, timeout) do
     with :ok <- DriverInbox.validate(handle),
@@ -66,7 +66,10 @@ defmodule Wotex.Routines.Driver do
     end
   end
 
-  @doc "Permanently closes admission and waits for worker and driver retirement. A timeout does not reopen admission."
+  @doc """
+  Stops the driver for good and waits for running work. After a timeout, it still accepts
+  nothing new.
+  """
   @spec retire(term(), term()) :: :ok | {:error, Error.t()}
   def retire(handle, timeout) do
     with :ok <- DriverInbox.validate(handle),

@@ -42,7 +42,7 @@ defmodule Wotex.Routines.Calendar do
     Validation
   }
 
-  @doc "Calls the public original-occurrence facade with explicit finite bounds, database and continuation."
+  @doc "Returns the next page of dates of a calendar."
   @spec page(term(), term(), Limits.t()) :: {:ok, CalendarPage.t()} | {:error, Error.t()}
   def page(request, time, limits) do
     with {:ok, limits} <- Limits.new(limits),
@@ -68,13 +68,16 @@ defmodule Wotex.Routines.Calendar do
     end
   end
 
-  @doc "Regenerates complete retained input before projecting occurrences and has_more; opaque cursors have no wire codec."
+  @doc """
+  Checks the page again and returns its dates and `has_more` as a map. The cursor is not
+  included.
+  """
   @spec to_map(term(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(page, limits) do
     with {:ok, page} <- current(page, limits), do: {:ok, wire(page)}
   end
 
-  @doc "Regenerates the page and matches an exact occurrence, current clock projection and compiled schedule basis."
+  @doc "Makes the event for one date of the page, for this program and time."
   @spec event(term(), term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, Event.t()} | {:error, Error.t()}
   def event(page, occurrence, program, time, profile, limits) do

@@ -34,7 +34,7 @@ defmodule Wotex.Routines.ProposalTrace do
     {@cancelled, "cancel"} => @cancelled
   }
 
-  @doc "Checks the frozen path, exact proposal descriptor and every concrete transition."
+  @doc "Checks each step of a recorded path and the proposal at its end."
   @spec replay(term(), term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, map()} | {:error, Error.t()}
   def replay(model, request, trace, frames, profile, limits) do

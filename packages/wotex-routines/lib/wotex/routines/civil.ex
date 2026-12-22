@@ -75,7 +75,7 @@ defmodule Wotex.Routines.Civil do
     end
   end
 
-  @doc "Regenerates a native page before returning the closed occurrences-only JSON projection."
+  @doc "Checks the page again and returns its dates as a map."
   @spec to_map(term(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(page, limits) do
     with {:ok, page} <- current(page, limits), do: {:ok, wire(page)}

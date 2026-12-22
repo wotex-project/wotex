@@ -37,7 +37,7 @@ defmodule Wotex.Routines.Basis do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Checks complete semantics, canonical identity and every exact offline contract."
+  @doc "Checks the basis and that everything it refers to is installed."
   @spec new(term(), Registry.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, registry, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
@@ -61,7 +61,7 @@ defmodule Wotex.Routines.Basis do
     end
   end
 
-  @doc "Hashes the sorted-key semantic projection; calculation alone does not admit a basis."
+  @doc "Calculates the SHA-256 of the basis. This does not check whether it is valid."
   @spec semantic_digest(term(), Limits.t()) :: {:ok, String.t()} | {:error, Error.t()}
   def semantic_digest(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),

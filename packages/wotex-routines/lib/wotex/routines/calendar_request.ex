@@ -34,7 +34,7 @@ defmodule Wotex.Routines.CalendarRequest do
     end
   end
 
-  @doc "Revalidates the exact native request shape and every retained argument."
+  @doc "Checks the request again."
   @spec current(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def current(
         %__MODULE__{schedule: schedule, query: query, database: database, cursor: cursor} = request,

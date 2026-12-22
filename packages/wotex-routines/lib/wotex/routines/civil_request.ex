@@ -52,7 +52,7 @@ defmodule Wotex.Routines.CivilRequest do
     end
   end
 
-  @doc "Reconstructs all retained arguments and rejects extra or missing native fields."
+  @doc "Checks the request again."
   @spec current(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def current(%__MODULE__{schedule: schedule, query: query, database: database} = request, limits)
       when map_size(request) == 4,

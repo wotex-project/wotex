@@ -12,7 +12,7 @@ defmodule Wotex.Routines.Registry do
   defstruct [:data]
   @type t :: %__MODULE__{data: [map()]}
 
-  @doc "Validates exact identities, unique IDs, complete imports and an acyclic closure."
+  @doc "Checks the list: no double IDs, nothing missing and no circles."
   @spec new(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, limits) do
     with {:ok, data, _} <- Validation.admit(input, limits, __MODULE__),
@@ -25,13 +25,13 @@ defmodule Wotex.Routines.Registry do
     end
   end
 
-  @doc "Checks one closed exact reference against the supplied registry."
+  @doc "Checks that one contract is in the list."
   @spec require_contract(t(), term(), Limits.t()) :: :ok | {:error, Error.t()}
   def require_contract(registry, ref, limits) do
     require_all(registry, [ref], limits)
   end
 
-  @doc "Checks a finite set of exact references after one closure validation."
+  @doc "Checks that several contracts are in the list."
   @spec require_all(t(), term(), Limits.t()) :: :ok | {:error, Error.t()}
   def require_all(registry, refs, limits) do
     with {:ok, registry} <- new(registry, limits),
@@ -42,7 +42,7 @@ defmodule Wotex.Routines.Registry do
     end
   end
 
-  @doc "Revalidates and projects the installed closure as finite JSON data."
+  @doc "Checks the list again and returns it as a map."
   @spec to_map(term(), Limits.t()) :: {:ok, [map()]} | {:error, Error.t()}
   def to_map(value, limits) do
     with {:ok, value} <- new(value, limits), do: {:ok, value.data}

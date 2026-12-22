@@ -52,7 +52,7 @@ defmodule Wotex.Routines.Edge do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Checks closed retained edge identity, source/clock basis and coupled coordinates."
+  @doc "Checks the saved state of an edge against the program."
   @spec new(term(), term(), Profile.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, program, profile, limits) do
     with {:ok, program} <- Compiler.to_map(program, profile, limits),
@@ -74,13 +74,13 @@ defmodule Wotex.Routines.Edge do
     end
   end
 
-  @doc "Revalidates retained edge data before projection."
+  @doc "Checks the state again and returns it as a map."
   @spec to_map(term(), term(), Profile.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(edge, program, profile, limits) do
     with {:ok, edge} <- new(edge, program, profile, limits), do: {:ok, edge.data}
   end
 
-  @doc "Advances only new qualified continuous reports; eligibility is inert and grants no authority."
+  @doc "Handles the next value. Only a new one that follows the last without a gap can trigger."
   @spec advance(term(), term(), term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, map()} | {:error, Error.t()}
   def advance(program, event, snapshot, time, prior, profile, limits) do

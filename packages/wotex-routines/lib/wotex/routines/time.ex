@@ -45,7 +45,7 @@ defmodule Wotex.Routines.Time do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Validates a complete time basis with paired UTC bounds or explicit absence."
+  @doc "Checks a time. Its earliest and latest UTC time are both given or both absent."
   @spec new(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),

@@ -28,7 +28,7 @@ defmodule Wotex.Routines.Analysis do
 
   alias Wotex.Routines.{AnalysisExecution, AnalysisRequest, AnalysisResult, Error, Limits, Profile}
 
-  @doc "Runs only installed queries against a current model and its complete expected evidence binding."
+  @doc "Checks the model again and runs the questions that you ask."
   @spec run(term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, AnalysisResult.t()} | {:error, Error.t()}
   def run(model, request, options, profile, limits) do

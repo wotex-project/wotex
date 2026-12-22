@@ -8,7 +8,7 @@ defmodule Wotex.Routines.Unit do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Validates a closed dimension, bounded coefficients and integer domain."
+  @doc "Checks a unit: its dimension, factors and smallest and largest number."
   @spec new(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
@@ -29,7 +29,10 @@ defmodule Wotex.Routines.Unit do
     end
   end
 
-  @doc "Converts an integer exactly, refusing dimension mismatch, inexactness and overflow."
+  @doc """
+  Converts a whole number. A different dimension, rounding or a number that is too large is an
+  error.
+  """
   @spec convert(term(), t(), t(), Limits.t()) :: {:ok, integer()} | {:error, Error.t()}
   def convert(value, from, to, limits) do
     with {:ok, limits} <- Limits.new(limits),
@@ -48,7 +51,7 @@ defmodule Wotex.Routines.Unit do
     end
   end
 
-  @doc "Revalidates a unit before projecting the closed JSON representation."
+  @doc "Checks the unit again and returns it as a map."
   @spec to_map(term(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(value, limits) do
     with {:ok, value} <- new(value, limits), do: {:ok, value.data}

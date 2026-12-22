@@ -40,7 +40,9 @@ defmodule Wotex.Routines.Fact do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Validates and normalizes a complete fact without qualifying its source or renewing freshness."
+  @doc """
+  Checks a fact. It does not say whether the source can be trusted or the value is still fresh.
+  """
   @spec new(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
@@ -83,7 +85,7 @@ defmodule Wotex.Routines.Fact do
     end
   end
 
-  @doc "Revalidates and projects every fact member as JSON data."
+  @doc "Checks the fact again and returns it as a map."
   @spec to_map(term(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(value, limits) do
     with {:ok, value} <- new(value, limits), do: {:ok, value.data}

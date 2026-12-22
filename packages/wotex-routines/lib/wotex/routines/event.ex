@@ -41,7 +41,7 @@ defmodule Wotex.Routines.Event do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Validates a closed event against its original/program and kind-specific shape."
+  @doc "Checks an event for its kind and program."
   @spec new(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),

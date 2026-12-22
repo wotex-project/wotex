@@ -22,7 +22,7 @@ defmodule Wotex.Routines.InputMapping do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Checks the complete mapping, claimed digest and current explicit installation."
+  @doc "Checks the mapping, its digest and that everything it uses is installed."
   @spec new(term(), Registry.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, registry, limits) do
     with {:ok, data, limits} <- InputValidation.admit(input, limits, __MODULE__),
@@ -38,7 +38,7 @@ defmodule Wotex.Routines.InputMapping do
     end
   end
 
-  @doc "Computes an unsigned mapping identity after checking its explicit basis and correspondence."
+  @doc "Checks the mapping and calculates its SHA-256."
   @spec digest(term(), Registry.t(), Limits.t()) :: {:ok, String.t()} | {:error, Error.t()}
   def digest(input, registry, limits) do
     with {:ok, data, limits} <- InputValidation.admit(input, limits, nil),
@@ -99,7 +99,7 @@ defmodule Wotex.Routines.InputMapping do
 
   defp unique(error), do: error
 
-  @doc "Revalidates the native mapping before returning its closed data."
+  @doc "Checks the mapping again and returns it as a map."
   @spec to_map(term(), Registry.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(input, registry, limits) do
     with {:ok, value} <- new(input, registry, limits), do: {:ok, value.data}

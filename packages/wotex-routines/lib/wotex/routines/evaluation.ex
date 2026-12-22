@@ -12,7 +12,7 @@ defmodule Wotex.Routines.Evaluation do
     Time
   }
 
-  @doc "Revalidates all inputs and computes only true, false or unknown; no trigger or effect is admitted."
+  @doc "Calculates whether the condition is true, false or unknown. Nothing is started."
   @spec evaluate(term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, boolean() | String.t()} | {:error, Error.t()}
   def evaluate(program, snapshot, time, profile, limits) do

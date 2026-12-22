@@ -37,7 +37,7 @@ defmodule Wotex.Routines.Limits do
   defstruct [:data]
   @type t :: %__MODULE__{data: %{String.t() => pos_integer()}}
 
-  @doc "Validates every selected limit against the closed profile ceiling."
+  @doc "Checks that all limits are given and none is above the maximum."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{data: data} = value) when map_size(value) == 2, do: new(data)
 

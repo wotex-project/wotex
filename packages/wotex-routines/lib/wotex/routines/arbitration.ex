@@ -54,7 +54,9 @@ defmodule Wotex.Routines.Arbitration do
 
   @equivalence ~w(installed_basis operation input thing_id resource_roles resource_domains completion evidence_contract)
 
-  @doc "Regenerates the supplied collection, resolves every domain conflict, then applies the batch limit."
+  @doc """
+  Checks the collection again, solves all conflicts and then applies the limit for the batch.
+  """
   @spec decide(term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, map()} | {:error, Error.t()}
   def decide(collection, dispositions, batch_limit, profile, limits) do

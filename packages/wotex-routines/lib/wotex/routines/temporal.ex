@@ -36,7 +36,7 @@ defmodule Wotex.Routines.Temporal do
     Validation
   }
 
-  @doc "Enumerates original UTC or elapsed coordinates in a finite horizon using closed-form cadence indices."
+  @doc "Lists the times of a schedule in a period, one page at a time."
   @spec page(term(), term(), term(), term(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def page(schedule, query, time, cursor, limits) do
     with {:ok, schedule} <- Schedule.to_map(schedule, limits),

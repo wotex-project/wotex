@@ -54,7 +54,7 @@ defmodule Wotex.Routines.Witness do
   @properties ~w(proposal_once fixed_absolute_proposal condition_required held_spend_retained stopped_continuation completion_evidence delay_not_early deadline_closed)
   @terminal ~w(completed refused failed unknown cancelled expired partial)
 
-  @doc "Replays a closed finite Witness under a fully regenerated current Program."
+  @doc "Plays a recorded run again with the current program and checks each step."
   @spec replay(term(), term(), Profile.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def replay(program, witness, profile, limits) do
     with {:ok, profile} <- Profile.new(profile),

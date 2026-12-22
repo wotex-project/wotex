@@ -84,7 +84,7 @@ defmodule Wotex.Routines.Model do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Regenerates a current Program and compiles only an explicitly supported scope."
+  @doc "Makes a model of the program, if this kind of program is supported."
   @spec compile(term(), term(), Profile.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def compile(program, scope, profile, limits) do
     with {:ok, program} <- Compiler.to_map(program, profile, limits),
@@ -105,7 +105,7 @@ defmodule Wotex.Routines.Model do
     end
   end
 
-  @doc "Checks the complete artifact by regenerating its retained Program/scope and model bytes."
+  @doc "Makes the model again to check it, and returns it as a map."
   @spec to_map(term(), Profile.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(model, profile, limits) do
     with {:ok, data, _} <- Validation.admit(model, limits, __MODULE__),

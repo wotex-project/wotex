@@ -44,7 +44,7 @@ defmodule Wotex.Routines.Schedule do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Validates the complete selected schedule shape and its canonical definition identity."
+  @doc "Checks a schedule and its digest."
   @spec new(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
@@ -61,7 +61,10 @@ defmodule Wotex.Routines.Schedule do
     end
   end
 
-  @doc "Hashes the bounded complete schedule projection without definition_digest; hashing does not admit it."
+  @doc """
+  Calculates the SHA-256 of a schedule, without its `definition_digest`. This does not check
+  whether it is valid.
+  """
   @spec semantic_digest(term(), Limits.t()) :: {:ok, String.t()} | {:error, Error.t()}
   def semantic_digest(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),

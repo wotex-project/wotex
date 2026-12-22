@@ -15,7 +15,9 @@ defmodule Wotex.Routines.Continuum do
   @extension_fields ~w(unit source_time_trust source_time_basis source_uncertainty_ms source_class source_id source_epoch received_at receipt_epoch receipt_ms
     profile_digest replay continuity expires_ms derivation_digest contributors)
 
-  @doc "Builds an inert observation proposal from a complete fact and caller-supplied scope/evidence maps."
+  @doc """
+  Makes a Continuum observation proposal from a fact, with the scope and evidence that you give.
+  """
   @spec to_observation(Fact.t(), term(), term(), Limits.t()) ::
           {:ok, ObservationProposal.t()} | {:error, Error.t()}
   def to_observation(fact, scope, evidence, limits) do
@@ -46,7 +48,7 @@ defmodule Wotex.Routines.Continuum do
     end
   end
 
-  @doc "Reconstructs a complete Fact from bounded Continuum wire data; missing required semantics refuse."
+  @doc "Makes a fact from a Continuum observation. Missing information is an error."
   @spec from_observation(term(), Limits.t()) :: {:ok, Fact.t()} | {:error, Error.t()}
   def from_observation(input, limits) do
     with {:ok, input, limits} <- Validation.admit(input, limits, nil),

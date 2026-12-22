@@ -65,7 +65,7 @@ defmodule Wotex.Routines.Collection do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Checks full supplied membership and shared snapshot coherence, then evaluates every entry."
+  @doc "Checks that all entries use the same snapshot, and evaluates each one."
   @spec evaluate(term(), Profile.t(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def evaluate(input, profile, limits) do
     with {:ok, profile} <- Profile.new(profile),

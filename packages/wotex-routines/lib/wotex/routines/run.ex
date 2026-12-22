@@ -68,7 +68,7 @@ defmodule Wotex.Routines.Run do
     end
   end
 
-  @doc "Revalidates retained state before returning its complete representation."
+  @doc "Checks the run again and returns it as a map."
   @spec to_map(term(), term(), Profile.t(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(run, program, profile, limits) do
     with {:ok, run} <- new(run, program, profile, limits), do: {:ok, run.data}

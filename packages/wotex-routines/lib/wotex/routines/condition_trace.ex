@@ -43,7 +43,7 @@ defmodule Wotex.Routines.ConditionTrace do
 
   @initial ["fresh", 0, "none"]
 
-  @doc "Checks every observation, proposal and retained step against a supplied path."
+  @doc "Checks each step of a recorded path against the model."
   @spec replay(term(), term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, map()} | {:error, Error.t()}
   def replay(model, request, trace, frames, profile, limits) do

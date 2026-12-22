@@ -21,7 +21,7 @@ defmodule Wotex.Routines.AnalysisResult do
   defstruct [:data]
   @type t :: %__MODULE__{data: map()}
 
-  @doc "Checks complete axes, witness assertions, budgets and counts without authenticating supplied evidence."
+  @doc "Checks a result: its questions, limits and counts. It does not prove who made it."
   @spec new(term(), Limits.t()) :: {:ok, t()} | {:error, Error.t()}
   def new(input, limits) do
     with {:ok, data, limits} <- Validation.admit(input, limits, __MODULE__),
@@ -38,13 +38,13 @@ defmodule Wotex.Routines.AnalysisResult do
     end
   end
 
-  @doc "Revalidates every result member before projection."
+  @doc "Checks the result again and returns it as a map."
   @spec to_map(term(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def to_map(result, limits) do
     with {:ok, result} <- new(result, limits), do: {:ok, result.data}
   end
 
-  @doc "Compares every expected binding subject before evidence reuse; matching hashes are not authentication."
+  @doc "Checks that a saved result is about this program, model and request."
   @spec current(term(), term(), Limits.t()) :: :ok | {:error, Error.t()}
   def current(result, expected, limits) do
     with {:ok, result} <- new(result, limits),

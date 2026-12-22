@@ -23,7 +23,7 @@ defmodule Wotex.Routines.DelayTrace do
 
   @initial ["fresh", 0, 0]
 
-  @doc "Checks every elapsed sample and concrete transition of one bounded delay trace."
+  @doc "Checks each time and step of a recorded delay."
   @spec replay(term(), term(), term(), term(), Profile.t(), Limits.t()) ::
           {:ok, map()} | {:error, Error.t()}
   def replay(model, request, trace, frames, profile, limits) do

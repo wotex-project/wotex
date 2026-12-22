@@ -47,7 +47,7 @@ defmodule Wotex.Routines.Compiler do
 
   @compiler_profile "wotex.routines.compiler@1"
 
-  @doc "Resolves exact installed bindings and child sources, then expands every possible path."
+  @doc "Finds everything the routine refers to and compiles all its paths."
   @spec compile(term(), term(), Profile.t(), Limits.t()) :: {:ok, Program.t()} | {:error, Error.t()}
   def compile(source, context, profile, limits) do
     with {:ok, profile} <- Profile.new(profile),
@@ -83,7 +83,7 @@ defmodule Wotex.Routines.Compiler do
     end
   end
 
-  @doc "Regenerates complete retained inputs; caller-recomputed hashes cannot validate altered IR."
+  @doc "Compiles again and checks that the program is the same."
   @spec current(term(), term(), Profile.t(), Limits.t()) :: :ok | {:error, Error.t()}
   def current(program, context, profile, limits) do
     with {:ok, data} <- admit(program, limits) do

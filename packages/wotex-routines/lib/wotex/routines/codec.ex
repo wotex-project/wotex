@@ -5,7 +5,7 @@ defmodule Wotex.Routines.Codec do
 
   alias Wotex.Routines.{Error, Limits, Profile, Source, Validation}
 
-  @doc "Decodes and structurally validates closed source under both explicit limit sets."
+  @doc "Reads the JSON of a routine and checks its structure."
   @spec decode_source(term(), Profile.t(), Limits.t()) :: {:ok, Source.t()} | {:error, Error.t()}
   def decode_source(bytes, profile, limits) do
     with {:ok, profile} <- Profile.new(profile),
@@ -24,7 +24,7 @@ defmodule Wotex.Routines.Codec do
     end
   end
 
-  @doc "Revalidates source before producing deterministic complete canonical JSON bytes."
+  @doc "Checks a routine and writes it as JSON with sorted keys."
   @spec encode_source(term(), Profile.t(), Limits.t()) :: {:ok, binary()} | {:error, Error.t()}
   def encode_source(source, profile, limits) do
     with {:ok, source} <- Source.new(source, profile, limits),
