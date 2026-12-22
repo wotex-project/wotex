@@ -1,18 +1,24 @@
 defmodule Wotex.Zigbee.KeyRotation do
   @moduledoc """
-  An explicit network-key update, switch and bounded observation request.
+  Replaces the network key.
 
-  The consumer selects the expected network, current and next key sequence,
-  qualified distribution/switch delays and a Basic-response cohort. Keys stay
-  in consumer custody and enter only a one-use private serial-write callback.
-  This profile uses broadcast destination `0xFFFD`, never an implicit fallback,
-  counter reset, re-enrollment or sequence wrap.
+  **If this goes wrong, devices lose the network.** Read `Wotex.Zigbee.Credentials` first: it
+  lists what you must know about the firmware, the counters and the active key.
 
-  A distribution failure can still replace the coordinator's alternate key.
-  A switch send failure can still schedule its local switch. Results preserve
-  those uncertainties; later Basic responses do not identify the network key
-  that protected them. Exact firmware, sequence/counter continuity, distribution
-  policy and independent activation evidence require consumer qualification.
+  The request names the network, the current and the next key number, the two waiting times
+  and the devices that must answer afterwards. It does not contain the key. Your credentials
+  module writes the key directly to the coordinator.
+
+  1. The new key is sent to all devices that listen (`0xFFFD`).
+  2. After the first wait, all switch to it.
+  3. After the second wait, each named device is asked whether it is there.
+
+  A step that failed can still have an effect: the coordinator may have stored the new key or
+  may switch later. An answer of a device does not say which key it used. Check that in
+  another way before you trust the new key.
+
+  Counters are not reset, devices do not join again and the key number does not start again
+  from zero.
   """
 
   alias Wotex.Zigbee.{ChannelMigration, Error, PermitJoin}

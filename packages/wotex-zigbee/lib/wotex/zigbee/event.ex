@@ -1,18 +1,19 @@
 defmodule Wotex.Zigbee.Event do
   @moduledoc """
-  One bounded asynchronous ZNP indication from an untrusted network source.
+  Something that the coordinator reported by itself, such as a message from a device.
 
-  AF confirmations identify a local transaction and endpoint; incoming AF
-  messages preserve source address, cluster, link quality and the NCP's
-  reported security flag. That flag is metadata, not consumer authorization
-  or independent cryptographic attestation. Active-endpoint and simple
-  descriptor, IEEE identity, node and Bind/Unbind ZDO replies have typed payloads;
-  uncatalogued AREQs stay opaque.
+  | Event | Contents |
+  | --- | --- |
+  | Message from a device | Address, cluster, link quality, bytes and whether it was secured |
+  | Confirmation of a sent message | The number of the message and the endpoint |
+  | Answer to an interview or binding question | The decoded fields |
+  | Anything else | The bytes |
 
-  The owner stamps `owner_epoch`, `received_at_ms` and `owner_sequence` when
-  observing a frame. Pure `from_frame/1` leaves them nil. The bounded sequence
-  orders observations even in the same millisecond. These fields support route
-  custody fencing and do not authenticate network origin or radio freshness.
+  "Secured" is what the coordinator says. It is not proof of who sent the message.
+
+  The owner process adds `owner_epoch`, `received_at_ms` and `owner_sequence`. The number gives
+  the order, also within one millisecond. `from_frame/1` leaves them `nil`. They show when
+  *you* received the message, not when it was sent.
   """
 
   alias Wotex.Zigbee.{Binding, Frame, PermitJoin, ZDO}

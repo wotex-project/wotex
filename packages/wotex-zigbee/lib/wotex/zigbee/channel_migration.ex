@@ -1,18 +1,28 @@
 defmodule Wotex.Zigbee.ChannelMigration do
   @moduledoc """
-  An explicit channel change and bounded Basic-response observation cohort.
+  Moves the network to another channel, for example because of interference.
 
-  The consumer selects the expected coordinator and network, a different
-  channel, a qualified settling delay and 1–32 peers with current route custody
-  and Basic server endpoints. The pinned SDK broadcasts to `0xFFFD` and sends
-  a local copy; its reply exposes only the local send status. Sleepy devices
-  are not guaranteed to receive that broadcast.
+  **A sleeping device can miss the message** and then lose contact until it finds the network
+  again. Plan for this.
 
-  `Wotex.Zigbee.migrate_channel/5` checks fresh metadata and consumer credential
-  authorization, waits once, checks the new local channel and probes each
-  peer once. The consumer must qualify firmware network-manager support,
-  update-ID headroom, administrative pacing and the settling delay. This
-  value contains no keys and performs no I/O, authorization or recovery.
+  Create the request here and start it with `Wotex.Zigbee.migrate_channel/5`. You name:
+
+  - the coordinator and network that you expect;
+  - the new channel;
+  - how long to wait before checking;
+  - 1 to 32 devices that must answer afterwards. They need a current address in
+    `Wotex.Zigbee.Routes` and the Basic cluster.
+
+  Then this happens:
+
+  1. The network is compared with the request, and your `Wotex.Zigbee.Credentials` module must
+     permit the change.
+  2. The message is sent to all devices that listen (`0xFFFD`), and to the coordinator.
+  3. After the wait, the channel of the coordinator is checked.
+  4. Each named device is asked once whether it is there.
+
+  Nothing is repeated or moved back. See `Wotex.Zigbee.Credentials` for what you must know
+  about the firmware first.
   """
 
   alias Wotex.Zigbee.{Error, Frame, PermitJoin}

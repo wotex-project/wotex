@@ -1,25 +1,35 @@
 defmodule Wotex.Zigbee.Continuity do
   @moduledoc """
-  Explicit, offline backup, restore and recovery under consumer custody.
+  Backs up a coordinator, or moves its network to a new one.
 
-  Close all serial owners first. The consumer must provide a qualified
-  `Wotex.Zigbee.Continuity.Store` and an opaque permission for the exact
-  operation. None is built in. Ordinary TI ZNP NV commands do not implement
-  this contract. No call opens a serial port, resets a coordinator, forms a
-  network or enables joining. Run each transaction in a dedicated consumer
-  custody process under its own supervision.
+  The coordinator must be offline: first close every connection to it. You also need an
+  implementation of `Wotex.Zigbee.Continuity.Store`. This package has none, because the normal
+  serial commands cannot do this safely.
 
-  Local refusal before invoking the adapter returns a typed error. After an
-  attempted reservation, inspect the outcome, issue and release separately.
-  `:refused` means no commit was dispatched. `:unconfirmed` means a commit
-  may have taken effect. Never retry that outcome or assume an old device is
-  safe to activate. Reconcile independently under isolation. A confirmed
-  offline commit requires a matching independent readback. A failed cleanup
-  remains visible even after that readback. No result authorizes activation.
+  Run each operation in its own supervised process. No function starts a radio, resets a
+  coordinator or opens a network.
 
-  One 1–60,000 ms budget covers reservation, preparation, commit and readback.
-  The store may shorten it. The adapter must independently enforce expiry
-  and keep both devices isolated across process loss or delayed calls.
+  ## Results
+
+  | Outcome | What to do |
+  | --- | --- |
+  | An error, before the store was called | Nothing changed. Correct the request |
+  | `:refused` | Nothing was written |
+  | `:unconfirmed` | It may have been written. Do not repeat it and do not start either device |
+  | `:stored` | The backup was written and read back |
+  | `:restored_offline` | The new coordinator has the network and is still offline. This backup cannot be used again |
+  | `:reenrollment_required` | There is a new network with a new key and no devices. Let every device join again |
+
+  Look at the outcome, the issue and the release. If the release failed, the lock can still be
+  there, also after a good result.
+
+  With `:unconfirmed`, keep both devices offline and find out what happened. Two coordinators
+  with the same network at the same time break its security.
+
+  No result starts a coordinator. Do that separately.
+
+  The operation has one time limit of 1 to 60,000 ms for all steps. The store can make it
+  shorter, and must also stop by itself when time is up.
   """
 
   alias Wotex.Zigbee.Continuity.{Backup, Profile, Store, Transaction}

@@ -1,12 +1,14 @@
 defmodule Wotex.Zigbee.Frame do
   @moduledoc """
-  Bounded TI ZNP Monitor/Test UART frames.
+  Reads and writes the messages on the serial line.
 
-  This codec follows the CC26x2 SDK 2.30.00.34 ZNP interface and the bundled
-  Monitor/Test API SWRA198 revision 1.14: SOF `0xFE`, one payload length byte,
-  Cmd0/Cmd1, payload, and XOR FCS. It performs no serial I/O. `feed/3`
-  resynchronizes after garbage or a bad FCS and preserves incomplete tails.
-  A returned payload owns its bytes and never retains the receive buffer.
+  A message is `0xFE`, the length, two command bytes, the contents and a checksum (XOR).
+  `feed/3` takes the bytes that you received and returns the complete messages. It keeps an
+  incomplete message for the next call, and skips bytes until the next good message after
+  noise or a wrong checksum.
+
+  The format is that of TI CC26x2 SDK 2.30.00.34, Monitor/Test API SWRA198 revision 1.14. This
+  module does not use a serial port.
   """
 
   import Bitwise

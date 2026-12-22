@@ -1,26 +1,29 @@
 defmodule Wotex.Zigbee.Owner do
   @moduledoc """
-  One explicit TI ZNP serial owner with a negotiated firmware epoch.
+  The process that owns the serial connection to a coordinator.
 
-  The owner accepts fragmented serial chunks, permits one outstanding SREQ,
-  keeps AREQs in a finite queue and reports its overflow count. A command
-  timeout ends the owner instead of matching a late SRSP to a later request.
-  An interview, binding, network inspection or channel migration holds that slot
-  across its observations while preserving unrelated indications. Caller
-  death also ends a pending epoch. A local process returned as the serial
-  port is monitored independently of the link and disconnection message.
-  Pending work cannot outlive that adapter.
-  A checksummed `SYS_RESET_IND` ends the epoch even when the serial port
-  stays open. No reply in that input batch can advance an operation.
-  Neither startup nor timeout forms or resets a Zigbee network. The serial
-  adapter and supervision policy belong to the consumer.
+  `Wotex.Zigbee.open/1` starts it for the calling process. For a process in your supervision
+  tree, use `Wotex.Zigbee.child_spec/2` and get the handle with `Wotex.Zigbee.handle/1`. It
+  never creates or resets a Zigbee network.
 
-  Startup shares one deadline across serial open, version write and reply
-  delivery. Negotiation monitors its original caller and any ready waiter.
-  `open/1` retains monitoring through handle handoff and links the caller
-  before replying. Caller-owned lifetime ends on normal or abnormal caller exit.
-  Callback exceptions and malformed returns become redacted failures;
-  explicit close reports failure instead of claiming successful cleanup.
+  The coordinator's answers do not say which command they belong to. That is why only one
+  command runs at a time, and why the process *stops* after a timeout: a late answer could
+  otherwise be taken for the answer to the next command. It also stops if:
+
+  - the coordinator reports that it was reset, also if the serial port stays open;
+  - the serial port process ends;
+  - the process that waits for an answer ends;
+  - the process that called `Wotex.Zigbee.open/1` ends.
+
+  Every new process has a new epoch, so an old handle or an old event is recognised.
+
+  Interviews, bindings, network checks and channel changes use the same single place until
+  they are finished. Other messages that arrive in the meantime are kept in the event queue.
+  If the queue is full, the number of lost events is counted.
+
+  Opening the port, checking the version and returning the handle share one deadline. Errors
+  from the serial adapter are replaced by a general error, so that no private text leaks. If
+  the port cannot be closed, `close` returns an error.
   """
 
   use GenServer

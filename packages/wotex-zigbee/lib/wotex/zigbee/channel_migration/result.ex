@@ -1,19 +1,22 @@
 defmodule Wotex.Zigbee.ChannelMigration.Result do
   @moduledoc """
-  Separate local channel and per-peer observations from one explicit migration.
+  Shows how far a move to another channel got.
 
-  `before` and `after` preserve sequential coordinator metadata. `admission`
-  is the SDK's local send status, not broadcast delivery. Each selected peer
-  retains its AF admission, APS confirmation, source-checked ZCL response and
-  original security disposition. A responsive peer was observed through the
-  coordinator after its target-channel reading; this does not authenticate
-  the peer, census the network or establish portable key/counter continuity.
+  | `outcome` | Meaning |
+  | --- | --- |
+  | `:observed_cohort` | The coordinator is on the new channel and every device that you named answered |
+  | `:partial` | Some of it was seen |
+  | `:unconfirmed` | Not known |
 
-  `observed_cohort` requires the target local channel and successful Basic
-  observations for every requested peer. Every other admitted result retains
-  partial or unconfirmed evidence, including peers never probed. Dispatch
-  ends this owner epoch after observations; obtain new custody before further
-  operations. No rollback, rekey, reset or re-enrollment follows automatically.
+  `before` and `after` are what the coordinator said about its network. `admission` says that
+  it accepted the command, not that other devices heard it.
+
+  `peers` has a result for each device that you named, also if it was not asked. A device that
+  answered was reached after the coordinator changed channel. Devices that you did not name
+  are not in the result.
+
+  Once the command was sent, the coordinator process stops after these checks. Open it again
+  to continue. Nothing is moved back, reset or joined again automatically.
   """
 
   alias Wotex.Zigbee.{ChannelMigration, Error, Event, Reply, ZCL}

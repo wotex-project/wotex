@@ -1,11 +1,10 @@
 defmodule Wotex.Zigbee.Error do
   @moduledoc """
-  Typed failures at the coordinator host boundary.
+  An error from this package.
 
-  The error carries a stable kind and operation, never serial bytes, network
-  keys or untrusted device strings. Consumers can distinguish malformed
-  frames, unsupported profiles, admission failure and lost coordinator state
-  without parsing operating-system messages.
+  Use `kind` to decide what to do and `operation` to see where it happened. An error never
+  contains received bytes, keys or texts from a device or the operating system, so you can
+  log it.
   """
 
   defexception [:kind, :operation]

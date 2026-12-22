@@ -1,60 +1,68 @@
 defmodule Wotex.Zigbee.Credentials do
   @moduledoc """
-  An explicit consumer-owned credential custody and authorization port.
+  Asks your application for permission before the network is changed.
 
-  The handle is a pid or reference into consumer custody, never key bytes,
-  counters, a file path or store configuration. Constructing this value starts
-  nothing. The consumer provisions, supervises and qualifies its adapter and
-  resident coordinator credentials, Trust Center policy, install-code support
-  and any enrollment fallback. Metadata does not establish those properties.
+  Opening the network for new devices, moving it to another channel and changing its key can
+  all break it. Before each of these, the coordinator process calls your implementation of
+  this behaviour. You decide; the network key stays with you.
 
-  Before each local permit-join, channel migration or key-rotation phase, the owner supplies a
-  fresh `Wotex.Zigbee.Network.Snapshot`, the exact request, owner epoch, current
-  monotonic time and original deadline. `c:authorize/3` must check current
-  consumer policy and qualified custody for that exact network and operation.
-  Return `{:ok, expires_at_ms}` for a finite monotonic authorization horizon,
-  or `{:error, reason}` to deny. Authorization returns no key or counter material.
+  `new/2` takes your module and a handle: a pid or reference that lets your module find its
+  data. Never use a key, counter or file path as the handle. Creating the port starts nothing.
 
-  For migration, custody must qualify the exact firmware's network-manager
-  support, update-ID headroom (the pinned parser uses the current ID plus one
-  and its receiver compares unsigned IDs without wrap recovery), administrative
-  pacing and the requested delay against its configured broadcast delivery
-  time. Deny unsupported firmware, exhausted IDs, competing administration or
-  an unqualified delay. The port grants permission, not proof of radio effect.
+  ## `authorize/3`
 
-  Key rotation requires separate `:update` and `:switch` authorization. Each
-  context includes fresh network metadata; the switch context also retains the
-  update admission. Qualify the exact firmware/build's key commands and security
-  mode, active sequence, a unique fresh key, counter continuity, distribution
-  policy, pacing and both delays. Metadata contains no key-sequence proof.
-  Deny unqualified firmware, sequences/counters, delays or distribution policy.
+  You get the request, a new `Wotex.Zigbee.Network.Snapshot`, the owner epoch, the current
+  monotonic time and the deadline. Return `{:ok, expires_at_ms}` with the time until which
+  the permission is valid, or `{:error, reason}`. The reason stays private; callers see a
+  general error.
 
-  The optional `c:with_network_key/4` callback runs only after update authorization.
-  It obtains the key in consumer custody and invokes the supplied writer once,
-  synchronously in the calling owner process, with exactly 16 nonzero/non-FF
-  octets. Return `:ok` only after that writer returns `:ok`; otherwise deny.
-  No key is returned from the adapter or kept in request/result/owner state.
-  The writer expires on callback return and cannot run from a foreign process,
-  dispatch twice or select another command. An absent callback refuses rotation.
-  Adapters must keep their private material and serial callback diagnostics out
-  of logs, exception text and persisted host state. Transient host bytes are
-  required for the UART write; this contract promises no secure memory erasure.
+  Always check that the network is the one you expect and that nobody else is changing it.
+  Then check what the operation needs:
 
-  A failed key-update send can still replace the local alternate key; a failed
-  switch send can still schedule its activation. Basic responses identify no key.
-  Independent physical sequence/counter and peer evidence remain required.
+  | Operation | Refuse if |
+  | --- | --- |
+  | Permit join | Your Trust Center rules or install-code support do not allow it |
+  | Channel migration | The firmware cannot do it, the update ID cannot go one higher (it does not wrap), or the delay is too short for a broadcast to reach everyone |
+  | Key rotation | The firmware's key commands, the active key sequence, the counters, the way the key is sent out or one of the delays has not been verified |
 
-  Permit-join dispatch must finish by the horizon minus the requested duration.
-  Migration dispatch reserves the qualified settling delay before the horizon;
-  its observations must finish by the horizon itself. Key-update dispatch
-  reserves distribution plus settling time; switch dispatch reserves settling
-  time. Both reservations fit the shortened caller/custody/authorization budget.
-  These host bounds do not prove the NCP's physical joining or switching time.
-  The owner can shorten its deadline, never extend it. Adapters must return
-  within the supplied budget; a blocking callback cannot be preempted. A late
-  return cannot dispatch a new administrative command. Callback failures and
-  private reason text become fixed public issues. Authorization does not
-  prove secure enrollment, network continuity or physical joining state.
+  Key rotation asks twice: first for `:update`, then for `:switch`. The second request also
+  contains the answer to the first. The snapshot does not contain the key sequence, so you
+  must know it yourself.
+
+  ## `with_network_key/4`
+
+  Only needed for key rotation; without it, rotation is refused. It is called after
+  `:update` was permitted.
+
+  1. Get a new key that was never used: 16 bytes, not all `0x00` and not all `0xFF`.
+  2. Call the writer that you received, once, in the same process.
+  3. Return `:ok` only if the writer returned `:ok`.
+
+  The writer stops working when your function returns. Do not return the key, log it or
+  put it in an exception. The key is in memory for a short time to be written to the serial
+  port; this package cannot promise that it is erased.
+
+  ## Time
+
+  The permission must last for the whole operation, not only for sending the command:
+
+  | Operation | Time that must be left when the command is sent |
+  | --- | --- |
+  | Permit join | The time that the network stays open |
+  | Channel migration | The delay before the check; the check itself must also finish in time |
+  | Key update | Sending the key out and the delay after it |
+  | Key switch | The delay after it |
+
+  Your permission can shorten the deadline but not extend it. Return in time: the
+  coordinator process waits for you and cannot interrupt you. If you are late, the command
+  is not sent.
+
+  ## After a failure
+
+  An error does not mean that nothing happened. A key update that failed can still have
+  replaced the second key in the coordinator, and a failed switch can still happen later.
+  Answers from devices do not say which key they use. Check the key sequence, the counters
+  and the devices in another way.
   """
 
   alias Wotex.Zigbee.{ChannelMigration, Error, KeyRotation, PermitJoin, Reply}

@@ -1,18 +1,22 @@
 defmodule Wotex.Zigbee.Config do
   @moduledoc """
-  Pure, explicit admission for one TI ZNP serial coordinator.
+  Holds the settings for the connection to a coordinator.
 
-  The consumer supplies a serial adapter, stable hardware identity and the
-  exact five-byte `SYS_VERSION` tuple expected from its firmware. The selected
-  host API is TI CC26x2 SDK 2.30.00.34 with Monitor/Test revision 1.14,
-  115200 baud and 8-N-1. The adapter decides how its host configures 8-N-1
-  and optional RTS/CTS. No serial path is discovered automatically.
-  Supply a `Wotex.Zigbee.Firmware` pin to require independent measurement
-  before handle delivery. Omitting it checks the version tuple alone.
+  You must choose a serial adapter, the hardware ID of the device and the exact firmware
+  version that you expect. No serial port is searched for.
 
-  Default bounds admit 4,096 buffered serial bytes, 128 queued indications
-  and a 5,000 ms command deadline. Only one synchronous ZNP request is
-  outstanding because SRSP frames carry no independent correlation token.
+  | Setting | Default |
+  | --- | ---: |
+  | Buffer for received bytes | 4,096 |
+  | Events in the queue | 128 |
+  | Deadline for a command | 5,000 ms |
+
+  The coordinator must have the ZNP firmware of TI CC26x2 SDK 2.30.00.34 (Monitor/Test API
+  revision 1.14). The connection uses 115,200 baud and 8-N-1; the adapter sets this, and
+  RTS/CTS if needed.
+
+  A version number does not prove which firmware is installed. If that matters, add a
+  `Wotex.Zigbee.Firmware`; then the connection opens only after your own check of the image.
   """
 
   alias Wotex.Zigbee.{Error, Firmware}

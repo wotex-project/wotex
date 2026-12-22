@@ -1,36 +1,43 @@
 defmodule Wotex.Zigbee.Freshness do
   @moduledoc """
-  Consumer-owned reporting and Check-in cadence with explicit monotonic time.
+  Tells you when a device that should report has been quiet for too long.
 
-  Arm a `Wotex.Zigbee.Freshness.Policy` for each selected stream and retain
-  every returned table. `observe/4` checks an AF Event through the current
-  `Wotex.Zigbee.Routes` custody and decodes an actual Report Attributes or
-  finite Poll Control Check-in frame. It preserves the Event, security
-  disposition and selected raw records. Read responses and other commands
-  cannot renew a reporting expectation.
+  Add a `Wotex.Zigbee.Freshness.Policy` for each report that you expect, for example "a
+  temperature every 5 minutes, with 30 seconds extra". Pass every event to `observe/4` and
+  call `snapshot/2` to see what is late. The table is a value without a timer; keep the one
+  that each function returns.
 
-  A periodic deadline starts at arming, then at the latest eligible owner's
-  observation time, plus the expected interval and grace. Delayed consumption
-  does not extend it. Values and explicit nulls renew packet cadence; a null
-  remains unavailable attribute data. Duplicate IDs, unsupported types,
-  wrong types and opaque tails remain visible without renewing the window.
-  An opaque tail prevents proving uniqueness even for a known record before
-  it. On-change and disabled modes have no periodic deadline.
+  ## What counts as a report
 
-  A late window is an observation about the consumer's expectation. It
-  establishes no offline state, reachability, wakefulness, authentication or
-  canonical Property truth. Nothing here polls, responds to Check-in, changes
-  intervals, retries or selects queued downlinks. Qualify reporting, bindings
-  and battery policy separately. Dropped owner events can explain missing
-  observations; the consumer retains that evidence separately.
+  Only a real attribute report or Poll Control check-in from the current address of the
+  device counts. An answer to a read does not: it shows that the device can answer, not that
+  it reports by itself.
 
-  Tables hold at most 1,024 streams, with only the latest matching receipt,
-  latest eligible receipt and one previous receipt per stream. Mutations and
-  snapshots advance the supplied time watermark. Owner sequence and received
-  time cannot rewind within the latest table. Immutable older snapshots and
-  copied context cannot establish radio replay protection or authenticate
-  receipt provenance. Explicit owner rebind invalidates current receipts and
-  requires fresh route custody; it preserves bounded historical evidence.
+  | Received | Counts |
+  | --- | --- |
+  | A value, or an explicit "no value" | Yes. "No value" is still not a measurement |
+  | An attribute twice in one report | No |
+  | A wrong or unsupported type | No |
+  | A report with a part that cannot be read | No, because the attribute could be in there again |
+
+  Reports that do not count are kept, so you can look at them.
+
+  The next report is expected from the moment that the coordinator process received the last
+  one, not from when you handled it. Policies for "on change" and "off" are never late.
+
+  ## What late means
+
+  Late means only that your expectation was not met. The device can be asleep or out of
+  range, or an event was dropped because a queue was full. This module does not mark
+  anything as offline and does not ask the device.
+
+  ## Limits
+
+  A table has at most 1,024 policies and keeps the last few reports of each. Time and event
+  numbers must not go backwards. After `rebind/3`, for a new coordinator process, old
+  reports are kept but no longer count, and you must look up the addresses again.
+
+  The table does not detect a report that an attacker recorded and sent again.
   """
 
   alias Wotex.Zigbee.{Error, Event, Routes}

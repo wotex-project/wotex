@@ -1,20 +1,25 @@
 defmodule Wotex.Zigbee.ZCL do
   @moduledoc """
-  Bounded ZCL global attribute commands for the admitted Zigbee profile.
+  Reads the values of attributes, such as a temperature or a battery level.
 
-  `read_attributes/4` produces a global Read Attributes command in the selected
-  direction. `decode_attributes/3` accepts Read Attributes Responses and
-  Reports only, retaining source command, manufacturer code, direction, sequence, attribute
-  ID, type and status. A failed read has no value; a valid ZCL null remains
-  distinct from an unsupported type or malformed wire value. Manufacturer
-  types remain opaque bytes for the consumer to interpret. This module does
-  not assign Thing or product semantics to cluster and attribute numbers.
+  `read_attributes/4` makes the question. `decode_attributes/3` reads the answer, and also
+  reports that a device sends by itself.
 
-  The codec caps a frame at 128 bytes, 32 attributes and 64 bytes per string.
-  Nested ZCL collections are deliberately outside this finite profile.
-  Boolean, uint8/16/32, int8/16 and short-string non-values follow ZCL
-  document 07-5123 revision 8. Numeric attributes whose adopted definition
-  admits the full range require explicit `decode_attributes/3` policy.
+  | In the message | Result |
+  | --- | --- |
+  | A value | The value with its type |
+  | The special "no value" of a type | `:null`, with the original bytes in `:raw` |
+  | The device could not read it | A status and no value |
+  | A type that this package does not know | The rest of the message as bytes, because its length is unknown |
+
+  For some numbers, such as `0xFFFF`, the message does not show whether it is a value or "no
+  value". The attribute's definition decides, so tell `decode_attributes/3` if all numbers are
+  valid.
+
+  A message has at most 128 bytes, 32 attributes and 64 bytes for each string. Lists inside
+  attributes are not supported. The rules are in ZCL document 07-5123 revision 8.
+
+  This module does not know what an attribute means. Use a device profile for that.
   """
 
   alias Wotex.Zigbee.Error

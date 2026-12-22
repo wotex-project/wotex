@@ -1,27 +1,35 @@
 defmodule Wotex.Zigbee.ZCL.Configuration do
   @moduledoc """
-  Explicit finite ZCL writes and reporting configuration with observed record outcomes.
+  Writes attributes and sets how often a device reports.
 
-  Constructors produce inert requests for revision 8 Write Attributes,
-  Configure Reporting and Read Reporting Configuration. They never send,
-  retry, bind, poll or change a device. A consumer authorizes the operation
-  and puts the request payload in a `Wotex.Zigbee.DataRequest`.
+  | Function | Command |
+  | --- | --- |
+  | `write_attributes/4` | Write one or more attributes |
+  | `configure_reporting/4` | Set the shortest and longest time between reports |
+  | `read_reporting/4` | Read these settings |
+  | `observe/5` | Check whether an event is the answer, and read it |
 
-  `observe/5` checks the AF request, current route custody and the received
-  source, endpoints, cluster, direction, manufacturer and sequence. It retains
-  the unchanged Event and original response bytes. Peer-reported success is
-  separate from NCP admission, APS confirmation, authentication and physical
-  effect. A successful Default Response does not establish record success.
+  The first three only create the message. Put its payload in a `Wotex.Zigbee.DataRequest` to
+  send it. To receive the reports, the device usually also needs a binding; see
+  `Wotex.Zigbee.Binding`.
 
-  Matching does not establish that the request was dispatched. The consumer
-  retains actual send/admission/APS observations and owns a finite correlation
-  window with distinct AF transactions and ZCL sequences. Reusing context can
-  match an old response; this pure module allocates no tokens or deadlines.
+  ## Reading the answer
 
-  Each request has at most 32 distinct records and 128 wire bytes. Writes use
-  `Wotex.Zigbee.ZCL.Value`'s scalar/short-string profile. Reporting intervals
-  are explicit seconds; cluster constraints and power policy remain consumer
-  owned. Binding and commissioning are separate operations.
+  `observe/5` compares the sender, endpoints, cluster, direction, manufacturer and sequence
+  number. An answer has a result for each attribute. Look at each of them: a general
+  "success" (Default Response) does not say that every attribute was accepted.
+
+  A device that reports success says that it accepted the setting. It does not prove an
+  effect in the real world.
+
+  Sequence numbers are only one byte. If you use one again too early, an old answer can look
+  like the new one. Use a new number for each request and stop waiting after some time.
+
+  ## Limits
+
+  A message has at most 32 different attributes and 128 bytes. Values are the simple types
+  and short strings of `Wotex.Zigbee.ZCL.Value`. Times are in seconds. Check yourself what
+  the cluster allows and what the battery can handle.
   """
 
   alias Wotex.Zigbee.{DataRequest, Error, Event, Routes}

@@ -1,19 +1,26 @@
 defmodule Wotex.Zigbee.Binding.Result do
   @moduledoc """
-  Separate NCP admission and source-matched peer status for one binding request.
+  Shows whether a device accepted a binding.
 
-  `:peer_reported_success` or `:peer_reported_failure` requires NCP admission
-  status zero and a matching Bind/Unbind callback within the owner's absolute
-  deadline. `:unconfirmed` retains available observations and the bounded
-  issue when admission fails or the workflow ends without both observations.
-  An early callback cannot override a later NCP rejection.
+  | `outcome` | Meaning |
+  | --- | --- |
+  | `:peer_reported_success` | The device says that it did it |
+  | `:peer_reported_failure` | The device refused |
+  | `:unconfirmed` | The coordinator refused, or no answer came in time; see `issue` |
 
-  The callback echoes no endpoint, cluster, target or independent host token.
-  Retained request fields remain caller context, not peer-verified fields.
-  Source/operation retirement prevents reuse within an owner epoch; it does
-  not authenticate a radio peer, establish replay protection or prove future
-  reporting, delivery, wakefulness or physical effect. This MT callback has
-  no security-disposition field; none is invented.
+  The answer of a device contains only its address and a status. It does not repeat the
+  endpoint, cluster or target. Those fields in `request` are what you asked, not what the
+  device confirmed.
+
+  Because answers look alike, a device can get only one bind and one unbind from the same
+  coordinator process, also for another cluster. The next one is refused with
+  `:correlation_exhausted`. Start the coordinator process again to send more.
+
+  If the device answered but the coordinator refused the command, the result is
+  `:unconfirmed`.
+
+  The answer does not say whether it was secured. A binding also does not prove that reports
+  will arrive.
   """
 
   alias Wotex.Zigbee.{Binding, Error, Event, Reply}

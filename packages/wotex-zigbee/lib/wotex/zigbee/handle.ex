@@ -1,10 +1,9 @@
 defmodule Wotex.Zigbee.Handle do
   @moduledoc """
-  Opaque capability for one negotiated coordinator owner epoch.
+  Refers to an open connection to a coordinator.
 
-  A stopped or replaced owner cannot be reactivated by serial descriptor or
-  USB path reuse. Consumers pass this value to `Wotex.Zigbee` without
-  inspecting its fields.
+  Pass it to the functions of `Wotex.Zigbee`; do not look inside. When the connection has
+  stopped, the handle stays invalid, also if the same device is opened again.
   """
 
   @enforce_keys [:owner, :epoch, :timeout_ms]

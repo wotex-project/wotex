@@ -1,28 +1,37 @@
 defmodule Wotex.Zigbee.Continuity.Store do
   @moduledoc """
-  Consumer-owned, exclusive offline persistence adapter.
+  Makes backups of a coordinator, restores them and helps after a loss.
 
-  Implement this behaviour only for an independently qualified atomic
-  procedure. The ordinary ZNP serial owner supplies no such procedure.
-  Call from a dedicated consumer custody process. Callbacks run synchronously
-  in that process. Honor the supplied monotonic deadline at every boundary
-  and independently fence process loss, expiry and concurrent administration
-  in durable storage. A blocked callback cannot be preempted by this library.
+  Implement this behaviour only if you have a tested way to read and write the complete state
+  of a coordinator while it is offline. The normal serial connection of this package cannot
+  do that. A mistake here can make two coordinators use the same counters, and that breaks
+  the security of the network.
 
-  Keep sealed bytes, credentials and durable records private. Supply only
-  comparison data to the calling custody process. For one attempt, assign
-  the same fresh reference to a given key wherever it occurs, and distinct
-  references to different keys. Include the active network transmit counter,
-  each peer's incoming network floor and its unique link key's two counters.
-  Deny incomplete inventories, other counter scopes, pending rotations or
-  any state requiring additional keys. Never log the callback inputs or
-  responses, private counters, exception text or key identities.
+  ## Rules for your implementation
 
-  The adapter owns authenticated snapshots, authorization, crash recovery,
-  physical isolation and the installed build evidence. Never start a radio
-  or open joining in these callbacks. Expiry, caller death and release must
-  leave both devices fenced until a separate, authorized activation. Retain
-  quarantine after ambiguous results. Never retry or roll back a commit.
+  - **Keep both devices offline.** Never start a radio or open the network in a callback. Also
+    after an error, a timeout or a crash, both stay offline until someone starts one on
+    purpose.
+  - **Lock in your storage.** Only one attempt at a time. The lock must also work if the
+    process stops or the deadline passes.
+  - **Check the deadline yourself.** This package cannot interrupt a callback.
+  - **Never repeat or undo a commit.** If you do not know whether it worked, keep both devices
+    out of use.
+  - **Keep secrets.** Do not return, log or raise keys, counters or the backup itself. Callback
+    inputs, results and error texts must not be logged either.
+
+  ## Compare without showing keys
+
+  To compare the state before and after, you return a reference for each key. Within one
+  attempt, the same key always has the same reference and different keys have different ones.
+  Make new references for every attempt.
+
+  Include the counter for sending on the network, the last counter received from each device,
+  and both counters of the link key of each device. Refuse if one is missing, if there are
+  other keys or counters, or if a key change is not finished.
+
+  Call these functions from a separate process of your application. You also handle signed
+  backups, permission, recovery after a crash and proof of which firmware is installed.
   """
 
   alias Wotex.Zigbee.Continuity.{Backup, Profile}

@@ -1,30 +1,32 @@
 defmodule Wotex.Zigbee.Routes do
   @moduledoc """
-  Consumer-owned, finite IEEE-to-route custody from explicitly adopted interviews.
+  Remembers which address each device has now.
 
-  The table has no process, clock or persistence side effect. Its epoch comes
-  from a complete `Wotex.Zigbee.Interview.Result`. Callers supply monotonic
-  milliseconds to adoption and resolution and retain the returned table,
-  including the updated table returned on a conflict. Adoption is a consumer
-  decision; matching IEEE bytes does not authenticate a radio peer.
+  A Zigbee device has a fixed IEEE address and a short address. Messages use the short one,
+  and it can change or go to another device. This table connects them, so that a command does
+  not go to the wrong device.
 
-  Entries are keyed by raw IEEE identity, never manufacturer/model labels.
-  A rejoin replaces that identity's route. A different identity claiming an
-  occupied route quarantines both claims; forgetting one does not promote the
-  other. At capacity, an occupied route is still quarantined and retains the
-  latest conflicting identity. The consumer retains full interview history.
+  - `adopt/4` adds a device after a complete `Wotex.Zigbee.Interview.Result`.
+  - `resolve/3` tells you which device sent an event.
+  - `Wotex.Zigbee.send_routed_data/4` checks the table before it sends.
 
-  `rebind/2` retains peer records but invalidates their source authority for a
-  new owner epoch. A new complete interview is required before using a route.
-  Expiry limits route custody; it does not establish that a sleepy peer is
-  offline. Lifetimes are at most 24 hours from the identity observation, and
-  adopting the same old result cannot refresh that observation.
-  An older owner observation cannot move a peer back to its prior route.
+  The table is a value without a process or clock. Always keep the newest one, also when a
+  function returns it with a conflict. With an old table you get old answers.
 
-  Supply the current table to `Wotex.Zigbee.send_routed_data/4`; immutable old
-  snapshots remain values and cannot detect a consumer's newer decisions.
-  `resolve/3` preserves the original Event and its security disposition.
-  Neither operation grants authorization, canonical truth or replay proof.
+  ## When things change
+
+  | What happens | Result |
+  | --- | --- |
+  | A device joins again | Its new address replaces the old one |
+  | Two devices claim one address | Neither can use it. Forgetting one does not give it to the other |
+  | The lifetime ends (at most 24 hours) | Interview the device again |
+  | You adopt an old interview again | Nothing is extended |
+  | A new coordinator process, `rebind/2` | All devices stay in the table but need a new interview |
+
+  A conflict is also recorded when the table is full.
+
+  An expired address does not mean that the device is offline. A matching IEEE address does
+  not prove who sent a message; anyone can copy it.
   """
 
   alias Wotex.Zigbee.{DataRequest, Error, Event, Reply}

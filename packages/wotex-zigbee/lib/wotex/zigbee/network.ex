@@ -1,18 +1,21 @@
 defmodule Wotex.Zigbee.Network do
   @moduledoc """
-  Finite, inert coordinator and network metadata for the pinned TI ZNP backend.
+  Reads what the coordinator says about itself and its network.
 
-  The profile uses SDK 2.30.00.34, SWRA198 revision 1.14 sections 3.10.1.1
-  and 3.12.1.48, resolved against the exact SDK parsers. Device information
-  retains raw IEEE identity, route, capability bits, state and up to 64
-  associated routes. Network information retains route, state, PAN/extended
-  PAN, parent addresses and channel. Uninitialized and unknown reported
-  values remain visible; decoding establishes no usable or secure network.
+  Use `Wotex.Zigbee.inspect_network/2`; this module has the messages and types behind it.
 
-  Use `Wotex.Zigbee.inspect_network/2` for explicit owner-backed inspection.
-  This profile never reads keys or counters, forms a network, opens joining
-  or changes configuration. Metadata is distinct from qualified credential
-  custody, backup continuity, radio authentication and physical reachability.
+  | Part | Contents |
+  | --- | --- |
+  | Device | IEEE address, short address, capabilities, state and up to 64 connected devices |
+  | Network | Short address, state, PAN and extended PAN, parent and channel |
+
+  Values that are unknown or not set yet are returned as they are. Getting an answer does
+  not mean that the network works or is secure.
+
+  Reading changes nothing, and never includes keys or counters.
+
+  The messages are those of TI SDK 2.30.00.34, described in SWRA198 revision 1.14, sections
+  3.10.1.1 and 3.12.1.48.
   """
 
   alias Wotex.Zigbee.{Error, Frame}

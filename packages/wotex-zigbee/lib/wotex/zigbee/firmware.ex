@@ -1,25 +1,25 @@
 defmodule Wotex.Zigbee.Firmware do
   @moduledoc """
-  Consumer pin and measurement port for one ZNP firmware artifact.
+  Checks which firmware is installed before the connection opens.
 
-  Supply `new/2` with a local verifier process and the 32 raw SHA-256 bytes of
-  the approved image. Pass the pin as `:firmware` to `Wotex.Zigbee.Config.new/1`.
-  Construction starts nothing. After an exact version reply, each new owner
-  sends the verifier `{:zigbee_firmware, challenge}`. Keep the verifier
-  independent of the process waiting for `Wotex.Zigbee.open/1`.
+  A version number is easy to copy. If you must be sure, let a process of your application
+  check the firmware itself.
 
-  Verify the exact installed bytes and hardware through a trusted consumer
-  procedure. Reply once with `reply/2`, using the actual hardware identifier,
-  version and digest or `:unavailable`. The challenge contains no approved
-  digest. A version tuple, a file in a deployment directory or an echoed
-  challenge alone cannot identify the installed image. Never send firmware,
-  credential bytes or verifier diagnostics.
+  1. Create a pin with `new/2`: the pid of your process and the SHA-256 of the image that you
+     approved, as 32 bytes. Use it as `:firmware` in `Wotex.Zigbee.Config.new/1`.
+  2. For every new connection, your process gets `{:zigbee_firmware, challenge}`.
+  3. Measure the firmware and call `reply/2` once, before `:deadline_ms` (local monotonic
+     time). Give the real hardware ID, version and digest, or `:unavailable`.
 
-  The one-use reply address is scoped to the current negotiation. Respond by
-  `:deadline_ms` in local monotonic milliseconds. An independent ready wait
-  may end admission earlier. A reset, loss, denial, mismatch or expired
-  deadline cannot fall back to version-only startup. The consumer owns the
-  verifier lifetime and trust in its measurement process.
+  The approved digest is not in the challenge, so that your process cannot return it by
+  accident. Measure what is on the device. A file on your computer does not say what is
+  installed.
+
+  Do not let the process that calls `Wotex.Zigbee.open/1` do the check; it is waiting and
+  cannot answer.
+
+  Without a correct answer in time, the connection does not open. It never continues with only
+  the version number. Do not put keys, firmware or error details in the reply.
   """
 
   alias Wotex.Zigbee.Error

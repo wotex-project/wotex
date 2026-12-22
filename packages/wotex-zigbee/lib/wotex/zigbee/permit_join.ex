@@ -1,17 +1,19 @@
 defmodule Wotex.Zigbee.PermitJoin do
   @moduledoc """
-  An explicit, finite permit-join request for the pinned TI coordinator.
+  Opens the network for new devices for a short time, or closes it.
 
-  The consumer selects the expected coordinator IEEE, extended PAN, PAN and
-  channel, a duration of 0–254 seconds and the TCSignificance wire byte.
-  Zero requests closure; 255, remote targets and broadcasts are outside this
-  local-coordinator profile. Construction performs no I/O or authorization.
+  Create a request with `new/1` and send it with `Wotex.Zigbee.permit_join/4`. The duration
+  is 1 to 254 seconds, or 0 to close the network. A duration of 255, which would keep it open
+  forever, is not accepted.
 
-  `Wotex.Zigbee.permit_join/4` obtains fresh metadata and calls the consumer's
-  credential custody port before dispatch. Keys and counters remain in that
-  custody. NCP admission, uncorrelated management responses and local change
-  indications are separate observations. No admission proves that joining
-  opened or closed, enrolled a peer or used an install code securely.
+  The request names the coordinator and the network: IEEE address, extended PAN, PAN and
+  channel. They are compared with the real ones first, so you cannot open the wrong network.
+  Your `Wotex.Zigbee.Credentials` module must also give permission.
+
+  Only the coordinator itself is opened, not other routers.
+
+  The coordinator accepting the command does not prove that the network is open or closed, or
+  that a device joined securely. The result keeps each answer separately.
   """
 
   alias Wotex.Zigbee.{Error, Frame}

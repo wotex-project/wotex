@@ -1,18 +1,23 @@
 defmodule Wotex.Zigbee.KeyRotation.Result do
   @moduledoc """
-  Partial key-update/switch and per-peer observations without private material.
+  Shows how far the replacement of the network key got.
 
-  `update` and `switch` retain separate send statuses. A failed update can
-  still replace the local alternate key; a failed broadcast switch can still
-  schedule a local change. `before`, `before_switch` and `after` retain raw
-  network metadata, which contains no active key sequence or counter proof.
+  | `outcome` | Meaning |
+  | --- | --- |
+  | `:observed_cohort_after_switch` | Both commands were accepted, the network is the same and every named device answered |
+  | `:partial` | Some of it was seen |
+  | `:unconfirmed` | Not known |
 
-  `observed_cohort_after_switch` requires both admissions, unchanged network
-  metadata and complete Basic observations for the selected cohort. It does
-  not identify the key used by any peer. `activation` remains `unconfirmed`;
-  independent key/counter qualification is required before treating rotation
-  as established. Every selected peer is retained, including unprobed peers.
-  The owner closes after any key write; no rollback or reset follows.
+  `update` and `switch` are the answers of the coordinator to each command. Also after a
+  failure, the new key can be stored or the switch can still happen. `before`,
+  `before_switch` and `after` are what the coordinator said about its network. That does not
+  include the key number or the counters.
+
+  `activation` is always `:unconfirmed`, because no answer shows which key was used. Check the
+  key and the counters in another way before you trust the change.
+
+  Every device that you named has a result, also if it was not asked. After a key was written,
+  the coordinator process stops. Nothing is undone.
   """
 
   alias Wotex.Zigbee.{ChannelMigration, Error, KeyRotation, Reply}

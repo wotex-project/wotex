@@ -1,28 +1,36 @@
 defmodule Wotex.Zigbee.Downlinks do
   @moduledoc """
-  Consumer-owned finite AF downlinks with explicit lifetime and custody checks.
+  Keeps commands for devices that sleep until you can send them.
 
-  This inert queue performs no I/O, polling, wakeup, retry or authorization.
-  A consumer admits each `Wotex.Zigbee.DataRequest`, supplies monotonic time
-  and retains the latest returned queue. Counts are bounded globally and per
-  raw IEEE peer, alongside a total payload-byte budget. Overflow refuses the
-  new entry; it never silently drops an older command.
+  A battery device listens only for a short time after it reports. Put its commands in this
+  queue and take them out when it is awake. The queue is a value: it sends nothing and has no
+  timer. Every function returns a new queue that you must keep.
 
-  `take/5` selects a peer's FIFO entries only when the consumer explicitly
-  decides to attempt delivery. It expires old entries and checks the selected
-  requests against current `Wotex.Zigbee.Routes` custody. Removed entries are
-  returned separately as ready, expired or refused. A ready entry remains
-  inert; its deadline is the earlier of its queue expiry and custody expiry.
-  Pass it to `Wotex.Zigbee.send_queued_data/4` to enforce that absolute budget
-  at the receiver. Retain actual NCP, APS and ZCL observations separately.
+  1. `enqueue/4` adds a `Wotex.Zigbee.DataRequest` with a lifetime of at most 24 hours.
+  2. When the device reports, `take/5` returns its oldest commands.
+  3. Send each ready command with `Wotex.Zigbee.send_queued_data/4`, which also checks that
+     it has not expired in the meantime.
 
-  Selection does not establish wakefulness, authentication or delivery.
-  The consumer owns check-in interpretation, fresh transaction/sequence
-  context, binding and battery policy. Queue expiry does not declare a quiet
-  peer offline. Requests retain their original route and payload; rejoin does
-  not silently retarget a command. Rebinding an owner invalidates all entries.
-  Receipts remain consumer-owned values; validation does not prove prior
-  enqueue or prevent an explicit consumer change to that context.
+  | `take/5` returns | Meaning |
+  | --- | --- |
+  | Ready | Can be sent, until its deadline |
+  | Expired | Was in the queue for too long |
+  | Refused | The device has another address now, or its address is no longer known |
+
+  All of these are removed from the queue.
+
+  ## Limits
+
+  There is a limit for all commands, for each device and for the total number of bytes. If
+  the queue is full, the new command is refused. An older command is never dropped to make
+  room.
+
+  A command keeps the address that it was made for. If the device joins again with a new
+  address, make a new command. `rebind/2`, for a new coordinator process, makes all waiting
+  commands invalid.
+
+  Taking a command out does not mean that the device is awake or received it. An expired
+  command does not mean that the device is offline.
   """
 
   alias Wotex.Zigbee.{DataRequest, Error, Routes}

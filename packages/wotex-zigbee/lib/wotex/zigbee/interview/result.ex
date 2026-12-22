@@ -1,27 +1,33 @@
 defmodule Wotex.Zigbee.Interview.Result do
   @moduledoc """
-  Bounded observations from one owner-epoch interview.
+  Shows what a device told about itself.
 
-  `outcome` is `:complete` only when the requested inspection finishes without
-  an issue. A `:partial` result retains completed and unfinished steps, NCP
-  admission, later ZDO/ZCL responses and APS confirmation separately. Issues
-  describe unavailable, rejected, conflicting or malformed evidence; they
-  contain no external exception messages or credentials.
+  `outcome` is `:complete` if every question was answered without a problem. With `:partial`,
+  look at the `issues` of each step to see what is missing or wrong. Everything that did
+  arrive is kept.
 
-  A successful, in-budget active list retains every endpoint byte. Under
-  ZigBee document 05-3474-21, section 2.3.2.5.1, the owner distinguishes
-  `:invalid_endpoint` (0 or 255) from `:unsupported_endpoint` (241 through
-  254, which require special assignment). Neither group is queried.
-  `:endpoint_order` reports a decrease in the advertised list. Each issue
-  appears at most once, in this order. Equal neighbors alone are harmless.
+  `identity_matches` says that the device answered with the IEEE address and short address
+  that you expected. This is not proof of identity: the answers are not signed and anyone can
+  copy them.
 
-  `identity_matches` means that the successful IEEE callback matched the
-  expected raw identity and route. ZDO callbacks lack an independent host
-  transaction token and provide no cryptographic authentication or replay
-  proof. Descriptor duplicates remain in their original lists; duplicate or
-  unrelated indications remain in the owner's ordinary bounded event queue.
-  Basic records preserve order, duplicate IDs, statuses, types and raw bytes.
-  The NCP's reported security flag is retained without upgrading its trust.
+  ## Endpoints
+
+  The list of endpoints is kept exactly as the device sent it. Three things are reported, each
+  at most once and in this order:
+
+  | Issue | Meaning |
+  | --- | --- |
+  | `:invalid_endpoint` | 0 or 255. Not asked further |
+  | `:unsupported_endpoint` | 241 to 254, which are reserved. Not asked further |
+  | `:endpoint_order` | The numbers are not in ascending order |
+
+  The rules are in ZigBee document 05-3474-21, section 2.3.2.5.1. The same number twice in a
+  row is not a problem.
+
+  ## Other answers
+
+  Attributes keep their order, status, type and bytes, also if one occurs twice. Answers that
+  do not belong to a question stay in the normal event queue of the coordinator process.
   """
 
   alias Wotex.Zigbee.{Event, Reply, ZCL}

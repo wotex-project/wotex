@@ -1,19 +1,19 @@
 defmodule Wotex.Zigbee.Binding do
   @moduledoc """
-  Explicit, inert TI ZNP Bind and Unbind requests for one adopted source peer.
+  Tells a device where to send its reports.
 
-  The finite profile pins SDK 2.30.00.34, Monitor/Test SWRA198 revision 1.14,
-  sections 3.12.1.14–15 and 3.12.2.13–14. Select a raw IEEE binding source,
-  its current unicast route, source endpoint, cluster and either an IEEE
-  destination/endpoint or group destination. Source IEEE identity is a
-  defined MT field; caller correlation stays on the host.
+  A binding connects a cluster of one device to an endpoint of another device or to a group.
+  To let a sensor report to the coordinator, use the coordinator as the target. Then set how
+  often it reports with `Wotex.Zigbee.ZCL.Configuration`.
 
-  Use `Wotex.Zigbee.change_binding/4` only after consumer authorization,
-  destination qualification and battery-policy review. Construction performs
-  no binding, joining, reporting change or I/O. A binding response supplies
-  only a source address and status, with no echoed binding fields or host
-  transaction token. The owner retires each route/operation pair for its
-  epoch rather than matching a delayed callback to a second request.
+  Create a request here and send it with `Wotex.Zigbee.change_binding/4`. First check that the
+  target is right and that the battery can handle the extra messages.
+
+  A device can get only one bind and one unbind from the same coordinator process; see
+  `Wotex.Zigbee.Binding.Result` for the reason.
+
+  The messages are those of TI SDK 2.30.00.34, described in SWRA198 revision 1.14, sections
+  3.12.1.14–15 and 3.12.2.13–14.
   """
 
   alias Wotex.Zigbee.{Error, Frame}

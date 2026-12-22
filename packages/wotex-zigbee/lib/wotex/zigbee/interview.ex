@@ -1,23 +1,29 @@
 defmodule Wotex.Zigbee.Interview do
   @moduledoc """
-  Inert policy for one bounded identity, descriptor and Basic-attribute interview.
+  Asks a device what it is.
 
-  The consumer supplies an expected raw EUI-64, its candidate unicast route
-  and an already registered local AF endpoint. The owner queries identity,
-  node, active endpoints and one simple descriptor per distinct ordinary
-  endpoint (1 through 240), in first-seen order. A descending list or any
-  endpoint outside this profile produces a partial result.
-  It reads selected Basic attributes only from Home Automation profile
-  `0x0104` endpoints advertising Basic input cluster `0x0000`.
+  Create the settings with this module and start the interview with `Wotex.Zigbee`. It asks for:
 
-  The finite Basic profile follows ZCL document 07-5123 revision 8:
-  ZCLVersion (`0x0000`), ManufacturerName (`0x0004`), ModelIdentifier (`0x0005`)
-  and ClusterRevision (`0xFFFD`). Strings remain untrusted bytes. No joining,
-  configuration, binding, enrollment or retry follows from this value.
+  1. the IEEE address;
+  2. the node description;
+  3. the list of endpoints;
+  4. the description of each endpoint from 1 to 240, once;
+  5. name, manufacturer and versions, if an endpoint has the Home Automation profile (`0x0104`)
+     and the Basic cluster (`0x0000`).
 
-  `max_endpoints` bounds the complete advertised list, including duplicates;
-  its default is 16 and its maximum is 77. All steps share one caller deadline.
-  Identity matching does not authenticate a peer or authorize Thing admission.
+  You supply the IEEE address and short address that you expect, and an endpoint of the
+  coordinator that is already registered.
+
+  The attributes of step 5 are ZCLVersion (`0x0000`), ManufacturerName (`0x0004`),
+  ModelIdentifier (`0x0005`) and ClusterRevision (`0xFFFD`), from ZCL document 07-5123
+  revision 8. The device chooses these texts, so do not trust them.
+
+  `max_endpoints` is 16 by default and at most 77. It counts the complete list, also double
+  numbers. A list that is not in order, or has other endpoints, gives a partial
+  result. All questions share one deadline.
+
+  An interview changes nothing on the device. It does not prove that the device is what it
+  says.
   """
 
   alias Wotex.Zigbee.Error

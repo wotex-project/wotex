@@ -1,17 +1,13 @@
 defmodule Wotex.Zigbee.ZDO do
   @moduledoc """
-  Finite TI ZNP ZDO descriptor response decoding for device interviews.
+  Reads the answers of a device about its identity and endpoints.
 
-  The identity and descriptor decoders retain the asynchronous responses to
-  corresponding host requests. Source and described network
-  addresses are retained separately; both are transient routes rather than
-  durable IEEE identity. The IEEE callback has no separate source field and
-  preserves raw EUI-64 bytes without authenticating them. Failed ZDO status has no invented endpoint or
-  descriptor. Counts and descriptor lengths must match the complete payload.
+  `Wotex.Zigbee.Interview` uses this. The lengths in an answer must match its size, otherwise
+  it is an error. If the device answers with a failure, there is no endpoint or description.
 
-  This codec does not perform joining, retrying, manufacturer interpretation
-  or Thing admission. Consumers must correlate the response with their own
-  interview and stable peer identity.
+  An answer has the address that it came from and the address that it is about. Both are
+  short addresses, which can change. The answer with the IEEE address does not say who sent
+  it. Check that an answer belongs to your question.
   """
 
   alias Wotex.Zigbee.Error

@@ -1,11 +1,12 @@
 defmodule Wotex.Zigbee.Command do
   @moduledoc """
-  Finite, non-administrative TI ZNP commands admitted by this host profile.
+  The commands that you can send to a coordinator.
 
-  A successful SRSP says the NCP accepted a request. Later ZDO responses,
-  AF confirms and attribute reports are separate events. No public raw MT
-  command escape hatch exists: forming, erasing or restoring a network needs
-  an independently specified and explicitly authorized administrative API.
+  A successful answer means only that the coordinator accepted the command. Answers of devices
+  and reports arrive later as events.
+
+  You cannot send other bytes. Commands that create, erase or restore a network are left out
+  on purpose, because they can destroy it.
   """
 
   alias Wotex.Zigbee.{Error, Frame}

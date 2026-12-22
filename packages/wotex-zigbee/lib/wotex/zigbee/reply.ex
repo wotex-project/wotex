@@ -1,10 +1,10 @@
 defmodule Wotex.Zigbee.Reply do
   @moduledoc """
-  Immediate ZNP synchronous response to a host request.
+  The direct answer of the coordinator to a command.
 
-  `status: 0` means the NCP admitted the request. It is not an APS
-  acknowledgement, ZDO response, ZCL result, report or physical effect.
-  Later indications are available through `Wotex.Zigbee.drain_events/2`.
+  A `status` of 0 means only that the coordinator accepted it. Whether a device received the
+  message, or did something, comes later as an event. Get those with
+  `Wotex.Zigbee.drain_events/2`.
   """
 
   @enforce_keys [:subsystem, :id, :status, :payload]

@@ -1,21 +1,21 @@
 defmodule Wotex.Zigbee.DataRequest do
   @moduledoc """
-  Bounded AF data request with a durable peer identity and caller correlation.
+  A message to a device.
 
-  `peer_ieee` is the eight raw EUI-64 bytes established by the consumer's
-  interview. `route_address` is the current 16 bit network address; it can
-  change after rejoin. The caller must establish and maintain that mapping.
-  The host does not infer it from a label, route or untrusted report.
+  | Member | Meaning |
+  | --- | --- |
+  | `peer_ieee` | The fixed address of the device: the eight bytes from its interview |
+  | `route_address` | Its short address now. It can change when the device joins again |
+  | `correlation_id` | Your own reference |
 
-  `correlation_id` is caller-chosen opaque context. Neither it nor
-  `peer_ieee` is transmitted in the ZNP `AF_DATA_REQUEST`; the NCP receives
-  only the finite route, endpoints, cluster, transaction, flags and payload.
-  Retain this value to correlate the immediate NCP reply with later APS and
-  application indications. An NCP acceptance is not a physical effect.
+  The first and last are not sent. They are for you, to connect the answer to the request.
+  Check with `Wotex.Zigbee.Routes` that the short address still belongs to the device; this
+  package does not guess it.
 
-  This value has no credential field. Network and link keys remain in the
-  consumer's explicit coordinator custody, outside public requests and errors.
-  Product interpretation and authorization also stay with the consumer.
+  Keep the request to recognise the later answers. When the coordinator accepts it, the
+  device has not received it yet.
+
+  A request has no field for keys. They stay in the coordinator.
   """
 
   alias Wotex.Zigbee.Error

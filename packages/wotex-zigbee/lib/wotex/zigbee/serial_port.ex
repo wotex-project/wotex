@@ -1,33 +1,27 @@
 defmodule Wotex.Zigbee.SerialPort do
   @moduledoc """
-  Byte transport contract for one explicitly selected coordinator.
+  Sends and receives bytes on a serial port.
 
-  `open/3` must match `device_id` to a stable hardware identity before
-  returning. A successful adapter sends `{:zigbee_serial, port, bytes}` to
-  `owner` for received chunks and `{:zigbee_serial_down, port, reason}` on
-  disconnection. `bytes` may split or coalesce MT frames. The adapter must
-  never silently select a different USB device after reconnect.
+  `Wotex.Zigbee.Serial.CircuitsUART` implements this for macOS, Linux and Nerves. Write your
+  own adapter for other hardware or for tests.
 
-  When a successful open returns a local pid, the owner monitors it for the
-  port lifetime and treats its exit as a disconnect. An adapter returning an
-  opaque token must still deliver explicit disconnection notifications.
-  A returned pid must therefore represent the whole session.
+  ## Rules for an adapter
 
-  `Wotex.Zigbee.Serial.CircuitsUART` implements this contract for macOS and
-  Linux hosts, including Nerves systems with a compatible serial device.
-  Consumers may supply another adapter. The package owns MT framing; the
-  consumer owns device selection, permissions and reconnect policy.
+  - `open/3` must check that the device is really the one with `device_id`. After a USB device
+    is plugged in again, the path can belong to another device.
+  - Send received bytes to `owner` as `{:zigbee_serial, port, bytes}`. They may contain a part
+    of a message or several messages.
+  - Send `{:zigbee_serial_down, port, reason}` when the connection is lost.
+  - Return quickly. The owner process waits for you and cannot interrupt you.
+  - If `open/3` fails, close everything that you opened. The owner has no port to close.
 
-  Callbacks must return promptly within the consumer's operation budget. The
-  owner checks the original deadline before and after writes and before
-  delivering replies; it cannot preempt a blocking adapter callback. An outer
-  call timeout reports unavailable owner completion, without proving whether
-  the NCP received bytes. A returned callback failure never exposes its text.
-  This also applies to serial open and version negotiation. A failed `open/3`
-  must release any resources it acquired before returning or raising; no port
-  reference is available to the owner on that path. An acquired port is closed
-  once on startup failure or teardown. The explicit owner close reports a
-  raised, thrown, exited or non-`:ok` close as a serial failure.
+  If `open/3` returns a pid, the owner monitors it, and its end counts as a lost connection.
+  The pid must therefore live as long as the connection.
+
+  The owner calls `close` once. Anything other than `:ok`, or a crash, is reported as a serial
+  error. The text of your errors is never shown to callers.
+
+  After a timeout of a write it is not known whether the coordinator got the bytes.
   """
 
   @type port_ref :: term()
