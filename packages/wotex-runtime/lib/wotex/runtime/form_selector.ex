@@ -114,11 +114,10 @@ defmodule Wotex.Runtime.FormSelector do
   end
 
   defp find_candidate(forms, profiles, document, affordance, interaction) do
-    Enum.find_value(forms, fn form_map ->
-      Enum.find_value(profiles, fn profile ->
-        match_candidate(document, affordance, form_map, interaction, profile)
-      end)
-    end)
+    case Enum.filter(profiles, &BindingProfile.supports_operation?(&1, interaction.operation)) do
+      [] -> nil
+      usable -> Enum.find_value(forms, &match_form(&1, usable, document, affordance, interaction))
+    end
   end
 
   defp validate_candidates(forms, profiles) do
@@ -156,31 +155,36 @@ defmodule Wotex.Runtime.FormSelector do
     end
   end
 
-  defp match_candidate(
-         document,
-         affordance,
-         form_map,
-         interaction,
-         %BindingProfile{} = profile
-       )
-       when is_map(form_map) do
-    with true <- BindingProfile.supports_operation?(profile, interaction.operation),
+  # Full Form validation costs far more than the other checks and does not
+  # depend on the profile. Run it once, for a Form that some profile can carry.
+  defp match_form(%{"href" => href} = form_map, profiles, document, affordance, interaction)
+       when is_binary(href) do
+    with {:ok, resolved_href, scheme} <- resolve_href(document, href),
+         %BindingProfile{} = profile <- find_profile(profiles, scheme, form_map["contentType"]),
          {:ok, form} <- Form.new(form_map, for: interaction.type),
          true <-
-           interaction.operation in Enum.map(
-             effective_operations(form, affordance, interaction.type),
-             &operation_atom/1
-           ),
-         {:ok, resolved_href, scheme} <- resolve_href(document, Form.href(form)),
-         true <- BindingProfile.supports_scheme?(profile, scheme),
-         true <- BindingProfile.supports_media_type?(profile, Map.get(form_map, "contentType")) do
+           Atom.to_string(interaction.operation) in effective_operations(
+             form,
+             affordance,
+             interaction.type
+           ) do
       {form, resolved_href, profile}
     else
       _ -> nil
     end
   end
 
-  defp match_candidate(_, _, _, _, _), do: nil
+  defp match_form(_, _, _, _, _), do: nil
+
+  defp find_profile(profiles, scheme, media_type)
+       when is_nil(media_type) or is_binary(media_type) do
+    Enum.find(profiles, fn profile ->
+      BindingProfile.supports_scheme?(profile, scheme) and
+        BindingProfile.supports_media_type?(profile, media_type)
+    end)
+  end
+
+  defp find_profile(_, _, _), do: nil
 
   defp effective_operations(form, affordance, type) do
     Form.operations(form,
@@ -188,10 +192,6 @@ defmodule Wotex.Runtime.FormSelector do
       read_only: Map.get(affordance, "readOnly") == true,
       write_only: Map.get(affordance, "writeOnly") == true
     )
-  end
-
-  defp operation_atom(name) when is_binary(name) do
-    Enum.find(Wotex.Runtime.operations(), :invalid, &(Atom.to_string(&1) == name))
   end
 
   defp resolve_href(document, href) do

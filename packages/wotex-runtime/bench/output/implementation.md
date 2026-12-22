@@ -70,65 +70,65 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">record start</td>
-    <td style="white-space: nowrap; text-align: right">287.73 K</td>
-    <td style="white-space: nowrap; text-align: right">3.48 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;453.87%</td>
-    <td style="white-space: nowrap; text-align: right">2.79 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">5.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">287.83 K</td>
+    <td style="white-space: nowrap; text-align: right">3.47 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;574.35%</td>
+    <td style="white-space: nowrap; text-align: right">2.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">5.38 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">bind configuration</td>
-    <td style="white-space: nowrap; text-align: right">19.82 K</td>
-    <td style="white-space: nowrap; text-align: right">50.45 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.07%</td>
-    <td style="white-space: nowrap; text-align: right">50.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">59.92 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">19.69 K</td>
+    <td style="white-space: nowrap; text-align: right">50.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;9.56%</td>
+    <td style="white-space: nowrap; text-align: right">49.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">61.13 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">admit</td>
-    <td style="white-space: nowrap; text-align: right">14.99 K</td>
-    <td style="white-space: nowrap; text-align: right">66.73 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.53%</td>
-    <td style="white-space: nowrap; text-align: right">66.38 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">80.08 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">15.18 K</td>
+    <td style="white-space: nowrap; text-align: right">65.89 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7.05%</td>
+    <td style="white-space: nowrap; text-align: right">65.08 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">80.49 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">refuse revoked policy</td>
-    <td style="white-space: nowrap; text-align: right">9.47 K</td>
-    <td style="white-space: nowrap; text-align: right">105.55 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.39%</td>
-    <td style="white-space: nowrap; text-align: right">105.38 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">119.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">9.54 K</td>
+    <td style="white-space: nowrap; text-align: right">104.87 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.27%</td>
+    <td style="white-space: nowrap; text-align: right">104.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">117.46 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">revalidate</td>
-    <td style="white-space: nowrap; text-align: right">8.88 K</td>
-    <td style="white-space: nowrap; text-align: right">112.64 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.39%</td>
-    <td style="white-space: nowrap; text-align: right">111.88 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">127.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">9.15 K</td>
+    <td style="white-space: nowrap; text-align: right">109.24 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5.92%</td>
+    <td style="white-space: nowrap; text-align: right">108.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">130 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">switch ready generations</td>
-    <td style="white-space: nowrap; text-align: right">4.60 K</td>
-    <td style="white-space: nowrap; text-align: right">217.44 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.58%</td>
-    <td style="white-space: nowrap; text-align: right">216.88 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">240.56 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">4.62 K</td>
+    <td style="white-space: nowrap; text-align: right">216.51 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;5.23%</td>
+    <td style="white-space: nowrap; text-align: right">214.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">259.23 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode 65,536 input bytes</td>
-    <td style="white-space: nowrap; text-align: right">2.21 K</td>
-    <td style="white-space: nowrap; text-align: right">452.53 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1.51%</td>
-    <td style="white-space: nowrap; text-align: right">451.46 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">475.74 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.18 K</td>
+    <td style="white-space: nowrap; text-align: right">457.85 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2.59%</td>
+    <td style="white-space: nowrap; text-align: right">456.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">492.19 &micro;s</td>
   </tr>
 
 </table>
@@ -143,44 +143,44 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">record start</td>
-    <td style="white-space: nowrap;text-align: right">287.73 K</td>
+    <td style="white-space: nowrap;text-align: right">287.83 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">bind configuration</td>
-    <td style="white-space: nowrap; text-align: right">19.82 K</td>
-    <td style="white-space: nowrap; text-align: right">14.52x</td>
+    <td style="white-space: nowrap; text-align: right">19.69 K</td>
+    <td style="white-space: nowrap; text-align: right">14.62x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">admit</td>
-    <td style="white-space: nowrap; text-align: right">14.99 K</td>
-    <td style="white-space: nowrap; text-align: right">19.2x</td>
+    <td style="white-space: nowrap; text-align: right">15.18 K</td>
+    <td style="white-space: nowrap; text-align: right">18.97x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">refuse revoked policy</td>
-    <td style="white-space: nowrap; text-align: right">9.47 K</td>
-    <td style="white-space: nowrap; text-align: right">30.37x</td>
+    <td style="white-space: nowrap; text-align: right">9.54 K</td>
+    <td style="white-space: nowrap; text-align: right">30.18x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">revalidate</td>
-    <td style="white-space: nowrap; text-align: right">8.88 K</td>
-    <td style="white-space: nowrap; text-align: right">32.41x</td>
+    <td style="white-space: nowrap; text-align: right">9.15 K</td>
+    <td style="white-space: nowrap; text-align: right">31.44x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">switch ready generations</td>
-    <td style="white-space: nowrap; text-align: right">4.60 K</td>
-    <td style="white-space: nowrap; text-align: right">62.57x</td>
+    <td style="white-space: nowrap; text-align: right">4.62 K</td>
+    <td style="white-space: nowrap; text-align: right">62.32x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode 65,536 input bytes</td>
-    <td style="white-space: nowrap; text-align: right">2.21 K</td>
-    <td style="white-space: nowrap; text-align: right">130.21x</td>
+    <td style="white-space: nowrap; text-align: right">2.18 K</td>
+    <td style="white-space: nowrap; text-align: right">131.78x</td>
   </tr>
 
 </table>

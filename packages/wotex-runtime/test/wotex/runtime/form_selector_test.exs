@@ -219,6 +219,31 @@ defmodule Wotex.Runtime.FormSelectorTest do
     end
   end
 
+  test "an invalid Form is skipped even when its href and content type are usable" do
+    usable = %{"href" => "https://things.example/usable", "op" => "readproperty"}
+
+    for invalid <- [
+          %{"href" => "https://things.example/t", "op" => 7},
+          %{"href" => "https://things.example/t", "op" => []},
+          %{"href" => "https://things.example/t", "op" => "invokeaction"},
+          %{"href" => "https://things.example/t", "security" => 7},
+          %{"href" => "https://things.example/t", "contentType" => 7},
+          %{"href" => 7},
+          %{"op" => "readproperty"}
+        ] do
+      {:ok, td} =
+        TDFactory.thing_description()
+        |> Wotex.ThingDescription.to_map()
+        |> put_in(["properties", "temperature", "forms"], [invalid, usable])
+        |> Wotex.ThingDescription.from_map(validate: false)
+
+      assert {:ok, %{resolved_href: "https://things.example/usable"}} =
+               FormSelector.select(td, :property, "temperature", :readproperty, [
+                 TDFactory.http_profile()
+               ])
+    end
+  end
+
   test "selection bounds profile and Form scans at exact fixed thresholds" do
     max_profiles = Limits.maximum(:binding_profiles)
     max_forms = Limits.maximum(:forms_per_interaction)

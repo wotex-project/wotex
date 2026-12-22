@@ -73,38 +73,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">invoke_action</td>
-    <td style="white-space: nowrap; text-align: right">22.84 K</td>
-    <td style="white-space: nowrap; text-align: right">43.78 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;19.73%</td>
-    <td style="white-space: nowrap; text-align: right">42.50 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">70.05 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">48.12 K</td>
+    <td style="white-space: nowrap; text-align: right">20.78 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;24.12%</td>
+    <td style="white-space: nowrap; text-align: right">19.17 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">42.83 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_property</td>
-    <td style="white-space: nowrap; text-align: right">21.66 K</td>
-    <td style="white-space: nowrap; text-align: right">46.17 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;9.79%</td>
-    <td style="white-space: nowrap; text-align: right">45.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">60.29 &micro;s</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">new (validates the Thing Description)</td>
-    <td style="white-space: nowrap; text-align: right">18.35 K</td>
-    <td style="white-space: nowrap; text-align: right">54.50 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.37%</td>
-    <td style="white-space: nowrap; text-align: right">54.08 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">65.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">44.71 K</td>
+    <td style="white-space: nowrap; text-align: right">22.37 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;24.19%</td>
+    <td style="white-space: nowrap; text-align: right">20.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">42.25 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
-    <td style="white-space: nowrap; text-align: right">17.03 K</td>
-    <td style="white-space: nowrap; text-align: right">58.73 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.98%</td>
-    <td style="white-space: nowrap; text-align: right">58.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">71.13 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">37.72 K</td>
+    <td style="white-space: nowrap; text-align: right">26.51 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;29.41%</td>
+    <td style="white-space: nowrap; text-align: right">24.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">47.25 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">new (validates the Thing Description)</td>
+    <td style="white-space: nowrap; text-align: right">18.06 K</td>
+    <td style="white-space: nowrap; text-align: right">55.37 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;9.72%</td>
+    <td style="white-space: nowrap; text-align: right">54.25 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">71.92 &micro;s</td>
   </tr>
 
 </table>
@@ -119,26 +119,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">invoke_action</td>
-    <td style="white-space: nowrap;text-align: right">22.84 K</td>
+    <td style="white-space: nowrap;text-align: right">48.12 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_property</td>
-    <td style="white-space: nowrap; text-align: right">21.66 K</td>
-    <td style="white-space: nowrap; text-align: right">1.05x</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">new (validates the Thing Description)</td>
-    <td style="white-space: nowrap; text-align: right">18.35 K</td>
-    <td style="white-space: nowrap; text-align: right">1.24x</td>
+    <td style="white-space: nowrap; text-align: right">44.71 K</td>
+    <td style="white-space: nowrap; text-align: right">1.08x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
-    <td style="white-space: nowrap; text-align: right">17.03 K</td>
-    <td style="white-space: nowrap; text-align: right">1.34x</td>
+    <td style="white-space: nowrap; text-align: right">37.72 K</td>
+    <td style="white-space: nowrap; text-align: right">1.28x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">new (validates the Thing Description)</td>
+    <td style="white-space: nowrap; text-align: right">18.06 K</td>
+    <td style="white-space: nowrap; text-align: right">2.66x</td>
   </tr>
 
 </table>
@@ -155,23 +155,23 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">invoke_action</td>
-    <td style="white-space: nowrap">67.86 KB</td>
+    <td style="white-space: nowrap">34.40 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">read_property</td>
-    <td style="white-space: nowrap">71.35 KB</td>
-    <td>1.05x</td>
+    <td style="white-space: nowrap">35.94 KB</td>
+    <td>1.04x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
+    <td style="white-space: nowrap">45.13 KB</td>
+    <td>1.31x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">new (validates the Thing Description)</td>
     <td style="white-space: nowrap">129.89 KB</td>
-    <td>1.91x</td>
-  </tr>
-    <tr>
-    <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
-    <td style="white-space: nowrap">93.10 KB</td>
-    <td>1.37x</td>
+    <td>3.78x</td>
   </tr>
 </table>
 
@@ -193,38 +193,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">invoke_action</td>
-    <td style="white-space: nowrap; text-align: right">22.72 K</td>
-    <td style="white-space: nowrap; text-align: right">44.00 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.63%</td>
-    <td style="white-space: nowrap; text-align: right">43.33 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">56.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">47.52 K</td>
+    <td style="white-space: nowrap; text-align: right">21.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;22.14%</td>
+    <td style="white-space: nowrap; text-align: right">19.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">44.21 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_property</td>
-    <td style="white-space: nowrap; text-align: right">18.63 K</td>
-    <td style="white-space: nowrap; text-align: right">53.67 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;381.02%</td>
-    <td style="white-space: nowrap; text-align: right">45.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">148.48 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">44.62 K</td>
+    <td style="white-space: nowrap; text-align: right">22.41 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;30.45%</td>
+    <td style="white-space: nowrap; text-align: right">20.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">41.88 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
-    <td style="white-space: nowrap; text-align: right">16.44 K</td>
-    <td style="white-space: nowrap; text-align: right">60.82 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;9.53%</td>
-    <td style="white-space: nowrap; text-align: right">58.71 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">77.13 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">36.39 K</td>
+    <td style="white-space: nowrap; text-align: right">27.48 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;29.76%</td>
+    <td style="white-space: nowrap; text-align: right">25.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">48.76 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description)</td>
-    <td style="white-space: nowrap; text-align: right">4.23 K</td>
-    <td style="white-space: nowrap; text-align: right">236.25 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.43%</td>
-    <td style="white-space: nowrap; text-align: right">233.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">295.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">4.11 K</td>
+    <td style="white-space: nowrap; text-align: right">243.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.80%</td>
+    <td style="white-space: nowrap; text-align: right">239.31 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">292.39 &micro;s</td>
   </tr>
 
 </table>
@@ -239,26 +239,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">invoke_action</td>
-    <td style="white-space: nowrap;text-align: right">22.72 K</td>
+    <td style="white-space: nowrap;text-align: right">47.52 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_property</td>
-    <td style="white-space: nowrap; text-align: right">18.63 K</td>
-    <td style="white-space: nowrap; text-align: right">1.22x</td>
+    <td style="white-space: nowrap; text-align: right">44.62 K</td>
+    <td style="white-space: nowrap; text-align: right">1.06x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
-    <td style="white-space: nowrap; text-align: right">16.44 K</td>
-    <td style="white-space: nowrap; text-align: right">1.38x</td>
+    <td style="white-space: nowrap; text-align: right">36.39 K</td>
+    <td style="white-space: nowrap; text-align: right">1.31x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description)</td>
-    <td style="white-space: nowrap; text-align: right">4.23 K</td>
-    <td style="white-space: nowrap; text-align: right">5.37x</td>
+    <td style="white-space: nowrap; text-align: right">4.11 K</td>
+    <td style="white-space: nowrap; text-align: right">11.55x</td>
   </tr>
 
 </table>
@@ -275,23 +275,23 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">invoke_action</td>
-    <td style="white-space: nowrap">68.07 KB</td>
+    <td style="white-space: nowrap">34.45 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">read_property</td>
-    <td style="white-space: nowrap">71.33 KB</td>
-    <td>1.05x</td>
+    <td style="white-space: nowrap">36 KB</td>
+    <td>1.04x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
-    <td style="white-space: nowrap">95.82 KB</td>
-    <td>1.41x</td>
+    <td style="white-space: nowrap">47.82 KB</td>
+    <td>1.39x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">new (validates the Thing Description)</td>
     <td style="white-space: nowrap">581.89 KB</td>
-    <td>8.55x</td>
+    <td>16.89x</td>
   </tr>
 </table>
 
@@ -313,38 +313,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">invoke_action</td>
-    <td style="white-space: nowrap; text-align: right">23.63 K</td>
-    <td style="white-space: nowrap; text-align: right">42.32 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.57%</td>
-    <td style="white-space: nowrap; text-align: right">41.25 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">54.46 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">47.07 K</td>
+    <td style="white-space: nowrap; text-align: right">21.25 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;22.40%</td>
+    <td style="white-space: nowrap; text-align: right">19.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">38.67 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_property</td>
-    <td style="white-space: nowrap; text-align: right">16.06 K</td>
-    <td style="white-space: nowrap; text-align: right">62.27 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;68.06%</td>
-    <td style="white-space: nowrap; text-align: right">54.75 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">177.03 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">44.68 K</td>
+    <td style="white-space: nowrap; text-align: right">22.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;25.65%</td>
+    <td style="white-space: nowrap; text-align: right">20.46 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">39.71 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
-    <td style="white-space: nowrap; text-align: right">15.16 K</td>
-    <td style="white-space: nowrap; text-align: right">65.98 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.85%</td>
-    <td style="white-space: nowrap; text-align: right">65.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">74.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">30.61 K</td>
+    <td style="white-space: nowrap; text-align: right">32.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;15.18%</td>
+    <td style="white-space: nowrap; text-align: right">30.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">41.83 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description)</td>
-    <td style="white-space: nowrap; text-align: right">0.57 K</td>
-    <td style="white-space: nowrap; text-align: right">1754.30 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.10%</td>
-    <td style="white-space: nowrap; text-align: right">1746.54 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">1889.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.52 K</td>
+    <td style="white-space: nowrap; text-align: right">1918.86 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.64%</td>
+    <td style="white-space: nowrap; text-align: right">1906.48 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2091.91 &micro;s</td>
   </tr>
 
 </table>
@@ -359,26 +359,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">invoke_action</td>
-    <td style="white-space: nowrap;text-align: right">23.63 K</td>
+    <td style="white-space: nowrap;text-align: right">47.07 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_property</td>
-    <td style="white-space: nowrap; text-align: right">16.06 K</td>
-    <td style="white-space: nowrap; text-align: right">1.47x</td>
+    <td style="white-space: nowrap; text-align: right">44.68 K</td>
+    <td style="white-space: nowrap; text-align: right">1.05x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
-    <td style="white-space: nowrap; text-align: right">15.16 K</td>
-    <td style="white-space: nowrap; text-align: right">1.56x</td>
+    <td style="white-space: nowrap; text-align: right">30.61 K</td>
+    <td style="white-space: nowrap; text-align: right">1.54x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">new (validates the Thing Description)</td>
-    <td style="white-space: nowrap; text-align: right">0.57 K</td>
-    <td style="white-space: nowrap; text-align: right">41.46x</td>
+    <td style="white-space: nowrap; text-align: right">0.52 K</td>
+    <td style="white-space: nowrap; text-align: right">90.32x</td>
   </tr>
 
 </table>
@@ -395,22 +395,22 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">invoke_action</td>
-    <td style="white-space: nowrap">68.07 KB</td>
+    <td style="white-space: nowrap">34.57 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">read_property</td>
-    <td style="white-space: nowrap">71.63 KB</td>
-    <td>1.05x</td>
+    <td style="white-space: nowrap">36.09 KB</td>
+    <td>1.04x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">read_multiple_properties (every Property)</td>
-    <td style="white-space: nowrap">117.76 KB</td>
-    <td>1.73x</td>
+    <td style="white-space: nowrap">69.82 KB</td>
+    <td>2.02x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">new (validates the Thing Description)</td>
-    <td style="white-space: nowrap">4831.30 KB</td>
-    <td>70.98x</td>
+    <td style="white-space: nowrap">4831.31 KB</td>
+    <td>139.75x</td>
   </tr>
 </table>
