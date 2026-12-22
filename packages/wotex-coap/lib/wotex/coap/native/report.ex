@@ -18,7 +18,7 @@ defmodule Wotex.CoAP.Native.Report do
           report_seq: pos_integer()
         }
 
-  @doc "Validates one complete report for an exact subscription generation."
+  @doc "Checks one complete value of a subscription."
   @spec decode(term(), term(), term(), Wire.completed_bodies()) ::
           {:ok, decoded()} | {:error, Error.t()}
   def decode(frame, subscription_id, generation, completed_bodies \\ %{})
@@ -53,18 +53,18 @@ defmodule Wotex.CoAP.Native.Report do
 
   def decode(_, _, _, _), do: failure()
 
-  @doc "Projects an exact unary body event after matching its request ID."
+  @doc "Checks one part of the body of an answer."
   @spec body_event(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def body_event(frame, id), do: unary_body_event(frame, id)
 
-  @doc "Projects an exact report body event and its sequence after correlation."
+  @doc "Checks one part of the body of an observed value."
   @spec body_event(term(), term(), term()) ::
           {:ok, pos_integer(), map()} | {:error, Error.t()}
   def body_event(frame, subscription_id, generation) do
     report_body_event(frame, subscription_id, generation)
   end
 
-  @doc "Validates an established subscription's exact terminal error envelope."
+  @doc "Checks the message that ends a subscription with an error."
   @spec terminal(term(), term(), term()) :: {:error, Error.t()}
   def terminal(
         %{

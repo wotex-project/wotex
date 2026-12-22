@@ -43,7 +43,7 @@ defmodule Wotex.CoAP.Native.BuildCommand do
     end
   end
 
-  @doc "Compiles the command guardian with a finite direct process budget."
+  @doc "Compiles the program that guards all other steps."
   @spec direct(String.t(), [String.t()], String.t(), keyword()) ::
           {:ok, result()} | {:error, atom(), result()}
   def direct(executable, arguments, cwd, options \\ []) do

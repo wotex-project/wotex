@@ -15,7 +15,7 @@ defmodule Mix.Tasks.Wotex.Coap.Software.Run do
   alias Wotex.CoAP.Native.Build
   alias Wotex.CoAP.Software.Run
 
-  @doc "Runs the explicit software suite and prints its retained result path."
+  @doc "Runs the tests and shows where the result is."
   @spec run([String.t()]) :: :ok
   @impl Mix.Task
   def run(arguments), do: execute(arguments, Run)

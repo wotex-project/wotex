@@ -31,7 +31,7 @@ defmodule Wotex.CoAP.Native.Body do
   @spec new() :: t()
   def new, do: struct(__MODULE__)
 
-  @doc "Applies one exact body event and returns the next state or a poisoned state."
+  @doc "Adds the next part. After a mistake, the body cannot be used any more."
   @spec push(term(), term()) :: {:ok, t()} | {:error, Error.t(), t()}
   def push(%__MODULE__{} = state, event) do
     case validate(state) do
@@ -42,7 +42,7 @@ defmodule Wotex.CoAP.Native.Body do
 
   def push(_, _), do: reject()
 
-  @doc "Returns one completed body by exact ID and resets the assembler to idle."
+  @doc "Returns the complete body and starts again with an empty one."
   @spec take(term(), term()) :: {:ok, binary(), t()} | {:error, Error.t(), t()}
   def take(%__MODULE__{phase: :complete, id: id, bytes: bytes} = state, id) do
     case validate(state) do

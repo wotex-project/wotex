@@ -21,7 +21,7 @@ defmodule Wotex.CoAP.Exchange do
         }
   @type outcome :: :ignore | :ack | {:ok, Message.t()} | {:error, Error.t()}
 
-  @doc "Validates one wire request and fixes its bytes and finite retry schedule."
+  @doc "Checks a message and calculates when it must be sent again."
   @spec new(Message.t(), integer(), integer(), pos_integer()) :: {:ok, t()} | {:error, Error.t()}
   def new(%Message{type: type, code: code} = message, now, deadline, interval)
       when type in [:con, :non] and code in 1..4 and is_integer(now) and is_integer(deadline) and

@@ -18,7 +18,7 @@ defmodule Wotex.CoAP.Native.Archive do
     "examples/contiki/coap_config.h" => "../../coap_config.h.contiki"
   }
 
-  @typedoc "A finite archive verification or extraction failure."
+  @typedoc "What can go wrong with an archive."
   @type failure ::
           :invalid_archive_options
           | :archive_unreadable

@@ -44,7 +44,7 @@ defmodule Wotex.CoAP.Block do
 
   def encode(_), do: {:error, Error.new(:invalid_block)}
 
-  @doc "Appends a consecutive block under an explicit aggregate byte limit."
+  @doc "Adds the next block to the body. The body may not become larger than `limit`."
   @spec append(binary(), t(), binary(), pos_integer()) ::
           {:ok, binary(), :more | :complete} | {:error, Error.t()}
   def append(acc, %__MODULE__{} = block, payload, limit)

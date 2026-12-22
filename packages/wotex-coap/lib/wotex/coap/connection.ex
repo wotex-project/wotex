@@ -49,7 +49,7 @@ defmodule Wotex.CoAP.Connection do
     :observation_options
   ]
 
-  @doc "Starts a caller-safe linked owner for an explicitly selected datagram adapter."
+  @doc "Opens a connection and links it to your process."
   @spec start_link(keyword()) :: {:ok, pid()} | {:error, Error.t()}
   def start_link(opts) do
     with {:ok, config} <- config(opts),
@@ -58,7 +58,9 @@ defmodule Wotex.CoAP.Connection do
     end
   end
 
-  @doc "Runs one validated wire exchange with a finite deadline including queue time."
+  @doc """
+  Sends one message and waits for the answer. The timeout includes waiting for other requests.
+  """
   @spec request(pid(), Message.t(), pos_integer()) :: {:ok, Message.t()} | {:error, Error.t()}
   def request(pid, message, timeout), do: submit(pid, message, timeout, :request, [])
 
@@ -68,7 +70,7 @@ defmodule Wotex.CoAP.Connection do
   def transfer(pid, message, timeout, options \\ []),
     do: submit(pid, message, timeout, :transfer, options)
 
-  @doc "Assembles an already received first report under one bounded continuation deadline."
+  @doc "Fetches the rest of a large value after its first message."
   @spec continue(pid(), Message.t(), Message.t(), pos_integer(), keyword()) ::
           {:ok, Message.t()} | {:error, Error.t()}
   def continue(pid, request, first, timeout, options \\ []),
@@ -138,7 +140,7 @@ defmodule Wotex.CoAP.Connection do
     :exit, _ -> failure(:connection_closed)
   end
 
-  @doc "Closes only a validated local connection owner, with bounded cleanup escalation."
+  @doc "Closes the connection."
   @spec close(pid()) :: :ok | {:error, Error.t()}
   def close(pid) do
     case identity(pid) do

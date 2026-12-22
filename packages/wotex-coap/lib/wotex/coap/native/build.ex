@@ -109,7 +109,7 @@ defmodule Wotex.CoAP.Native.Build do
 
   def run_resolved(_, _, _), do: {:error, :invalid_build_workspace}
 
-  @doc "Validates the exact root-task argument shape before build I/O."
+  @doc "Reads the arguments of the task."
   @spec arguments(term()) :: {:ok, String.t()} | {:error, :invalid_native_build_arguments}
   def arguments(["--workspace", workspace]) when is_binary(workspace) do
     if String.valid?(workspace) and byte_size(workspace) in 1..4096 and

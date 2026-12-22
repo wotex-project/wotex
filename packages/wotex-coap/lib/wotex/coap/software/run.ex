@@ -46,7 +46,7 @@ defmodule Wotex.CoAP.Software.Run do
 
   @type result :: %{evidence: map(), path: String.t()}
 
-  @doc "Runs the explicit software suite against an existing verified workspace."
+  @doc "Runs the tests in a folder that was built before."
   @spec run(term()) :: {:ok, result()} | {:error, term()}
   def run(workspace), do: run(workspace, SoftwareBuild, BuildOperations)
 

@@ -28,7 +28,7 @@ defmodule Wotex.CoAP.Observation do
     end
   end
 
-  @doc "Validates explicit connection defaults for Observe Accept and confirmable requests."
+  @doc "Checks the options for observing: the format and whether requests are confirmed."
   @spec wire_options(term()) :: {:ok, map()} | {:error, Error.t()}
   def wire_options(options) do
     with {:ok, values} <- wire_values(options, %{}),

@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.Wotex.Coap.Native.Build do
-  @shortdoc "Builds the explicitly owned pinned CoAP OSCORE executable"
+  @shortdoc "Builds the program for CoAP with OSCORE"
 
   @moduledoc """
   Builds the pinned CoAP OSCORE executable in an explicit disposable workspace.

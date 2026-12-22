@@ -37,7 +37,9 @@ defmodule Wotex.CoAP.Codec do
     292 => 0..8
   }
 
-  @doc "Encodes a validated message with canonical option ordering, retaining repeats."
+  @doc """
+  Checks a message and converts it to bytes. The options are sorted; repeated ones are kept.
+  """
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(%Message{type: _, code: _, message_id: _, token: _, options: _, payload: _} = message)
       when map_size(message) == 7 do

@@ -13,7 +13,7 @@ defmodule Wotex.CoAP.Subscription do
 
   @opaque t :: %__MODULE__{pid: pid(), reference: reference(), generation: reference()}
 
-  @doc "Constructs an opaque local handle without contacting its process."
+  @doc "Makes the reference to a subscription. Nothing is started."
   @spec new(pid(), reference(), reference()) :: {:ok, t()} | {:error, Error.t()}
   def new(pid, reference, generation)
       when is_pid(pid) and node(pid) == node() and is_reference(reference) and
@@ -22,7 +22,7 @@ defmodule Wotex.CoAP.Subscription do
 
   def new(_, _, _), do: {:error, Error.new(:invalid_subscription)}
 
-  @doc "Checks exact handle shape and its association with the supplied local session."
+  @doc "Checks that a subscription belongs to this session."
   @spec validate(term(), pid()) :: :ok | {:error, Error.t()}
   def validate(%__MODULE__{pid: pid, reference: reference, generation: generation} = handle, pid)
       when map_size(handle) == 4 and is_pid(pid) and node(pid) == node() and

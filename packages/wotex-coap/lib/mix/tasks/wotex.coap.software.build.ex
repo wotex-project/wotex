@@ -15,7 +15,7 @@ defmodule Mix.Tasks.Wotex.Coap.Software.Build do
   alias Wotex.CoAP.Native.Build, as: NativeBuild
   alias Wotex.CoAP.Software.Build
 
-  @doc "Runs the explicit software build and prints its peer and manifest paths."
+  @doc "Builds the test programs and shows where they are."
   @spec run([String.t()]) :: :ok
   @impl Mix.Task
   def run(arguments), do: execute(arguments, Build)

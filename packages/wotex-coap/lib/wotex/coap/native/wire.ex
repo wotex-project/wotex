@@ -84,7 +84,7 @@ defmodule Wotex.CoAP.Native.Wire do
 
   def frame(_), do: failure()
 
-  @doc "Validates the exact startup identity for the pinned libcoap backend."
+  @doc "Checks that the program has the right version of libcoap."
   @spec ready(term()) :: {:ok, map()} | {:error, Error.t()}
   def ready(
         %{

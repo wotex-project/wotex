@@ -35,7 +35,7 @@ defmodule Wotex.CoAP.Native.Command do
 
   def new(_), do: :error
 
-  @doc "Validates, identifies and encodes one exact native command line."
+  @doc "Checks a command and writes it as one line with a new number."
   @spec encode(t(), term(), term(), term()) ::
           {:ok, String.t(), binary(), t()} | :error | :exhausted
   def encode(

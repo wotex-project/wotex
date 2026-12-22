@@ -39,7 +39,7 @@ defmodule Wotex.CoAP.Native.Workspace do
 
   def run(_, _, _, _), do: {:error, :invalid_build_workspace}
 
-  @doc "Returns the lowercase streaming SHA-256 of one bounded ordinary file."
+  @doc "Returns the SHA-256 of a file."
   @spec digest(term()) :: {:ok, String.t()} | {:error, :invalid_build_artifact}
   def digest(path) when is_binary(path) do
     with {:ok, %{type: :regular, size: size}} when size <= @maximum_artifact <- File.lstat(path),

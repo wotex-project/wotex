@@ -42,7 +42,7 @@ defmodule Wotex.CoAP.Native.Toolchain do
     end
   end
 
-  @doc "Validates and hashes an explicit tool set for isolated build verification."
+  @doc "Checks your own tools and calculates their SHA-256."
   @spec identify(term(), term(), term()) :: {:ok, t()} | {:error, term()}
   def identify(paths, openssl_root, target) when is_map(paths) and is_binary(openssl_root) do
     cond do
@@ -79,7 +79,7 @@ defmodule Wotex.CoAP.Native.Toolchain do
   def executable(name) when is_binary(name) and name != "", do: locate(name)
   def executable(_), do: {:error, :invalid_native_tool}
 
-  @doc "Returns the bounded version probes recorded by the native manifest."
+  @doc "Lists the commands that show the version of each tool."
   @spec version_commands(t()) :: [{atom(), String.t(), [String.t()]}]
   def version_commands(%{paths: paths}) do
     [

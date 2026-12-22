@@ -22,7 +22,7 @@ defmodule Wotex.CoAP.Blockwise do
   @sizes [16, 32, 64, 128, 256, 512, 1024]
   @type result :: {:ok, Message.t()} | {:error, Error.t()}
 
-  @doc "Validates the explicit body, block size and exchange-count budgets."
+  @doc "Checks the limits for the body, the blocks and the number of messages."
   @spec config(term()) :: {:ok, map()} | {:error, Error.t()}
   def config(opts) do
     with {:ok, values} <- options(opts, %{}) do
@@ -94,7 +94,7 @@ defmodule Wotex.CoAP.Blockwise do
 
   def continue(_, _, _, state, _), do: {failure(:invalid_exchange), state}
 
-  @doc "Validates a first response and continuation request before session admission."
+  @doc "Checks the first answer and the request before the rest is fetched."
   @spec validate_continuation(term(), term(), keyword()) :: :ok | {:error, Error.t()}
   def validate_continuation(request, first, opts) do
     with {:ok, config} <- config(opts),

@@ -130,7 +130,7 @@ defmodule Wotex.CoAP.Security do
 
   def new(_), do: failure(:security)
 
-  @doc "Revalidates an exact credential value before a transport can acquire a resource."
+  @doc "Checks the keys again."
   @spec validate(term()) :: :ok | {:error, Error.t()}
   def validate(%__MODULE__{} = value) when map_size(value) == 15 do
     with {:ok, keys} <- validation_keys(value.mode) do

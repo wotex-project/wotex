@@ -60,7 +60,7 @@ defmodule Wotex.CoAP.Native.Connection do
           native_backend: NativeBackend.t()
         }
 
-  @doc "Starts one explicitly owned native generation and completes its ready/open handshake."
+  @doc "Starts the OSCORE program and opens the connection."
   @spec start(keyword()) :: {:ok, pid()} | {:error, Error.t()}
   def start(options) do
     creator = self()
@@ -118,7 +118,7 @@ defmodule Wotex.CoAP.Native.Connection do
     end
   end
 
-  @doc "Runs one admitted native request against an already opened generation."
+  @doc "Sends one request and waits for the answer."
   @spec request(pid(), map(), pos_integer()) :: {:ok, Wotex.CoAP.Message.t()} | {:error, Error.t()}
   def request(pid, parameters, timeout), do: request(pid, parameters, timeout, [])
 
@@ -182,7 +182,7 @@ defmodule Wotex.CoAP.Native.Connection do
   def observe(_, _, _, _, timeout) when not is_integer(timeout) or timeout not in 1..60_000,
     do: failure(:invalid_timeout)
 
-  @doc "Cancels the exact established native observation and closes its generation."
+  @doc "Stops observing and closes the connection."
   @spec unobserve(pid(), Subscription.t(), pos_integer()) :: :ok | {:error, Error.t()}
   def unobserve(pid, handle, timeout) when is_integer(timeout) and timeout in 1..60_000 do
     with :ok <- Subscription.validate(handle, pid) do

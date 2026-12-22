@@ -32,7 +32,7 @@ defmodule Wotex.CoAP.NativeBackend do
             sha256: String.t()
           }
 
-  @doc "Verifies the exact native backend selection without starting its executable."
+  @doc "Checks the program and its manifest. The program is not started."
   @spec verify(term()) :: {:ok, t()} | {:error, Error.t()}
   def verify(%{executable: executable, manifest: manifest} = input) when map_size(input) == 2 do
     with :ok <- path(executable),

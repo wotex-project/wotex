@@ -23,7 +23,7 @@ defmodule Wotex.CoAP.Datagram do
           options: term()
         }
 
-  @doc "Opens owned resources for the explicit owner within the finite timeout."
+  @doc "Opens the socket for the owner, within the timeout."
   @callback open(config(), pid(), pos_integer()) :: {:ok, handle()} | {:error, Error.t()}
   @doc "Transmits one complete datagram to the configured endpoint."
   @callback send(handle(), binary()) :: :ok | {:error, Error.t()}

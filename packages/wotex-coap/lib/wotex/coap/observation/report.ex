@@ -23,7 +23,7 @@ defmodule Wotex.CoAP.Observation.Report do
           message: Message.t() | nil
         }
 
-  @doc "Validates one bounded wire report at an explicit monotonic arrival time."
+  @doc "Makes a value from its first message and the time when it arrived."
   @spec new(term(), integer()) :: {:ok, t()} | {:error, Error.t()}
   def new(first, now) when is_integer(now) do
     with :ok <- Codec.validate_options(first),
@@ -48,7 +48,7 @@ defmodule Wotex.CoAP.Observation.Report do
 
   def new(_, _), do: invalid()
 
-  @doc "Admits a complete body only when every retained first-report field matches."
+  @doc "Adds the complete body. Its details must be the same as in the first message."
   @spec complete(t(), Message.t()) :: {:ok, t()} | {:error, Error.t()}
   def complete(report, message) do
     with :ok <- validate(report),
@@ -67,7 +67,7 @@ defmodule Wotex.CoAP.Observation.Report do
     end
   end
 
-  @doc "Checks a retained report, including any completed body's exact identity."
+  @doc "Checks the value again."
   @spec validate(term()) :: :ok | {:error, Error.t()}
   def validate(
         %__MODULE__{first: first, metadata: metadata, received_at: now, message: complete} = report

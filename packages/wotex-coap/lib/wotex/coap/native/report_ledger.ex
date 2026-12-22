@@ -43,7 +43,7 @@ defmodule Wotex.CoAP.Native.ReportLedger do
             credit_in_flight: nil | {non_neg_integer(), non_neg_integer()}
           }
 
-  @typedoc "The exact parameters for one native `credit` command."
+  @typedoc "The contents of a `credit` command, which lets the program send more."
   @type credit :: %{generation: pos_integer(), ack_seq: non_neg_integer()}
 
   @doc "Creates a ledger for one established subscription generation."
@@ -57,7 +57,7 @@ defmodule Wotex.CoAP.Native.ReportLedger do
 
   def new(_, _), do: :error
 
-  @doc "Accounts a validated body frame inside the owner's bounded assembly state."
+  @doc "Counts one part of a body as received."
   @spec account_frame(t(), term(), term(), term(), term()) :: {:ok, t()} | :error
   def account_frame(ledger, subscription_id, generation, sequence, encoded_bytes) do
     register(
@@ -70,7 +70,7 @@ defmodule Wotex.CoAP.Native.ReportLedger do
     )
   end
 
-  @doc "Retains one complete report until its exact delivery token is consumed."
+  @doc "Keeps one value until it is delivered."
   @spec retain_report(t(), term(), term(), term(), term(), term()) :: {:ok, t()} | :error
   def retain_report(
         %__MODULE__{} = ledger,
@@ -97,7 +97,7 @@ defmodule Wotex.CoAP.Native.ReportLedger do
 
   def retain_report(_, _, _, _, _, _), do: :error
 
-  @doc "Marks an exact retained report consumed after public delivery admission."
+  @doc "Marks a value as delivered."
   @spec consume_report(t(), term(), term(), term(), term()) :: {:ok, t()} | :ignore | :error
   def consume_report(
         %__MODULE__{subscription_id: subscription_id, generation: generation} = ledger,
@@ -153,7 +153,7 @@ defmodule Wotex.CoAP.Native.ReportLedger do
   def next_credit(%__MODULE__{}), do: :error
   def next_credit(_), do: :error
 
-  @doc "Commits the exact cumulative acknowledgment after its native success response."
+  @doc "Records that the program accepted the last `credit` command."
   @spec credit_accepted(t(), term()) :: {:ok, t()} | :error
   def credit_accepted(
         %__MODULE__{
