@@ -1,25 +1,12 @@
 defmodule Wotex.BLE.Software.Build do
   @moduledoc """
-  Builds the explicit BlueZ virtual-controller software fixture in a workspace.
+  Builds a virtual machine with a virtual Bluetooth device.
 
-  `run/1` is invoked by `mix wotex.software.build --workspace ABSOLUTE_PATH`
-  from `packages/wotex-ble` in a repository checkout. It requires `docker` and
-  `cc` on the caller's `PATH`, records both executable digests and hashes all
-  fixture and package inputs before workspace mutation. BlueZ, Hex and Rebar3 source archives arrive
-  over verified HTTPS and must match their pins.
+  This is for `mix wotex.ble.software.build`. It makes three Docker images for Linux on arm64: the system with QEMU, BlueZ
+  with the virtual Bluetooth driver, and the packages with both versions of Elixir and Erlang. Each may take ten minutes. The
+  last one becomes a disk of 6 GiB for the virtual machine.
 
-  Three Linux arm64 images are built in order through the packaged command
-  guardian, each within ten minutes: the Debian system and QEMU layer, the pinned
-  BlueZ and virtual HCI module layer, and the public layer that compiles all
-  three packages in both BEAM lanes and runs `mix wotex.native.build`. Images
-  receive tags owned by the workspace path. The public image is exported to
-  `rootfs.tar` and converted to the 6 GiB `rootfs.raw` guest disk.
-
-  `software-manifest.json` binds inputs, tools, downloads, image identities,
-  guest build evidence, the guest native build manifest, logs and artifact
-  digests. A matching workspace is verified read-only; a failed build keeps its
-  lock and logs. Build completion establishes fixture identity only; the
-  software run task records execution evidence.
+  `software-manifest.json` lists everything that was used. If a build fails, its folder and logs stay.
   """
 
   alias Wotex.BLE.Native.{Source, Workspace}

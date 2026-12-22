@@ -1,22 +1,11 @@
 defmodule Wotex.BLE.RuntimeRelay do
   @moduledoc """
-  Owns a persistent BLE session for one Wotex Runtime subscription.
+  Passes the values of an observed Property or Event to `Wotex.Runtime`.
 
-  This implementation process monitors the public Runtime owner and the
-  establishing caller while a worker opens the explicitly selected first-party
-  BlueZ or CoreBluetooth session.
-  It returns an opaque handle only after native subscription establishment,
-  bounds early frames to 64, and validates each frame against the original
-  mapping before forwarding it to Runtime. Equal values remain distinct
-  updates; metadata changes cannot silently retarget the stream.
+  There is one process for each. It opens its own connection, keeps up to 64 values that arrive before it is ready, and closes
+  the connection at the end. If the connection is lost or the receiver is too slow, it stops. It does not connect again.
 
-  Owner loss, establishment expiry, native failure or bounded receiver-queue
-  overflow closes the original session. Cancellation has a one-second local
-  cleanup grace (1,700 ms for CoreBluetooth) and at most 64 concurrent waiters.
-  The relay owns no reconnect
-  policy, credentials or final observation timestamp. Runtime owns public
-  stream identity and result projection; the relay uses only its transport
-  callback and owner-message contracts.
+  Closing takes at most 1 second with BlueZ and 1.7 seconds with CoreBluetooth.
   """
 
   use GenServer

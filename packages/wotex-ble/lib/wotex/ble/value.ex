@@ -1,18 +1,12 @@
 defmodule Wotex.BLE.Value do
   @moduledoc """
-  Encodes and decodes bounded scalar GATT attribute values.
+  Converts values to and from the bytes of a characteristic.
 
-  `encode/3` and `decode/3` require an explicit `t:codec/0`. Integer widths,
-  IEEE 754 floating-point widths, booleans, UTF-8 text, and opaque bytes are
-  supported. Multi-byte values use caller-selected `:little` or `:big` byte
-  order; little-endian is the documented default. Input and output are limited
-  to 512 bytes, and exact-width codecs reject mismatched binaries.
+  You choose the type (`t:codec/0`): whole numbers and floats of a fixed size, true or false, UTF-8 text, or bytes. The byte
+  order is `:little`, unless you choose `:big`. The maximum is 512 bytes.
 
-  Conversion is pure and never infers a scalar type, unit, scale, or semantic
-  meaning from the bytes. Malformed UTF-8, out-of-range integers, non-finite or
-  wrongly sized values, unsupported codecs, and invalid options return
-  `Wotex.BLE.Error`. The consumer remains responsible for selecting a codec that
-  matches the characteristic specification.
+  Bluetooth does not say which type a characteristic has. Look it up in the documentation of the device, together with the
+  unit and scale. A number that does not fit, or the wrong number of bytes, is an error.
   """
 
   import Bitwise

@@ -1,22 +1,9 @@
 defmodule Wotex.BLE.RuntimeFrame do
   @moduledoc """
-  Validates and decodes BLE subscription frames at the Runtime boundary.
+  Checks a value before a ConsumedThing gets it.
 
-  This implementation helper requires bounded raw bytes and exact
-  backend-specific value-update metadata, revalidates the characteristic value and its
-  effective stream mode, and matches the selected address and requested mode.
-  Well-formed frames for another characteristic are ignored; malformed frames
-  return a structured invalid_response error.
-
-  `decode/2` applies the Form's explicit scalar codec and byte order after
-  metadata validation. Terminal errors are reconstructed from their code and
-  mutation-effect classification, without forwarding arbitrary native details.
-  The helper performs no I/O, timestamps no observations and does not infer
-  notification origin or canonical Property state.
-
-  CoreBluetooth metadata uses `:corebluetooth_value_update`, its exact native
-  generation/route and Apple's notification-mode policy. The configured backend
-  must match; its metadata is not decoded as a BlueZ characteristic.
+  A value of another characteristic is ignored. A wrong one is an error. The value is then decoded with the type and byte
+  order of the Form.
   """
 
   alias Wotex.BLE.BlueZ.Stream

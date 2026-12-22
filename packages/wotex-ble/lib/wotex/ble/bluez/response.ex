@@ -1,18 +1,9 @@
 defmodule Wotex.BLE.BlueZ.Response do
   @moduledoc """
-  Validates operation-specific replies from the persistent BlueZ bridge.
+  Checks the answers of the BlueZ program.
 
-  This implementation helper admits exact versioned success or error envelopes
-  and converts only a fixed set of error-code strings to existing atoms.
-  Optional BlueZ error names must match the bounded org.bluez.Error namespace;
-  public details retain that name without external error-message text. The
-  connection separately correlates the reply ID with dispatched work.
-
-  Result validation checks discovery ordering, unique characteristic paths,
-  generation and cursor syntax, paired state, live health fields and bounded
-  read bytes. Stream establishment is delegated to `Wotex.BLE.BlueZ.Stream`.
-  Unknown fields, codes and response shapes return `:invalid`; no malformed
-  reply can count as successful protocol completion.
+  An answer with an unknown field or error is refused, and unknown texts never become atoms. The name of a BlueZ error is
+  kept, but not its text.
   """
 
   alias Wotex.BLE.BlueZ.Stream

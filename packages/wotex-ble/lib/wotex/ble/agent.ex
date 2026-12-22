@@ -1,16 +1,16 @@
 defmodule Wotex.BLE.Agent do
   @moduledoc """
-  Defines the explicit consumer decision boundary for one BlueZ pairing challenge.
+  Answers questions while pairing with a device.
 
-  Implement `decide/2` in a consumer module and supply `{module, config}` to the
-  pairing request. There is no default acceptance policy. Pairing implementations must invoke
-  the callback in a monitored worker bounded by the pairing deadline; a crash,
-  rejection, incompatible reply or timeout rejects the challenge.
+  You implement `decide/2` and give `{module, config}` when you pair. It gets a `Wotex.BLE.Challenge`:
 
-  The challenge contains the exact selected peer and its typed prompt. Only a
-  request for a PIN or passkey admits the corresponding value reply. Display and
-  confirmation prompts require an explicit `:accept` or `:reject`; acknowledging
-  a display makes no claim of user confirmation or authentication strength.
+  | Question | Answer |
+  | --- | --- |
+  | Asks for a PIN or passkey | The PIN or passkey |
+  | Shows a number, or asks you to confirm | `:accept` or `:reject` |
+
+  There is no default answer. If your function crashes, is too late or gives another answer, pairing is refused. Accepting a
+  number that is only shown does not prove that a person looked at it.
   """
 
   alias Wotex.BLE.Challenge

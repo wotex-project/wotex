@@ -1,19 +1,9 @@
 defmodule Wotex.BLE.BlueZ.Artifacts do
   @moduledoc """
-  Validates and verifies the two explicit executables of the native BlueZ boundary.
+  Names the two programs that connect to BlueZ, and checks them.
 
-  The SDK host and its independent process guardian each require an absolute
-  path and a lowercase SHA-256 digest. `new/1` validates these four selectors
-  without accessing the filesystem, environment or clock. It rejects missing,
-  duplicate, unknown and forged fields. Inspection exposes only the digests.
-
-  `verify/2` reads both executable regular files under one supplied absolute
-  monotonic deadline. It starts no process and retains no open descriptor.
-  Verification delegates the 64 MiB file limit and identity checks to
-  `Wotex.BLE.BlueZ.Executable`. The deployment files must remain immutable
-  between verification and their later path-based execution. An explicitly
-  owned startup worker must cover potentially blocked filesystem calls with
-  the same deadline and owner-loss cleanup.
+  `mix wotex.native.build` makes both. For each, give the absolute path and the SHA-256 in lowercase. `new/1` checks the form
+  and `verify/2` the files. Do not change the files after that: they are started by their path.
 
   ## Examples
 

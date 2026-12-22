@@ -1,23 +1,17 @@
 defmodule Wotex.BLE.Mapping do
   @moduledoc """
-  Maps W3C Web of Things Forms to typed native BLE operations.
+  Turns a Form into a Bluetooth operation.
 
-  `command/4` accepts Property read, write, observe and unobserve operations,
-  plus Event subscribe and unsubscribe operations. It validates the contextual
-  Form, parses the device target and two UUIDs from the ble href, and retains
-  the original Form's extension members. Writes are encoded with the selected
-  `Wotex.BLE.Value` codec; subscription mappings retain the requested mode.
+  The address of the Form has the device and two UUIDs. You can read, write and observe a Property, and subscribe to an Event.
 
-  The native-value profile requires omitted contentType and rejects every
-  explicit media type. `wotex:bleValueType` defaults to bytes and
-  `wotex:bleByteOrder` to little-endian. `wotex:bleMode` applies only to streams
-  and defaults to auto. Invalid selectors fail without contacting a peer.
-  `wotex:bleWriteMode` applies only to writes and selects `with_response`
-  (the default) or `without_response`, preserving the latter in the message.
+  | Term | Meaning | Default |
+  | --- | --- | --- |
+  | `wotex:bleValueType` | The type of the value | bytes |
+  | `wotex:bleByteOrder` | The order of the bytes | little-endian |
+  | `wotex:bleMode` | For observing: notify, indicate or auto | auto |
+  | `wotex:bleWriteMode` | For writing: `with_response` or `without_response` | `with_response` |
 
-  Mapping performs no discovery, pairing, authorization or radio I/O. Success
-  establishes syntax and package-profile compatibility, not that the target
-  exists or that an interaction produced a physical effect.
+  A `contentType` is an error, because values are bytes and not documents. Other terms are kept.
   """
   alias Wotex.BLE.{Address, Error, Value}
   alias Wotex.Form

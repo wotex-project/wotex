@@ -1,26 +1,19 @@
 defmodule Wotex.BLE.Transport do
   @moduledoc """
-  Executes Wotex Runtime requests and subscriptions through explicit BLE sessions.
+  Connects `Wotex.Runtime` to Bluetooth.
 
-  One-shot requests validate the Runtime request/context identity, profile,
-  deadline and exact configured target, then map the Form, open the client,
-  perform one read or acknowledged write and close the session. Native value
-  codecs decode reads; write completion is `:written`, not a readback value.
-  An explicit command write instead returns native queue evidence with Runtime
-  status `:accepted`, retaining uncertainty about delivery and physical effects.
+  Give it to a ConsumedThing with the options of BlueZ or CoreBluetooth. The settings must name the device (`target`), and it
+  must be the one in the Form.
 
-  The `:ble_gatt` profile requires the first-party persistent BlueZ backend or
-  an explicitly configured CoreBluetooth backend.
-  Property observation and Event subscriptions use `Wotex.BLE.RuntimeRelay`,
-  which owns a session until cancellation or failure and forwards only
-  validated value-change frames to the public Runtime owner. Cancellation
-  closes the original handle; later request configuration cannot retarget it.
+  | Request | Result |
+  | --- | --- |
+  | Read | The value, decoded |
+  | Write | `:written`, when the device confirmed it |
+  | Write without response | `:accepted`. The device may not have received it |
 
-  Forms must omit contentType. Explicit Runtime credentials and security-mode
-  configuration are rejected because this binding defines no credential
-  transport. Peer selection, pairing trust and physical interpretation remain
-  consumer policy. BlueZ value-change metadata does not distinguish ATT
-  notifications from read-induced Value updates or certify security strength.
+  A read or write opens a connection and closes it again. Observing keeps one open.
+
+  Passwords are refused, because Bluetooth uses pairing instead. Pair first, and decide yourself which devices you trust.
   """
   @behaviour Wotex.Runtime.Transport
   alias Wotex.BLE

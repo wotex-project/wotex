@@ -1,17 +1,9 @@
 defmodule Wotex.BLE.Native.Source do
   @moduledoc """
-  Reads native source pins and transfers, hashes and extracts pinned archives.
+  Downloads and unpacks the source code for a build.
 
-  This helper is used only by an explicit native build. Dependency loading and
-  compilation perform no download or filesystem work. Downloads use HTTPS with
-  peer and host verification, a finite byte and time budget, no redirect and an
-  exact SHA-256 check before the archive becomes visible at its target path.
-
-  Archive admission accepts only regular files and directories below the exact
-  pinned root. Links, device files, traversal, empty names and oversized trees
-  fail before extraction. Extracted directories become private and file modes
-  retain only the executable bit. Content identity is not a license or advisory
-  review.
+  A download uses HTTPS, follows no redirects and must have the right SHA-256. An archive with links, or with files outside
+  its own folder, is refused.
   """
 
   @download_bytes 8 * 1024 * 1024

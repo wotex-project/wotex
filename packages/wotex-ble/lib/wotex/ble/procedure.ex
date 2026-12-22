@@ -1,16 +1,8 @@
 defmodule Wotex.BLE.Procedure do
   @moduledoc """
-  Validates shared GATT procedure options and bridge byte envelopes.
+  Checks the options of a read or write, and converts bytes for the native program.
 
-  This implementation helper admits a closed, duplicate-free keyword list for
-  timeout, value type and byte order. Timeouts range from 1 to 60,000 ms; the
-  owning operation supplies the default. Scalar conversion belongs to
-  `Wotex.BLE.Value`, while `parameters/1` validates the native address and
-  constructs the exact read or write bridge parameters.
-
-  Byte envelopes contain exactly type and canonical Base64 fields. Decoding
-  rejects extra fields, noncanonical encodings and values larger than 512
-  bytes. These pure helpers perform no process startup or protocol I/O.
+  The time is from 1 to 60,000 ms. Bytes are sent as Base64, at most 512.
 
   ## Examples
 

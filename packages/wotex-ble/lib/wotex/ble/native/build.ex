@@ -1,28 +1,12 @@
 defmodule Wotex.BLE.Native.Build do
   @moduledoc """
-  Builds the first-party BlueZ SDK host from pinned sources in an explicit workspace.
+  Builds the program that connects to BlueZ, for `mix wotex.native.build`.
 
-  `run/1` is invoked only by `mix wotex.native.build --workspace ABSOLUTE_PATH`.
-  It requires Linux, resolves `cmake`, `ninja`, `pkg-config`, `cc`, `c++`, `readelf` and `xz`
-  from the caller's `PATH`, and records each executable's path and SHA-256 before
-  touching the workspace. The target architecture reported by the C compiler
-  must match the running BEAM; this task does not cross compile.
+  It needs Linux with `cmake`, `ninja`, `pkg-config`, `cc`, `c++`, `readelf` and `xz`. It downloads libdbus 1.16.6, checks it
+  and builds it with the program. The result works only on the kind of processor that built it.
 
-  The builder downloads libdbus 1.16.6 over verified HTTPS, checks its pinned
-  archive digest, admits only its regular-file source tree and builds the shared
-  `libdbus-1.so.3` library plus a private-bus `dbus-daemon` with CMake and Ninja.
-  It compiles `wotex-ble-host` from the packaged C++17 sources against that
-  library with runpath `$ORIGIN/../lib`, and `wotex-ble-guardian` from the
-  packaged C11 runtime guardian. Every command after guardian bootstrap runs in
-  its own bounded process group and writes a retained log.
-
-  The audit reads ELF machine, needed libraries, runpath and soname for each
-  output, rejects a Python runtime dependency, and runs the host once with
-  closed input. That probe must emit exactly the pinned ready frame and exit
-  with status 1 for input loss. `native-manifest.json` then binds sources, pins,
-  tools, arguments, binaries, logs and probe output. Advisory scanning is not
-  performed and is recorded as such. Build success establishes artifact
-  identity only; D-Bus, BlueZ and GATT behavior require separate execution.
+  At the end, the program is started once to see if it works. `native-manifest.json` lists all sources, tools and results.
+  Known security problems in libdbus are not checked here. To test with a device, use `mix wotex.ble.software.run`.
   """
 
   alias Wotex.BLE.Native.{BuildOperations, Source, Workspace}

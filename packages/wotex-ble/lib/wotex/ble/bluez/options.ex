@@ -1,18 +1,9 @@
 defmodule Wotex.BLE.BlueZ.Options do
   @moduledoc """
-  Validates configuration for persistent BlueZ ownership and GATT discovery.
+  Checks the options for BlueZ.
 
-  This implementation helper rejects unknown or duplicate options, validates
-  an explicit `Wotex.BLE.Peer`, and admits only local Unix D-Bus addresses.
-  The owner must be local and defaults to the caller. Connection mode defaults to
-  borrowed, with a timeout of 5000 ms within the accepted 1 to 60,000 ms range.
-  The native host requires both executable and guardian paths and digests.
-  Pure selector validation performs no filesystem access. There is no
-  interpreter backend.
-
-  Discovery pages have a limit from 1 to 64 and an optional 32-byte cursor.
-  The live bridge separately validates cursor identity and generation. No
-  environment lookup, peer scan or connection occurs in this helper.
+  D-Bus must be on this computer. The default time is 5,000 ms and the maximum 60,000. Discovery returns 1 to 64
+  characteristics at a time, and a cursor for the next ones.
 
   ## Examples
 

@@ -1,21 +1,24 @@
 defmodule Wotex.BLE.CoreBluetooth do
   @moduledoc """
-  Owns an explicitly selected CoreBluetooth native process and peripheral.
+  Connects to a Bluetooth device on macOS.
 
-  Configuration requires a `Wotex.BLE.CoreBluetooth.Peer`, a fresh nonzero
-  uint64 `generation`, `pairing: :system`, and absolute `executable`/`guardian`
-  paths with their `executable_sha256`/`guardian_sha256` digests. Optional
-  `permission` is `:require_authorized` (default) or `:request`; `timeout` is
-  1..60,000 ms (default 5,000). The local `owner` defaults to the caller.
+  First build the two programs with `mix wotex.ble.corebluetooth.build`.
 
-  Startup verifies both immutable artifacts and discovers bounded routes under
-  one deadline. Loading starts nothing. The consumer provisions artifacts,
-  chooses permission policy and supervises the connection. No scan, retry,
-  automatic reconnect or manual pairing is implicit. Explicit subscriptions
-  retain at most sixteen live streams and 64 shared report credits. Cancellation
-  can retire the generation when a point operation occupies native control.
-  Writes preserve the selected response mode; queue evidence proves no physical
-  effect. Private peripheral identifiers and executable paths are not diagnostics.
+  | Option | Meaning |
+  | --- | --- |
+  | `peer` | The device, as a `Wotex.BLE.CoreBluetooth.Peer`. Required |
+  | `generation` | A new number above zero for each connection. Required |
+  | `pairing` | Must be `:system`: macOS asks the user. Required |
+  | `executable`, `executable_sha256` | The program and its SHA-256. Required |
+  | `guardian`, `guardian_sha256` | The program that guards it. Required |
+  | `permission` | `:require_authorized` (default), or `:request` to let macOS ask the user |
+  | `timeout` | From 1 to 60,000 ms. Default 5,000 |
+  | `owner` | The process that the connection belongs to. Default: the caller |
+
+  There can be 16 subscriptions, with 64 waiting values together. It does not scan or connect again by itself. If you cancel a
+  subscription while a request is busy, the connection can close.
+
+  After a write without response, you only know that macOS has it, not that the device received it.
   """
   @behaviour Wotex.BLE.Client
   alias Wotex.BLE.CoreBluetooth.Connection

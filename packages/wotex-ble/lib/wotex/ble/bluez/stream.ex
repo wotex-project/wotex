@@ -1,17 +1,11 @@
 defmodule Wotex.BLE.BlueZ.Stream do
   @moduledoc """
-  Validates native subscription options, establishment and value-change frames.
+  Checks the options and values of a subscription through BlueZ.
 
-  This implementation helper checks receiver and queue limits, reuses the
-  GATT address and value-codec validators, and binds every report to the exact
-  established characteristic and subscription identity. Wire data has closed
-  field sets and bounded canonical byte envelopes. It creates no subscription
-  or process; lifecycle belongs to the connection and SubscriptionOwner.
+  A device can notify (without confirmation) or indicate (with confirmation). If it can do only one, `:auto` uses that. If it
+  can do both, BlueZ chooses, and you cannot force one.
 
-  With only notify or indicate available, auto selects that procedure. When
-  both are advertised, BlueZ chooses and the effective mode is bluez_selected;
-  explicitly forcing either procedure is rejected. Metadata states
-  bluez_value_change because D-Bus Value changes do not identify ATT origin.
+  BlueZ only says that a value changed. That can also be because someone read it.
 
   ## Examples
 

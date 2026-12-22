@@ -1,19 +1,11 @@
 defmodule Wotex.BLE.Native.Command do
   @moduledoc """
-  Runs one explicit native build step through the packaged command guardian.
+  Runs one build step with a time limit.
 
-  `run/2` accepts an absolute guardian executable and a complete step map. The
-  executable, arguments, working directory and environment remain separate
-  values; inherited environment variables are cleared before spawn. The
-  guardian owns the child process group, closes stdin to `/dev/null`, bounds
-  combined output and time even while the BEAM caller is suspended, and cleans
-  up ordinary descendants on deadline, overflow or owner loss.
+  A small C program starts the step in its own process group. It stops the whole group when the time or output limit is
+  reached, or when Elixir ends. A step that leaves the group on purpose is not stopped.
 
-  The caller waits the step deadline plus its cleanup allowance and a further
-  500 ms for guardian status delivery. A nil exit status means no final status
-  was observed. Returned output is bounded build evidence, not a protocol value.
-  Descendants that deliberately leave the owned process group are outside this
-  boundary.
+  The step gets only the environment variables in its recipe. The exit status is `nil` if there was no answer in time.
   """
 
   @fields ~w(id executable args cwd env timeout_ms output_bytes cleanup_ms)a

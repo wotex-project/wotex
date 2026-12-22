@@ -1,20 +1,16 @@
 defmodule Wotex.BLE.Address do
   @moduledoc """
-  Represents a validated GATT service and characteristic target.
+  Says which characteristic to read or write.
 
-  The required `service` and `characteristic` fields are normalized Bluetooth
-  UUIDs. Optional fields retain an Attribute Protocol handle, D-Bus object path,
-  and caller-supplied generation used to distinguish a concrete characteristic
-  instance. Construction validates these identities without discovering or
-  contacting hardware.
+  | Field | Meaning |
+  | --- | --- |
+  | `service`, `characteristic` | UUIDs, short or long. Required |
+  | `handle` | The number of the characteristic, if a device has the same UUID twice |
+  | `object_path`, `generation` | Filled in when you discover a device with BlueZ |
+  | `native_route` | Filled in when you discover a device with CoreBluetooth |
 
-  A CoreBluetooth discovery address instead carries
-  `native_route: {:core_bluetooth, token}` with a nonzero generation. This
-  selector excludes ATT handles and D-Bus paths; BlueZ refuses it.
-
-  `new/1` accepts an explicit map, while `from_topic/1` parses exactly two UUIDs
-  separated by one slash. `validate_message/1` admits reads and acknowledged
-  writes and enforces the 512-byte attribute-value limit.
+  `new/1` takes a map and `from_topic/1` a text with two UUIDs and a slash between them. Use an address that you discovered
+  only with the same connection. A value has at most 512 bytes.
 
   ## Examples
 

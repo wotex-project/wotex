@@ -1,22 +1,11 @@
 defmodule Wotex.BLE.BlueZ.SubscriptionOwner do
   @moduledoc """
-  Owns one native subscription's delivery and bounded cancellation lifecycle.
+  The process of one subscription, for BlueZ and CoreBluetooth.
 
-  This implementation process monitors the connection, establishing caller and
-  selected receiver. It returns a generation-bound `Wotex.BLE.Subscription`
-  only after native establishment succeeds. Active reports are decoded with
-  the configured codec and delivered under that handle's reference; malformed
-  values, receiver overflow and connection loss end delivery with at most one
-  terminal error.
+  It decodes each value and sends it to the receiver. If a value is wrong, the receiver is too slow or the connection is lost,
+  the receiver gets one error and the subscription ends. It also ends when the receiver ends.
 
-  BlueZ and CoreBluetooth share this delivery owner, whose handle preserves the
-  connection generation. Receiver death or explicit cancellation asks that
-  connection to release the original subscription. Cleanup has a configured
-  grace (one second for BlueZ, 1,600 ms for CoreBluetooth) and at
-  most 64 simultaneous cancellation waiters. Closed owner processes retain no
-  lifetime tombstone. Session membership is checked by the connection before
-  this helper treats an already-dead handle as idempotently closed. Status
-  inspection omits peer data, credentials and queued values.
+  Stopping takes at most 1 second with BlueZ and 1.6 seconds with CoreBluetooth.
   """
 
   use GenServer

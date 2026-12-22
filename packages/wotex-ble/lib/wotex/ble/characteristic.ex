@@ -1,17 +1,9 @@
 defmodule Wotex.BLE.Characteristic do
   @moduledoc """
-  Represents a characteristic reported by an explicitly selected GATT peer.
+  A characteristic that was found with BlueZ.
 
-  The value retains service and characteristic UUIDs, both D-Bus object paths,
-  the optional Attribute Protocol handle, flags and discovery generation.
-  Construction validates these fields without performing discovery. The
-  persistent BlueZ owner separately verifies their live device associations.
-  Unknown flag names remain bounded strings and never become atoms.
-
-  `address/1` converts a validated discovery result into the generation-bound
-  `Wotex.BLE.Address` used for later I/O. A generation change invalidates that
-  address, preventing a stale object path from being silently retargeted to a
-  different characteristic.
+  It has the UUIDs, the number, and what you can do with it (`flags`). Use `address/1` to read or write it. That address works
+  only with the same connection, so that it can never mean another characteristic.
   """
 
   alias Wotex.BLE.{Address, Error, ObjectPath}

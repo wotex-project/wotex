@@ -1,38 +1,27 @@
 defmodule Wotex.BLE.BlueZ.Connection do
   @moduledoc """
-  Owns one explicitly started persistent BlueZ bridge and its D-Bus sender.
+  The process that has a connection to a device through BlueZ.
 
-  `connect/1` waits for the selected bridge to resolve the peer before returning
-  an opaque handle. A complete native executable/digest/guardian/digest cohort
-  selects the first-party SDK host and is required. Both files are verified
-  under the original startup deadline in a monitored worker before the guardian
-  starts either process.
-  The caller supplies a local `:bus_address` and peer identity. The local
-  `:owner` defaults to the caller. Both must survive until handoff under
-  the same startup deadline. `start_link/1` supports consumer supervision
-  and `session/1` retrieves the session.
+  Start it with `Wotex.BLE.connect/1`, or put it under your supervisor with `start_link/1` and get the session with
+  `session/1`. The options are the device, the address of D-Bus (`:bus_address`), and the paths and digests of the two
+  programs in `Wotex.BLE.BlueZ.Artifacts`. `:owner` is the calling process, unless you give another one.
 
-  The owner bounds ordinary pending work and concurrent subscriptions to 64
-  each. Discovery, pairing and GATT procedures share serial data dispatch;
-  bounded cancellation controls can overtake an active procedure. Wire IDs
-  are assigned at dispatch, preserving monotonic order without lifetime
-  tombstones. Each native subscription has its own monitored process. Native
-  value reports consume a bounded Port credit until that process admits final
-  receiver delivery; retirement consumes only that stream's remaining records
-  before the connection returns the contiguous cumulative prefix.
+  64 requests can wait and there can be 64 subscriptions. Requests are done one after the other.
 
-  Calls wait for at most the remaining interaction budget, a second of local
-  cleanup and a 100 ms scheduling allowance. A missing write reply leaves the
-  effect unknown. Missing close confirmation returns `:cleanup_timeout`.
+  ## When it closes
 
-  Owner death, fatal bridge output, peer loss and expired active work close
-  the connection generation. Cleanup has a one-second local grace and never
-  reconnects or powers an adapter. Cooperative native close has 500 ms plus
-  150 ms for its final reply to arrive; the process guardian then owns forced
-  termination, killing the host group within 250 ms and reaping it. A stalled
-  cancellation gets 500 ms before an immediate close and a 150 ms reply window. An owned link receives Disconnect; ordinary
-  borrowed cleanup does not. BlueZ link teardown can complete after the local
-  resources close, and pending Pair sender loss may disconnect a borrowed peer.
+  It closes when the owner ends, the device is gone, a sent request takes too long, or the program returns something wrong. It
+  never connects again by itself, and never turns the Bluetooth adapter on. A write without an answer has
+  `effect: :unknown`. If closing cannot be confirmed, the error is `:cleanup_timeout`.
+
+  A device that was already connected stays connected, unless you were pairing with it.
+
+  ## Notes for maintainers
+
+  A call can take the time of the request, one second to clean up and 100 ms more. The program gets 500 ms to close and 150 ms
+  for its last answer. Then the guardian stops all its processes within 250 ms.
+
+  The program sends a value only while there is room, and gets room back when the subscriber has the value.
   """
 
   use GenServer

@@ -1,16 +1,14 @@
 defmodule Wotex.BLE.Peer do
   @moduledoc """
-  Represents an explicit BLE adapter path and peer identity.
+  A Bluetooth device, for BlueZ.
 
-  A `t:t/0` combines a validated D-Bus adapter path, a six-octet Bluetooth
-  address, and an explicit `:public` or `:random` address type. `new/1`
-  normalizes the address to uppercase and rejects extra struct state, malformed
-  addresses, invalid adapter paths, and missing address-type information.
+  | Field | Meaning |
+  | --- | --- |
+  | `adapter` | Your Bluetooth adapter, such as `/org/bluez/hci0` |
+  | `address` | The address of the device |
+  | `address_type` | `:public` or `:random` |
 
-  This value identifies a caller-selected peer; it does not perform scanning,
-  resolve a resolvable private address, establish a connection, or express an
-  authorization decision. Consumers retain ownership of discovery results and
-  identity policy.
+  Some devices change their random address for privacy. This package does not find the new one for you.
 
   ## Examples
 

@@ -1,17 +1,9 @@
 defmodule Wotex.BLE.BlueZ.ReportFlow do
   @moduledoc """
-  Tracks the bounded native report window at the BEAM Port boundary.
+  Counts the values that were received but not yet delivered.
 
-  A flow accepts only the next report sequence for its exact session and
-  subscription owner. Reports release credit after that owner confirms final
-  receiver admission, or after the native retirement barrier discards the
-  retired stream's remaining deliveries. Only the contiguous consumed prefix
-  produces a cumulative acknowledgement.
-
-  State is bounded by 64 live streams, 64 outstanding reports and 1 MiB of
-  encoded report data. Retired streams are deleted immediately; the greatest
-  numeric stream identifier and cumulative counters are scalar generation
-  state, not lifetime tombstones.
+  There is room for 64 values and 1 MiB together, in at most 64 subscriptions. When a subscriber has a value, the program may
+  send another one. So a slow subscriber cannot fill the memory.
   """
 
   alias Wotex.BLE.BlueZ.Stream

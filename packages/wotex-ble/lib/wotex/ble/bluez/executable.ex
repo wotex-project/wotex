@@ -1,23 +1,15 @@
 defmodule Wotex.BLE.BlueZ.Executable do
   @moduledoc """
-  Admits one immutable deployment executable by its explicit SHA-256 identity.
+  Checks the SHA-256 of a program before it is started.
 
-  `verify/3` requires an absolute path, lowercase digest and BEAM monotonic
-  deadline. It reads only an executable regular file of at most 64 MiB, hashes
-  in 64 KiB chunks, and checks file identity before and after reading. Deadline
-  equality is expired; hashing cannot restart the caller's budget. Errors contain
-  no file content or filesystem exception text, and inspection omits the path.
+  The file must be a normal, executable file of at most 64 MiB. It is also checked that nobody replaced it while it was read.
+  Someone who can write to that folder could still replace it between the check and the start, so protect the folder.
 
-  Missing, unreadable, oversized or non-executable files return
-  `:transport_unavailable`; a digest or identity mismatch returns
-  `:incompatible_backend`. Invalid selectors return `:invalid_options`.
-  Error fields identify the executable without exposing its path or content.
-
-  Verification performs filesystem I/O only when called. The consumer must keep
-  admitted deployment files immutable: a later path-based spawn does not provide
-  atomic execution of the hashed inode against adversarial file replacement.
-  A bootstrap owner can run verification in a monitored worker so owner loss or
-  its total deadline also interrupts a blocked filesystem operation.
+  | Error | Cause |
+  | --- | --- |
+  | `:transport_unavailable` | The file is missing, not readable, too large or not executable |
+  | `:incompatible_backend` | Another SHA-256 |
+  | `:invalid_options` | The path or digest has the wrong form |
   """
 
   alias Wotex.BLE.Error

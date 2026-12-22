@@ -1,16 +1,9 @@
 defmodule Wotex.BLE.Challenge do
   @moduledoc """
-  Represents one bounded, exact-peer pairing prompt with a local deadline.
+  A question while pairing, for your `Wotex.BLE.Agent`.
 
-  `new/1` validates the identifier, peer and prompt value without consulting a
-  clock or invoking policy. The connection supplies `deadline_ms` in the BEAM
-  monotonic millisecond time domain; it enforces expiry separately. PIN and
-  passkey values are excluded from inspection, alongside peer and prompt IDs.
-
-  A challenge is evidence of a pending protocol decision, not authorization.
-  The consumer-owned agent decides how to answer it, while the persistent
-  connection verifies that the identifier, peer, owner, and deadline still
-  match before accepting a reply.
+  It has the device, the kind of question, perhaps a number to show, and the moment before which you must answer
+  (`deadline_ms`, on the monotonic clock). Inspecting it does not show the PIN or passkey.
   """
 
   alias Wotex.BLE.{Error, Peer, UUID}

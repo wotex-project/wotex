@@ -1,18 +1,10 @@
 defmodule Wotex.BLE.Native.Workspace do
   @moduledoc """
-  Owns one explicit disposable native build directory and its manifest.
+  Keeps track of a build folder.
 
-  A build starts only in an absent or empty absolute directory without symbolic
-  link ancestors. An exclusive lock file marks the owned build while the builder
-  callback runs. A nonempty directory is read-only: it is reusable only when its
-  `native-manifest.json` has the exact schema, identity and freshly recomputed
-  artifact digests. Unrelated, interrupted and locked directories fail without
-  deletion or repair.
-
-  The manifest has schema `wotex.native-build`, version 1 and package
-  `wotex_ble`. It records source, upstream, toolchain, argument, feature, binary
-  and audit evidence supplied by the builder. It is not successful execution
-  evidence for BlueZ, D-Bus or GATT behavior.
+  A build starts only in an empty folder with an absolute path without links. A lock file is there while it runs. When it is
+  finished, `native-manifest.json` lists every file with its digest, and later the folder is used again only if all are the
+  same. A build that was interrupted cannot continue; nothing is deleted for you.
   """
 
   alias Wotex.BLE.Native.Source

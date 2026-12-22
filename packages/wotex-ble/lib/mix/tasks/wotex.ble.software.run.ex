@@ -2,13 +2,12 @@ defmodule Mix.Tasks.Wotex.Ble.Software.Run do
   @shortdoc "Runs the BlueZ virtual-controller software lanes"
 
   @moduledoc """
-  Runs both BEAM software lanes from a built fixture workspace.
+  Runs the tests with a virtual Bluetooth device.
 
-  Invoke `mix wotex.ble.software.run --workspace ABSOLUTE_PATH` from
-  `packages/wotex-ble` in a repository checkout; the package also defines the
-  alias `mix wotex.software.run`. The task accepts exactly one absolute workspace
-  and runs only when explicitly invoked. See `Wotex.BLE.Software.Run` for
-  its inputs, bounds and evidence contract.
+      mix wotex.ble.software.run --workspace /absolute/path
+
+  First build the folder with `mix wotex.ble.software.build`. The tests run with both supported versions of Elixir and
+  Erlang, and the results are in `runs/` in that folder. In this package you can also use `mix wotex.software.run`.
   """
 
   use Mix.Task

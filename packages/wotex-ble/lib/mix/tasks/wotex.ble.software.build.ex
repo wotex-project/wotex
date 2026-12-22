@@ -2,13 +2,12 @@ defmodule Mix.Tasks.Wotex.Ble.Software.Build do
   @shortdoc "Builds the BlueZ virtual-controller software fixture"
 
   @moduledoc """
-  Builds the explicit BlueZ virtual-controller software fixture.
+  Builds a virtual Bluetooth device for the tests.
 
-  Invoke `mix wotex.ble.software.build --workspace ABSOLUTE_PATH` from
-  `packages/wotex-ble` in a repository checkout; the package also defines the
-  alias `mix wotex.software.build`. The task accepts exactly one absolute workspace
-  and runs only when explicitly invoked. See `Wotex.BLE.Software.Build` for
-  its inputs, bounds and evidence contract.
+      mix wotex.ble.software.build --workspace /absolute/path
+
+  It needs Docker, a C compiler and the source of this repository. The folder must be empty or have a finished build. Then
+  run `mix wotex.ble.software.run`. In this package you can also use `mix wotex.software.build`.
   """
 
   use Mix.Task

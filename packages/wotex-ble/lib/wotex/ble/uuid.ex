@@ -1,17 +1,12 @@
 defmodule Wotex.BLE.UUID do
   @moduledoc """
-  Normalizes Bluetooth UUIDs and their Attribute Protocol representation.
+  Converts Bluetooth UUIDs.
 
-  `normalize/1` accepts 16-bit and 32-bit integer or hexadecimal forms and the
-  canonical 128-bit text form. It returns lowercase canonical text without
-  consulting a Bluetooth registry. `encode/1` always expands short identities to a 16-octet little-endian
-  Attribute Protocol representation, and `decode/1` accepts
-  exact 16-bit or 128-bit encodings.
-
-  The functions are pure and return `Wotex.BLE.Error` for malformed, oversized,
-  or unsupported representations. Normalization establishes identifier syntax
-  only; it does not assert that a UUID is assigned, that a service exists, or
-  that a characteristic belongs to a selected peer.
+  | Function | Does |
+  | --- | --- |
+  | `normalize/1` | Makes the long, lowercase text from a number or text of 16 or 32 bits, or a long one |
+  | `encode/1` | Makes 16 bytes, in the order that Bluetooth uses |
+  | `decode/1` | Reads 2 or 16 of those bytes |
 
   ## Examples
 

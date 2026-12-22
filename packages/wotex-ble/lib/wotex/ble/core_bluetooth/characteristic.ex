@@ -1,9 +1,8 @@
 defmodule Wotex.BLE.CoreBluetooth.Characteristic do
   @moduledoc """
-  Carries a generation-scoped discovered CoreBluetooth characteristic route.
+  A characteristic that was found with CoreBluetooth.
 
-  Duplicate UUIDs retain distinct tokens. Properties describe SDK capabilities,
-  not security or authority. Use `address/1` to retain the exact route in a request.
+  If a device has the same UUID twice, each has its own token. Use `address/1` to read or write exactly this one.
   """
 
   alias Wotex.BLE.{Address, Error, UUID}

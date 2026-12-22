@@ -1,23 +1,12 @@
 defmodule Wotex.BLE.Software.Run do
   @moduledoc """
-  Runs the public BlueZ virtual-controller software lanes from a built workspace.
+  Runs the Bluetooth tests in a virtual machine.
 
-  `run/1` is invoked by `mix wotex.software.run --workspace ABSOLUTE_PATH`. It
-  first verifies the complete software build read-only, then boots one fresh
-  QEMU guest per BEAM lane from a copy-on-write overlay of `rootfs.raw`. Each
-  guest starts two virtual LE controllers, a private D-Bus daemon, `bluetoothd`,
-  `btmon` and the independent GATT peer, then runs the public BLE and Runtime
-  interoperability tests against the Mix-built native host.
+  This is for `mix wotex.ble.software.run`. For each version of Elixir and Erlang, it starts a new virtual machine with two
+  virtual Bluetooth adapters, BlueZ and a test device. A run may take ten minutes.
 
-  Every lane has a unique owned container name, a ten-minute guest bound and a
-  retained result directory under `runs/`. Owned containers are removed and
-  counted after every lane, including failures. A lane passes only when the
-  guest reports zero remaining owned processes and virtual controllers, the
-  console has no kernel panic, the GATT peer reports clean release, and ExUnit
-  records exactly the literal public test count as passed with no other status.
-  `result.json` records the verified build manifest digest, lane evidence
-  digests and cleanup counts. Virtual controllers are software radios, not
-  physical RF evidence.
+  It passes only if exactly the expected number of tests ran and all passed, and nothing is still running at the end.
+  `result.json` has the results. No real radio is used, so distance and interference are not tested.
   """
 
   alias Wotex.BLE.Software.{Build, Fixture, Operations}

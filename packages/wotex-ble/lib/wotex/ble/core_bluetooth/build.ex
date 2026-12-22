@@ -1,18 +1,11 @@
 defmodule Wotex.BLE.CoreBluetooth.Build do
   @moduledoc """
-  Builds the native CoreBluetooth process and guardian in an explicit workspace.
+  Builds the programs for `Wotex.BLE.CoreBluetooth`.
 
-  `run/1` requires macOS and an installed Apple SDK. It selects Apple tools with
-  bounded `xcrun` probes, records executable and selected SDK API/header digests,
-  then uses the existing workspace and command guardians. Matching completed
-  workspaces are verified read-only; changed, unrelated or incomplete inputs
-  refuse reuse. The selected tools and SDK must remain immutable during the build.
+  It needs macOS and the Apple tools. The programs work from macOS 14, on the kind of processor that built them. They are
+  checked: only Apple libraries, and the text that macOS shows when it asks for permission.
 
-  The host embeds its Bluetooth usage description and targets macOS 14. Audits
-  require the running architecture, only Apple system dependencies and exact
-  embedded plist bytes. A closed-input probe emits the pinned ready receipt
-  without creating a manager. Build success supplies artifact identity; it
-  supplies no permission, peripheral or physical-operation qualification.
+  A finished folder is used again only if nothing changed. After building, macOS must still give permission to use Bluetooth.
   """
 
   alias Wotex.BLE.Native.{Bootstrap, BuildOperations, Command, Source, Workspace}
