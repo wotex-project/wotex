@@ -22,6 +22,9 @@ defmodule Mix.Tasks.Wotex.Docs.Check do
 
   Absolute machine paths (a user home or a system temporary directory) in
   tracked Markdown are reported as `file:line: machine path PATH`.
+
+  Names of modules that do not exist are reported as `file:line: unknown
+  module NAME`. See `Wotex.Workspace.DocModules`.
   """
 
   use Mix.Task
@@ -29,6 +32,7 @@ defmodule Mix.Tasks.Wotex.Docs.Check do
   alias Wotex.Workspace
   alias Wotex.Workspace.Catalogue
   alias Wotex.Workspace.CLI
+  alias Wotex.Workspace.DocModules
   alias Wotex.Workspace.Links
 
   @impl Mix.Task
@@ -37,7 +41,7 @@ defmodule Mix.Tasks.Wotex.Docs.Check do
     CLI.parse_options(args, [])
 
     problems =
-      Enum.reject([links(), machine_paths(), catalogue()], &(&1 == :ok))
+      Enum.reject([links(), machine_paths(), modules(), catalogue()], &(&1 == :ok))
 
     if problems != [], do: CLI.fail("documentation check failed")
     :ok
@@ -92,6 +96,20 @@ defmodule Mix.Tasks.Wotex.Docs.Check do
     else
       [] -> :ok
       {:error, message} -> Mix.shell().error(message) && :error
+    end
+  end
+
+  @doc "Reports unknown modules in the documentation of the packages."
+  @spec modules(Path.t()) :: :ok | :error
+  def modules(root \\ Workspace.root()) do
+    case DocModules.check(root) do
+      [] ->
+        Mix.shell().info("documentation names only modules that exist")
+        :ok
+
+      unknown ->
+        Enum.each(unknown, &Mix.shell().error(DocModules.format(&1)))
+        :error
     end
   end
 

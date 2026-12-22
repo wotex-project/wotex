@@ -88,7 +88,7 @@ beside the package tests, not in repository-level tooling.
 | `mix format.all [--check] [--all]` | `mix format` in the root and every changed package (`--all`: every package). |
 | `mix lint [--package NAME]...` | `credo --strict` in the changed (or named) packages. |
 | `mix dialyzer.pkg NAME` | Dialyzer for one package (its PLT is cached per package: in `priv/plts/` where its `mix.exs` sets `plt_file`, otherwise under its `_build/`). Explicit only. |
-| `mix docs.check` | Link check over every tracked Markdown file (relative links, main-branch repository URLs, relative links HexDocs cannot resolve, absolute machine paths) plus `mix wotex.catalogue --check`. |
+| `mix docs.check` | Link check over every tracked Markdown file (relative links, main-branch repository URLs, relative links HexDocs cannot resolve, absolute machine paths), names of modules that do not exist, plus `mix wotex.catalogue --check`. |
 | `mix docs.pkg NAME` | Builds one package's HexDocs, in `MIX_ENV=docs` where the package declares that environment. |
 | `mix index [--force]` | Builds or refreshes the Dexter index in `.dexter/`. |
 | `mix native.build --package NAME --workspace /abs/dir` | Runs a package's native build task in a disposable absolute workspace. Explicit only. |
