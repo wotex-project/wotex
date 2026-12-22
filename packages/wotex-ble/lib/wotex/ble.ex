@@ -65,8 +65,9 @@ defmodule Wotex.BLE do
   def capabilities(:core_bluetooth) do
     {:ok,
      Map.merge(capabilities(), %{
-       operations: [:read, :write, :discover, :health_check],
+       operations: [:read, :write, :discover, :subscribe, :unsubscribe, :health_check],
        transport: :core_bluetooth,
+       supports_streaming: true,
        discovery_capable: true
      })}
   end

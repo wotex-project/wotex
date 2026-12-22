@@ -6,6 +6,19 @@ defmodule Wotex.BLE.HealthTest do
   alias Wotex.BLE.BlueZ.Response
   alias Wotex.BLE.Error
 
+  test "each client lists the operations that it implements" do
+    for {profile, client} <- [gatt: BLE.BlueZ, core_bluetooth: BLE.CoreBluetooth] do
+      assert {:ok, capabilities} = BLE.capabilities(profile)
+      assert capabilities.supports_streaming
+      Code.ensure_loaded!(client)
+
+      for operation <- [:discover, :pair, :subscribe, :unsubscribe] do
+        exported = Enum.any?(client.__info__(:functions), &(elem(&1, 0) == operation))
+        assert operation in capabilities.operations == exported, "#{client} #{operation}"
+      end
+    end
+  end
+
   test "WBL-P06 WBL-S05 profile capabilities declare only implemented local operations" do
     assert {:ok, baseline} = BLE.capabilities(:oneshot)
     assert baseline == BLE.capabilities()
