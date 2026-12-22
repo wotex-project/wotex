@@ -716,11 +716,32 @@ defmodule Wotex.Matter.SoftwareBuild do
   defp host(context, id, executable, arguments) do
     remaining = record_step(context, id, executable, arguments)
 
-    SoftwareCommand.run!(executable, arguments,
-      cd: context.root,
-      timeout: remaining,
-      log: Path.join(context.workspace, "logs/" <> id <> ".log")
-    )
+    log = Path.join(context.workspace, "logs/" <> id <> ".log")
+
+    case SoftwareCommand.run(executable, arguments,
+           cd: context.root,
+           timeout: remaining,
+           log: log
+         ) do
+      {:ok, output} ->
+        output
+
+      {:error, reason} ->
+        report_failure(id, reason, log)
+        fail(reason)
+    end
+  end
+
+  # A cached workspace is deleted before a retry, so the log alone cannot
+  # explain an intermittent failure.
+  defp report_failure(id, reason, log) do
+    tail =
+      case File.read(log) do
+        {:ok, output} -> binary_slice(output, max(0, byte_size(output) - 4096)..-1//1)
+        {:error, _} -> ""
+      end
+
+    Mix.shell().error("Build step #{id} failed: #{reason}\n" <> String.replace_invalid(tail))
   end
 
   defp record_step(context, id, executable, arguments) do

@@ -347,6 +347,7 @@ class Fixture final : public BridgeSdkProcessReceiver {
     assert(handler.held == 0);
     if (removed || mode == "unavailable") assert(!ReadOnOff().has_value());
     else assert(ReadOnOff() == (mode == "observations"));
+    if (EndsSession()) CheckEnded();
     const auto status = core.Finish();
     assert(renderer.Finish() == CHIP_NO_ERROR && renderer.Finish() == CHIP_ERROR_INCORRECT_STATE);
     BridgeInvocation none;
@@ -407,6 +408,20 @@ class Fixture final : public BridgeSdkProcessReceiver {
     std::uint16_t size = 1;
     assert(storage->SyncGetKeyValue(key.KeyName(), &inferred, size) ==
            CHIP_ERROR_PERSISTED_STORAGE_VALUE_NOT_FOUND);
+  }
+  // A refused response ends the session. Teardown can then retire the endpoints
+  // before the consumer thread takes the stack lock, so Finish checks the result.
+  bool EndsSession() const { return mode == "encoding" || mode == "revoked"; }
+  void CheckEnded() {
+    const bool joined = chip::Credentials::GetGroupDataProvider()->HasEndpoint(
+        handler.principal.fabricIndex, 7, 3);
+    if (mode == "revoked") {
+      assert(handler.result == static_cast<int>(Status::UnsupportedAccess) && !joined);
+    } else {
+      assert(handler.attempts == 1 && handler.data == 0 && handler.statuses == 1 &&
+             handler.result == static_cast<int>(Status::Failure) && joined);
+    }
+    Volatile();
   }
   void Work() {
     const auto &test = cases.at(step.load());
@@ -534,22 +549,18 @@ int RunSdkCommandsProbe(const std::string &root, std::string_view mode) {
               {"id", std::to_string(i + 1)},
               {"outcome", mode == "denied" ? "denied" : "completed"}});
       Await([&] { return fixture.handler.held.load() == 0; });
+      if (fixture.EndsSession()) continue;
       {
         Lock lock;
         if (mode == "unavailable") assert(!fixture.ReadOnOff());
         else assert(fixture.ReadOnOff() == false);
         if (mode == "multi") assert(fixture.ReadOnOff(5) == true);
         auto *groups = chip::Credentials::GetGroupDataProvider();
-        if (mode == "denied" || mode == "timeout" || mode == "revoked") {
+        if (mode == "denied" || mode == "timeout") {
           assert(fixture.handler.result ==
                      static_cast<int>(mode == "timeout" ? Status::Timeout
                                                         : Status::UnsupportedAccess) &&
                  !groups->HasEndpoint(fixture.handler.principal.fabricIndex, 7, 3));
-        } else if (mode == "encoding") {
-          assert(fixture.handler.attempts == 1 && fixture.handler.data == 0 &&
-                 fixture.handler.statuses == 1 &&
-                 fixture.handler.result == static_cast<int>(Status::Failure) &&
-                 groups->HasEndpoint(fixture.handler.principal.fabricIndex, 7, 3));
         } else if (test.response < 0) {
           assert(fixture.handler.statuses == 1 && fixture.handler.data == 0 &&
                  fixture.handler.result == static_cast<int>(Status::Success));
@@ -642,7 +653,7 @@ int RunSdkCommandsProbe(const std::string &root, std::string_view mode) {
         assert(clusters.begin() == clusters.end() && !fixture.ReadOnOff(endpoint));
       }
     }
-    if (mode == "encoding" || mode == "revoked") assert(Line(output[0]).empty());
+    if (fixture.EndsSession()) assert(Line(output[0]).empty());
     else {
       Send(input[1], Control("close"));
       assert(Json::parse(Line(output[0])) == Control("closed") && Line(output[0]).empty());
@@ -654,9 +665,7 @@ int RunSdkCommandsProbe(const std::string &root, std::string_view mode) {
   close(input[0]);
   close(output[1]);
   consumer.join();
-  assert(result ==
-         (mode == "encoding" || mode == "revoked" ? BridgeProcessExit::Input
-                                                  : BridgeProcessExit::Closed));
+  assert(result == (fixture.EndsSession() ? BridgeProcessExit::Input : BridgeProcessExit::Closed));
   if (mode != "seed" && mode != "restore") {
     std::filesystem::remove_all(root);
     std::cout << "guarded SDK command rendering and canonical observations passed\n";
