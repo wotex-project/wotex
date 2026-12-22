@@ -1,21 +1,12 @@
 defmodule Mix.Tasks.Wotex.Modbus.Software.Build do
   @shortdoc "Builds the explicitly owned Modbus software peer"
   @moduledoc """
-  Builds or verifies the independent Modbus software fixture in an explicit workspace.
+  Builds the Modbus test device.
 
-  Invoke `mix pkg wotex-modbus wotex.modbus.software.build --workspace
-  /absolute/disposable/workspace` from the repository root, or
-  `mix wotex.modbus.software.build` inside `packages/wotex-modbus` with
-  `WOTEX_PATH_DEPS=1`; the package also defines the alias
-  `mix wotex.software.build`. The task loads only the checked-in fixture
-  runner and rejects another project's application identity before acquisition.
-  Native downloads, compiler invocation and Docker builds occur only through
-  this explicit task; loading the dependency starts no fixture process.
+      mix wotex.modbus.software.build --workspace /absolute/path
 
-  The fixture runner validates pinned source and build manifests and reports a
-  nonzero Mix failure for unavailable tooling, changed inputs or failed builds.
-  This development task requires the source checkout's `test/interop` assets;
-  running a protocol client from an installed package does not require them.
+  It needs Docker, a C compiler and the source of this repository, and downloads the source of the device. Then run
+  `mix wotex.modbus.software.run`. In this package you can also use `mix wotex.software.build`.
   """
 
   use Mix.Task

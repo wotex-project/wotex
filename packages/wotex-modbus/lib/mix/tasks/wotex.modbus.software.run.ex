@@ -1,19 +1,13 @@
 defmodule Mix.Tasks.Wotex.Modbus.Software.Run do
   @shortdoc "Runs the owned Modbus software fixture and records evidence"
   @moduledoc """
-  Runs the Modbus software acceptance suite against its verified native peer.
+  Runs the tests with the Modbus test device.
 
-  Invoke `mix pkg wotex-modbus wotex.modbus.software.run --workspace
-  /absolute/disposable/workspace` from the repository root, or
-  `mix wotex.modbus.software.run` inside `packages/wotex-modbus` with
-  `WOTEX_PATH_DEPS=1`, after the explicit fixture build; the package also
-  defines the alias `mix wotex.software.run`. The runner
-  owns the disposable peer, test process, finite command budgets and evidence
-  directory. Missing fixtures and cleanup failures are task failures.
+      mix wotex.modbus.software.run --workspace /absolute/path
 
-  The task requires checked-in test sources and a matching ready manifest. It
-  does not select an ambient device, publish evidence, or alter Git state.
-  Library clients and ordinary dependency loading never invoke this task.
+  First build it with `mix wotex.modbus.software.build`. The task starts the device, runs the tests, stops everything and
+  saves the results in the folder. It fails if something is missing or cannot be stopped. In this package you can also use
+  `mix wotex.software.run`.
   """
 
   use Mix.Task

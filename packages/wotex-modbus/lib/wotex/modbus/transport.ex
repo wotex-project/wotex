@@ -1,21 +1,11 @@
 defmodule Wotex.Modbus.Transport do
   @moduledoc """
-  Executes one Wotex Runtime interaction through one scoped Modbus TCP session.
+  Connects `Wotex.Runtime` to Modbus TCP.
 
-  The transport validates the Runtime request and execution context, maps the
-  selected Form through `Wotex.Modbus.Mapping`, opens a connection to the mapped
-  endpoint, performs the exact command, converts its result, and closes the
-  session. Subscription callbacks return explicit unsupported errors because
-  this profile does not create a polling or push process.
+  Give it to a ConsumedThing. Each request opens a connection, sends one command and closes the connection.
 
-  ## Runtime boundary
-
-  Credentials are rejected because classic Modbus TCP in this package defines
-  no credential transport. Runtime Form selection is not authorization, and a
-  successful response does not establish canonical Property truth or a physical
-  Action effect. The consumer owns routing, authorization, deadlines,
-  supervision, Modbus Security where required, and any policy for interpreting
-  returned register values.
+  Modbus TCP has no passwords, so credentials are refused. Anyone who can reach the device can change it; protect the network.
+  Modbus also has no notifications, so observing is an error. Read the value regularly instead.
   """
 
   @behaviour Wotex.Runtime.Transport

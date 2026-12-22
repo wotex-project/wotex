@@ -1,10 +1,9 @@
 defmodule Wotex.Modbus.RegisterCodec do
   @moduledoc """
-  Pure packed-decimal register projection into inert Runtime codec values.
+  Converts registers to decimal numbers.
 
-  Select byte order, word order, width, sign convention and decimal scale
-  explicitly. This application convention grants no transport or device
-  authority and makes no Modbus-standard representation claim.
+  You say the order of bytes and words, the size, whether it can be negative, and the scale. Modbus does not define these, so
+  look them up in the manual of the device.
   """
   @behaviour Wotex.Runtime.Codec.Decoder
 

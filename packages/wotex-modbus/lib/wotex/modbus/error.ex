@@ -1,19 +1,17 @@
 defmodule Wotex.Modbus.Error do
   @moduledoc """
-  Represents a bounded, credential-free Modbus failure.
+  An error of this package.
 
-  A `t:t/0` contains a stable code, an optional field, bounded diagnostic
-  details, a retry classification, and an effect classification. The effect is
-  `:none` for validation failures and reads, and may be `:unknown` when a socket
-  failure prevents the package from determining whether a write reached the
-  peer.
+  | Field | Meaning |
+  | --- | --- |
+  | `code` | What went wrong. Use this in your code |
+  | `field` | Which input was wrong, if any |
+  | `details` | More information, without passwords or values |
+  | `retryable` | Whether trying again can help |
+  | `class` | The kind of error, such as `:timeout` |
+  | `effect` | `:none`, or `:unknown` if a write may have reached the device |
 
-  `new/3` is shared by address and command validation, codecs, register
-  conversion, Form mapping, connections, and Runtime transport. Consumers can
-  branch on structured fields rather than parsing exception or socket text.
-  Diagnostic details must not contain credentials, payload values, opaque
-  socket state, or unbounded remote responses. A failure classification informs
-  policy but does not itself authorize a retry.
+  Do not simply repeat a write with the effect `:unknown`. First read the value.
   """
 
   @enforce_keys [:code]

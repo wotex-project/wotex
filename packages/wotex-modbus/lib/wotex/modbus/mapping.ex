@@ -1,18 +1,12 @@
 defmodule Wotex.Modbus.Mapping do
   @moduledoc """
-  Maps a W3C Web of Things Form through the package's draft Modbus profile.
+  Turns a Form into a Modbus request.
 
-  `command/4` validates the selected WoT operation, resolves an explicit
-  `modbus+tcp` endpoint, converts one-based or zero-based addressing, selects a
-  function, and constructs `Wotex.Modbus.Command`. Draft `modv:` terms may also
-  select an explicit scalar type and byte and word order. Relative hrefs are
-  resolved only when the caller supplies `:base`.
+  `command/4` reads the `modbus+tcp` address and the `modv:` terms: the function, the address of the register, the type, and
+  the order of bytes and words. A register address can start at 0 or 1. For a relative address, give `:base`. `decode/2`
+  converts the answer to a value.
 
-  `decode/2` applies the conversion recorded by the mapping to a read result.
-  The source `Wotex.Form` remains attached so unknown extension terms survive.
-  Mapping performs no DNS lookup, socket I/O, or authorization decision. This
-  module documents a dated project profile and does not claim W3C binding or
-  complete Modbus conformance.
+  The `modv:` terms come from a W3C draft and can still change. Terms that are not known stay in the Form.
   """
 
   alias Wotex.Form

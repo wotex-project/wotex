@@ -1,18 +1,11 @@
 defmodule Wotex.Modbus.Command do
   @moduledoc """
-  Represents a validated request for the supported Modbus function subset.
+  A Modbus request that has been checked.
 
-  `new/4` maps a named read or write operation to function codes 1, 2, 3, 4, 5,
-  6, 15, or 16. It constructs a `Wotex.Modbus.Address`, normalizes coil values,
-  and enforces function-specific quantity and 16-bit register bounds. Read
-  commands carry their quantity in the address; write commands retain explicit
-  normalized values.
+  `new/4` makes one for the function codes 1, 2, 3, 4, 5, 6, 15 and 16. It checks the address, the number of values and that
+  each register fits in 16 bits. `validate/1` does this again just before sending.
 
-  `validate/1` rebuilds a command at the wire boundary so a forged struct cannot
-  bypass these rules. `write?/1` identifies commands whose transport failure may
-  leave an unknown peer effect. The value does not own a socket, deadline,
-  retry policy, or authorization decision; those concerns remain with
-  `Wotex.Modbus.Connection` and the consumer.
+  `write?/1` says whether it changes something. If the connection is lost during a write, you do not know whether it worked.
   """
 
   alias Wotex.Modbus.{Address, Error}
