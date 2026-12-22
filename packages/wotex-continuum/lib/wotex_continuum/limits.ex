@@ -39,7 +39,7 @@ defmodule WotexContinuum.Limits do
           max_collection_size: pos_integer()
         }
 
-  @doc "Returns conservative default admission limits."
+  @doc "Returns the default limits."
   @spec defaults() :: %__MODULE__{
           max_bytes: 1_048_576,
           max_depth: 32,

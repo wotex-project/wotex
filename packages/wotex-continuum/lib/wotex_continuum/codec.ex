@@ -24,7 +24,7 @@ defmodule WotexContinuum.Codec do
     end
   end
 
-  @doc "Decodes bounded JSON into a registered value."
+  @doc "Reads JSON and makes the value that its `kind` names."
   @spec decode(iodata(), keyword() | map() | Limits.t()) ::
           {:ok, struct()} | {:error, Error.t()}
   def decode(source, limit_options \\ []) do
@@ -37,7 +37,7 @@ defmodule WotexContinuum.Codec do
     end
   end
 
-  @doc "Validates a registered value and returns its canonical JSON encoding."
+  @doc "Checks a value and writes it as JSON with sorted keys."
   @spec canonicalize(struct()) :: {:ok, binary()} | {:error, Error.t()}
   def canonicalize(value), do: encode(value, canonical: true)
 

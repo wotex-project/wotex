@@ -141,7 +141,7 @@ defmodule WotexContinuum.ActionResult do
     end
   end
 
-  @doc "Alias of `from_map/1` retained for the 0.1 constructor API."
+  @doc "The same as `from_map/1`, for code written for version 0.1."
   @spec new(map() | t()) :: {:ok, t()} | {:error, Error.t()}
   def new(data), do: from_map(data)
 

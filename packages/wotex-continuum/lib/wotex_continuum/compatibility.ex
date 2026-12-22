@@ -70,7 +70,7 @@ defmodule WotexContinuum.Compatibility do
     end
   end
 
-  @doc "Returns all deterministic compatibility mismatches."
+  @doc "Lists everything that does not match, always in the same order."
   @spec evaluate(t(), String.t(), [Capability.t()]) :: :ok | {:error, [mismatch()]}
   def evaluate(%__MODULE__{} = requirements, schema_version, capabilities)
       when is_binary(schema_version) and is_list(capabilities) do
@@ -129,7 +129,7 @@ defmodule WotexContinuum.Compatibility do
     end
   end
 
-  @doc "Alias of `from_map/1` retained for the 0.1 constructor API."
+  @doc "The same as `from_map/1`, for code written for version 0.1."
   @spec new(map() | t()) :: {:ok, t()} | {:error, Error.t()}
   def new(data), do: from_map(data)
 

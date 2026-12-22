@@ -25,7 +25,7 @@ defmodule WotexContinuum.EvidenceReference do
           extensions: map()
         }
 
-  @doc "Returns the `kind` discriminator that identifies an evidence reference on the wire."
+  @doc "Returns the `kind` of an evidence reference in JSON."
   @spec kind() :: String.t()
   @impl WotexContinuum.Value
   def kind, do: @kind
@@ -65,7 +65,7 @@ defmodule WotexContinuum.EvidenceReference do
     end
   end
 
-  @doc "Alias of `from_map/1` retained for the 0.1 constructor API."
+  @doc "The same as `from_map/1`, for code written for version 0.1."
   @spec new(map() | t()) :: {:ok, t()} | {:error, Error.t()}
   def new(data), do: from_map(data)
 

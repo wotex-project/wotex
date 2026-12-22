@@ -44,7 +44,7 @@ defmodule WotexContinuum.Error do
   def child(@root, segment), do: @root <> escape(segment)
   def child(path, segment) when is_binary(path), do: path <> @root <> escape(segment)
 
-  @doc "Builds a typed error with an explicit code, phase, message, and path."
+  @doc "Makes an error with a code, phase, message and path."
   @spec new(atom(), phase(), String.t(), String.t() | nil, map()) :: t()
   def new(code, phase, message, path \\ @root, details \\ %{})
       when is_atom(code) and is_atom(phase) and is_binary(message) and

@@ -34,7 +34,7 @@ defmodule WotexContinuum.Schema do
     |> Enum.sort()
   end
 
-  @doc "Returns exact embedded JSON Schema bytes."
+  @doc "Returns the text of a JSON Schema."
   @spec fetch(String.t()) :: {:ok, binary()} | {:error, Error.t()}
   def fetch(id) when is_binary(id) do
     case Map.fetch(@schemas, id) do

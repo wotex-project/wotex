@@ -12,7 +12,7 @@ defmodule WotexContinuum.CanonicalJSON do
 
   alias WotexContinuum.Error
 
-  @doc "Encodes a JSON-compatible value into deterministic JSON bytes."
+  @doc "Writes a value as JSON with sorted keys, so the same value always gives the same bytes."
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(value) do
     with {:ok, iodata} <- encode_value(value, Error.root()) do
