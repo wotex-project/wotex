@@ -175,6 +175,7 @@ defmodule WotexLab.MixProject do
       extras:
         [
           "README.md",
+          "../../docs/packages/wotex-lab/test-lanes.md",
           "../../docs/packages/wotex-lab/security.md",
           "../../docs/packages/wotex-lab/frontend-standard.md",
           "../../docs/packages/wotex-lab/labs/simulators.md",

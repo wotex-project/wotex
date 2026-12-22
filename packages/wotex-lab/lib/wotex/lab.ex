@@ -1,22 +1,18 @@
 defmodule Wotex.Lab do
   @moduledoc """
-  Explicit OTP composition for an independent WoT and Nx consumer laboratory.
+  Runs experiments with connected Things and Nx, each isolated from the others.
 
-  Loading this library starts no Lab instance. Add `child_spec/1` to your own
-  supervisor or call `start_link/1`. Each instance owns separate bounded Thing
-  and session supervisors. The numerical example can also run without an instance.
+  Add `{Wotex.Lab, id: "room-a"}` to your supervisor. Each Lab has two groups of
+  processes, Things and sessions, with a limit for each. Use `start_child/3` and
+  `stop_child/3` to manage them.
 
-  Instances are consumer composition roots rather than framework-wide
-  registries. Their identifiers and capacities are supplied explicitly, and
-  independent trees can coexist without shared process names or application
-  configuration. Dependency applications retain their own documented startup
-  behavior.
+  Several Labs can run side by side. They share no names or settings, and loading the
+  package starts none.
 
-  `start_child/3` and `stop_child/3` address the two instance roles through a
-  live supervisor PID. They accept trusted in-process child specifications;
-  scenario data and network input must never select modules or executable child
-  terms. Restart, shutdown, and resource ownership otherwise follow the child
-  specification and ordinary OTP supervision semantics.
+  Only pass child specifications that you wrote yourself to `start_child/3`. Never build
+  one from a scenario file or network input, because it names code to run.
+
+  To see a first result without starting a Lab, call `Wotex.Lab.Examples.Thermal.run/0`.
   """
 
   @doc "Returns an ordinary supervisor child specification with a caller-supplied ID."

@@ -1,27 +1,31 @@
 # Wotex Lab usage rules
 
-These rules describe the completed WLB.01–WLB.12 and WLB-C01–WLB-C14 contract.
-The package catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-lab/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Treat `Wotex.Lab` as a consumer laboratory, not a protocol implementation,
-  production framework, identity provider or unrestricted agent platform.
-- Start isolated Lab instances and components explicitly. Admit closed scenario
-  descriptors before startup, bound runner and replay work, and clean up every
-  partially started or cancelled run.
-- Use reference Runtime, HTTP, MQTT, Directory, Continuum and Nx adapters only
-  through sibling public APIs. Optional integrations may be absent and must
-  return structured unavailable errors.
-- Keep Nx, Axon, Explorer and formal-verification results inert. A prediction,
-  proposal, proof or counterexample never grants Action authority.
-- Remove a formal pool through its owning supervisor with `Profile.stop/4`.
-  Keep the pool PID and the profile together. Match the successful
-  `%{reaped: count}` result and handle a cleanup error before reusing the name.
-- Record evidence against exact artifacts, inputs, containment profile,
-  environment and outcome. A scenario declaration or source-only test is not
-  evidence that an external target ran or an upstream package is complete.
-- Start metrics history, GreptimeDB access, AI inspection, Workbench and Nerves
-  hosts explicitly with bounded inputs and outputs. No database, listener, LLM
-  call, model download or public host starts from dependency loading.
-- Keep documentation, graph, cookbook and machine-interface outputs
-  allowlisted, consumer-neutral and free of credentials or mutable execution
-  state.
+## Purpose
+
+- Use Lab for learning and experiments. It is not a production framework, a login system
+  or a general AI agent.
+- Do not treat a passing experiment as proof that a real device or another package works.
+
+## Running
+
+- Start each `Wotex.Lab` under your own supervisor.
+- Check a scenario before starting it, and set limits for steps and time.
+- Clean up after a run that was cancelled or only partly started.
+- Expect an error from a feature whose optional package is missing.
+
+## Results
+
+- A prediction, suggestion, proof or counterexample never gives permission to act.
+- Record which versions, inputs and environment produced a result.
+
+## Services
+
+- Start metrics storage, AI questions, the Workbench and Nerves hosts yourself. Loading
+  the package opens no port, downloads no model and calls no service.
+- Keep passwords and personal data out of notebooks, records and exported data.
+- Stop a formal verification pool with `Profile.stop/4`, using its pool PID and profile.
+  Check for `%{reaped: count}` before using the name again.
