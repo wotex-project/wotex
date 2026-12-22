@@ -1,54 +1,50 @@
 defmodule Wotex.Binding.HTTP.Client do
   @moduledoc """
-  Defines the complete network boundary implemented by a consumer-supplied HTTP client.
+  Connects this package to the HTTP library that you use.
 
-  The second argument to `request/3` and `subscribe/4` is the ephemeral
-  credential resolved by Wotex Runtime. It is deliberately separate from the
-  immutable request and must not be retained, logged, returned, or captured by
-  a connection process. Client configuration must not contain credentials.
+  This package makes requests and reads answers, but opens no connections. You implement this
+  behaviour with the library of your choice. The README has a complete example for `:httpc`.
 
-  A streaming implementation parses Server-Sent Events framing and sends raw
-  `Wotex.Binding.HTTP.SSE.Event` frames to the Runtime subscription process it
-  receives as `owner`. Decoding happens in that owner process through
-  `Wotex.Binding.HTTP.Transport.decode_frame/3`, so the client's connection
-  process never runs the JSON codec. Connection ownership, destination and
-  credential-audience authorization, redirects, TLS policy, pooling policy,
-  deadlines, backpressure, and reconnection remain explicit responsibilities
-  of the client and consumer host.
+  ## Before you connect
 
-  Before I/O, the client and host authorize the exact `Request.uri/1`, every
-  DNS/IP result, and the proxy route. They repeat that admission for each
-  redirect and apply the callback credential only while the admitted target is
-  inside its audience. A syntactically valid initial or redirected URI is not
-  authorization. The request carries field and URI ceilings for incremental
-  response and redirect admission, but the binding cannot observe or enforce
-  how arbitrary client code uses them.
+  - Check that you may connect to the address from `Request.uri/1`. A valid URI is not
+    permission.
+  - Check every IP address that the name gives you, and the proxy if there is one.
+  - Do both again for each redirect. Send the credential only to servers that it is meant for.
+  - Stop reading when an answer or URI is longer than the limits in the request. This package
+    cannot see whether you do.
 
-  ## Messages the client sends to the owner
+  The second argument of `request/3` and `subscribe/4` is the credential for this call. Do not
+  save, log or return it, or keep it in a process. Do not put a credential in the client
+  configuration.
+
+  You also decide about TLS, connection pools, deadlines and connecting again.
+
+  ## Subscriptions
+
+  Read the stream of Server-Sent Events and send each event to `owner`:
 
   | Message | Meaning |
   | --- | --- |
-  | `{:wotex_transport_frame, %Wotex.Binding.HTTP.SSE.Event{}}` | One dispatched Server-Sent Event |
-  | `{:wotex_transport_status, :reconnected}` | The stream reopened and the subscription is intact |
-  | `{:wotex_transport_status, :session_lost}` | The server-side subscription is gone |
-  | `{:wotex_transport_status, :transport_down}` | The client can no longer serve this subscription |
+  | `{:wotex_transport_frame, %Wotex.Binding.HTTP.SSE.Event{}}` | A new event |
+  | `{:wotex_transport_status, :reconnected}` | The connection was lost and is back; no subscription was lost |
+  | `{:wotex_transport_status, :session_lost}` | The server no longer has the subscription |
+  | `{:wotex_transport_status, :transport_down}` | You cannot continue |
 
-  A client may `Process.monitor/1` or link the owner to release its connection
-  when the subscription process stops. Runtime stops the subscription with a
-  `:shutdown` reason after `:session_lost` and `:transport_down`, leaving the
-  restart decision to the consumer's supervisor.
+  Do not decode the data. The owner process does that with
+  `Wotex.Binding.HTTP.Transport.decode_frame/3`.
 
-  Owner monitoring is also a supplied-client establishment obligation. Install
-  it before an in-progress connection can outlive `owner`, and abort or close
-  that connection if the owner exits before `subscribe/4` returns. While the
-  callback is pending, this package has neither the connection nor its handle
-  and cannot provide that cleanup or claim it as package behavior.
+  After the last two messages the subscription stops with a `:shutdown` reason. Your supervisor
+  decides whether to start it again.
 
-  Implementations should translate transport-library failures into their own
-  reason terms. The binding normalizes those reasons before returning a public
-  error, so neither credentials nor client-specific failure values escape the
-  callback boundary. The single reason atom the binding interprets is
-  `:timeout`, which classifies the failure as a retryable deadline expiry.
+  Monitor `owner` before you open the connection, and close the connection when it ends. This
+  is also needed while `subscribe/4` is still running: until it returns, this package does not
+  know about the connection and cannot close it.
+
+  ## Errors
+
+  Return your own reason. Callers get a general error, so your reason does not leak. Only
+  `:timeout` has a special meaning: it can be tried again.
   """
 
   alias Wotex.Binding.HTTP.{Request, Response}
