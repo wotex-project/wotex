@@ -21,16 +21,16 @@ defmodule Wotex.BACnet.IngressWindow do
           counters: %{reason() => non_neg_integer()}
         }
 
-  @doc "Creates a finite receipt window for the supplied transport generation."
+  @doc "Makes an empty window for one start of the connection."
   @spec new(reference()) :: t()
   def new(generation) when is_reference(generation),
     do: %__MODULE__{generation: generation, counters: Map.new(@reasons, &{&1, 0})}
 
-  @doc "Returns the number of additional datagrams the pipeline may admit."
+  @doc "Returns how many packets can still be accepted."
   @spec available(t()) :: 0..8
   def available(%__MODULE__{} = window), do: @limit - MapSet.size(window.outstanding)
 
-  @doc "Reserves a fresh receipt, or rejects duplicate and full-window admission."
+  @doc "Accepts a packet. One that was seen before, or that does not fit, is refused."
   @spec admit(t(), reference(), integer()) :: {:ok, t()} | {:error, :busy | :duplicate_receipt}
   def admit(%__MODULE__{} = window, receipt, now)
       when is_reference(receipt) and is_integer(now) do

@@ -336,7 +336,7 @@ defmodule Wotex.BACnet.BACstack do
   defp effect({:error, error}, :write_property), do: {:error, Error.with_effect(error, :unknown)}
   defp effect(result, _), do: result
 
-  @doc "Accepts only an exact service acknowledgment; missing/negative responses fail."
+  @doc "Checks the answer of a device. No answer or a refusal is an error."
   @spec response(term(), Address.t(), atom()) :: {:ok, term()} | {:error, Error.t()}
   def response(result, address, operation) do
     classify(result, address, operation)

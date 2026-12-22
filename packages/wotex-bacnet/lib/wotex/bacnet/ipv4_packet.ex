@@ -10,7 +10,7 @@ defmodule Wotex.BACnet.IPv4Packet do
   alias BACnet.Protocol.NPCI
   alias BACnet.Stack.TransportBehaviour
 
-  @doc "Builds one bounded datagram without opening a socket or resolving an interface."
+  @doc "Makes the bytes of one packet."
   @spec encode(iodata() | struct(), boolean(), keyword()) ::
           {:ok, binary()} | {:error, atom()}
   def encode(data, broadcast, opts \\ [])
@@ -59,7 +59,7 @@ defmodule Wotex.BACnet.IPv4Packet do
     end
   end
 
-  @doc "Decodes one complete datagram, retaining its exact APDU bytes when present."
+  @doc "Reads one packet. The bytes of the message in it are not changed."
   @spec decode(binary()) :: {:ok, tuple()} | {:error, :oversize | :malformed}
   def decode(bytes) when is_binary(bytes) and byte_size(bytes) > 1536, do: {:error, :oversize}
 

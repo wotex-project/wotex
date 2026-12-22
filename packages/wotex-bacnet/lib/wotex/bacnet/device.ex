@@ -33,7 +33,7 @@ defmodule Wotex.BACnet.Device do
           vendor_id: 0..65_535
         }
 
-  @doc "Constructs or revalidates an exact bounded discovery observation."
+  @doc "Makes or checks a device that was found."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{} = device), do: new(Map.from_struct(device))
 

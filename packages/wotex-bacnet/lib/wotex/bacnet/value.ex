@@ -31,12 +31,15 @@ defmodule Wotex.BACnet.Value do
     "bacv:OctetString" => :octet_string
   }
 
-  @doc "Validates an explicit Form type selector without inferring or converting a value."
+  @doc "Checks the type in a Form."
   @spec validate_type(term()) :: :ok | {:error, Error.t()}
   def validate_type(%{"@type" => name}) when is_map_key(@types, name), do: :ok
   def validate_type(_), do: {:error, Error.new(:invalid_value_type)}
 
-  @doc "Encodes an explicitly declared scalar; absent type never triggers inference."
+  @doc """
+  Converts a value to the type in the Form. Without a type, the value must already be a BACnet
+  value.
+  """
   @spec encode(term(), term()) :: {:ok, Encoding.t()} | {:error, Error.t()}
   def encode(value, %{"@type" => name}) do
     with {:ok, type} <- Map.fetch(@types, name),
@@ -54,7 +57,7 @@ defmodule Wotex.BACnet.Value do
 
   def encode(_, _), do: {:error, Error.new(:value_type_required)}
 
-  @doc "Validates bounded native tags without invoking user-provided encoders."
+  @doc "Checks a BACnet value."
   @spec validate_native(term()) :: :ok | {:error, Error.t()}
   def validate_native(value) do
     with :ok <- ValueBoundary.validate(value) do

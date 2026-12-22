@@ -13,7 +13,7 @@ defmodule Wotex.BACnet.StackOwner do
   alias BACnet.Stack.Segmentator
   alias Wotex.BACnet.{Error, IngressTransport, SegmentsStore, StackClient}
 
-  @doc "Starts the explicit process group and unwinds partial startup failures."
+  @doc "Starts all processes. If one fails, the others are stopped."
   @spec start_link(keyword()) :: {:ok, pid()} | {:error, term()}
   def start_link(opts), do: start_link(opts, fn _, start -> start.() end)
 

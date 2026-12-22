@@ -19,7 +19,7 @@ defmodule Wotex.BACnet.Error do
   @enforce_keys [:code]
   defstruct [:code, :field, class: nil, details: %{}, retryable: false, effect: :none]
 
-  @typedoc "A bounded failure; `:unknown` effect means a write may have reached its peer."
+  @typedoc "An error. The effect `:unknown` means that a write may have reached the device."
   @type t :: %__MODULE__{
           code: atom(),
           field: atom() | nil,

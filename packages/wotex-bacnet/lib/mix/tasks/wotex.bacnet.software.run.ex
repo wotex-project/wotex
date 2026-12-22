@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.Wotex.Bacnet.Software.Run do
-  @shortdoc "Runs the owned BACnet software fixture and records evidence"
+  @shortdoc "Runs the tests with the BACnet test device"
   @moduledoc """
   Runs the tests against a BACnet device in software.
 

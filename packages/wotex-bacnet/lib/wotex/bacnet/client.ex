@@ -9,7 +9,7 @@ defmodule Wotex.BACnet.Client do
   texts from the device. Do not repeat a write yourself: the first one may have worked.
   """
 
-  @doc "Opens a client handle using explicit configuration. No simulator fallback is allowed."
+  @doc "Opens a connection. If that fails, return an error and never a simulated connection."
   @callback connect(keyword()) :: {:ok, term()} | {:error, term()}
 
   @doc "Executes a validated operation within a finite timeout, preserving protocol errors."
@@ -25,7 +25,7 @@ defmodule Wotex.BACnet.Client do
   @callback unsubscribe(term(), Wotex.BACnet.Subscription.t(), pos_integer()) ::
               :ok | {:error, term()}
 
-  @doc "Reads an already normalized batch sequentially in one bounded operation slot."
+  @doc "Reads several properties, one after the other."
   @callback read_properties(term(), [map()], pos_integer()) :: {:ok, map()} | {:error, term()}
 
   @doc "Collects a bounded observation window using an explicit configured Who-Is destination."

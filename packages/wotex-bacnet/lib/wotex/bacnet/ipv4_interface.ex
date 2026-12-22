@@ -10,7 +10,7 @@ defmodule Wotex.BACnet.IPv4Interface do
 
   @type t :: %{ip: :inet.ip4_address(), broadcast: :inet.ip4_address(), mask: tuple() | nil}
 
-  @doc "Resolves only the supplied local address, without selecting another interface."
+  @doc "Finds the network interface with this address. It never takes another one."
   @spec resolve(:none | :inet.ip4_address()) :: {:ok, t()} | {:error, :invalid_interface}
   def resolve(:none), do: {:ok, %{ip: {0, 0, 0, 0}, broadcast: {255, 255, 255, 255}, mask: nil}}
 

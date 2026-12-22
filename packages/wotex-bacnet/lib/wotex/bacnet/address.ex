@@ -82,7 +82,7 @@ defmodule Wotex.BACnet.Address do
 
   def new(_), do: {:error, Error.new(:invalid_address)}
 
-  @doc "Validates legacy message addressing and requires an explicit write value."
+  @doc "Checks the address, and that a write has a value."
   @spec validate_message(map()) :: :ok | {:error, Error.t()}
   def validate_message(%{type: type} = message) when type in [:read_property, :write_property] do
     with {:ok, address} <- new(message) do

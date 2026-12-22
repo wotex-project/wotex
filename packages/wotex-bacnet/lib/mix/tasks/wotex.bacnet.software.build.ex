@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.Wotex.Bacnet.Software.Build do
-  @shortdoc "Builds the explicitly owned BACnet software peer"
+  @shortdoc "Builds the BACnet test device"
   @moduledoc """
   Builds a BACnet device in software for the tests.
 

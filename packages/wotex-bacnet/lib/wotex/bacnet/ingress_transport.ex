@@ -95,7 +95,7 @@ defmodule Wotex.BACnet.IngressTransport do
   def watch(transport, client, generation),
     do: GenServer.call(transport, {:watch, client, generation}, 100)
 
-  @doc "Returns bounded local ingress counters and actual socket receive-buffer sizes."
+  @doc "Returns how many packets were received and dropped, and the size of the socket buffer."
   @spec stats(pid()) :: map()
   def stats(transport), do: GenServer.call(transport, :stats, 100)
 
