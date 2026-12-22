@@ -1,31 +1,29 @@
 defmodule Wotex.Matter.Bridge.Wire do
   @moduledoc """
-  Decodes bounded native bridge requests and encodes correlated consumer results.
+  Reads requests from the Matter bridge program and writes the answers.
 
-  This version-1 `matter-bridge` role is separate from the controller protocol.
-  `decode_request/2` requires one complete LF-delimited frame and the expected
-  16-byte process generation. It preserves the complete CASE/group principal,
-  admission-time fabric snapshot, opaque Thing identity, exact path, flags and
-  payload. Duplicate, extra and missing fields, unsupported cells and malformed
-  values return `Wotex.Matter.Error` without including external data.
+  You need this only if you write your own bridge program or connection. It has version 1 of
+  the `matter-bridge` messages. The messages for controlling a device are different.
 
-  Requests contain inert native metadata. `:deadline_native_ms` belongs to the
-  native elapsed-time clock; it cannot be compared directly with BEAM time.
-  Decoding performs no host authentication, live fabric/ACL lookup, deadline
-  projection, consumer authorization or ExposedThing dispatch. The process and
-  policy owner supplies those boundaries before executing a request.
+  `decode_request/2` takes one complete line, including the line feed, and the 16-byte ID of
+  the connection. Missing, extra or double fields are an error. The error is a
+  `Wotex.Matter.Error` and contains nothing from the message.
 
-  Read payloads are `nil`. The four finite scalar writes retain `{:u16, value}`
-  or `{:nullable_enum8, value}`; null remains explicit. Invoke payloads retain
-  `{:tlv, bytes}` with one anonymous Structure root, at most 65536 bytes, 24
-  container levels and 4096 nodes including the root. The scan enforces SDK
-  tag/container rules without an implicit profile. It leaves command fields,
-  profile identifiers and scalar values opaque for the selected consumer
-  mapping. It does not apply the narrower controller TLV representation profile.
+  | Request | Payload |
+  | --- | --- |
+  | Read | `nil` |
+  | Write | `{:u16, value}` or `{:nullable_enum8, value}`, where the value can be `nil` |
+  | Invoke | `{:tlv, bytes}` |
 
-  Encoding a result neither proves consumer authorization nor establishes SDK
-  completion or a physical effect. These pure functions start no process and
-  perform no I/O, clock sampling or custody mutation.
+  The TLV has one structure without a tag as its root, at most 65,536 bytes, 24 levels and
+  4,096 elements. Its form is checked, but not the meaning of the fields; do that in the
+  `:input` function of the route.
+
+  `:deadline_native_ms` is on the clock of the program. Do not compare it with your own clock.
+  Use `Wotex.Matter.Bridge.ClockProjection` to convert it.
+
+  Decoding does not check who sent the request, whether it is allowed or whether it is too
+  late. `Wotex.Matter.Bridge.Consumer` does the last two.
   """
 
   alias Wotex.Matter.Bridge.{Arguments, Path}
@@ -44,7 +42,7 @@ defmodule Wotex.Matter.Bridge.Wire do
   @auth_mode %{"case" => :case, "group" => :group}
   @outcome %{completed: "completed", denied: "denied", failed: "failed", unknown: "unknown"}
 
-  @typedoc "An inert request retaining native scope, clock deadline and owned payload bytes."
+  @typedoc "A request from a Matter controller, with its deadline and data."
   @type request :: %{
           generation: binary(),
           id: pos_integer(),
@@ -124,7 +122,7 @@ defmodule Wotex.Matter.Bridge.Wire do
 
   def decode_request(_, _), do: invalid()
 
-  @doc "Encodes one exact six-field result with LF, a nonzero uint64 ID and a fixed outcome."
+  @doc "Writes the result of a request."
   @spec encode_result(term(), term(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode_result(generation, id, outcome)
       when is_binary(generation) and byte_size(generation) == 16 and is_integer(id) and

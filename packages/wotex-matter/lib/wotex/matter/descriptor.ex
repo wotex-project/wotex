@@ -1,14 +1,9 @@
 defmodule Wotex.Matter.Descriptor do
   @moduledoc """
-  Finite descriptor registry for the admitted Matter cluster recipes.
+  The Matter attributes, commands and events that this package knows.
 
-  Entries are keyed only by member kind, numeric cluster identifier, and
-  numeric member identifier. They retain the pinned generated schema width,
-  nullability, and admitted operations. Unknown paths fail explicitly and are
-  never converted as generic JSON objects.
-
-  The registry covers the value recipes; native SDK interactions use the
-  matching generated C++ bindings.
+  For each, it has the type, whether it can be null, and what you can do with it. The list comes from the Matter SDK. Anything
+  else is an error.
   """
 
   alias Wotex.Matter.{Address, Error, TLV}
@@ -62,7 +57,7 @@ defmodule Wotex.Matter.Descriptor do
     {:attribute, 0x003C, 0x0002, :nullable_vendor_id, [:read]}
   ]
 
-  @doc "Looks up an admitted descriptor by numeric path and member kind."
+  @doc "Finds an attribute, command or event by its number."
   @spec lookup(member_kind(), Address.t() | map(), operation()) ::
           {:ok, t()} | {:error, Error.t()}
   def lookup(kind, path, operation)
@@ -91,7 +86,7 @@ defmodule Wotex.Matter.Descriptor do
     end
   end
 
-  @doc "Validates a caller-supplied TLV element against its admitted descriptor."
+  @doc "Checks a value for its type."
   @spec validate_element(member_kind(), Address.t() | map(), operation(), term()) ::
           {:ok, TLV.element()} | {:error, Error.t()}
   def validate_element(kind, path, operation, element) do

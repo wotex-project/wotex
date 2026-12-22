@@ -1,14 +1,8 @@
 defmodule Wotex.Matter.RuntimeRelay.Frame do
   @moduledoc """
-  Carries one opaque delivery from a Matter Runtime relay.
+  One value from a `Wotex.Matter.RuntimeRelay`.
 
-  The relay binds each frame to its process, generation and one-use token.
-  The `Wotex.Matter.Transport` decoder asks that owner to validate the frame
-  against the admitted request before exposing its value and returning native
-  credit. The owner rejects fabricated fields and already consumed tokens.
-
-  Inspection exposes only the generation. Payloads and capability tokens stay
-  out of diagnostics. Loading this value module starts no relay or transport.
+  It can be read only once, by the process that it was sent to. Inspecting it does not show the value.
   """
 
   alias Wotex.Matter.Error

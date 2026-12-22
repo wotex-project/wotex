@@ -1,14 +1,9 @@
 defmodule Wotex.Matter.Native.Wire do
   @moduledoc """
-  Converts native controller results into typed Matter values and errors.
+  Reads the answers of the controller.
 
-  This internal module validates operation-specific result envelopes and maps
-  protocol strings through a fixed vocabulary. Concrete paths obey the identifier
-  widths and reserved ranges in `Wotex.Matter.Address`. Integer scalars remain
-  within the signed/unsigned 64-bit domain; report identities are positive uint64
-  values. Context tags, explicit nulls and event timestamps retain their typed
-  representation. Invalid envelopes return `Wotex.Matter.Error`; decoding performs no protocol I/O.
-  Consumers use the named operations in `Wotex.Matter`.
+  It converts them to values with the right Matter type. An answer with an unknown or missing field is an error. Use the functions
+  of `Wotex.Matter`.
   """
 
   alias Wotex.Matter.{Address, Error}

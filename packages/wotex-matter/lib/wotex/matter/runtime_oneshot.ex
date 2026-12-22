@@ -1,17 +1,9 @@
 defmodule Wotex.Matter.RuntimeOneshot do
   @moduledoc """
-  Projects native one-shot Matter operations into scalar Runtime results.
+  Reads, writes and invokes for `Wotex.Runtime`.
 
-  `Wotex.Matter.Transport` uses this internal helper after selecting the native
-  one-shot profile. Descriptor validation rejects unsupported paths and values
-  before controller acquisition. Reads preserve scalar zero, false and null;
-  writes return the `"written"` acknowledgement and commands preserve their
-  admitted response value. The named Matter API retains its typed TLV results.
-
-  Execution uses the remaining request deadline and the explicitly supplied
-  session. The helper starts no process on load and owns neither credentials
-  nor retry policy. Native one-shot requests release their controller before
-  returning, and rejected mutation acknowledgements retain unknown effect.
+  The type is checked before the controller starts. A read gives the plain value, where `0`, `false` and null are different. A
+  write gives `"written"`. If it is not known whether a write worked, the error has the effect `:unknown`.
   """
 
   alias Wotex.Matter

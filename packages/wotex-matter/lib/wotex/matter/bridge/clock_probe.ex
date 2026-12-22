@@ -1,22 +1,17 @@
 defmodule Wotex.Matter.Bridge.ClockProbe do
   @moduledoc """
-  Encodes bounded clock probes and validates their exact native sample replies.
+  Asks the Matter bridge program for the time on its clock.
 
-  These version-1 `matter-bridge` control frames are separate from requests and
-  results. `encode/2` binds one 16-byte process generation to a nonzero uint64
-  probe id. `decode/3` requires that same generation and id; native milliseconds
-  remain uint64 values, including zero. Each complete frame includes its final
-  LF and fits within 512 bytes. Missing, extra or duplicate fields, wrong roles,
-  types, identities and malformed framing return a detail-free error.
+  The program and the BEAM have different clocks. To compare them, the connection notes its
+  own time, sends a probe, and notes the time again when the answer arrives.
+  `Wotex.Matter.Bridge.ClockProjection.new/5` calculates the difference from these three
+  times.
 
-  The native input owner requires strictly increasing probe ids in their own
-  namespace. The Port owner retains the BEAM sample before sending and the
-  sample after receiving this reply, then supplies them and the native sample
-  to `Wotex.Matter.Bridge.ClockProjection.new/5`. It separately owns authenticated
-  process/probe admission and qualified sampling-error and elapsed-time-rate
-  bounds. Encoding or decoding neither establishes those qualifications nor
-  changes an operation deadline. These pure functions read no clock and open
-  no process or connection.
+  `encode/2` makes a probe from the 16-byte ID of the connection and a number from 1 up. Use a
+  higher number each time. `decode/3` accepts only the answer with the same ID and number. A
+  message is one line of at most 512 bytes. Errors contain nothing from the message.
+
+  These functions do not read a clock or change a deadline.
   """
 
   alias Wotex.Matter.Error
@@ -31,7 +26,7 @@ defmodule Wotex.Matter.Bridge.ClockProbe do
     max_string_bytes: 32
   ]
 
-  @doc "Encodes one five-field probe for an explicit generation and identity."
+  @doc "Writes the question for the clock of the program."
   @spec encode(term(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(generation, id)
       when is_binary(generation) and byte_size(generation) == 16 and is_integer(id) and

@@ -1,19 +1,16 @@
 defmodule Wotex.Matter.Bridge.Observation do
   @moduledoc """
-  Encodes explicit bridge observations and checks their correlated receipts.
+  Sends the state of a Thing to the bridge program.
 
-  An observation supplies consumer-approved reachability and optional state for
-  one opaque Thing and its current endpoint. Temperature uses Matter's signed
-  hundredths of a degree Celsius; `nil` retains unavailable state. All five
-  observation fields are required. Encoding performs no capability lookup,
-  consumer authorization, process I/O or request completion.
+  It has whether the Thing can be reached and, if you know them, values such as the temperature. That is in hundredths of a
+  degree Celsius, so 2150 is 21.5 °C. `nil` means not known. All five fields are required.
 
-  The version-1 observation frame is bounded to 1024 bytes including LF. Its
-  nonzero uint64 ID occupies a separate namespace from requests and clock
-  probes; the process owner must allocate non-reused IDs within its explicit
-  16-byte generation. Receipts are bounded to 512 bytes. `:applied` records SDK
-  endpoint validation and state application; it establishes no physical effect.
-  `:refused` preserves the endpoint's previously approved state.
+  | Answer | Meaning |
+  | --- | --- |
+  | `:applied` | Matter controllers now see this state |
+  | `:refused` | Not accepted; the earlier state stays |
+
+  A message has at most 1,024 bytes and an answer 512. Use each number only once after a start.
   """
 
   alias Wotex.Matter.Error
@@ -37,7 +34,7 @@ defmodule Wotex.Matter.Bridge.Observation do
           temperature: -32_767..32_767 | nil
         }
 
-  @doc "Encodes one bounded observation for an explicit generation and non-reused ID."
+  @doc "Writes the state of a Thing. Use each number only once."
   @spec encode(term(), term(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(generation, id, observation)
       when is_binary(generation) and byte_size(generation) == 16 and is_integer(id) and
@@ -76,7 +73,7 @@ defmodule Wotex.Matter.Bridge.Observation do
 
   def encode(_, _, _), do: invalid()
 
-  @doc "Checks the exact observation receipt for the expected generation and observation ID."
+  @doc "Checks the answer to it."
   @spec decode_receipt(term(), term(), term()) :: {:ok, :applied | :refused} | {:error, Error.t()}
   def decode_receipt(frame, generation, id)
       when is_binary(frame) and byte_size(frame) in 1..512 and is_binary(generation) and

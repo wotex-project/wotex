@@ -1,11 +1,8 @@
 defmodule Wotex.Matter.Native.Executable do
   @moduledoc """
-  Admits one immutable Matter controller host by explicit SHA-256 identity.
+  Checks the SHA-256 of the controller program before it is started.
 
-  Verification uses the caller's existing startup deadline. It accepts only a
-  nonempty executable regular file, hashes through an open file descriptor and
-  checks stable file identity before and after reading and against the final
-  path. No controller process is started by this module.
+  The file must be a normal, executable file. It is also checked that nobody replaced it while it was read.
   """
 
   alias Wotex.Matter.Error

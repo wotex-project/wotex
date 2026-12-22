@@ -1,50 +1,33 @@
 defmodule Wotex.Matter.Native.Connection do
   @moduledoc """
-  Owns the Port and request correlation state for one native controller.
+  Passes requests to one Matter controller program and connects answers to them.
 
-  `Wotex.Matter.Native` starts this process explicitly and monitors the caller
-  that created it. Only that caller can retrieve the fixed startup identity.
-  After startup, the process accepts ordinary work through exact admission
-  capabilities and accepts close control through its separately reserved
-  capability. Unknown direct process calls are rejected without native I/O.
-  The process assigns increasing native request IDs, accepts one response for
-  the expected ID, and closes the Port when the caller or connection terminates.
-  A missed response deadline expires the generation so a delayed frame cannot
-  be correlated with later work. Admitted calls retain one caller monitor and
-  deadline timer through completion. The bounded FIFO queue removes dead or
-  expired callers without transmission. Native response waits also service
-  queued call admission, cancellation, report consumption and receiver death.
-  Losing the active caller
-  closes its generation and fails queued requests before transmission.
-  One owned 50 ms maintenance timer reclaims dead or expired reservations whose
-  callers never submitted a message. It consumes an already queued message before
-  releasing that slot and rejects a late submission after its deadline. The same
-  timer terminates an abandoned close; no global reaper process is started.
-  Writes to native stdin never suspend this owner. A busy or failed pipe closes
-  the generation; a rejected report ACK cannot restore native credit or leave
-  the subscription waiting indefinitely.
-  Missing or malformed replies after a submitted write, invoke, commissioning
-  operation or commissioning-window request retain unknown effect without retry.
-  A validated native failure keeps the SDK's own submission classification.
-  Ordinary request IDs end at uint64 maximum. Consuming that final ID schedules
-  generation cleanup after its response, using the reserved `close` identity;
-  neither ordinary dispatch nor internal cancellation can wrap the counter.
-  Ordinary subscriptions own a separately linked report validator. Reports retain
-  credit until that owner validates admission; this connection alone forwards
-  public deliveries and terminal messages, preserving their order. Losing a
-  receiver or stream owner during unconfirmed registration closes the generation;
-  a late successful reply cannot reopen it or return a live handle. Retiring the
-  subscription kills and reaps its validator, including a suspended validator.
-  Explicit unsubscribe joins an already pending cancellation without sending
-  another native request. It retains the caller's deadline while waiting for
-  native retirement and the outstanding cancellation acknowledgement.
-  Automatic cancellation retains a 750 ms deadline until both frames arrive.
-  The existing maintenance tick terminates an unresponsive native process within
-  the separate local cleanup grace even when no further API call is made.
-  Cleanup waits for native exit, the Port monitor and removal from Port.info.
-  Exit notification can precede asynchronous release of the Port's driver state.
-  It is an implementation module; consumers use
-  `Wotex.Matter.Native` and its opaque `Wotex.Matter.Native.Handle`.
+  This is an internal module. Use `Wotex.Matter.Native` and its
+  `Wotex.Matter.Native.Handle`.
+
+  The rules that shape the code:
+
+  - **One answer for one request.** Requests have increasing numbers and only the expected
+    answer is accepted. If it does not come in time, the program is stopped, because a late
+    answer could be taken for another request. The same happens if the active caller ends.
+  - **Do not send what nobody waits for.** Calls wait in order. If a caller ends or its time
+    is up, the call is removed without being sent. A timer of 50 ms also frees places of
+    callers that never sent their message.
+  - **Say so when the result is not known.** After a write, invoke or commissioning without a
+    good answer, the effect is unknown and nothing is repeated. If the SDK itself reports the
+    error, its answer is used.
+  - **Never wait for the program to read.** If its input is full, the connection stops.
+  - **Check reports before they count.** Each subscription has its own process that checks
+    reports. The program may send more only after that. This process passes them on, so their
+    order stays the same. If the subscriber ends while the subscription is being made, the
+    connection stops.
+  - **Cancel once.** A second cancel waits for the first. If the program does not confirm
+    within 750 ms, it is stopped.
+  - **Stop completely.** Closing waits until the program has ended and its port is really
+    released, which can be a little later.
+
+  Numbers end at the highest uint64. After the last one, the connection closes. It never
+  starts again at zero.
   """
 
   use GenServer

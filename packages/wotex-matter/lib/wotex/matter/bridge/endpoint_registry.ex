@@ -1,18 +1,15 @@
 defmodule Wotex.Matter.Bridge.EndpointRegistry do
   @moduledoc """
-  Pure endpoint identity custody for a consumer-owned Matter bridge.
+  Gives each Thing in a Matter bridge its own endpoint number.
 
-  A bridge root and aggregator occupy endpoints outside this registry. The
-  first bridged endpoint defaults to 3. `allocate/2` binds a stable, opaque
-  Thing identity to one endpoint. `remove/2` creates a tombstone; neither a
-  different Thing nor a later re-add can reuse that endpoint. The registry
-  fails on exhaustion rather than wrapping or silently rebinding.
+  | Function | Does |
+  | --- | --- |
+  | `allocate/2` | Gives a Thing its number. The first is 3, unless you choose another |
+  | `remove/2` | Removes a Thing. Its number is never used again, not even for the same Thing |
+  | `snapshot/1`, `restore/1` | Save and load the numbers |
 
-  `snapshot/1` returns a bounded, credential-free value for an owner to write
-  atomically with its native fabric/endpoint store. `restore/1` validates that
-  value before any server starts. This module performs no I/O and does not
-  provide a Matter server or claim that a snapshot alone preserves fabrics,
-  subscriptions or commissioned controller state.
+  Other Matter controllers remember a device by this number, so it must not change after a restart. Save the snapshot together
+  with the data of the Matter program. If all numbers are used, you get an error.
   """
 
   alias Wotex.Matter.Error
@@ -148,7 +145,7 @@ defmodule Wotex.Matter.Bridge.EndpointRegistry do
 
   def thing(_, _), do: invalid(:endpoint)
 
-  @doc "Exports a deterministic, credential-free registry value for atomic persistence."
+  @doc "Returns the numbers, to save them. There are no keys in it."
   @spec snapshot(t()) :: snapshot()
   def snapshot(%__MODULE__{} = registry) do
     %{

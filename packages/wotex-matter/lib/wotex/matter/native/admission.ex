@@ -1,25 +1,12 @@
 defmodule Wotex.Matter.Native.Admission do
   @moduledoc """
-  Reserves bounded request slots before a native connection receives a call.
+  Limits the requests that wait for the controller to 64.
 
-  Each explicitly started connection owns one unnamed ETS table with 64 slots.
-  Atomic insertion bounds concurrent callers without starting another process.
-  Once submitted, a call keeps its slot until the connection consumes it, so a
-  caller timeout cannot free capacity while its message remains queued.
-  Table ownership and session generation bind this internal capability to one
-  connection; process termination deletes the table and every reservation.
+  A request takes a place before its message is sent, so the mailbox of the connection cannot fill up. The place is free again
+  when the connection has handled the message, also if the caller stopped waiting.
 
-  A separate atomic closing record reserves one control message and prevents new
-  ordinary requests. Concurrent close callers wait on the connection's lifetime
-  instead of sending more close messages or retaining another owner-side queue.
-  A reservation racing with closing is released before it submits its call.
-  Reservations retain their caller and deadline before message submission so the
-  connection can reclaim an abandoned slot or terminate an abandoned close.
-  Each token also holds an atomic submission marker. The caller retains that
-  marker after connection and table death, so it can distinguish queued work
-  from a mutation whose Port submission may already have reached native code.
-  Cancellation atomically prevents an unsubmitted token from being submitted
-  after its caller has returned a failure with no effect.
+  It also remembers whether a request was already sent. If not, cancelling it is safe. While the connection closes, new requests
+  are refused.
   """
 
   @type lease :: {1..64, :atomics.atomics_ref()}

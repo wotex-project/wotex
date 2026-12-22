@@ -1,17 +1,9 @@
 defmodule Wotex.Matter.Native.ReportLedger do
   @moduledoc """
-  Tracks validated native reports until consumption or stream retirement.
+  Counts the values that are not yet delivered.
 
-  This internal immutable ledger bounds outstanding reports to 64 frames and
-  1048576 encoded bytes. Stream identities include their delivery generation.
-  An exact retirement barrier consumes only that stream's validated reports;
-  reports for other streams continue to hold credit. Consumption tokens are
-  supplied by the owning connection, so this module reads no clock or random
-  source and starts no process.
-
-  `advance/1` proposes the contiguous cumulative acknowledgement and a replacement
-  ledger. The connection installs that ledger only after transmitting the ACK.
-  Retained identities are bounded by active streams and outstanding reports.
+  There is room for 64 values, together 1 MiB. When a subscriber has a value, the controller may send another one. So a slow
+  subscriber cannot fill the memory. When a subscription ends, only its own values are removed.
   """
 
   @maximum_counter 0xFFFFFFFFFFFFFFFF

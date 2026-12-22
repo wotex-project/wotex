@@ -1,18 +1,17 @@
 defmodule Wotex.Matter.TLV do
   @moduledoc """
-  Encodes and decodes bounded Matter Type-Length-Value data for the SDK 1.6 profile.
+  Converts Matter TLV, the format of values in Matter messages.
 
-  Elements retain their tag, exact scalar width, type, and value. Supported
-  values include signed and unsigned integers, floating-point values, booleans,
-  UTF-8 strings, byte strings, null, structures, arrays, and lists. Anonymous,
-  context-specific, common-profile, implicit-profile, and fully qualified tags
-  remain explicit; the codec does not infer a narrower type or discard a tag.
+  Each element has a tag, a type and a value. The type keeps its size: `:u8` is not the same as `:u16`. There are numbers,
+  true and false, texts, bytes, null, structures, arrays and lists.
 
-  `decode/1` requires a complete input and `encode/1` verifies its result by
-  decoding it again. Both operations are limited to 64 KiB, 1024 elements, and
-  eight container levels. Array children must be anonymous, and structure tags
-  must be unique and non-anonymous. Invalid values return
-  `Wotex.Matter.Error` without partial output.
+  | Limit | Value |
+  | --- | ---: |
+  | Size | 64 KiB |
+  | Elements | 1,024 |
+  | Levels inside each other | 8 |
+
+  Elements of an array have no tag. In a structure, each needs its own.
 
   ## Examples
 
@@ -27,7 +26,7 @@ defmodule Wotex.Matter.TLV do
   alias Wotex.Matter.Error
   @type element :: %{tag: term(), type: atom(), value: term()}
 
-  @doc "Reconstructs one explicit element and requires an anonymous outer tag."
+  @doc "Checks one element. The outer one has no tag."
   @spec validate_element(term()) :: {:ok, element()} | {:error, Error.t()}
   def validate_element(%{tag: :anonymous, type: _, value: _} = element)
       when map_size(element) == 3 do
@@ -53,7 +52,7 @@ defmodule Wotex.Matter.TLV do
   def decode(bytes) when is_binary(bytes), do: {:error, Error.new(:tlv_limit)}
   def decode(_), do: {:error, Error.new(:invalid_tlv)}
 
-  @doc "Encodes explicit TLV elements without type inference or silently discarded tags."
+  @doc "Converts elements to bytes. You give the type of each."
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(values) when is_list(values) do
     with {:ok, bytes, _} <- encode_elements(values, 0, 1024),

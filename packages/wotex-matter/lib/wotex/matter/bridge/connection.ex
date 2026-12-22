@@ -1,48 +1,51 @@
 defmodule Wotex.Matter.Bridge.Connection do
   @moduledoc """
-  Owns one native bridge Port and its bounded consumer execution lifetime.
+  Makes your Things visible to Matter controllers through a separate program.
 
-  Start explicitly with `start_link/1` or the temporary child specification.
-  Required options are the explicit `:owner` pid, `:executable`, its lowercase `:executable_sha256`,
-  explicit `:arguments`, a nonblocking BEAM-millisecond `:clock`, a qualified
-  lower elapsed-time `:minimum_rate`, required `:policy`, exact `:routes` and
-  a startup handshake `:timeout` from 1 to 5000 milliseconds. Policy and routes have the
-  contract of `Wotex.Matter.Bridge.Consumer`. No executable is discovered,
-  downloaded or built, and inherited environment variables are cleared.
+  This process starts the program, passes requests to your handlers and sends the answers
+  back. The program contains the Matter SDK. It is not part of this package: you choose it,
+  and nothing is searched for, downloaded or built.
 
-  The caller owns the selected immutable executable and its bootstrap
-  arguments, including native credentials, store, endpoints and networking.
-  Digest admission checks the caller-selected file; it does not protect an
-  artifact that another actor changes after validation. The selected native
-  host must implement `Wotex.Matter.Bridge.Control`, enforce authenticated SDK
-  admission before emitting requests and close/drain SDK custody on input loss.
-  Ready/model receipts and captured principal values do not supply those checks.
+  ## Options
 
-  One random generation binds open/ready, clock probes, requests, results, observations and
-  close/closed. A successful start requires the exact pinned ready receipt and
-  one correlated clock sample. The caller must qualify the supplied clocks,
-  rate and sampling bounds described by `Wotex.Matter.Bridge.ClockProjection`;
-  this process neither derives that qualification nor substitutes a default.
+  | Option | Value |
+  | --- | --- |
+  | `:owner` | The process that may use this connection |
+  | `:executable`, `:executable_sha256` | The program and its lowercase SHA-256 |
+  | `:arguments` | Its arguments, such as where keys and data are stored |
+  | `:clock` | A function that returns monotonic milliseconds and never waits |
+  | `:minimum_rate` | How slow the clock of the program can be, compared to yours |
+  | `:policy`, `:routes` | See `Wotex.Matter.Bridge.Consumer` |
+  | `:timeout` | Time to start, from 1 to 5,000 ms |
 
-  At most sixteen requests include queued frames and running consumer work.
-  Native IDs increase strictly, with gaps permitted. One pending probe services
-  the ordered queue without extending any original native deadline. Expired
-  or refused submissions yield unknown outcome without executing or retrying
-  a handler. Completed results are collected once and written without suspending
-  this owner; a busy or failed native pipe closes the generation.
+  The digest is checked at the start. Make sure that nobody can replace the file after that.
+  The program does not get your environment variables.
 
-  The configured owner alone may call `status/1`, `observe/3` or `close/1`.
-  Owner, native Port or consumer loss closes execution and reaps the native
-  process. One `{:wotex_matter_bridge_closed, connection, generation, error}`
-  message reports channel loss to the configured owner, with no external exception or
-  payload text. An admitted mutation makes subsequent loss conservatively
-  unknown. Explicit close stops consumer work, requires the exact closed receipt
-  and zero native exit within a separate one-second cleanup grace, then joins
-  Port release. Separate approved observations retain at most sixty-four slots
-  until a matching applied/refused receipt or generation closure. Delivery is
-  explicit and independent of handler results. A consumer result mapper must
-  obtain its required receipt before returning completed. This process supplies
-  no production SDK host binary, authenticated-peer evidence or host-clock qualification.
+  The program must implement `Wotex.Matter.Bridge.Control`, let only known controllers in and
+  stop when its input closes. This process cannot check that. You must also know that
+  `:minimum_rate` is right; see `Wotex.Matter.Bridge.ClockProjection`.
+
+  ## Requests
+
+  At most 16 requests can wait or run. Each keeps the deadline that the program gave it. A
+  request that is too late or refused is answered with "unknown", without calling your
+  handler. Nothing is tried twice.
+
+  ## Send a changed value
+
+  Only the owner can call `status/1`, `observe/3` and `close/1`. `observe/3` sends a new value
+  of a Property to the program. Up to 64 can wait for its answer. A handler does not do this
+  for you. If a write must be visible before it is completed, wait for that answer in the
+  `:result` function of the route.
+
+  ## When it stops
+
+  If the owner, the program or the handler process stops, everything stops. If the program
+  does not read its input fast enough, the connection also closes. The owner gets
+  `{:wotex_matter_bridge_closed, connection, generation, error}`. A write or Action that had
+  started then has an unknown result.
+
+  `close/1` stops the handlers and gives the program one second to end properly.
   """
 
   use GenServer
@@ -65,7 +68,7 @@ defmodule Wotex.Matter.Bridge.Connection do
   @cleanup 1000
   @observation_limit 64
 
-  @doc "Starts one explicitly selected native process and its private execution owner."
+  @doc "Starts the bridge program and the process that handles its requests."
   @spec start_link(term()) :: GenServer.on_start()
   def start_link(options) do
     with {:ok, configuration} <- ConnectionConfiguration.build(options),
@@ -94,7 +97,7 @@ defmodule Wotex.Matter.Bridge.Connection do
   def child_spec(options),
     do: %{id: __MODULE__, start: {__MODULE__, :start_link, [options]}, restart: :temporary}
 
-  @doc "Returns only generation and bounded execution counts to the configured owner."
+  @doc "Returns how many requests are running. Only the owner can ask."
   @spec status(term()) :: {:ok, map()} | {:error, Error.t()}
   def status(connection), do: call(connection, :status)
 

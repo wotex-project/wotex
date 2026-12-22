@@ -1,14 +1,9 @@
 defmodule Wotex.Matter.Bridge.Control do
   @moduledoc """
-  Encodes process controls and checks generation-scoped bridge receipts.
+  Opens and closes the bridge program.
 
-  An explicit native process receives `open` and `close` controls for one
-  16-byte generation. Its `ready` receipt must name the selected SDK revision
-  and generated bridge model; its `closed` receipt retains that generation.
-  All controls are scalar-only JSON objects bounded to 512 bytes including LF.
-  A receipt identifies the selected protocol/profile, without authenticating
-  a Matter principal, qualifying clocks or establishing an operation's effect.
-  These pure functions open no process and read no configuration or clock.
+  Each start has a random ID of 16 bytes. The program answers `ready`, with the version of its Matter SDK, and later `closed`,
+  both with that ID. A message is one line of JSON of at most 512 bytes. This module only writes and checks the messages.
   """
 
   alias Wotex.Matter.Error
@@ -23,7 +18,7 @@ defmodule Wotex.Matter.Bridge.Control do
     max_string_bytes: 64
   ]
 
-  @doc "Encodes an explicit process open or close control."
+  @doc "Writes the message to open or close."
   @spec encode(term(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(type, generation)
       when type in [:open, :close] and is_binary(generation) and byte_size(generation) == 16 do
@@ -38,7 +33,7 @@ defmodule Wotex.Matter.Bridge.Control do
 
   def encode(_, _), do: invalid()
 
-  @doc "Checks the exact ready or closed receipt for the expected process generation."
+  @doc "Checks the answer to it."
   @spec decode(term(), term(), term()) :: :ok | {:error, Error.t()}
   def decode(frame, type, generation)
       when is_binary(frame) and byte_size(frame) in 1..512 and type in [:ready, :closed] and

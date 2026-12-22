@@ -23,7 +23,7 @@ defmodule Wotex.Matter.Error do
 
   defstruct [:code, :field, :class, details: %{}, retryable: false, effect: :none]
 
-  @typedoc "A bounded failure; `:unknown` effect means a mutation may have reached its peer."
+  @typedoc "An error. The effect `:unknown` means that a change may have reached the device."
   @type t :: %__MODULE__{
           code: atom(),
           field: atom() | nil,

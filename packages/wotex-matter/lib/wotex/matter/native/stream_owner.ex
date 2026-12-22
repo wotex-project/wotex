@@ -1,16 +1,8 @@
 defmodule Wotex.Matter.Native.StreamOwner do
   @moduledoc """
-  Validates report admission for one ordinary native subscription.
+  The process of one subscription.
 
-  This internal process starts only after the connection admits a subscription.
-  It validates each bound report's path and typed value, checks receiver capacity,
-  and returns the report's opaque token to the connection. The connection remains
-  the sole sender of public deliveries and terminal messages and checks capacity
-  again before delivery. Native credit remains occupied while this owner is
-  suspended. The native credit ledger bounds reports awaiting admission.
-
-  The owner is linked to its connection and is explicitly terminated when the
-  subscription retires. Loading this module starts no process or protocol I/O.
+  It checks each value and whether the receiver has room. The connection then sends the value to the receiver.
   """
 
   use GenServer

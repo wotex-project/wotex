@@ -36,7 +36,7 @@ defmodule Wotex.Matter.Bridge.ClockProjection do
   @enforce_keys [:generation, :beam_before_ms, :beam_after_ms, :native_ms, :minimum_rate]
   defstruct [:generation, :beam_before_ms, :beam_after_ms, :native_ms, :minimum_rate]
 
-  @typedoc "An explicit exchange and caller-qualified lower rate bound."
+  @typedoc "How the clock of the program relates to the clock of Elixir."
   @type t :: %__MODULE__{
           generation: binary(),
           beam_before_ms: integer(),
@@ -45,7 +45,7 @@ defmodule Wotex.Matter.Bridge.ClockProjection do
           minimum_rate: {pos_integer(), pos_integer()}
         }
 
-  @doc "Builds a generation-scoped exchange with an explicit qualified rate."
+  @doc "Makes it from one question and answer, and the slowest rate that the clock can have."
   @spec new(term(), term(), term(), term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def new(generation, before_ms, after_ms, native_ms, rate) do
     projection = %__MODULE__{
@@ -59,7 +59,7 @@ defmodule Wotex.Matter.Bridge.ClockProjection do
     if valid?(projection), do: {:ok, projection}, else: {:error, Error.new(:invalid_options)}
   end
 
-  @doc "Returns an unexpired conservative deadline for the exact generation."
+  @doc "Converts a deadline of the program to the clock of Elixir, on the safe side."
   @spec deadline(term(), term(), term(), term()) :: {:ok, integer()} | {:error, Error.t()}
   def deadline(%__MODULE__{} = projection, generation, native_deadline, now) do
     cond do

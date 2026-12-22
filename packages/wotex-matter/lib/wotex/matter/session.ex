@@ -1,19 +1,11 @@
 defmodule Wotex.Matter.Session do
   @moduledoc """
-  Carries the client handle and timeout for one Matter connection.
+  An open connection to a Matter controller.
 
-  `Wotex.Matter.connect/1` creates a `t:t/0` after the selected
-  `Wotex.Matter.Client` accepts its configuration. The `client` field identifies
-  the implementation, `handle` contains its opaque controller state, and
-  `timeout` is supplied to the client for each call through
-  `Wotex.Matter.send/2`. The client must enforce that deadline.
+  You get it from `Wotex.Matter.connect/1` and give it to the other functions. `timeout` is the time for each request. Close it
+  with `Wotex.Matter.disconnect/1`, or use `Wotex.Matter.with_connection/2`.
 
-  The struct is an explicit caller-held capability. It is not registered
-  globally and does not itself own a fabric, credential, or secure session. Its
-  inspection representation omits the opaque handle so controller state and
-  possible credential-bearing details are not printed. The consumer releases
-  owned resources with `Wotex.Matter.disconnect/1` or uses
-  `Wotex.Matter.with_connection/2` for deterministic cleanup.
+  Inspecting it does not show the handle of the client.
   """
 
   @derive {Inspect, only: [:client, :timeout]}

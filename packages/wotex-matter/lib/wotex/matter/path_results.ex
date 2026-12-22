@@ -13,7 +13,7 @@ defmodule Wotex.Matter.PathResults do
 
   @result_budget 98_304
 
-  @doc "Normalizes a finite client result against the validated caller paths."
+  @doc "Checks that the results belong to the requested paths."
   @spec normalize([ReadPath.t()], term()) :: {:ok, [map()]} | {:error, Error.t()}
   def normalize(requested, results)
       when is_list(requested) and length(requested) in 1..64 and is_list(results) and

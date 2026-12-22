@@ -1,48 +1,49 @@
 defmodule Wotex.Matter.Native do
   @moduledoc """
-  Executes first-party Matter SDK controllers with explicit lifecycle ownership.
+  Controls Matter devices with the official Matter SDK.
 
-  This `Wotex.Matter.Client` implementation verifies an absolute
-  `wotex-matter-host` path against its caller-supplied SHA-256, then executes it
-  directly through a caller-owned BEAM Port. It checks the exact native protocol
-  revision, establishes a fresh flow generation, and opens one explicit durable
-  controller identity. No process starts until `connect/1` is called, and there
-  is no Python or simulator fallback.
+  The SDK runs in a separate program, `wotex-matter-host`. You build it and supply its absolute
+  path and SHA-256. `connect/1` checks the file and starts it; nothing starts earlier, and
+  there is no simulator to fall back to.
 
-  Creation requires `storage_mode: :create_new` with
-  `authority: :generate_root`. Reopening requires
-  `storage_mode: :open_existing` with `authority: :stored`. Both modes require
-  an absolute storage path, operational vendor, fabric and controller node
-  identifiers, and an absolute PAA trust directory. `lifecycle: :persistent`
-  starts one controller at connection time. `lifecycle: :oneshot` permits only
-  an existing store and stored authority: its passive handle starts and closes
-  one native controller for each concrete read, write or invoke. It cannot
-  commission, discover, subscribe or retain a live controller between calls.
-  Both lifecycles accept an optional `listen_port` in `1..65_535` for the
-  local controller UDP transport. Omit it for SDK allocation. The consumer
-  must reserve a distinct port for each concurrently live controller. A
-  successful open does not prove exclusive use of a reusable socket.
+  With it you can commission a device on the network, read, write, invoke, read events,
+  subscribe and open a commissioning window.
 
-  The returned handle is released with `disconnect/1`; the connection also
-  closes when its creating process exits. Native execution requires the POSIX
-  `/bin/kill` utility: cooperative close waits for zero native exit status, and
-  failed teardown terminates the exact owned child before releasing its Port,
-  including when the child stops reading stdin. Startup's ready and
-  controller-open phases share the configured timeout.
+  ## The controller's identity
 
-  A persistent connection admits at most 64 pending API calls, including the
-  active call. Excess calls return `:busy` without entering its mailbox or
-  sending a native request. Reservations remain occupied until the connection
-  consumes the call, including when a waiting caller has already timed out.
-  Disconnect has one separate control reservation, so a full request queue cannot
-  prevent cleanup. An idle connection closes cooperatively. Disconnect during a
-  pending native response terminates the owned native process and its generation;
-  this abandons the pending interaction without claiming remote rollback.
+  A controller needs keys and an identity that it keeps in a directory.
 
-  The native controller owns its process and liveness, and supports finite
-  reads, event reads, writes and invokes; monitored attribute and event
-  subscriptions with native report credit and explicit cancellation; and
-  explicit on-network commissioning and enhanced commissioning windows.
+  | | First time | After that |
+  | --- | --- | --- |
+  | `storage_mode` | `:create_new` | `:open_existing` |
+  | `authority` | `:generate_root` | `:stored` |
+
+  Both need an absolute storage path, the vendor, fabric and node IDs, and the directory with
+  the trusted certificates (PAA). Back up the storage: without it, you must commission every
+  device again.
+
+  ## Lifecycle
+
+  | `lifecycle` | Behaviour |
+  | --- | --- |
+  | `:persistent` | One controller runs until you disconnect |
+  | `:oneshot` | A controller starts for each read, write or invoke, and stops after it |
+
+  `:oneshot` needs existing storage, and cannot commission, discover or subscribe.
+
+  If several controllers run at the same time, give each its own `listen_port`. Without it, the
+  SDK chooses one. Opening a port does not prove that no other program uses it.
+
+  ## Limits and stopping
+
+  At most 64 calls can wait or run. More return `:busy` and are not sent. A call that timed out
+  keeps its place until the connection has handled it.
+
+  Stop with `disconnect/1`. This also works when all places are taken. The connection stops as
+  well when the process that created it ends. If a request is running, the program is killed
+  and you do not know whether the device did it.
+
+  The system must have `/bin/kill`, so that a program that no longer reacts can be stopped.
   """
 
   @behaviour Wotex.Matter.Client
@@ -238,7 +239,7 @@ defmodule Wotex.Matter.Native do
 
   def health(_, _), do: {:error, Error.new(:invalid_handle)}
 
-  @doc "Closes the owned native controller; already closed handles are harmless."
+  @doc "Closes the controller. Closing it twice is fine."
   @impl Wotex.Matter.Client
   @spec disconnect(handle()) :: :ok | {:error, Error.t()}
   def disconnect(%Handle{pid: pid, generation: generation, admission: admission})

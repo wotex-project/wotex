@@ -1,18 +1,11 @@
 defmodule Wotex.Matter.EndpointCatalogue do
   @moduledoc """
-  Represents a bounded, non-atomic projection of Descriptor-cluster reads.
+  The endpoints of a device and what they can do.
 
-  A catalogue retains the controller fabric and node identity, root endpoint
-  zero, and one entry for every endpoint read during discovery. Each Descriptor
-  member keeps either its value and DataVersion or its structured per-path
-  error. Entries are sorted by endpoint identifier. Construction rejects
-  duplicate endpoints, duplicate children, self-reference, cycles, references
-  to absent endpoints, and aggregate endpoint or cluster counts outside the
-  supported profile.
+  You get it from `Wotex.Matter.discover_endpoints/2`. For each endpoint, it has the device types, clusters and the endpoints that
+  belong to it. If one part could not be read, there is an error in its place.
 
-  `Wotex.Matter.discover_endpoints/2` performs native discovery. This
-  value itself performs no network I/O and explicitly records that the separate
-  Descriptor reads do not form an atomic snapshot.
+  The endpoints are read one after the other, so the device can change in between.
   """
 
   alias Wotex.Matter.{Address, Error}
@@ -42,7 +35,7 @@ defmodule Wotex.Matter.EndpointCatalogue do
           consistency: :not_atomic
         }
 
-  @doc "Validates and sorts one finite Descriptor-cluster catalogue."
+  @doc "Checks and sorts the endpoints of a device."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{} = catalogue), do: new(Map.from_struct(catalogue))
 

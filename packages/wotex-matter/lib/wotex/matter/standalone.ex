@@ -1,20 +1,9 @@
 defmodule Wotex.Matter.Standalone do
   @moduledoc """
-  Implements the named Matter operations exposed by `Wotex.Matter`.
+  The code behind the functions of `Wotex.Matter`.
 
-  This internal module validates concrete paths, generated descriptor values,
-  operation options and returned reports around an explicitly selected client
-  session. It also assembles bounded endpoint catalogues and validates
-  commissioning results. Callers use the facade in `Wotex.Matter`; no process,
-  controller or network activity starts when this module loads.
-
-  Input validation precedes client dispatch. A rejected acknowledgement after
-  a mutation has been submitted retains unknown effect and cannot be retried
-  automatically. Client failures follow the facade's effect classification.
-  Command data responses retain the invoked fabric, node, endpoint and cluster;
-  their returned command identifier selects the response's typed schema.
-  Successful results describe protocol completion, not physical effects or
-  canonical Property truth.
+  It checks the address, value and options before a request and the answer after it. If the answer to a write or command is
+  wrong, the command may still have worked, so the effect is `:unknown`.
   """
 
   alias Wotex.Matter

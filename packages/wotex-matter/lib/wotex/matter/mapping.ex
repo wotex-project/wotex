@@ -1,21 +1,12 @@
 defmodule Wotex.Matter.Mapping do
   @moduledoc """
-  Maps a W3C Web of Things Form to a concrete Matter interaction request.
+  Turns a Form into a Matter request.
 
-  `command/4` accepts Property reads, writes and observations, Action
-  invocations, and Event subscriptions declared by the Form. It parses a
-  `matter` href into the fabric, node, endpoint, cluster, and member required by
-  `Wotex.Matter.Address`, attaches write or invoke input, and returns an
-  immutable request map. The original Form map is retained so unknown extension
-  terms are preserved.
+  The `matter` address has the fabric, node, endpoint, cluster and the attribute, command or event. You can read, write and
+  observe a Property, invoke an Action and subscribe to an Event. The address must be complete, so without wildcards. Other terms
+  are kept.
 
-  ## Semantics
-
-  Mapping is pure and performs no commissioning, fabric lookup, or SDK call. It
-  rejects malformed hrefs, user information, fragments, wildcard paths, and
-  unsupported operations as `Wotex.Matter.Error`. Successful mapping means only
-  that the Form fits the documented package profile. It does not authorize the
-  interaction, validate cluster semantics, or prove a device effect.
+  `command/4` checks only the form of the address. The type of the value is checked later.
   """
   alias Wotex.Form
   alias Wotex.Matter.{Address, Error}
@@ -28,7 +19,7 @@ defmodule Wotex.Matter.Mapping do
     subscribeevent: {:subscribe, :event, :event}
   }
 
-  @doc "Maps a selected Form, preserving extensions and requiring an explicit target identity."
+  @doc "Turns a Form into a request. The Form must have a complete address."
   @spec command(Form.t(), atom(), term(), String.t() | nil) :: {:ok, map()} | {:error, Error.t()}
   def command(form, operation, input, href \\ nil)
 

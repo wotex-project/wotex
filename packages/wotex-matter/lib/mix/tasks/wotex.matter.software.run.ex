@@ -1,14 +1,13 @@
 defmodule Mix.Tasks.Wotex.Matter.Software.Run do
   @shortdoc "Runs the owned Matter software-peer acceptance lane"
   @moduledoc """
-  Runs the Matter software acceptance suite from a verified explicit workspace.
+  Runs the Matter tests with a real controller and a test device.
 
-  Invoke `mix wotex.matter.software.run --workspace /absolute/disposable/workspace`
-  (alias `mix wotex.software.run`; from the repository root
-  `mix pkg wotex-matter wotex.software.run --workspace /absolute/disposable/workspace`)
-  after the software build. The runner owns its controller and peer processes,
-  finite test budgets, result files and cleanup. A missing fixture, failed
-  assertion or unverified cleanup is a task failure.
+      mix wotex.matter.software.run --workspace /absolute/path
+
+  First build the folder with the software build task. This task starts the controller and device, runs the tests, stops
+  everything and saves the results. It fails if something is missing or cannot be stopped. In this package you can also use
+  `mix wotex.software.run`.
   """
 
   use Mix.Task

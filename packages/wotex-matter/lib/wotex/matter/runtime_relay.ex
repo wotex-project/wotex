@@ -1,20 +1,9 @@
 defmodule Wotex.Matter.RuntimeRelay do
   @moduledoc """
-  Owns a Matter subscription route for one Runtime stream.
+  Passes the values of an observed Property or Event to `Wotex.Runtime`.
 
-  This internal relay starts explicitly with a consumer-owned Runtime process,
-  validates report paths and typed values, and retains at most 64 pending frames.
-  Frame tokens bind decoding to the original owner, request and generation.
-  Native report credit is returned only when that owner consumes a validated
-  frame. A suspended relay or Runtime owner therefore retains its native credit.
-  Owner death, overflow and terminal errors close the original subscription and
-  controller. A monitored native connection that disappears terminates the route
-  even when it cannot send its own terminal notification. Module loading starts
-  no process or protocol activity.
-
-  Startup accepts keyword option lists and a budget from 1 to 60,000 ms before
-  acquiring a client. Unrecognized process calls return a structured error
-  without terminating the route or exposing callback arguments in crash logs.
+  There is one process for each. It keeps up to 64 values that wait. It stops, and closes the controller, when the receiver ends
+  or is too slow, or when the connection is lost. It does not connect again.
   """
 
   use GenServer

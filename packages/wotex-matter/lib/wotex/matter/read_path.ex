@@ -21,7 +21,7 @@ defmodule Wotex.Matter.ReadPath do
           member: selector()
         }
 
-  @doc "Builds a read path with explicit, read-only wildcard selectors."
+  @doc "Makes a path to read. It can have wildcards."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{} = path), do: new(Map.from_struct(path))
 

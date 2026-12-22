@@ -1,54 +1,60 @@
 defmodule Wotex.Matter.Bridge.Consumer do
   @moduledoc """
-  Owns bounded, policy-gated ExposedThing execution for one bridge generation.
+  Runs your handlers when a Matter controller reads, writes or invokes something.
 
-  Start this process explicitly with `start_link/1` or its child specification.
-  Configuration requires `:generation`, one `:receiver` pid, a nonblocking
-  `:clock` function returning BEAM monotonic milliseconds, an arity-two `:policy`
-  and an explicit `:routes` map. It starts a private task supervisor; loading
-  the module starts nothing. It opens no native process or network connection.
+  `Wotex.Matter.Bridge.Connection` starts this process and passes requests to it. For each
+  request it asks your policy, converts the input, calls the handler of the
+  `Wotex.Runtime.ExposedThing` and converts the result. It opens no network connection.
 
-  Route keys are `{thing_bytes, endpoint, cluster, member, native_operation}`.
-  At most 1024 routes cover sixteen distinct Thing/endpoint pairs. Each value
-  has exactly `:exposed`, `:operation`, `:name`, `:input` and `:result`.
-  `:exposed` is a validated `Wotex.Runtime.ExposedThing`; `:operation` is
-  `:readproperty`, `:writeproperty` or `:invokeaction`, matching the native read,
-  write or invoke. The named Interaction Affordance and handler must exist.
+  ## Options
 
-  Policy receives the complete decoded request and `Wotex.Runtime.Context`.
-  Only `:allow` proceeds; `:deny` yields denial, and other returns or exceptions
-  fail closed. The context retains the native snapshot and exact route under
-  `:matter_bridge`, together with its generation-bound request id and projected
-  BEAM deadline. Captured principal/fabric representations do not authenticate
-  a caller or establish current authorization. The trusted native Port owner
-  supplies that admission; the required consumer policy supplies its own checks.
+  | Option | Value |
+  | --- | --- |
+  | `:generation` | The 16-byte ID of the connection |
+  | `:receiver` | The only process that may submit requests and collect results |
+  | `:clock` | A function that returns monotonic milliseconds and never waits |
+  | `:policy` | A function of the request and the `Wotex.Runtime.Context`. Only `:allow` continues |
+  | `:routes` | Which handler belongs to which Matter path |
 
-  After approval, `:input` receives the owned payload and context and must return
-  `{:ok, input}`. Consumer mapping owns field interpretation and unit conversion.
-  The exact ExposedThing handler then runs. `:result` receives its return and
-  context and must explicitly choose `:completed`, `:denied`, `:failed` or
-  `:unknown`. It owns any approved-observation delivery before completion;
-  handler returns do not automatically update state or establish physical truth.
-  Mapping failures yield failure. Dispatch/result exceptions, invalid results
-  and execution expiry yield unknown outcome without external exception text.
+  A key in `:routes` is `{thing_bytes, endpoint, cluster, member, native_operation}`. The value
+  is a map:
 
-  Only the receiver may submit or collect results. Its trusted request stream
-  must present strictly increasing, non-reused native ids; gaps are permitted.
-  `submit/3` requires a qualified `Wotex.Matter.Bridge.ClockProjection` for that
-  request. Policy, mapping, dispatch and result acceptance share its original
-  deadline. Check both the configured clock and the original VM timer after
-  sampling, even if a result precedes the timer message. No stage retries.
-  Sixteen slots include both running tasks and
-  completed results awaiting `take_result/2`; notifications therefore remain
-  bounded even when the receiver stops collecting.
+  | Member | Value |
+  | --- | --- |
+  | `:exposed` | The `Wotex.Runtime.ExposedThing` |
+  | `:operation` | `:readproperty`, `:writeproperty` or `:invokeaction` |
+  | `:name` | The Property or Action. It must have a handler |
+  | `:input` | A function of the payload and context that returns `{:ok, input}`. Convert units here |
+  | `:result` | A function of the handler's return value and context that returns `:completed`, `:denied`, `:failed` or `:unknown` |
 
-  One `{:wotex_matter_bridge_ready, owner, generation, id}` notification marks
-  a staged result. Collection returns the exact native result frame and retires
-  its slot once. Receiver death, clock failure, protocol failure or explicit
-  close kills owned work. The native Port owner must monitor this process,
-  close native custody on its loss, and resolve/refuse rejected submissions
-  without retrying mutations. This execution owner does not supply Port
-  bootstrap, live SDK checks, observations or authenticated peer evidence.
+  There can be 1,024 routes, for 16 combinations of Thing and endpoint.
+
+  The context has the request, route and Matter fabric under `:matter_bridge`. That the
+  controller is known to the fabric does not mean that it may do this. Decide that in your
+  policy.
+
+  ## What the controller hears
+
+  | What happens | Answer |
+  | --- | --- |
+  | The policy returns `:deny` | Denied |
+  | The policy crashes or returns something else | Failed; the handler is not called |
+  | `:input` fails | Failed; the handler is not called |
+  | The handler or `:result` crashes | Unknown, because something may have happened |
+  | Time is up | Unknown, also if the handler was not called yet |
+
+  Nothing is tried twice. If the value of a Property changed, send it yourself before
+  `:result` returns `:completed`; this does not happen automatically.
+
+  ## Limits
+
+  At most 16 requests can run or wait to be collected. All steps of a request share its
+  deadline. When a result is ready, the receiver gets
+  `{:wotex_matter_bridge_ready, owner, generation, id}` and calls `take_result/2` once.
+
+  Request IDs must increase. If the receiver stops, the clock fails or the process is closed,
+  running handlers are killed. The receiver must monitor this process, and must not repeat a
+  write or Action that was refused or lost.
   """
 
   use GenServer
@@ -69,7 +75,7 @@ defmodule Wotex.Matter.Bridge.Consumer do
           result: (term(), Context.t() -> outcome())
         }
 
-  @doc "Starts one explicitly configured execution owner and its private task supervisor."
+  @doc "Starts the process that handles requests."
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(options) do
     with {:ok, configuration} <- ConsumerConfiguration.build(options),
@@ -87,7 +93,7 @@ defmodule Wotex.Matter.Bridge.Consumer do
   def child_spec(options),
     do: %{id: __MODULE__, start: {__MODULE__, :start_link, [options]}, restart: :temporary}
 
-  @doc "Admits one ordered request under its original qualified deadline."
+  @doc "Gives it one request, with the deadline of that request."
   @spec submit(pid(), binary(), ClockProjection.t()) ::
           {:ok, pos_integer()} | {:error, Error.t()}
   def submit(owner, frame, projection) when is_pid(owner),

@@ -1,10 +1,8 @@
 defmodule Wotex.Matter.Native.Handle do
   @moduledoc """
-  Opaque capability for one explicitly started first-party Matter controller.
+  Identifies the controller of an open connection.
 
-  The inspection representation excludes its process identity, generation
-  token and bounded admission capability. Consumers should retain the handle
-  only for the lifetime of the `Wotex.Matter.Session` that contains it.
+  It is in the `Wotex.Matter.Session`. Do not save it: it works only while that is open. Inspecting it does not show its contents.
   """
 
   @derive {Inspect, only: [:fabric_id]}

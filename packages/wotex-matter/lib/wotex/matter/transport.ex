@@ -1,23 +1,13 @@
 defmodule Wotex.Matter.Transport do
   @moduledoc """
-  Executes Wotex Runtime requests through a scoped Matter client session.
+  Connects `Wotex.Runtime` to Matter.
 
-  The transport accepts Runtime request and execution-context structs, maps the
-  selected Form through `Wotex.Matter.Mapping`, opens the configured client,
-  performs one read, write, or invoke, and closes the exact session. Requests
-  selected through the controller profile use typed standalone services.
-  Controller observations and Event subscriptions use a private relay that owns
-  the native session and translates validated reports for Runtime.
+  Give it to a ConsumedThing with the options of the controller. The settings must name the fabric (`target`), and it must be the
+  one in the Form.
 
-  ## Runtime boundary
+  A read, write or Action opens the controller and closes it again. Observing keeps it open in a `Wotex.Matter.RuntimeRelay`.
 
-  A concrete fabric-scoped path is required, and its fabric identity must match
-  the configured target. Credentials are rejected because
-  this adapter contract keeps them inside the consumer-owned controller.
-  Runtime Form selection is not authorization, and successful protocol
-  completion does not establish canonical Property truth or a physical Action
-  effect. The consumer owns commissioning, trust policy, deadlines,
-  supervision, data-model validation, and interpretation of protocol results.
+  Keys stay in the controller; passing credentials with a request is an error. A device must first be added to your fabric.
   """
   @behaviour Wotex.Runtime.Transport
   alias Wotex.Matter

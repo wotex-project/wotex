@@ -1,19 +1,9 @@
 defmodule Wotex.Matter.Native.Request do
   @moduledoc """
-  Bounds caller terms before native request copying and JSON serialization.
+  Checks the size of a request before it becomes JSON.
 
-  The walk counts JSON collection depth, collection entries, aggregate nodes
-  including keys, and escaped wire bytes. It stops at the IPC limits without
-  materializing an encoded document. Integers retain the signed/unsigned 64-bit
-  domain. Atom keys and values follow the native API's JSON representation, and
-  context tags account for their two-element array representation. Structs,
-  improper lists, invalid UTF-8 and colliding atom/string keys are rejected.
-
-  API admission checks the caller's term before sending it to the connection.
-  The connection checks its final envelope again, including correlation and
-  timeout fields, before encoding. The native API and connection share the
-  subscription schema check here so malformed subscription terms cannot acquire
-  report owners. Other operation schemas remain with the API and backend.
+  It stops as soon as a limit is reached, so a very large value costs little time. Numbers have at most 64 bits. Structs, invalid
+  UTF-8 and the same key as atom and text are refused.
   """
 
   alias Wotex.Matter.{Address, Descriptor, Error}
