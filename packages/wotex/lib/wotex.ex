@@ -6,7 +6,7 @@ defmodule Wotex do
   | --- | --- |
   | The description of a device | `Wotex.ThingDescription` |
   | A template for many devices | `Wotex.ThingModel` |
-  | One Property, Action or Event | `Wotex.Property`, `Wotex.Action`, `Wotex.Event` |
+  | One Property, Action or Event | `Wotex.PropertyAffordance`, `Wotex.ActionAffordance`, `Wotex.EventAffordance` |
   | The way to reach one of them | `Wotex.Form` |
   | The type of a value | `Wotex.DataSchema` |
   | What went wrong | `Wotex.Error` |
