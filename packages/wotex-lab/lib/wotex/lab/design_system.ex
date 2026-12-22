@@ -103,7 +103,7 @@ defmodule Wotex.Lab.DesignSystem do
     roles = @tokens["system"]
 
     Enum.reduce_while(overrides, {:ok, %{}}, fn {role, value}, {:ok, valid} ->
-      role = to_string(role)
+      role = if is_atom(role), do: Atom.to_string(role), else: role
 
       if Map.has_key?(roles, role) and valid_value?(role, value),
         do: {:cont, {:ok, Map.put(valid, role, value)}},
@@ -246,7 +246,10 @@ defmodule Wotex.Lab.DesignSystem do
   defp valid_value?("semantic.color." <> _, value),
     do:
       is_binary(value) and
-        Regex.match?(~r/\A(?:#[0-9a-fA-F]{6,8}|(?:rgb|hsl|oklch)\([^;{}]+\))\z/, value)
+        Regex.match?(
+          ~r/\A(?:#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|(?:rgb|hsl|oklch)\([^;{}]+\))\z/,
+          value
+        )
 
   defp valid_value?("semantic.space." <> _, value), do: dimension?(value)
   defp valid_value?("semantic.radius." <> _, value), do: dimension?(value)

@@ -54,6 +54,50 @@ defmodule Wotex.Lab.DesignSystemTest do
              DesignSystem.validate_overrides(%{"caller" => "#123456"})
   end
 
+  test "an override is a CSS value of the right kind" do
+    accepted = [
+      {"semantic.color.text", ["#123456", "#12345678", "rgb(1 2 3 / 50%)", "oklch(0.7 0.1 200)"]},
+      {"semantic.space.panel", ["1px", ".5rem", "-2em"]},
+      {"semantic.radius.panel", ["4px", "50%"]},
+      {"semantic.motion.panel", ["120ms", "0.2s"]}
+    ]
+
+    refused = [
+      {"semantic.color.text", ["#123", "#1234567", "red", "rgb(0;0;0)", "#123456\n", 1, nil]},
+      {"semantic.space.panel", ["1", "1px;", "calc(1px)", 1]},
+      {"semantic.radius.panel", ["round", "4 px"]},
+      {"semantic.motion.panel", ["120", "-1s", "fast"]}
+    ]
+
+    for {role, values} <- accepted, value <- values do
+      assert DesignSystem.validate_overrides(%{role => value}) == {:ok, %{role => value}}
+      assert {:ok, "--wotex-" <> _} = DesignSystem.override_style(%{role => value})
+    end
+
+    for {role, values} <- refused, value <- values do
+      error = {:error, {:invalid_design_token_override, role}}
+      assert DesignSystem.validate_overrides(%{role => value}) == error
+      assert DesignSystem.override_style(%{role => value}) == error
+    end
+  end
+
+  test "overrides can be a keyword list, and any other shape is an error" do
+    role = "semantic.color.text"
+
+    assert DesignSystem.validate_overrides("semantic.color.text": "#123456") ==
+             {:ok, %{role => "#123456"}}
+
+    for wrong <- [[1], [{"text", "#123456"}], nil, "semantic.color.text:#123456"] do
+      assert DesignSystem.validate_overrides(wrong) ==
+               {:error, {:invalid_design_token_overrides, wrong}}
+    end
+
+    for key <- [{:a, 1}, 1, nil, %{}] do
+      assert {:error, {:invalid_design_token_override, _}} =
+               DesignSystem.validate_overrides(%{key => "#123456"})
+    end
+  end
+
   test "text and state colors meet normal-text contrast on both neutral surfaces" do
     for theme <- ["light", "dark", "contrast"],
         surface <- ["semantic.color.canvas", "semantic.color.surface"] do

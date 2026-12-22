@@ -247,4 +247,73 @@ defmodule Wotex.Lab.IslandTest do
              })
            )
   end
+
+  test "the encoder names what is wrong with the values" do
+    grid = [label: "Things", columns: [], rows: []]
+    encoded = %{"label" => "Things", "columns" => [], "rows" => []}
+
+    assert Encoder.encode("data-grid", grid) == {:ok, encoded}
+    assert Encoder.encode("data-grid", Map.new(grid)) == {:ok, encoded}
+
+    for {component, props, error} <- [
+          {"unknown", %{}, {:unregistered_island_component, "unknown"}},
+          {"data-grid", [1], {:invalid_island_props, "data-grid"}},
+          {"data-grid", nil, {:invalid_island_props, "data-grid"}},
+          {:"data-grid", %{}, {:invalid_island_props, :"data-grid"}},
+          {"data-grid", ~D[2026-01-01], {:invalid_island_props, "data-grid"}},
+          {"data-grid", %{:label => "a", "label" => "b"}, :duplicate_island_prop},
+          {"data-grid", Map.put(encoded, "other", 1), :unknown_island_prop},
+          {"data-grid", Map.put(encoded, {:a, 1}, 1), :unknown_island_prop},
+          {"data-grid", Map.delete(encoded, "rows"), :missing_island_prop},
+          {"data-grid", %{encoded | "rows" => %{}}, :invalid_island_prop},
+          {"data-grid", %{encoded | "label" => <<255>>}, :invalid_island_prop},
+          {"data-grid", %{encoded | "label" => 1}, :invalid_island_prop}
+        ] do
+      assert Encoder.encode(component, props) == {:error, error}
+    end
+  end
+
+  test "an event with one wrong field is refused" do
+    event = %{
+      "schema" => "wotex-lab-island-event/v1",
+      "component" => "tabs",
+      "instance_id" => "session-one--tabs",
+      "client_revision" => "4",
+      "event" => "select",
+      "payload" => %{"id" => "things"}
+    }
+
+    assert {:ok, %{"command_id" => nil}} = Event.validate("tabs", "session-one--tabs", event)
+
+    assert {:ok, %{"command_id" => "one"}} =
+             Event.validate("tabs", "session-one--tabs", Map.put(event, "command_id", "one"))
+
+    wrong = [
+      Map.delete(event, "schema"),
+      Map.put(event, "extra", 1),
+      %{event | "schema" => "v2"},
+      %{event | "component" => "canvas"},
+      %{event | "instance_id" => "session-two--tabs"},
+      %{event | "client_revision" => "04"},
+      %{event | "client_revision" => 4},
+      %{event | "event" => "delete"},
+      %{event | "event" => nil},
+      %{event | "payload" => %{}},
+      %{event | "payload" => %{"id" => "things", "more" => 1}},
+      %{event | "payload" => []},
+      %{event | "payload" => %{"id" => String.duplicate("x", 33_000)}},
+      Map.put(event, "command_id", "not valid"),
+      Map.put(event, "command_id", String.duplicate("x", 513)),
+      ~D[2026-01-01],
+      nil
+    ]
+
+    for event <- wrong do
+      assert Event.validate("tabs", "session-one--tabs", event) ==
+               {:error, :invalid_island_event}
+    end
+
+    assert Event.validate("unknown", "session-one--tabs", event) ==
+             {:error, :invalid_island_event}
+  end
 end

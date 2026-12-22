@@ -34,12 +34,16 @@ defmodule Wotex.Lab.Island.Encoder do
   end
 
   defp normalize_keys(props) do
-    pairs = Enum.map(props, fn {key, value} -> {to_string(key), value} end)
+    pairs = Enum.map(props, fn {key, value} -> {key_name(key), value} end)
 
-    if length(pairs) == MapSet.size(MapSet.new(pairs, &elem(&1, 0))),
+    if map_size(Map.new(pairs)) == length(pairs),
       do: {:ok, Map.new(pairs)},
       else: {:error, :duplicate_island_prop}
   end
+
+  # Any other key stays as it is, and is then an unknown property.
+  defp key_name(key) when is_atom(key), do: Atom.to_string(key)
+  defp key_name(key), do: key
 
   defp closed_props(props, schemas) do
     case Map.keys(props) -- Map.keys(schemas) do
