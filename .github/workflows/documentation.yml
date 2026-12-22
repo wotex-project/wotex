@@ -62,7 +62,7 @@ jobs:
       - name: Install the Workbench pnpm
         uses: pnpm/action-setup@0e279bb959325dab635dd2c09392533439d90093 # v6.0.8
         with:
-          version: 12.4.2
+          version: 12.30.1
           run_install: false
 
       - name: Install the Workbench documentation graph
