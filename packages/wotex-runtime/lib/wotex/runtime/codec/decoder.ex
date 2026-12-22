@@ -1,10 +1,12 @@
 defmodule Wotex.Runtime.Codec.Decoder do
   @moduledoc """
-  Pure trusted decoder of bounded bytes under a registered immutable contract.
+  A function that turns bytes into a value.
 
-  The callback receives only bytes, flat metadata and admitted non-secret
-  configuration. It performs no I/O or state mutation. Trusted BEAM code is
-  not a sandbox. Contract owners validate their own input and output schemas.
+  Implement `c:decode/3`. You get the bytes, metadata and configuration, and return a tree of
+  `Wotex.Runtime.Codec.Value`. Do not read files, use the network or change anything. Check your
+  own input and output against the format that you support.
+
+  The configuration never contains secrets.
   """
   @type refusal :: :invalid_input | :unsupported_format | :unsupported_value | :output_limit
   @doc "Decodes deterministically or returns a fixed contract refusal."

@@ -1,20 +1,21 @@
 defmodule Wotex.Runtime.Retry do
   @moduledoc """
-  Pure retry classification for consumer retry loops.
+  Says whether to try a failed request again, and how long to wait.
 
-  The classifier retries only transient failure classes and defaults to
-  idempotent Property reads and Action queries. A consumer must opt an
-  additional operation into retry with `idempotent?: true`, provide attempt
-  counts, perform any delay, and execute the next call itself.
+  It returns `:stop` or `{:retry, milliseconds}`. You wait and send the request yourself.
 
-  The failure class is either an explicit atom or a `Wotex.Runtime.Error`
-  whose `class` field was populated from the transport's structured error.
-  This module never reads a clock, sleeps, schedules, or executes work.
+  Only errors that can pass are tried again, and only for reading a Property or querying an
+  Action. Doing something twice can be dangerous, so for other operations you must say that it
+  is safe with `idempotent?: true`.
 
-  Only the Runtime operation vocabulary and four distinct options are admitted:
-  `:attempt` and `:max_attempts` are positive integers, `:delay` is a non-negative
-  integer, and `:idempotent?` is a boolean. Invalid or duplicate/unknown options
-  stop rather than raising or authorizing a retry.
+  | Option | Value |
+  | --- | --- |
+  | `:attempt` | The attempt that failed, from 1 |
+  | `:max_attempts` | The highest number of attempts |
+  | `:delay` | Milliseconds to wait |
+  | `:idempotent?` | Whether the operation can safely be done twice |
+
+  A wrong or unknown option gives `:stop`, never a retry.
   """
 
   alias Wotex.Runtime.Error

@@ -1,8 +1,8 @@
 defmodule Wotex.Runtime.Implementation.Registration do
   @moduledoc """
-  Explicit installed implementation, qualified cells and deployment ceilings.
+  Says that an implementation is installed here, where it was tested and its limits.
 
-  Registration is supplied by the consumer. Descriptor bytes never create it.
+  You create this. It never comes from the description of the publisher.
   """
   alias Wotex.Runtime.Implementation.{Error, Record}
   @type t :: %__MODULE__{value: map(), sha256: String.t()}

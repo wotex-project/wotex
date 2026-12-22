@@ -1,9 +1,11 @@
 defmodule Wotex.Runtime.Implementation.Plan do
   @moduledoc """
-  Passive admitted implementation, schema-validated configuration and instance.
+  An implementation that may be used, with its configuration and instance.
 
-  The explicitly supplied schema validator runs once on bounded immutable data.
-  It must be pure. Exceptions and malformed returns become fixed refusals.
+  `new/4` calls your validator for the configuration once. The validator must only look at the
+  data and return a result; if it crashes, you get a normal error.
+
+  Creating a plan starts nothing.
   """
   alias Wotex.Runtime.Implementation.{Admission, Error, Grammar, InstanceKey, JSON}
 

@@ -1,43 +1,41 @@
 defmodule Wotex.Runtime.Transport do
   @moduledoc """
-  Port implemented by a protocol binding or consumer transport.
+  Connects the Runtime to a protocol.
 
-  `request/3` performs one exchange in the caller process. `subscribe/4`
-  establishes a long-lived exchange for an explicitly supervised subscription
-  process, the `owner` pid it receives. `unsubscribe/4` releases the returned
-  handle.
+  Packages such as `wotex_binding_http` implement this. Write your own for a protocol that has no
+  package.
 
-  ## Messages a transport may send to the owner
+  | Callback | Does |
+  | --- | --- |
+  | `request/3` | Sends one request and waits for the answer, in the calling process |
+  | `subscribe/4` | Starts a subscription for the process `owner` and returns a handle |
+  | `unsubscribe/4` | Stops it |
+  | `decode_frame/3` | Turns received data into a value, in the process of the subscription |
+
+  ## Messages to the owner
 
   | Message | Meaning |
   | --- | --- |
-  | `{:wotex_transport_frame, frame}` | A raw protocol frame; the owner calls `decode_frame/3` in its own process, keeping decoding off the connection's hot path |
-  | `{:wotex_transport, {:ok, value, meta}}` | An already decoded value with binding metadata |
-  | `{:wotex_transport, {:error, error}}` | A delivery-level failure the receiver should see |
-  | `{:wotex_transport_status, status}` | `:reconnected` (session kept), `:session_lost` (server-side subscription gone), or `:transport_down` |
+  | `{:wotex_transport_frame, frame}` | Raw data; the owner calls `decode_frame/3`. This keeps your connection process fast |
+  | `{:wotex_transport, {:ok, value, meta}}` | A value that you already decoded |
+  | `{:wotex_transport, {:error, error}}` | An error that the receiver should see |
+  | `{:wotex_transport_status, status}` | `:reconnected`, `:session_lost` or `:transport_down` |
 
-  On `:session_lost` and `:transport_down` the owner notifies its receiver and
-  stops with a `:shutdown` reason so the consumer's supervisor policy decides
-  whether to restart and resubscribe. A transport that links a connection
-  process to the owner gets the same result through the exit signal.
+  Use `:reconnected` only if no subscription was lost. After the other two, the subscription
+  stops and the supervisor of the application decides what to do. If you link your connection
+  process to the owner, its crash has the same effect.
 
-  Long-lived connection ownership, protocol retries, pooling, and provider
-  behavior remain with the implementation. Every callback receives consumer
-  configuration explicitly; no binding is discovered from application
-  environment or a global registry.
+  ## Rules for `subscribe/4`
 
-  A binding may use an explicitly owned native SDK process behind this
-  behaviour. It owns process startup, framed-message limits, request
-  correlation and cancellation. Native process failure becomes a typed
-  transport error or session-loss status. Runtime does not launch executables
-  or retain native handles in public results.
+  - It runs in a temporary process. `owner` is the process that stays, so connect everything to
+    `owner` and do this before you wait for anything.
+  - If `owner` ends, stop connecting and release what you have. Do not close a connection that
+    others still use.
+  - When the temporary process ends normally, the subscription must continue.
 
-  During subscription establishment, the supplied owner is the final Runtime
-  subscription process; the callback itself runs in a temporary worker.
-  Attach partial resources to the supplied owner before waiting for the SDK.
-  Its death must cancel establishment and release local resources without
-  closing a shared connection still used by other owners. After successful
-  handoff, the callback worker's exit must not close the subscription.
+  You get all settings as an argument. Do not read them from the application environment.
+  Connecting again, sharing connections and starting separate programs are also up to you. If a
+  program that you use stops, report an error or `:session_lost`.
   """
 
   alias Wotex.Runtime.{ExecutionContext, Request, Result}

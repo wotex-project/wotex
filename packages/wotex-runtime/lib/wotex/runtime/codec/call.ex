@@ -1,10 +1,11 @@
 defmodule Wotex.Runtime.Codec.Call do
   @moduledoc """
-  Validated admitted codec Plan and caller Context.
+  A request to decode something: the plan of the decoder and the context of the caller.
 
-  Construction is pure. The executor still revalidates current admission and
-  observes the original deadline immediately before dispatch and reply admission.
-  Inspection excludes configuration and context metadata.
+  Creating one starts nothing. The executor checks permission and the deadline again just
+  before it starts the decoder, and again before it accepts the result.
+
+  Inspecting a call does not show the configuration or metadata.
   """
   alias Wotex.Runtime.Codec.Grammar, as: CodecGrammar
   alias Wotex.Runtime.Context

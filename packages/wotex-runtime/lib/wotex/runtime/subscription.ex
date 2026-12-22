@@ -1,25 +1,29 @@
 defmodule Wotex.Runtime.Subscription do
   @moduledoc """
-  Caller-supervised process for one Property observation or Event subscription.
+  A process that receives the values of a Property or Event.
 
-  Started only through a child specification built by
-  `Wotex.Runtime.ConsumedThing`. Initialization returns immediately and the
-  protocol subscription is opened in a continuation, so a slow or unreachable
-  transport never blocks the consumer's supervisor. Credentials are resolved
-  immediately before the open and close exchanges and are never kept in state.
+  Get its child specification from `Wotex.Runtime.ConsumedThing` and add it to your supervisor.
+  It starts at once and connects after that, so a device that does not answer cannot delay your
+  application.
 
-  The receiver is monitored: if it exits, the subscription unsubscribes and
-  stops. A linked transport process that exits abnormally (a normal exit of a
-  helper that finished its work is ignored), or a transport status of
-  `:session_lost` or `:transport_down`, is reported to the receiver before the
-  process stops with a `:shutdown` reason, leaving the restart decision to the
-  consumer's supervisor. An optional `max_queue_length` bounds the receiver's
-  mailbox: when exceeded, deliveries are dropped or the subscription stops
-  according to the `overflow` policy.
+  The receiver gets `{:wotex_runtime, id, event}`:
 
-  Every event delivered to the receiver is `{:wotex_runtime, id, event}` with
-  `event` being `{:ok, value, meta}`, `{:error, %Wotex.Runtime.Error{}}`, or
-  `{:status, status}`.
+  | Event | Meaning |
+  | --- | --- |
+  | `{:ok, value, meta}` | A new value |
+  | `{:error, %Wotex.Runtime.Error{}}` | Something went wrong |
+  | `{:status, status}` | The connection changed |
+
+  ## When it stops
+
+  - The receiver ends. The subscription is then cancelled at the device.
+  - The connection is lost. The receiver is told first, and then the process stops with a
+    `:shutdown` reason. Your supervisor decides whether to start it again.
+
+  With `max_queue_length` you limit how many messages can wait at a slow receiver. After that,
+  new ones are dropped or the subscription stops, depending on `overflow`.
+
+  Credentials are requested for connecting and for stopping, and not kept.
   """
 
   use GenServer

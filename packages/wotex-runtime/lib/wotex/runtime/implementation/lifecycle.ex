@@ -1,14 +1,16 @@
 defmodule Wotex.Runtime.Implementation.Lifecycle do
   @moduledoc """
-  Immutable admitted instance lifecycle with explicit cleanup outcomes.
+  Keeps track of whether an instance is starting, ready, stopping or stopped.
 
-  The consumer serializes routing and supplies verified observations. These
-  values start no process, authenticate no observation and prove no cleanup.
-  A stopped generation is terminal; replacement requires a new admitted Plan.
+  This is a value without a process. You start and stop the instance, and call `transition/2`
+  with what happened. It returns the new state, or an error if that cannot happen now. For
+  example, an instance is stopped only after you confirmed that everything is cleaned up.
 
-  When two observations share a service, close only the handle of the owner that is
-  leaving. A replacement observation needs its own identity and credentials, and the
-  old receiver must be told that continuity was lost.
+  A stopped instance does not start again. Make a new plan and use `replace/3` to go from the
+  old to the new one.
+
+  If several observations share an instance, close only the one that ends. A new observation
+  needs its own ID and credentials. Tell the old receiver that it may have missed something.
   """
 
   alias Wotex.Runtime.Implementation.{Admission, Error, Grammar, InstanceKey, Plan}

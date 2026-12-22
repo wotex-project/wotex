@@ -1,14 +1,12 @@
 defmodule Wotex.Runtime.BindingProfile do
   @moduledoc """
-  Immutable declaration of operations and URI schemes a binding can execute.
+  Says which requests a protocol package can handle.
 
-  A profile is the consumer-neutral capability description used during Form
-  selection. It names the URI schemes, exact TD 1.1 operations, and media types
-  that one installed binding can handle. It contains no connection, credential,
-  or provider configuration.
+  A profile has the URI schemes, operations and media types that one package supports. The
+  Runtime uses it to choose a Form. It has no address, password or other settings.
 
-  List position, not `id`, determines precedence during selection. Scheme and
-  media-type matching is case-insensitive; media-type parameters are ignored.
+  If several profiles fit, the first in your list is used. Upper and lower case do not matter
+  for schemes and media types, and parameters such as `charset` are ignored.
 
   ## Examples
 

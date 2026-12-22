@@ -1,9 +1,13 @@
 defmodule Wotex.Runtime.Implementation.Descriptor do
   @moduledoc """
-  Bounded optional implementation metadata, with an integer-only JCS identity.
+  Describes an implementation: what it is and what it needs.
 
-  Parsing does not install, trust, authorize or start an implementation. All
-  members are required; only namespaced `extensions` admit additional fields.
+  The description usually comes from the publisher, so reading it does not install, trust or
+  start anything. All members are required. Only `extensions` may have members of your own, with
+  a prefix.
+
+  Its SHA-256 is calculated from the standard JSON form (RFC 8785, only whole numbers), so the
+  order of the members does not matter.
   """
   alias Wotex.Runtime.Implementation.{Error, JSON, Record}
   @type t :: %__MODULE__{value: map(), sha256: String.t()}

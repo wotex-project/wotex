@@ -1,36 +1,38 @@
 defmodule Wotex.Runtime.Codec.JSON do
   @moduledoc """
-  Decodes bounded JSON into exact inert codec values without native floats.
+  Reads JSON without losing precision.
 
-  `decode/1` accepts one complete JSON value with optional JSON whitespace and
-  returns `{:ok, value}` in the `Wotex.Runtime.Codec.Value` algebra. Integral
-  tokens become signed 64-bit nodes, or unsigned 64-bit nodes when above the
-  signed maximum and within the unsigned range. Fractional/exponent tokens stay
-  exact decimals: the coefficient has no trailing zeros, the exponent is
-  adjusted, and decimal zero becomes coefficient `"0"` with exponent `0`.
-  No number passes through a native float.
-  Objects retain unique decoded keys ordered by UTF-8 bytes; duplicate keys,
-  including equivalent escape spellings, refuse.
+  Elixir normally reads `0.1` as a float, which is not exactly 0.1. This module keeps decimals
+  as whole numbers with an exponent.
 
       iex> Wotex.Runtime.Codec.JSON.decode("1.2300")
       {:ok, %{"type" => "decimal", "coefficient" => "123", "exponent" => -2}}
 
-  Input is limited to 65,536 bytes and numeric tokens to 128 bytes. The typed
-  tree allows depth 8 with the root at depth 1, 1,024 nodes and 256 members per
-  collection; text values have at most 4,096 UTF-8 bytes and object keys have
-  1 to 128. Decimal coefficients fit signed 64-bit integers and exponents fit
-  signed 16-bit integers. The canonical typed representation must also fit
-  65,536 bytes, so a JSON input within the input ceiling can still exceed the
-  output budget.
+  Whole numbers become signed 64-bit integers, or unsigned ones if they are too large for that.
+  Zeros at the end of a decimal are removed. The keys of an object are sorted, and a key that
+  occurs twice is an error, also if it is escaped in another way.
 
-  Refusals are payload-free `{:error, reason}` tuples: `:invalid_input` for
-  invalid JSON or API input, `:unsupported_value` for unrepresentable values,
-  and `:output_limit` for exceeded budgets. `decode/3` implements
-  `Wotex.Runtime.Codec.Decoder` with exactly empty metadata and configuration
-  maps; other metadata/configuration returns `{:error, :unsupported_format}`.
+  | Limit | Maximum |
+  | --- | ---: |
+  | Input, and also the typed result | 65,536 bytes |
+  | Digits and signs of one number | 128 bytes |
+  | Depth, with the root as 1 | 8 |
+  | Values in total | 1,024 |
+  | Members of one object or list | 256 |
+  | One text | 4,096 bytes |
+  | One key | 1 to 128 bytes |
 
-  The module performs no I/O and starts no worker. Decoding establishes value
-  structure, not transport success, source freshness or consumer authority.
+  The coefficient of a decimal must fit in signed 64 bits and its exponent in signed 16 bits.
+  The typed result is longer than the JSON, so an input below the limit can still be too large.
+
+  | Error | Cause |
+  | --- | --- |
+  | `:invalid_input` | Not valid JSON, or not a binary |
+  | `:unsupported_value` | A number that does not fit |
+  | `:output_limit` | One of the limits above |
+  | `:unsupported_format` | `decode/3` was called with metadata or configuration |
+
+  Errors do not contain the input.
   """
 
   @behaviour Wotex.Runtime.Codec.Decoder

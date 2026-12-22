@@ -1,23 +1,18 @@
 defmodule Wotex.Runtime.SubscriptionOpening do
   @moduledoc """
-  Keeps subscription establishment interruptible while a consumer callback runs.
+  Connects a subscription in the background, so that it can still be stopped.
 
-  A Runtime subscription explicitly starts this guardian with its own PID and
-  a callback. The guardian monitors that owner and runs the callback in a linked,
-  monitored worker. Only the matching owner and reference may claim a completed
-  result or cancel the attempt. Cancellation returns an unclaimed result, when
-  available, so the subscription can clean up its original transport handle.
+  This is an internal part of `Wotex.Runtime.Subscription`. Connecting can take long and runs in
+  the code of a protocol package. If the subscription did that itself, it could not react to
+  anything else.
 
-  After the callback returns, the worker remains as a link endpoint for any
-  transport it started, without retaining the callback closure. Abnormal linked
-  transport exits, and loss of the worker itself, are reported to the
-  subscription as transport loss. Owner death or cancellation
-  terminates the worker; the subscription owns transport-specific cleanup.
-  Status formatting omits callback state and result contents.
+  A guard process therefore runs the connecting code in a worker, and stops the worker if the
+  subscription ends or cancels. If the connection was just made at that moment, it is returned,
+  so that the subscription can close it.
 
-  This is an implementation component of `Wotex.Runtime.Subscription`.
-  Consumers start subscriptions through the ConsumedThing child specification
-  rather than using guardian handles as an application API.
+  The worker stays alive afterwards, because the protocol package may have linked its connection
+  to it. If that connection or the worker ends unexpectedly, the subscription is told. Inspecting
+  the process does not show the callback or its result.
   """
 
   use GenServer

@@ -1,16 +1,14 @@
 defmodule Wotex.Runtime.Credentials do
   @moduledoc """
-  Port for resolving credential material immediately before a transport call.
+  Supplies the password, token or key for a request.
 
-  The first argument contains only selected TD security names and definitions;
-  the Form and caller context provide the remaining lookup scope. An
-  implementation returns credential material for one immediate execution
-  context. It should not mutate the Thing Description or place secrets in
-  errors, metadata, global configuration, or process names.
+  The Runtime calls your module just before each request, with the security names of the Thing
+  Description, the Form and the context of the caller. Return what this one request needs.
 
-  Credential custody, rotation, auditing, and provider access remain entirely
-  consumer-owned. The runtime stores only the behaviour module and its opaque
-  configuration.
+  Do not put secrets in errors, metadata, process names or the options of your module: the
+  Runtime keeps the module and its options, but not the credential itself.
+
+  Storing, renewing and logging the use of credentials is up to you.
   """
 
   alias Wotex.Form

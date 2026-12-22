@@ -1,17 +1,19 @@
 defmodule Wotex.Runtime.FormSelector do
   @moduledoc """
-  Deterministically selects an Interaction Affordance or top-level Thing Form
-  by TD order and then supplied profile order.
+  Chooses the Form to use for an operation.
 
-  No transport is guessed. A profile must declare the exact W3C WoT operation,
-  and a Form must declare it or receive it as a TD 1.1 default operation for
-  its interaction context through `Wotex.Form.operations/2`. Thing-level Forms
-  have no defaults.
+  Forms are tried in the order of the Thing Description. For each Form, your protocols are tried
+  in the order of your list. The first combination that fits is used, so the same input always
+  gives the same choice.
 
-  `select/5` handles Property, Action, and Event affordances; `select_thing/3`
-  handles top-level Thing operations. Both resolve relative references against
-  the validated Thing Description and return a selection value without
-  resolving credentials, authorizing the operation, or invoking a transport.
+  A Form fits if it has the operation, or gets it as a default of Thing Description 1.1. Forms
+  of the whole Thing have no defaults. The protocol must support the scheme, operation and
+  media type.
+
+  Use `select/5` for a Property, Action or Event, and `select_thing/3` for the whole Thing.
+  Relative addresses are completed with the base of the Thing Description.
+
+  Nothing is connected. A Form that fits is not permission to use it.
   """
 
   alias Wotex.{Form, ThingDescription}

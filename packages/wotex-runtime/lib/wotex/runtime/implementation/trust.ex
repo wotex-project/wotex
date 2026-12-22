@@ -1,8 +1,8 @@
 defmodule Wotex.Runtime.Implementation.Trust do
   @moduledoc """
-  Consumer pin or completed update-verifier decision.
+  Says why you trust an implementation: you chose this exact version, or a check of an update passed.
 
-  The receipt reports consumer authority. It cannot be manufactured from publisher metadata to establish trust.
+  You create this. Information from the publisher is no reason for trust by itself.
   """
   alias Wotex.Runtime.Implementation.{Error, Record}
   @type t :: %__MODULE__{value: map(), sha256: String.t()}

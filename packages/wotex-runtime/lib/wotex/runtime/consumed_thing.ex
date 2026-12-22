@@ -1,27 +1,30 @@
 defmodule Wotex.Runtime.ConsumedThing do
   @moduledoc """
-  An immutable plan for consuming a Thing through caller-supplied ports.
+  Uses a Thing that is described by a Thing Description.
 
-  Construction validates the Thing Description, requires at least one unique
-  binding profile, requires a transport implementation for every profile, and
-  checks the credential-provider port. No connection or credential lookup
-  happens during construction.
+  Create one with the Thing Description, the protocols that you support and a module that
+  supplies credentials. This only checks the input; nothing is connected.
 
-  Property reads/writes, Action invocation/query/cancellation, and Thing-level
-  aggregate requests execute in the caller and return typed protocol results.
-  Observation and Event APIs return child specifications and start no process
-  themselves. The consumer chooses child ids, names, receivers, restart
-  strategies, shutdown budgets, mailbox bounds, and supervision placement.
+  | To | Runs |
+  | --- | --- |
+  | Read or write a Property, or invoke, query or cancel an Action | In the calling process |
+  | Observe a Property or subscribe to an Event | In a process that you add to your supervisor |
 
-  Subscription child-spec options: `:id` and `:receiver` (a pid or locally
-  registered name) are required; `:name`, `:input`, `:stop_input`, `:restart`
-  (default `:transient`), `:shutdown` (default 5,000 ms), `:max_queue_length`
-  (default unbounded) and `:overflow` (`:drop` or `:stop`, default `:drop`)
-  are optional.
+  ## Subscription options
 
-  A ConsumedThing is an interaction plan. It does not own the described Thing,
-  authorize requests, persist observations, or assert that transport success
-  represents canonical state or a completed physical effect.
+  | Option | Meaning | Default |
+  | --- | --- | --- |
+  | `:id` | Your name for the subscription | Required |
+  | `:receiver` | The pid or local name that gets the messages | Required |
+  | `:name` | Name of the process | None |
+  | `:input`, `:stop_input` | Data for starting and stopping | None |
+  | `:restart` | When the supervisor restarts it | `:transient` |
+  | `:shutdown` | Time to stop | 5,000 ms |
+  | `:max_queue_length` | Most messages waiting at the receiver | No limit |
+  | `:overflow` | `:drop` or `:stop` when there are more | `:drop` |
+
+  A successful result says that the device answered, not that something changed in the real
+  world. Whether a request is allowed is up to you.
   """
 
   alias Wotex.ThingDescription

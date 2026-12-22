@@ -1,9 +1,9 @@
 defmodule Wotex.Runtime.Codec.Result do
   @moduledoc """
-  Inert decoded tree correlated to an exact implementation and request.
+  A decoded value, with the decoder and request that it came from.
 
-  Identity is derived from the validated Call, never decoder output. Inspection
-  omits the tree; consumers decide whether to retain sensitive decoded values.
+  The decoder cannot choose these; they are copied from the call. Inspecting a result does not
+  show the value, because it may be private.
   """
   alias Wotex.Runtime.Codec.{Call, Value}
   alias Wotex.Runtime.Implementation.{Error, Grammar}

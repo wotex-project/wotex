@@ -1,5 +1,10 @@
 defmodule Wotex.Runtime.Implementation.InstanceKey do
-  @moduledoc "Consumer-assigned scope, instance and generation; construction allocates no identity."
+  @moduledoc """
+  Identifies one running instance of an implementation.
+
+  You choose the scope, the instance ID and the generation. Increase the generation when you
+  start the instance again, so that a late message of the old one is recognised.
+  """
   alias Wotex.Runtime.Implementation.{Error, Grammar}
 
   @type t :: %__MODULE__{

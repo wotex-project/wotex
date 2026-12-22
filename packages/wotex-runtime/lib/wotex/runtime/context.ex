@@ -1,19 +1,19 @@
 defmodule Wotex.Runtime.Context do
   @moduledoc """
-  Immutable caller-supplied interaction context.
+  Your information about a request: its ID, deadline and metadata.
 
-  The runtime neither generates `request_id` nor reads a clock. A deadline is
-  absolute: an integer is a point on the calling node's monotonic clock in
-  milliseconds (`System.monotonic_time(:millisecond)`), and a `DateTime` is a
-  UTC wall-clock instant. Ports compute the remaining budget with
-  `remaining_ms/2` using a clock reading they take themselves.
+  A deadline is a moment, not a duration:
 
-  Metadata carries non-secret correlation information such as trace ids or
-  actor references. It is passed through interaction planning without policy
-  interpretation. Request ids are limited to 256 bytes and metadata to 64
-  top-level entries. Nested metadata values and interaction payloads remain
-  consumer-bounded. Do not place credentials in metadata; ephemeral credential
-  material has a separate execution-only value.
+  | Deadline | Meaning |
+  | --- | --- |
+  | An integer | Milliseconds of `System.monotonic_time(:millisecond)` on this computer |
+  | A `DateTime` | A date and time in UTC |
+
+  Protocol packages use `remaining_ms/2` to see how much time is left.
+
+  Metadata is for things like a trace ID. It is passed on unchanged and can end up in logs, so
+  never put a password or key in it. An ID has at most 256 bytes and metadata at most 64
+  entries.
   """
 
   alias Wotex.Runtime.{Error, Limits}

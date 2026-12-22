@@ -1,15 +1,11 @@
 defmodule Wotex.Runtime.Selection do
   @moduledoc """
-  The immutable result of deterministic Form selection.
+  The Form and protocol that were chosen for an operation.
 
-  A selection binds one declared W3C WoT operation to the first compatible
-  Interaction Affordance or top-level Thing Form in Thing Description order and
-  the first compatible binding profile in consumer order. It includes the
-  inherited security declaration needed by a credential port. Thing-level
-  selections use `:thing` with no affordance name.
+  `Wotex.Runtime.FormSelector` makes this. It also has the security information that is needed to
+  get a credential. For the whole Thing, the type is `:thing` and there is no name.
 
-  Compatibility is descriptive: this value does not authorize execution,
-  resolve credentials, open a transport, or establish canonical Thing state.
+  Being chosen is not permission to send the request.
   """
 
   alias Wotex.Form

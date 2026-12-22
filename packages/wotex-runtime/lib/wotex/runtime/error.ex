@@ -1,17 +1,20 @@
 defmodule Wotex.Runtime.Error do
   @moduledoc """
-  Stable runtime failure.
+  An error from the Runtime.
 
-  Match on `code`, `phase`, and `class`. Messages may improve in compatible
-  releases. External return values are deliberately not copied into errors
-  because they can contain credential or transport internals; when a port
-  returns its own structured error, only its atom `code`, `phase`, and `class`
-  are retained under `details.cause`.
+  Use `code`, `phase` and `class` in your code. The text of `message` can change in a new
+  version.
 
-  `class` is the retry classification consumed by `Wotex.Runtime.Retry`:
-  `:timeout`, `:unavailable`, and `:rate_limited` are transient; `:protocol`
-  and `:permanent` are not; `nil` means the failure was not classified and is
-  treated as non-retryable.
+  | `class` | Try again? |
+  | --- | --- |
+  | `:timeout`, `:unavailable`, `:rate_limited` | May help |
+  | `:protocol`, `:permanent` | No |
+  | `nil` | Not known, so no |
+
+  See `Wotex.Runtime.Retry` for deciding this.
+
+  Errors of a protocol package or of your own modules are not copied, because they can contain
+  a secret. Only their `code`, `phase` and `class` are in `details.cause`.
   """
 
   @type phase ::

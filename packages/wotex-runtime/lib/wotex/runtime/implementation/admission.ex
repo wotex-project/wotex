@@ -1,10 +1,14 @@
 defmodule Wotex.Runtime.Implementation.Admission do
   @moduledoc """
-  Pure, optional admission bound to exact deployment and consumer decisions.
+  Records that an installed decoder or other implementation may be used.
 
-  Revalidate with current `Wotex.Runtime.Implementation.Inputs` immediately
-  before execution. A value proves neither artifact verification nor authority
-  beyond the trusted decisions explicitly supplied by the consumer.
+  It connects the description of the implementation to what you decided about it: that it is
+  installed, checked, trusted and permitted here. `new/2` checks that all of this fits.
+
+  Decisions can change. Check again with `revalidate/2` and the current
+  `Wotex.Runtime.Implementation.Inputs` just before you use it.
+
+  This records *your* decisions. It does not check the files or the signature itself.
   """
   alias Wotex.Runtime.Implementation.{
     Descriptor,

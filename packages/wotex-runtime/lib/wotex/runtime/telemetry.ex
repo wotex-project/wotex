@@ -1,11 +1,10 @@
 defmodule Wotex.Runtime.Telemetry do
   @moduledoc """
-  Telemetry events emitted by the runtime.
+  The telemetry events of the Runtime.
 
-  Events carry only non-secret identity: operation, affordance type and name,
-  request id, profile id, and subscription id. Credential material, transport
-  payloads, and external error terms are never included. Attaching handlers is
-  the consumer's decision; the runtime starts no process for this.
+  They contain names and IDs, but never credentials, values or error texts. Reasons and
+  stacktraces of crashes are left out as well, because they can contain a password. You attach
+  the handlers.
 
   | Event | Measurements | Metadata |
   | --- | --- | --- |
@@ -19,8 +18,8 @@ defmodule Wotex.Runtime.Telemetry do
   | `[:wotex, :runtime, :subscription, :drop]` | `system_time`, `queue_length` | subscription identity |
   | `[:wotex, :runtime, :subscription, :status]` | `system_time` | subscription identity, `status` |
 
-  Raw raised reasons and stacktraces are deliberately omitted because consumer
-  ports may embed credentials or protocol payloads in those terms.
+  Request identity is the operation, the type and name of the affordance, the request ID and the
+  profile ID. Subscription identity has the subscription ID instead of the profile ID.
   """
 
   @doc false

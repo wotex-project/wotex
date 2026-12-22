@@ -1,10 +1,14 @@
 defmodule Wotex.Runtime.Codec.Executor do
   @moduledoc """
-  Explicit consumer execution port for an admitted bounded codec.
+  Runs a decoder, for example in a separate program.
 
-  The executor owns current-admission revalidation, deadline observations and
-  worker or native-host custody. It enforces the registered contract and returns
-  a correlated Result. Neither the facade nor this behaviour starts a host.
+  `Wotex.Runtime.Codec.Beam` does this for trusted Elixir code. Write your own if the decoder
+  must be isolated.
+
+  In `c:decode/4` you must check that the decoder is still permitted, watch the deadline, check
+  the output and stop the decoder when it takes too long. Return a
+  `Wotex.Runtime.Codec.Result` that belongs to the call. You also start and supervise what you
+  need; the Runtime does not.
   """
   alias Wotex.Runtime.Codec.{Call, Result}
   alias Wotex.Runtime.Implementation.Error

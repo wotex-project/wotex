@@ -1,11 +1,18 @@
 defmodule Wotex.Runtime.Codec do
   @moduledoc """
-  Explicit bounded decoding into inert, implementation-correlated values.
+  Turns received bytes into a value, with a decoder that you install.
 
-  The caller supplies an executor; descriptors never select a module. Validation
-  precedes exactly one callback. Optional descriptor and instance identities
-  on executor refusals must match the admitted call. No retry, fallback or
-  child startup is implicit.
+  Use this when a device has its own data format. For normal JSON, the protocol packages
+  already do the work.
+
+  1. Describe the decoder and create a `Wotex.Runtime.Implementation.Plan`.
+  2. Choose where it runs: `Wotex.Runtime.Codec.Beam` for code that you trust, or your own
+     `Wotex.Runtime.Codec.Executor` for a separate program.
+  3. Call `decode/5`.
+
+  Everything is checked first and the decoder is called once. If it fails, no other decoder is
+  tried. The result is a tree of simple values, see `Wotex.Runtime.Codec.Value`, together with
+  the decoder and request that it belongs to.
   """
   alias Wotex.Runtime.Codec.{Call, Grammar, Result}
   alias Wotex.Runtime.Implementation.Error

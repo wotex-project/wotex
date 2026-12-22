@@ -1,10 +1,13 @@
 defmodule Wotex.Runtime.Codec.Wire do
   @moduledoc """
-  Pure bounded JSON-line framing for the process-codec v1 contract.
+  Reads and writes the messages between the Runtime and a decoder program.
 
-  The consumer owns process startup, ready state, request correlation,
-  deadlines and cleanup. This module validates syntax and configuration
-  consistency only. Inspection omits buffered foreign bytes.
+  You need this only if you write your own `Wotex.Runtime.Codec.Executor`. A message is one line
+  of JSON of at most 131,072 bytes. `feed/2` takes the output of the program and returns the
+  complete messages.
+
+  Starting and stopping the program, matching answers to requests and deadlines are up to you.
+  Inspecting the state does not show bytes from the program.
   """
 
   alias Wotex.Runtime.Codec

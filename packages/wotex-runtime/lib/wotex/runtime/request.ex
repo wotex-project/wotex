@@ -1,16 +1,13 @@
 defmodule Wotex.Runtime.Request do
   @moduledoc """
-  The immutable, credential-free request passed to a transport port.
+  A request for a protocol package.
 
-  A request records the selected W3C WoT operation, interaction context, Form,
-  resolved href, binding profile, caller identity, deadline, and input.
-  Thing-level requests use `:thing` with no affordance name. Credential material
-  is deliberately absent; `Wotex.Runtime.ExecutionContext` carries it only
-  during the immediate port call.
+  It has the operation, the Form with its complete address, the ID, the deadline and the input.
+  For the whole Thing, the type is `:thing` and there is no name.
 
-  Consumers normally receive this value in a `Wotex.Runtime.Transport`
-  callback rather than constructing it directly. Treat its fields as
-  read-only operation inputs.
+  You receive this in a `Wotex.Runtime.Transport`; you do not create it. The credential is not
+  in here but in the `Wotex.Runtime.ExecutionContext`, so a request can be logged if its input
+  can.
   """
 
   alias Wotex.Form

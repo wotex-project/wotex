@@ -1,8 +1,8 @@
 defmodule Wotex.Runtime.Implementation.Policy do
   @moduledoc """
-  Current consumer grants, security disposition and enforcement ceilings.
+  What you permit an implementation to do, and its limits.
 
-  Construction validates immutable decision data and does not grant access or inspect ambient policy.
+  This holds your decision. Creating it checks only the form, and gives no permission by itself.
   """
   alias Wotex.Runtime.Implementation.{Error, Record}
   @type t :: %__MODULE__{value: map(), sha256: String.t()}

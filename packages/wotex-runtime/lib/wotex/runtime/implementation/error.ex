@@ -1,9 +1,10 @@
 defmodule Wotex.Runtime.Implementation.Error do
   @moduledoc """
-  Closed, non-secret failure for implementation admission, lifecycle and codecs.
+  An error about an implementation: permission, starting, stopping or decoding.
 
-  Codes determine retry classes. No parser, callback or operating-system text
-  is retained. A class describes the failure; it never schedules a retry.
+  `code` says what went wrong and decides `class`, which says whether it may help to try again.
+  Nothing is retried automatically. The error never contains text of a parser, a callback or the
+  operating system.
   """
 
   alias Wotex.Runtime.Implementation.InstanceKey

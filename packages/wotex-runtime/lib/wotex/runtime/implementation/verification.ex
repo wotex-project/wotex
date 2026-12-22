@@ -1,8 +1,8 @@
 defmodule Wotex.Runtime.Implementation.Verification do
   @moduledoc """
-  Bounded receipt from an explicit native deployment verifier.
+  The result of checking the installed files.
 
-  Construction validates receipt syntax; it does not verify an artifact, signature or operating-system guarantee.
+  Your own tool does the check. This module only checks that the result has the right form.
   """
   alias Wotex.Runtime.Implementation.{Error, Record}
   @type t :: %__MODULE__{value: map(), sha256: String.t()}

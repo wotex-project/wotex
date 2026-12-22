@@ -1,16 +1,17 @@
 defmodule Wotex.Runtime.Codec.Beam do
   @moduledoc """
-  Trusted decoder tasks under an explicit consumer-owned Task.Supervisor.
+  Runs a decoder that you trust in a separate BEAM process.
 
-  Supply a separate local supervisor with `max_children: 1` for each instance,
-  the installed decoder and exact contract, and current-input/clock callbacks.
-  One budget includes initial callbacks, supervised startup, decoding and
-  output admission. Consumer callbacks must return promptly.
-  Check the VM timer again at decoder entry. The clock at output must be
-  at least the worker's entry sample, including submillisecond precision.
-  Stalled startup and owner loss retain bounded custody; unresolved cleanup is
-  reported explicitly. Loading starts nothing. No VM or descendant isolation
-  is claimed for trusted code.
+  Give each instance its own `Task.Supervisor` with `max_children: 1`, the decoder and its
+  contract, and two functions: one for the current inputs and one for the clock. These must
+  return quickly.
+
+  One deadline covers your functions, starting the process, decoding and checking the result.
+  If the process does not stop, or its owner ends, you get an error that says so.
+
+  A separate process protects you from a crash, but not from bad code: the decoder can still
+  do everything that the BEAM can. For code that you do not trust, use a separate program
+  through your own `Wotex.Runtime.Codec.Executor`.
   """
   @behaviour Wotex.Runtime.Codec.Executor
   alias Wotex.Runtime.{Codec, Context}

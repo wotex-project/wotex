@@ -1,20 +1,16 @@
 defmodule Wotex.Runtime.Result do
   @moduledoc """
-  The immutable outcome of a protocol exchange.
+  The answer to a request.
 
-  A result binds payload, status, and non-secret metadata to the original
-  request id and W3C WoT operation. The runtime rejects a transport result whose
-  identity or operation does not match the request, preventing accidental
-  cross-request attribution.
+  | `status` | Meaning |
+  | --- | --- |
+  | `:ok` | The device answered |
+  | `:accepted` | The request was received, but the result is not known yet. For example HTTP 202 |
 
-  `status` is binding-neutral: `:ok` means the protocol exchange completed with
-  a representation or acknowledgement, and `:accepted` means the protocol
-  accepted the request while the outcome is still pending (for example an
-  HTTP 202 or a broker acknowledging a publish). Protocol-specific detail such
-  as an HTTP status code or MQTT QoS belongs in `metadata`.
+  Details of the protocol, such as the HTTP status, are in `metadata`. The ID and operation must
+  be those of the request; otherwise the Runtime refuses the answer.
 
-  Success describes the protocol exchange only. It does not assert accepted
-  Property truth, committed consumer state, or a physical Action effect.
+  `:ok` does not prove that a value is right or that something moved.
   """
 
   alias Wotex.Runtime.{Error, Limits}

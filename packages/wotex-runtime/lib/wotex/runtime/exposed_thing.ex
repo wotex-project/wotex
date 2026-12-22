@@ -1,19 +1,16 @@
 defmodule Wotex.Runtime.ExposedThing do
   @moduledoc """
-  Binding-neutral callback dispatch for an exposed Thing.
+  Calls your functions when someone uses a Thing that you offer.
 
-  Interaction Affordance handlers are keyed by `{operation, affordance_name}`;
-  Thing-level handlers are keyed directly by their operation atom. Every
-  handler is an arity-two function receiving input and
-  `Wotex.Runtime.Context`. Dispatch first checks that the operation and its
-  Interaction Affordance or top-level Form are declared, then resolves the
-  exact handler.
+  You give a handler for each `{operation, name}`, for example
+  `{:readproperty, "temperature"}`, or for an operation of the whole Thing. A handler is a
+  function of the input and the `Wotex.Runtime.Context`.
 
-  The value owns no server, endpoint, authentication, authorization, or
-  canonical Thing state. A consumer must enforce policy before dispatch and
-  decide how handler results become protocol responses. Handler exceptions
-  intentionally propagate to the caller so its supervision and error boundary
-  remain authoritative.
+  The operation must be in the Thing Description; otherwise the handler is not called.
+
+  This is not a server. Your HTTP or other server receives the request, checks who sent it and
+  whether it is allowed, calls `dispatch`, and turns the result into an answer. If a handler
+  raises, the exception reaches your server.
   """
 
   alias Wotex.Runtime.{Context, Error}

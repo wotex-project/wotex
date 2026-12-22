@@ -1,5 +1,18 @@
 defmodule Wotex.Runtime.Implementation.Inputs do
-  @moduledoc "Explicit current registration, verification, trust, policy, target and UTC observation."
+  @moduledoc """
+  Everything that is needed to decide whether an implementation may be used now.
+
+  | Field | Contents |
+  | --- | --- |
+  | `registrations` | What is installed |
+  | `verification` | The result of checking the files |
+  | `trust` | Whether you trust the publisher |
+  | `policy` | What is permitted |
+  | `target`, `apis`, `bindings`, `scope` | Where and for what it is used |
+  | `now_ms` | The current time in UTC |
+
+  Read these again each time; old ones give an old answer.
+  """
   alias Wotex.Runtime.Implementation.{
     Error,
     Grammar,

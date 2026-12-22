@@ -1,21 +1,16 @@
 defmodule Wotex.Runtime.Limits do
   @moduledoc """
-  Fixed admission limits for bounded Runtime-owned values and selection scans.
-
-  These limits bound only data the Runtime admits or scans itself. Interaction
-  payload size, nested metadata values, callback duration and transport
-  allocation remain consumer and binding responsibilities.
+  The fixed limits of the Runtime.
 
   | Limit | Maximum |
   | --- | ---: |
-  | request id bytes | 256 |
-  | top-level metadata entries | 64 |
-  | binding profiles per ConsumedThing or selection | 32 |
-  | Forms scanned for one interaction | 128 |
+  | Request ID | 256 bytes |
+  | Entries in the metadata | 64 |
+  | Protocols for one Thing | 32 |
+  | Forms for one operation | 128 |
 
-  `all/0` exposes the fixed contract and `maximum/1` retrieves a named ceiling.
-  Binding implementations retain responsibility for their protocol and payload
-  limits.
+  `all/0` returns them and `maximum/1` returns one. The size of values, the time of your own
+  functions and the memory of a protocol package are not limited here.
   """
 
   @limits %{

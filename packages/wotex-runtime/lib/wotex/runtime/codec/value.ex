@@ -1,9 +1,12 @@
 defmodule Wotex.Runtime.Codec.Value do
   @moduledoc """
-  Bounded inert codec trees with exact integers and normalized decimals.
+  Checks and writes the values that a decoder can return.
 
-  Object entries use UTF-8 byte order. JSON object properties use RFC 8785
-  UTF-16 order during encoding. Values carry no transport or Action authority.
+  Values are maps with a `"type"`, so that whole numbers and decimals stay exact. The entries
+  of an object are sorted by the bytes of their keys.
+
+  `encode/1` writes the standard JSON form of RFC 8785. That sorts keys by UTF-16, which can
+  give another order for some rare characters.
   """
   alias Wotex.Runtime.Implementation.{Error, Grammar, JSON}
 
