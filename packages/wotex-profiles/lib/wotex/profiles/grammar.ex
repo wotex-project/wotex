@@ -7,7 +7,7 @@ defmodule Wotex.Profiles.Grammar do
   def admit(data, limits) do
     with {:ok, limits} <- Limits.new(limits),
          :ok <- Wotex.JSON.validate(data, options(limits)),
-         :ok <- native(data, limits),
+         :ok <- native(data, limits, Integer.pow(10, limits.data["max_numeric_digits"])),
          {:ok, bytes} <- Wotex.JSON.encode(data, options(limits)),
          true <- byte_size(bytes) <= limits.data["max_bytes"] do
       {:ok, data, limits}
@@ -44,34 +44,28 @@ defmodule Wotex.Profiles.Grammar do
     ]
   end
 
-  defp native(value, limits) when is_integer(value) do
-    if abs(value) < Integer.pow(10, limits.data["max_numeric_digits"]),
-      do: :ok,
-      else: Error.refusal(:numeric_limit)
+  # Runs on a value that `Wotex.JSON.validate/2` has accepted, so text is UTF-8
+  # and every key is text.
+  defp native(value, _, bound) when is_integer(value),
+    do: if(abs(value) < bound, do: :ok, else: Error.refusal(:numeric_limit))
+
+  defp native(value, _, _) when is_binary(value),
+    do: if(String.contains?(value, <<0>>), do: Error.refusal(:invalid_input), else: :ok)
+
+  defp native(value, _, _) when is_boolean(value) or is_nil(value), do: :ok
+
+  defp native(values, limits, bound) when is_list(values),
+    do: each(values, &native(&1, limits, bound))
+
+  defp native(value, limits, bound) when is_map(value) do
+    each(Map.to_list(value), fn {key, child} ->
+      with :ok <- native(key, limits, bound), do: native(child, limits, bound)
+    end)
   end
 
-  defp native(value, _) when is_binary(value) do
-    if String.valid?(value) and not String.contains?(value, <<0>>),
-      do: :ok,
-      else: Error.refusal(:invalid_input)
+  defp native(value, limits, _) when is_float(value) do
+    with {:ok, _} <- Numeric.decimal(value, limits, ""), do: :ok
   end
-
-  defp native(values, limits) when is_list(values), do: each(values, &native(&1, limits))
-
-  defp native(value, limits) when is_map(value),
-    do:
-      each(Map.to_list(value), fn {key, child} ->
-        with :ok <- native(key, limits), do: native(child, limits)
-      end)
-
-  defp native(value, limits) when is_float(value) do
-    case Numeric.decimal(value, limits, "") do
-      {:ok, _} -> :ok
-      error -> error
-    end
-  end
-
-  defp native(value, _) when is_boolean(value) or is_nil(value), do: :ok
 
   @doc false
   @spec fields(term(), [String.t()], String.t(), [String.t()]) :: :ok | {:error, Error.t()}

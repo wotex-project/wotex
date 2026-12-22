@@ -6,7 +6,10 @@ defmodule Wotex.Profiles.Numeric do
   @doc false
   @spec decimal(term(), Limits.t(), String.t()) ::
           {:ok, {integer(), integer()}} | {:error, Error.t()}
-  def decimal(value, limits, path) when is_integer(value) or is_float(value) do
+  def decimal(value, limits, path) when is_integer(value),
+    do: decimal(Decimal.new(value), limits, path)
+
+  def decimal(value, limits, path) when is_float(value) do
     {:ok, bytes} = Wotex.JSON.encode(value)
     decimal(Decimal.new(bytes), limits, path)
   end
