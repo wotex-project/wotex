@@ -3,6 +3,8 @@ defmodule Wotex.Zigbee.FrameTest do
 
   use ExUnit.Case, async: true
 
+  import Bitwise
+
   alias Wotex.Zigbee.{Error, Frame}
 
   test "the pinned SYS_VERSION vector has exact bytes" do
@@ -48,4 +50,67 @@ defmodule Wotex.Zigbee.FrameTest do
     assert {:ok, [], <<>>, faults} = Frame.feed(<<>>, <<0xFE, 251, 0x21, 2, 0>>)
     assert faults > 0
   end
+
+  test "a retained payload does not keep its receive buffer alive" do
+    for length <- [3, 64, 65, 250] do
+      frame = %Frame{type: :areq, subsystem: 4, id: 0x81, payload: :binary.copy(<<7>>, length)}
+      {:ok, bytes} = Frame.encode(frame)
+      chunk = :binary.copy(<<0>>, 60_000) <> bytes
+
+      assert {:ok, [parsed], <<>>, 60_000} = Frame.feed(<<>>, chunk, 65_536)
+      assert parsed == frame
+      assert :binary.referenced_byte_size(parsed.payload) == length
+    end
+  end
+
+  test "every payload length and any single corrupted byte agree with a bytewise checksum" do
+    for length <- 0..250 do
+      payload = :binary.list_to_bin(for index <- 1..length//1, do: rem(index * 37 + length, 256))
+      frame = %Frame{type: :areq, subsystem: 4, id: 0x81, payload: payload}
+      assert {:ok, <<0xFE, body::binary-size(^length + 3), fcs>> = bytes} = Frame.encode(frame)
+      assert fcs == bytewise(body)
+      assert {:ok, [^frame], <<>>, 0} = Frame.feed(<<>>, bytes)
+
+      # Flip one body byte other than the length; no value may excuse it.
+      offset = rem(length * 7, length + 2) + 2
+      <<head::binary-size(^offset), byte, tail::binary>> = bytes
+      corrupted = <<head::binary, bxor(byte, 0x01), tail::binary>>
+      assert {:ok, frames, _, _} = Frame.feed(<<>>, corrupted)
+      refute frame in frames
+    end
+  end
+
+  test "frames, tail and faults do not depend on how the serial stream is split" do
+    :rand.seed(:exsss, {2_026, 12, 22})
+
+    for _ <- 1..300 do
+      stream = for _ <- 1..Enum.random(1..12), into: <<>>, do: segment()
+      assert {:ok, frames, tail, faults} = Frame.feed(<<>>, stream, 65_536)
+      assert split(stream, <<>>, [], 0) == {frames, tail, faults}
+    end
+  end
+
+  defp segment do
+    payload = :rand.bytes(Enum.random([0, 1, 7, 8, 56, 64, 250]))
+    type = Enum.random([:sreq, :srsp, :areq])
+    {:ok, bytes} = Frame.encode(%Frame{type: type, subsystem: 4, id: 1, payload: payload})
+
+    case Enum.random(1..4) do
+      1 -> :rand.bytes(Enum.random(1..40))
+      2 -> :binary.copy(<<0xFE>>, Enum.random(1..40))
+      3 -> binary_part(bytes, 0, Enum.random(1..byte_size(bytes)))
+      4 -> bytes
+    end
+  end
+
+  defp split(<<>>, tail, frames, faults), do: {frames, tail, faults}
+
+  defp split(stream, buffer, frames, faults) do
+    size = min(byte_size(stream), Enum.random(1..64))
+    <<chunk::binary-size(^size), rest::binary>> = stream
+    {:ok, parsed, tail, count} = Frame.feed(buffer, chunk, 65_536)
+    split(rest, tail, frames ++ parsed, faults + count)
+  end
+
+  defp bytewise(bytes), do: for(<<byte <- bytes>>, reduce: 0, do: (sum -> bxor(sum, byte)))
 end

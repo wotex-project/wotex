@@ -6,6 +6,7 @@ defmodule Wotex.Zigbee.Frame do
   Monitor/Test API SWRA198 revision 1.14: SOF `0xFE`, one payload length byte,
   Cmd0/Cmd1, payload, and XOR FCS. It performs no serial I/O. `feed/3`
   resynchronizes after garbage or a bad FCS and preserves incomplete tails.
+  A returned payload owns its bytes and never retains the receive buffer.
   """
 
   import Bitwise
@@ -29,8 +30,8 @@ defmodule Wotex.Zigbee.Frame do
       when type in [:sreq, :srsp, :areq] and is_integer(subsystem) and subsystem in 0..31 and
              is_integer(id) and id in 0..255 and is_binary(payload) and byte_size(payload) <= 250 do
     cmd0 = type_bits(type) ||| subsystem
-    body = <<byte_size(payload), cmd0, id, payload::binary>>
-    {:ok, <<0xFE, body::binary, checksum(body)>>}
+    length = byte_size(payload)
+    {:ok, <<0xFE, length, cmd0, id, payload::binary, checksum(length, cmd0, id, payload)>>}
   end
 
   def encode(_), do: {:error, %Error{kind: :invalid_frame, operation: :encode}}
@@ -82,13 +83,19 @@ defmodule Wotex.Zigbee.Frame do
 
       true ->
         <<payload::binary-size(^length), fcs, rest::binary>> = tail
-        body = <<length, cmd0, id, payload::binary>>
 
-        case {type_from_bits(cmd0 &&& 0xE0), checksum(body) == fcs} do
-          {{:ok, type}, true} ->
-            frame = %__MODULE__{type: type, subsystem: cmd0 &&& 0x1F, id: id, payload: payload}
-            parse(rest, [frame | frames], faults)
+        with {:ok, type} <- type_from_bits(cmd0 &&& 0xE0),
+             ^fcs <- checksum(length, cmd0, id, payload) do
+          # A queued payload must not keep the whole receive buffer alive.
+          frame = %__MODULE__{
+            type: type,
+            subsystem: cmd0 &&& 0x1F,
+            id: id,
+            payload: :binary.copy(payload)
+          }
 
+          parse(rest, [frame | frames], faults)
+        else
           _ ->
             <<_, after_sof::binary>> = bytes
             parse(after_sof, frames, faults + 1)
@@ -96,11 +103,20 @@ defmodule Wotex.Zigbee.Frame do
     end
   end
 
-  defp checksum(bytes) do
-    bytes
-    |> :binary.bin_to_list()
-    |> Enum.reduce(0, &bxor/2)
+  defp checksum(length, cmd0, id, payload),
+    do: bxor(fold(payload, 0), bxor(length, bxor(cmd0, id)))
+
+  # Seven bytes stay within an immediate integer, so the fold allocates nothing.
+  defp fold(<<word::56, rest::binary>>, sum), do: fold(rest, bxor(sum, word))
+
+  defp fold(rest, sum) do
+    sum = bxor(sum, sum >>> 32)
+    sum = bxor(sum, sum >>> 16)
+    fold_bytes(rest, bxor(sum, sum >>> 8) &&& 0xFF)
   end
+
+  defp fold_bytes(<<byte, rest::binary>>, sum), do: fold_bytes(rest, bxor(sum, byte))
+  defp fold_bytes(<<>>, sum), do: sum
 
   defp type_bits(:sreq), do: 0x20
   defp type_bits(:areq), do: 0x40
