@@ -97,8 +97,9 @@ cases per engine with 11 explicitly excluded. Firefox needed a
 repeat after a Storybook frame timeout. WebKit needed one after a
 page creation timeout. Independent repeats passed without changing
 the timeouts. Neither those archive bytes nor those browser counts
-cover subsequent reader changes. Repeat both publication profiles,
-the installed check and all route and height batches when qualifying
+cover subsequent reader changes. The
+[revised reader checks](revised-reader-2026-12.md) repeat both publication
+profiles, the installed check and all route and height batches with
 the new navigation. Keep the historical WLB.11 and WLB.12 manifests
 bound to their original inputs.
 

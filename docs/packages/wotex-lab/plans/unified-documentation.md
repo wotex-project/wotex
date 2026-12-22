@@ -57,12 +57,12 @@ Storybook bytes through the manifests before adopting either artifact.
 | WLB-D02 | implemented | Isolated package and documentation-only extraction, immutable checkout and source admission | Actual collection extraction renews each locked source digest; WLB-V12-02/V12-03. Runtime dependency closures are unchanged. |
 | WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | The expanded cohort has 2,977 unique routes at both bases. Every served route matches its file. See WLB-V12-04 and WLB-V12-05. |
 | WLB-D04 | implemented | Pagefind index, canonical search records, seven facets, scope filters and machine documents | Real-index browser cases cover member search and all facets. Repeated bilingual builds and reordered filter fixtures exercise WLB-V12-04, WLB-V12-07 and WLB-V12-11. |
-| WLB-D05 | implemented | Inert Workbench documentation routes and compact Lab reader | Both readers handle keyboard, pointer, touch, unavailable search and recovery. The [Workbench checks](../provenance/workbench-validation-2026-12.md) distinguish the earlier archive from the subsequent changes to native and enhanced navigation. |
+| WLB-D05 | implemented | Inert Workbench documentation routes and compact Lab reader | Both readers handle keyboard, pointer, touch, unavailable search and recovery. The [Workbench checks](../provenance/workbench-validation-2026-12.md) distinguish the earlier archive from the subsequent changes to native and enhanced navigation. The [revised reader checks](../provenance/revised-reader-2026-12.md) cover both after those changes. |
 | WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The [repeated build and archive checks](../provenance/reproduced-publication-2026-12.md) cover three identical release payloads, a fresh extraction and both base paths. See WLB-V12-05/V12-06/V12-09/V12-12. |
-| WLB-D07 | partial | Browser, accessibility, visual, fallback and semantic parity acceptance | The fixture suite covers all three browser engines. The [earlier publication comparison](../provenance/reader-comparison-2026-12.md) remains specific to its original inputs. Repeat the full route and height comparisons on the revised reader in both publication profiles. |
+| WLB-D07 | implemented | Browser, accessibility, visual, fallback and semantic parity acceptance | The fixture suite covers all three browser engines. The [revised reader checks](../provenance/revised-reader-2026-12.md) compared every route and full page height in both publication profiles. The [earlier publication comparison](../provenance/reader-comparison-2026-12.md) remains specific to its original inputs. Repeat the full comparisons after another reader change. |
 | WLB-D08 | implemented | Lab-owned static Storybook and collision-free publication composition | Loopback checks cover the combined archive, the Storybook index and shared design identities at both base paths. See WLB-V12-13/V12-14. |
 | WLB-D09 | implemented | Pinned release build, rolling resolver, preflight and fail-closed Pages workflow | Disposable repositories exercise the workflow script, both base paths, profile selection, branch agreement and a missed guide change. The workflow checks the assembled artifact before upload. The maintainer controls deployment. See WLB-V12-10/V12-11/V12-14. |
-| WLB-D10 | implemented | Fresh archive consumers, inspection and provenance handoff | Freshly extracted static archives and a pinned Workbench release passed local checks on the earlier reader. Rebuild and repeat the archive check after the navigation changes. Hosted adoption remains separate. |
+| WLB-D10 | implemented | Fresh archive consumers, inspection and provenance handoff | Freshly extracted static archives and a pinned Workbench release passed local checks. The [revised reader checks](../provenance/revised-reader-2026-12.md) repeated them after the navigation changes. Hosted adoption remains separate. |
 
 ## Implementation layout
 
@@ -102,7 +102,11 @@ The publisher admits Storybook through its ordinary artifact checks.
 Exercise both producers with altered files and check that the prior tree
 survives every failed combination.
 
-## Remaining qualification
+## Repeating qualification
+
+The [revised reader checks](../provenance/revised-reader-2026-12.md) record
+steps 1 and 2 for reader version 0.13.11. Repeat them when the reader or its
+dependencies change. Steps 3 and 4 remain open.
 
 1. Run the Workbench archive check with a pinned root release and
    `--browser`. Compare the extracted Workbench with the static publication

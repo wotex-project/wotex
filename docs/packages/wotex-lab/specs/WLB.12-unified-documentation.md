@@ -1,7 +1,7 @@
 # WLB.12: Unified ecosystem documentation
 
 Specification version: 0.13.11. Contract: accepted. Implementation status:
-partial. Evidence status: partial. Adoption status: reference_available.
+implemented. Evidence status: partial. Adoption status: reference_available.
 
 Version 0.13.11 makes wide tables reachable from the keyboard. While an
 article table scrolls sideways, it takes one tab stop with a visible
@@ -403,8 +403,10 @@ requirement excluded DocShell 1.0. The historical 0.3.2 evidence below
 remains scoped to its original inputs. The [Workbench checks](../provenance/workbench-validation-2026-12.md)
 record archive and publication results for the search revision and
 separate browser and screen-reader results for the later navigation
-changes. Repeat the installed and full-corpus checks on the revised
-reader before accepting WLB-D07.
+changes. The [revised reader checks](../provenance/revised-reader-2026-12.md)
+repeat the installed and full-corpus checks through version 0.13.11 in
+both publication profiles. The evidence manifest still describes its
+original inputs, so the evidence status stays partial.
 
 Lab now owns the validated source catalogue, isolated checkout and staging
 rules, release and rolling cohort resolution, collection admission and the

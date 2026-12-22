@@ -743,7 +743,7 @@ specifications:
   - id: WLB.12
     version: "0.13.11"
     path: docs/specs/WLB.12-unified-documentation.md
-    implementation_status: partial
+    implementation_status: implemented
     evidence_status: partial
     adoption_status: reference_available
     evidence_manifest: priv/provenance/WLB.12-evidence.json
@@ -753,7 +753,7 @@ specifications:
         claim: Consumer of published DocShell 1.0.0 collection, site, search and static-export APIs; renderer and artifact qualification remain separately scoped.
       - name: Phoenix Assets DocShell renderer contract
         revision: "PHA.01 0.3.1"
-        claim: Source consumer of optional HEEx components and shared inline search, with one Lab-owned hosted/static reader; changed reader qualification remains in progress.
+        claim: Source consumer of optional HEEx components and shared inline search, with one Lab-owned hosted/static reader; local qualification covers reader version 0.13.11 in both publication profiles.
       - name: WCAG
         revision: "2.2 AA"
         claim: Documentation accessibility target; automated checks are not whole-site certification.
