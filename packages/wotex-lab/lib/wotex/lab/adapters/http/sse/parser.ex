@@ -17,7 +17,9 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
 
     @type t :: %__MODULE__{
             buffer: binary(),
+            searched: non_neg_integer(),
             data: [binary()],
+            data_bytes: non_neg_integer(),
             event: String.t() | nil,
             id: String.t() | nil,
             retry: non_neg_integer() | nil,
@@ -25,8 +27,12 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
             max_event_bytes: pos_integer()
           }
 
+    # `searched` is how much of the unfinished line has no line ending, and `data_bytes` the size
+    # of the event so far. Without them, many small pieces would be read again and again.
     defstruct buffer: "",
+              searched: 0,
               data: [],
+              data_bytes: 0,
               event: nil,
               id: nil,
               retry: nil,
@@ -45,59 +51,58 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     @doc "Consumes a chunk and returns dispatched events with the updated state."
     @spec feed(t(), binary()) :: {:ok, [Event.t()], t()} | {:error, Error.t()}
     def feed(%__MODULE__{} = state, chunk) when is_binary(chunk) do
-      buffer = state.buffer <> chunk
+      state = %{state | buffer: state.buffer <> chunk}
 
-      if byte_size(buffer) > state.max_line_bytes and not String.contains?(buffer, ["\n", "\r"]) do
-        {:error,
-         Error.new(:sse_line_too_long, :transport, "SSE line exceeds the byte bound",
-           class: :protocol
-         )}
-      else
-        lines(%{state | buffer: buffer}, [])
+      case split_line(state) do
+        :incomplete when byte_size(state.buffer) > state.max_line_bytes -> line_too_long()
+        split -> lines(split, state, [])
       end
     end
 
-    defp lines(state, events) do
-      case split_line(state.buffer) do
-        {:line, line, rest} -> consume(%{state | buffer: rest}, line, events)
-        :incomplete -> {:ok, Enum.reverse(events), state}
+    defp lines({:line, line, rest}, state, events),
+      do: consume(%{state | buffer: rest, searched: 0}, line, events)
+
+    defp lines({:wait, position}, state, events),
+      do: {:ok, Enum.reverse(events), %{state | searched: position}}
+
+    defp lines(:incomplete, state, events),
+      do: {:ok, Enum.reverse(events), %{state | searched: byte_size(state.buffer)}}
+
+    defp consume(state, line, _) when byte_size(line) > state.max_line_bytes, do: line_too_long()
+
+    defp consume(state, line, events) do
+      case handle_line(state, line) do
+        {:ok, nil, next} -> lines(split_line(next), next, events)
+        {:ok, event, next} -> lines(split_line(next), next, [event | events])
+        {:error, error} -> {:error, error}
       end
     end
 
-    defp consume(state, line, _) when byte_size(line) > state.max_line_bytes do
+    defp line_too_long do
       {:error,
        Error.new(:sse_line_too_long, :transport, "SSE line exceeds the byte bound",
          class: :protocol
        )}
     end
 
-    defp consume(state, line, events) do
-      case handle_line(state, line) do
-        {:ok, nil, next} -> lines(next, events)
-        {:ok, event, next} -> lines(next, [event | events])
-        {:error, error} -> {:error, error}
+    defp split_line(%{buffer: buffer, searched: searched}) do
+      scope = {searched, byte_size(buffer) - searched}
+
+      case :binary.match(buffer, ["\n", "\r"], scope: scope) do
+        {position, 1} -> split_at(buffer, position)
+        :nomatch -> :incomplete
       end
     end
 
-    # A trailing CR may be the first half of CRLF; wait for more bytes.
-    defp split_line(buffer) do
-      case :binary.match(buffer, ["\r\n", "\n", "\r"]) do
-        {position, 2} ->
-          {:line, binary_part(buffer, 0, position),
-           binary_part(buffer, position + 2, byte_size(buffer) - position - 2)}
+    # A CR at the end may be the first half of CRLF; wait for more bytes.
+    defp split_at(buffer, position) do
+      line = binary_part(buffer, 0, position)
+      rest = byte_size(buffer) - position
 
-        {position, 1} ->
-          terminator = binary_part(buffer, position, 1)
-
-          if terminator == "\r" and position + 1 == byte_size(buffer) do
-            :incomplete
-          else
-            {:line, binary_part(buffer, 0, position),
-             binary_part(buffer, position + 1, byte_size(buffer) - position - 1)}
-          end
-
-        :nomatch ->
-          :incomplete
+      case binary_part(buffer, position, min(rest, 2)) do
+        "\r" -> {:wait, position}
+        "\r\n" -> {:line, line, binary_part(buffer, position + 2, rest - 2)}
+        _ -> {:line, line, binary_part(buffer, position + 1, rest - 1)}
       end
     end
 
@@ -119,7 +124,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     end
 
     defp field(state, "data", value) do
-      total = Enum.reduce(state.data, byte_size(value), &(byte_size(&1) + &2)) + length(state.data)
+      total = state.data_bytes + byte_size(value)
 
       if total > state.max_event_bytes do
         {:error,
@@ -127,7 +132,8 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
            class: :protocol
          )}
       else
-        {:ok, nil, %{state | data: [value | state.data]}}
+        # One more byte for the line feed that will join it to the next value.
+        {:ok, nil, %{state | data: [value | state.data], data_bytes: total + 1}}
       end
     end
 
@@ -173,7 +179,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
       end
     end
 
-    defp reset(state), do: %{state | data: [], event: nil, retry: nil}
+    defp reset(state), do: %{state | data: [], data_bytes: 0, event: nil, retry: nil}
 
     defp blank_to_nil(""), do: nil
     defp blank_to_nil(value), do: value
