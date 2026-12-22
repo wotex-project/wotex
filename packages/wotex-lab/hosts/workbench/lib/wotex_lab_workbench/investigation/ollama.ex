@@ -42,8 +42,9 @@ defmodule WotexLabWorkbench.Investigation.Ollama do
 
     case result do
       {:ok, %{status: 200, body: response}} ->
-        case get_in(response, ["choices", Access.at(0), "message", "content"]) do
-          content when is_binary(content) and content != "" ->
+        case response do
+          %{"choices" => [%{"message" => %{"content" => content}} | _]}
+          when is_binary(content) and content != "" ->
             {:ok, content, %{provider: :ollama, model: model}}
 
           _ ->
@@ -71,9 +72,12 @@ defmodule WotexLabWorkbench.Investigation.Ollama do
       {:ok, %{status: 200, body: %{"data" => models}}} when is_list(models) ->
         configured = config!(:beamlens_ollama_model)
 
-        if Enum.any?(models, &(&1["id"] == configured)),
+        if Enum.any?(models, &match?(%{"id" => ^configured}, &1)),
           do: {:ok, %{model: configured}},
           else: {:error, {:ollama_model_missing, configured}}
+
+      {:ok, %{status: 200}} ->
+        {:error, :invalid_ollama_response}
 
       {:ok, %{status: status}} ->
         {:error, {:ollama_http_status, status}}
@@ -85,7 +89,8 @@ defmodule WotexLabWorkbench.Investigation.Ollama do
 
   defp req_options(options) do
     Keyword.merge(
-      [retry: false],
+      # A redirect could send the question to a host that the user was not told about.
+      [retry: false, redirect: false],
       Keyword.merge(options, Application.get_env(@app, :beamlens_req_options, []))
     )
   end

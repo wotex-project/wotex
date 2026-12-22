@@ -57,4 +57,44 @@ defmodule WotexLabWorkbench.InvestigationOllamaTest do
     Req.Test.stub(__MODULE__, fn conn -> Plug.Conn.send_resp(conn, 503, "offline") end)
     assert {:error, {:ollama_http_status, 503}} = Ollama.complete([])
   end
+
+  test "a redirect is not followed, so the question stays on the configured host" do
+    parent = self()
+
+    Req.Test.stub(__MODULE__, fn conn ->
+      send(parent, {:requested, conn.host})
+
+      conn
+      |> Plug.Conn.put_resp_header("location", "http://elsewhere.example/v1/chat/completions")
+      |> Plug.Conn.send_resp(307, "")
+    end)
+
+    assert {:error, {:ollama_http_status, 307}} =
+             Ollama.complete([%{"role" => "user", "content" => "private question"}])
+
+    assert {:error, {:ollama_http_status, 307}} = Ollama.preflight()
+
+    assert_received {:requested, "127.0.0.1"}
+    assert_received {:requested, "127.0.0.1"}
+    refute_received {:requested, _}
+  end
+
+  test "an answer of another shape is an error, not a crash" do
+    for body <- [[], "text", %{"choices" => %{}}, %{"choices" => ["text"]}, %{"choices" => nil}] do
+      Req.Test.stub(__MODULE__, fn conn -> Req.Test.json(conn, body) end)
+      assert {:error, :invalid_ollama_response} = Ollama.complete([])
+      assert {:error, :invalid_ollama_response} = Ollama.preflight()
+    end
+
+    Req.Test.stub(__MODULE__, fn conn -> Req.Test.json(conn, %{"data" => ["text", nil]}) end)
+    assert {:error, {:ollama_model_missing, _}} = Ollama.preflight()
+  end
+
+  test "a server that is not there is an error" do
+    Req.Test.stub(__MODULE__, &Req.Test.transport_error(&1, :econnrefused))
+
+    assert {:error, {:ollama_unavailable, reason}} = Ollama.complete([])
+    assert reason =~ "econnrefused"
+    assert {:error, {:ollama_unavailable, _}} = Ollama.preflight()
+  end
 end
