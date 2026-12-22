@@ -47,7 +47,7 @@ defmodule Wotex.BLE.BlueZ.Connection do
   defstruct [:pid, :reference, :generation]
   @opaque t :: %__MODULE__{pid: pid(), reference: reference(), generation: pos_integer()}
 
-  @doc "Opens the explicit peer, with no link to the caller during fallible startup."
+  @doc "Connects to a device. It is not linked to your process while it starts."
   @spec connect(term()) :: {:ok, t()} | {:error, Error.t()}
   def connect(options) do
     started = now()
@@ -68,12 +68,12 @@ defmodule Wotex.BLE.BlueZ.Connection do
     end
   end
 
-  @doc "Retrieves the session from an explicitly supervised connection process."
+  @doc "Returns the session of a connection under your supervisor."
   @spec session(term()) :: {:ok, Session.t()} | {:error, Error.t()}
   def session(pid) when is_pid(pid), do: call(pid, :session)
   def session(_), do: {:error, Error.new(:invalid_handle)}
 
-  @doc "Returns a bounded page of the selected peer's verified GATT characteristics."
+  @doc "Returns a page of characteristics."
   @spec discover(term(), term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def discover(%__MODULE__{pid: pid, reference: reference, generation: 1}, options, timeout)
       when is_pid(pid) and is_reference(reference) and is_integer(timeout) and
@@ -106,7 +106,7 @@ defmodule Wotex.BLE.BlueZ.Connection do
 
   def request(_, _, _), do: {:error, Error.new(:invalid_handle)}
 
-  @doc "Pairs only through an explicitly supplied consumer Agent policy."
+  @doc "Pairs with the device. Your agent answers its questions."
   @spec pair(term(), term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def pair(%__MODULE__{pid: pid, reference: reference, generation: 1}, request, timeout)
       when is_pid(pid) and is_reference(reference) do
@@ -155,7 +155,7 @@ defmodule Wotex.BLE.BlueZ.Connection do
 
   defp handle?(_), do: false
 
-  @doc "Closes the generation and waits for bounded native cleanup; repeated close is safe."
+  @doc "Closes the connection and waits until everything has stopped. Closing it twice is fine."
   @spec disconnect(term()) :: :ok | {:error, Error.t()}
   def disconnect(%__MODULE__{pid: pid, reference: reference, generation: 1})
       when is_pid(pid) and is_reference(reference) do

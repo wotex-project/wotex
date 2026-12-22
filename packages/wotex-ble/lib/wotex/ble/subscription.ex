@@ -14,7 +14,7 @@ defmodule Wotex.BLE.Subscription do
   @enforce_keys [:pid, :reference, :generation, :session_reference]
   defstruct [:pid, :reference, :generation, :session_reference]
 
-  @typedoc "An opaque reference to one subscription in its owning connection generation."
+  @typedoc "A subscription. It works only with the connection that made it."
   @opaque t :: %__MODULE__{
             pid: pid(),
             reference: reference(),

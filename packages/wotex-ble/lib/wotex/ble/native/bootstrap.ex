@@ -9,7 +9,7 @@ defmodule Wotex.BLE.Native.Bootstrap do
   Descendant cleanup of this direct bootstrap is always reported as unverified.
   """
 
-  @typedoc "Bounded compiler output and the explicit bootstrap cleanup scope."
+  @typedoc "The output of the compiler, and whether everything was stopped."
   @type result :: %{output: binary(), descendant_cleanup: :unverified}
 
   @doc "Compiles the guardian source to an absolute output path."

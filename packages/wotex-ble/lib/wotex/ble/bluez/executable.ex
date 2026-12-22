@@ -28,7 +28,7 @@ defmodule Wotex.BLE.BlueZ.Executable do
           identity: map()
         }
 
-  @doc "Verifies bounded regular-file content and stable metadata within an existing absolute deadline."
+  @doc "Checks the file and its SHA-256, before the deadline."
   @spec verify(term(), term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def verify(path, digest, deadline) do
     with :ok <- validate(path, digest, deadline),

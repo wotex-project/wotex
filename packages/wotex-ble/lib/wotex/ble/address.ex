@@ -61,7 +61,7 @@ defmodule Wotex.BLE.Address do
 
   def fields(%__MODULE__{} = address), do: Map.from_struct(address)
 
-  @doc "Parses exactly two UUIDs separated by one slash without default identities."
+  @doc "Reads two UUIDs with a slash between them."
   @spec from_topic(term()) :: {:ok, t()} | {:error, Error.t()}
   def from_topic(topic) when is_binary(topic) and byte_size(topic) <= 73 do
     with [service, characteristic] <- String.split(topic, "/", parts: 3),

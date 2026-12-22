@@ -33,11 +33,11 @@ defmodule Wotex.BLE.CoreBluetooth do
   @impl Wotex.BLE.Client
   defdelegate disconnect(handle), to: Connection
 
-  @doc "Starts and links one explicitly owned connection after bounded startup."
+  @doc "Connects to a device and links the connection to your process."
   @spec start_link(term()) :: {:ok, pid()} | {:error, Error.t()}
   defdelegate start_link(options), to: Connection
 
-  @doc "Returns the opaque handle of a live explicitly started connection."
+  @doc "Returns the handle of an open connection."
   @spec session(term()) :: {:ok, Connection.t()} | {:error, Error.t()}
   defdelegate session(pid), to: Connection
 
@@ -49,7 +49,7 @@ defmodule Wotex.BLE.CoreBluetooth do
   @spec health_check(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   defdelegate health_check(handle, timeout), to: Connection
 
-  @doc "Starts an explicitly selected, bounded receiver-owned native stream."
+  @doc "Sends the values of a characteristic to a process."
   @spec subscribe(term(), term(), term()) :: {:ok, Wotex.BLE.Subscription.t()} | {:error, Error.t()}
   defdelegate subscribe(handle, request, timeout), to: Connection
 

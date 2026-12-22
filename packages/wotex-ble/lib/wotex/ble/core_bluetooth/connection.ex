@@ -65,7 +65,7 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
     end
   end
 
-  @doc "Links one connection after bounded startup."
+  @doc "Connects to a device and links the connection to your process."
   @spec start_link(term()) :: {:ok, pid()} | {:error, Error.t()}
   def start_link(options) do
     with {:ok, handle} <- connect(options) do
@@ -74,16 +74,16 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
     end
   end
 
-  @doc "Retrieves an opaque handle from a local live owner."
+  @doc "Returns the handle of an open connection."
   @spec session(term()) :: {:ok, t()} | {:error, Error.t()}
   def session(pid) when is_pid(pid) and node(pid) == node(), do: call(pid, :session, 1600)
   def session(_), do: {:error, Error.new(:invalid_handle)}
 
-  @doc "Executes a validated read or explicitly selected write without retry."
+  @doc "Reads or writes once. It is not tried again."
   @spec request(term(), term(), term()) :: {:ok, term()} | {:error, Error.t()}
   def request(handle, message, timeout), do: operation(handle, {:request, message}, timeout)
 
-  @doc "Retrieves the bounded native discovery snapshot."
+  @doc "Returns the characteristics that were found."
   @spec discover(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def discover(handle, timeout), do: operation(handle, :discover, timeout)
 
@@ -91,7 +91,7 @@ defmodule Wotex.BLE.CoreBluetooth.Connection do
   @spec health_check(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def health_check(handle, timeout), do: operation(handle, :health, timeout)
 
-  @doc "Starts a bounded receiver-owned notification or indication stream."
+  @doc "Sends the values of a characteristic to a process."
   @spec subscribe(term(), term(), term()) :: {:ok, Wotex.BLE.Subscription.t()} | {:error, Error.t()}
   def subscribe(handle, request, timeout) do
     with :ok <- valid_handle(handle),

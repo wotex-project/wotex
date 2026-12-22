@@ -13,7 +13,7 @@ defmodule Wotex.BLE.CoreBluetooth.Peer do
   defstruct [:identifier]
   @opaque t :: %__MODULE__{identifier: String.t()}
 
-  @doc "Normalizes one canonical UUID without retrieving or discovering a peripheral."
+  @doc "Makes the reference to a device from the UUID that macOS gave it."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{identifier: identifier} = peer) when map_size(peer) == 2,
     do: new(identifier)

@@ -53,7 +53,7 @@ defmodule Wotex.BLE.BlueZ.Artifacts do
     end
   end
 
-  @doc "Verifies both immutable deployment files within one existing startup deadline."
+  @doc "Checks both files before the deadline."
   @spec verify(term(), term()) :: {:ok, verified()} | {:error, Error.t()}
   def verify(selectors, deadline) do
     with {:ok, selectors} <- new(selectors),

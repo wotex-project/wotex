@@ -13,7 +13,7 @@ defmodule Mix.Tasks.Wotex.Ble.Corebluetooth.Build do
   alias Wotex.BLE.CoreBluetooth.Build
 
   @impl Mix.Task
-  @doc "Builds or verifies the explicit workspace and reports its manifest."
+  @doc "Builds the programs for macOS and shows where they are."
   @spec run([String.t()]) :: :ok
   def run(args) do
     with {:ok, workspace} <- Build.arguments(args), {:ok, result} <- Build.run(workspace) do

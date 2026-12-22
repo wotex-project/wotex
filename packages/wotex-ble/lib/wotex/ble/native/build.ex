@@ -40,7 +40,7 @@ defmodule Wotex.BLE.Native.Build do
                    Base.encode16(:crypto.hash(:sha256, File.read!(file)), case: :lower)}
                 end)
 
-  @doc "Validates the exact task argument vector before any build I/O."
+  @doc "Reads the arguments of the task."
   @spec arguments(term()) :: {:ok, String.t()} | {:error, :invalid_native_build_arguments}
   defdelegate arguments(args), to: Workspace
 

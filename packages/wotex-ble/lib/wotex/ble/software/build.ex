@@ -62,7 +62,7 @@ defmodule Wotex.BLE.Software.Build do
 
   def run(_, _, _), do: {:error, :invalid_build_workspace}
 
-  @doc "Reads and verifies a completed workspace for an explicit software run."
+  @doc "Checks a finished build before the tests run."
   @spec verified(term(), term(), module()) :: {:ok, map()} | {:error, term()}
   def verified(workspace, root, operations)
       when is_binary(workspace) and is_binary(root) and is_atom(operations) do

@@ -18,7 +18,7 @@ defmodule Wotex.BLE.Native.Source do
           required(String.t()) => String.t()
         }
 
-  @doc "Returns the named download pin after validating its exact field set and HTTPS source."
+  @doc "Returns the address, version and SHA-256 of one download."
   @spec pin(term(), term()) :: {:ok, pin()} | {:error, :invalid_native_pins}
   def pin(native, name) when is_binary(native) and is_binary(name) do
     file = Path.join(native, "dependencies.json")
@@ -119,7 +119,7 @@ defmodule Wotex.BLE.Native.Source do
     end
   end
 
-  @doc "Lists an uncompressed tar archive and admits only its finite pinned root tree."
+  @doc "Checks the list of files in an archive before it is unpacked."
   @spec validate_archive(term(), term()) :: {:ok, list()} | {:error, :invalid_source_archive}
   def validate_archive(path, root) when is_binary(path) and is_binary(root) do
     with {:ok, %File.Stat{type: :regular, size: size}} when size <= @archive_bytes <-

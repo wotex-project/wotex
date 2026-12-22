@@ -20,7 +20,7 @@ defmodule Wotex.BLE.UUID do
   alias Wotex.BLE.Error
   @suffix "00001000800000805f9b34fb"
 
-  @doc "Returns a lowercase canonical UUID from 16/32-bit integers or UUID text."
+  @doc "Makes the long, lowercase text of a UUID."
   @spec normalize(term()) :: {:ok, String.t()} | {:error, Error.t()}
   def normalize(value) when is_integer(value) and value in 0..4_294_967_295,
     do: canonical(String.pad_leading(Integer.to_string(value, 16), 8, "0") <> @suffix)
@@ -55,7 +55,7 @@ defmodule Wotex.BLE.UUID do
     end
   end
 
-  @doc "Decodes ATT UUIDs of exactly 2 or 16 octets."
+  @doc "Reads a UUID of 2 or 16 bytes."
   @spec decode(term()) :: {:ok, String.t()} | {:error, Error.t()}
   def decode(<<value::16-little>>), do: normalize(value)
   def decode(<<value::128-little>>), do: canonical(Base.encode16(<<value::128>>, case: :lower))

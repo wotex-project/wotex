@@ -32,7 +32,7 @@ defmodule Wotex.BLE.CoreBluetooth.Build do
                    Base.encode16(:crypto.hash(:sha256, File.read!(&1)), case: :lower)}
                 )
 
-  @doc "Validates the exact explicit workspace argument vector without I/O."
+  @doc "Reads the arguments of the task."
   @spec arguments(term()) :: {:ok, String.t()} | {:error, atom()}
   defdelegate arguments(args), to: Workspace
 

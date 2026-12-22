@@ -114,14 +114,14 @@ defmodule Wotex.BLE.BlueZ do
   def disconnect(%Connection{} = handle), do: Connection.disconnect(handle)
   def disconnect(_), do: :ok
 
-  @doc "Discovers typed GATT identities through the explicitly persistent backend."
+  @doc "Lists the characteristics of the device."
   @spec discover(term(), term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def discover(%Connection{} = handle, options, timeout),
     do: Connection.discover(handle, options, timeout)
 
   def discover(_, _, _), do: {:error, Error.new(:not_supported)}
 
-  @doc "Pairs through the persistent sender and an explicit consumer Agent callback."
+  @doc "Pairs with the device. Your agent answers its questions."
   @spec pair(term(), term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def pair(%Connection{} = handle, request, timeout), do: Connection.pair(handle, request, timeout)
   def pair(_, _, _), do: {:error, Error.new(:not_supported)}
@@ -145,7 +145,7 @@ defmodule Wotex.BLE.BlueZ do
 
   def unsubscribe(_, _), do: {:error, Error.new(:not_supported)}
 
-  @doc "Parses busctl's exact byte-array response; bounds count and every byte."
+  @doc "Reads the list of bytes that `busctl` shows."
   @spec decode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def decode(text) when is_binary(text) and byte_size(text) <= 4096 do
     case String.split(text) do

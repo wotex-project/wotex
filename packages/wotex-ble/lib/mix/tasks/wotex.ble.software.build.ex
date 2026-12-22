@@ -14,7 +14,7 @@ defmodule Mix.Tasks.Wotex.Ble.Software.Build do
 
   alias Wotex.BLE.Software.Build
 
-  @doc "Runs the explicit software build task and reports its evidence path."
+  @doc "Builds the virtual device and shows where the result is."
   @spec run([String.t()]) :: :ok
   @impl Mix.Task
   def run(args), do: run(args, File.cwd!(), Wotex.BLE.Software.Operations)

@@ -18,7 +18,7 @@ defmodule Wotex.BLE.Native.Command do
     129 => :command_cleanup_failed
   }
 
-  @typedoc "A finite build step with an explicit environment allowlist."
+  @typedoc "One step of the build, with the environment variables that it may use."
   @type step :: %{
           id: atom(),
           executable: String.t(),

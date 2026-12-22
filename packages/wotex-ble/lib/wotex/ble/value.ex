@@ -43,7 +43,7 @@ defmodule Wotex.BLE.Value do
     with {:ok, order} <- byte_order(options), do: encode_value(value, type, order)
   end
 
-  @doc "Decodes an exact-width scalar or at most 512 bytes without inferring its type."
+  @doc "Reads a value of this type, of at most 512 bytes."
   @spec decode(term(), term(), term()) :: {:ok, term()} | {:error, Error.t()}
   def decode(bytes, type, options) when is_binary(bytes) and byte_size(bytes) <= 512 do
     with {:ok, order} <- byte_order(options), do: decode_value(bytes, type, order)

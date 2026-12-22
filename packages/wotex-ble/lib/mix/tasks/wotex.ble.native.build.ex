@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.Wotex.Ble.Native.Build do
-  @shortdoc "Builds the pinned native BlueZ SDK host in an explicit workspace"
+  @shortdoc "Builds the program for BlueZ"
 
   @moduledoc """
   Builds the first-party native BlueZ SDK host in a disposable workspace.
@@ -17,7 +17,7 @@ defmodule Mix.Tasks.Wotex.Ble.Native.Build do
 
   alias Wotex.BLE.Native.Build
 
-  @doc "Runs the explicit native build and reports the manifest and executable paths."
+  @doc "Builds the program and shows where it is."
   @spec run([String.t()]) :: :ok
   @impl Mix.Task
   def run(args), do: run(args, Wotex.BLE.Native.BuildOperations)

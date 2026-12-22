@@ -17,6 +17,6 @@ defmodule Wotex.BLE.Agent do
 
   @type decision :: :accept | :reject | {:passkey, 0..999_999} | {:pin, binary()}
 
-  @doc "Decides one typed challenge using consumer-owned policy and configuration."
+  @doc "Answers one question while pairing."
   @callback decide(Challenge.t(), term()) :: decision()
 end

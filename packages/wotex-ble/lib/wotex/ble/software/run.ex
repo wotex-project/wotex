@@ -16,11 +16,11 @@ defmodule Wotex.BLE.Software.Run do
     public-peer-result.json guest-result.json btvirt.log dbus.log bluetoothd.log btmon.log
     wire.btsnoop)
 
-  @doc "Validates the exact task argument vector before any run I/O."
+  @doc "Reads the arguments of the task."
   @spec arguments(term()) :: {:ok, String.t()} | {:error, :invalid_native_build_arguments}
   defdelegate arguments(args), to: Build
 
-  @doc "Runs both software lanes and returns the retained result directory."
+  @doc "Runs the tests with both versions of Elixir and returns the folder with the results."
   @spec run(String.t()) :: {:ok, map()} | {:error, term()}
   def run(workspace), do: run(workspace, File.cwd!(), Operations)
 

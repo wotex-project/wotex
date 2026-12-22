@@ -26,7 +26,7 @@ defmodule Wotex.BLE.Software.Fixture do
   @spec packages() :: [String.t()]
   def packages, do: @packages
 
-  @doc "Hashes the fixture assets and the sources of an explicit package root and its siblings."
+  @doc "Calculates the SHA-256 of all files that the tests use."
   @spec inputs(term()) :: {:ok, inputs()} | {:error, :invalid_software_sources}
   def inputs(root) when is_binary(root) do
     with true <- Path.type(root) == :absolute,

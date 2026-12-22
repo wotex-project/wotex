@@ -186,12 +186,14 @@ defmodule Wotex.BLE do
   def read(_, _, _), do: {:error, Error.new(:invalid_session)}
 
   @doc """
-  Writes an explicit value codec with the selected GATT write procedure.
+  Writes a value.
 
-  `write_mode: :with_response` is the default and returns `{:ok, :written}`.
-  `:without_response` returns only native queue evidence as
-  `{:ok, %{write_mode: :without_response, evidence: :native_queue_accepted}}`.
-  Unsupported modes refuse without fallback. Neither result proves a physical effect.
+  | `write_mode` | Result |
+  | --- | --- |
+  | `:with_response` (default) | `{:ok, :written}`: the device confirmed it |
+  | `:without_response` | `{:ok, %{write_mode: :without_response, evidence: :native_queue_accepted}}`: it will be sent, but the device may not get it |
+
+  If the characteristic does not support the mode, you get an error.
   """
   @spec write(term(), term(), term(), term()) ::
           {:ok, :written | %{write_mode: :without_response, evidence: :native_queue_accepted}}

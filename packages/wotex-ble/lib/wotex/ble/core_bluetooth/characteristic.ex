@@ -23,7 +23,7 @@ defmodule Wotex.BLE.CoreBluetooth.Characteristic do
           indicate: boolean()
         }
 
-  @doc "Validates a complete immutable discovery value without protocol I/O."
+  @doc "Checks a characteristic."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%__MODULE__{} = value) when map_size(value) == 10, do: new(Map.from_struct(value))
 

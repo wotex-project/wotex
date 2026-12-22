@@ -28,7 +28,7 @@ defmodule Wotex.BLE.Peer do
           address_type: :public | :random
         }
 
-  @doc "Validates an adapter path, six-octet address and explicit public/random address type."
+  @doc "Checks the adapter, the address and its type."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%{adapter: adapter, address: address, address_type: type} = input) do
     cond do
