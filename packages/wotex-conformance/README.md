@@ -1,198 +1,191 @@
 # Wotex Conformance
 
-**Deterministic, subject-independent conformance evidence for W3C WoT libraries.**
+Test whether a library follows the W3C Web of Things standard, and get a report that
+others can check.
 
 [![Hex.pm](https://img.shields.io/hexpm/v/wotex_conformance.svg)](https://hex.pm/packages/wotex_conformance)
 [![HexDocs](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/wotex_conformance)
 [![CI](https://github.com/wotex-project/wotex/actions/workflows/ci.yml/badge.svg)](https://github.com/wotex-project/wotex/actions/workflows/ci.yml)
 [![License](https://img.shields.io/hexpm/l/wotex_conformance.svg)](https://github.com/wotex-project/wotex/blob/main/packages/wotex-conformance/LICENSE)
 
-[Installation](#installation) · [Evidence model](#evidence-model) ·
-[Quick start](#quick-start) · [External target protocol](#external-target-protocol) ·
-[Security boundary](#security-boundary) · [Development](#development) ·
-[License](#license)
+The package has 24 test cases: 16 for Thing Descriptions 1.1 and 8 for Thing Models 1.1. It
+runs your library in a separate program, compares the answers and writes a report. The
+library can be in any language.
 
----
-
-`wotex_conformance` owns versioned claims, immutable vectors, verified corpora,
-an external target protocol, result classification, and canonical evidence
-reports. It never links the subject under test into its production dependency
-graph: the consumer supplies a content-addressed subject archive and an adapter
-executable.
-
-The bundled baselines contain sixteen Thing Description 1.1 vectors and eight
-Thing Model 1.1 vectors. Each is claim-scoped synthetic evidence; corpus size
-is not a whole-standard conformance or interoperability claim. Negative vectors
-expect the bounded rejection identifiers an implementation emits for the cited
-clause, not invented codes.
+A good report means that these cases passed for this exact file. It is not a W3C
+certificate, and 24 cases do not cover the whole standard.
 
 ## Installation
 
 Wotex Conformance 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through
 Elixir 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
 in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
-Add it to your dependencies:
 
 ```elixir
 def deps do
-  [{:wotex_conformance, "~> 0.1"}]
+  [
+    {:wotex_conformance, "~> 0.1"}
+  ]
 end
 ```
 
-## Evidence model
+## 1. Write an adapter
 
-A report establishes only the exact tuple it records: claim and standards
-revision, vector digest, corpus digest, subject identity and archive digest,
-target protocol, bounded environment metadata, observation digest, and result.
-It is not a package-wide interoperability or W3C certification claim.
+The adapter is a small program between this package and your library. For each test case
+it starts, reads one question as a line of JSON, writes one answer and stops.
 
-| Status | Meaning |
-|--------|---------|
-| `pass` | The target observation canonically equals the runner-owned expectation. |
-| `fail` | The target produced a valid but different observation. |
-| `unsupported` | The target explicitly declined the bounded operation. |
-| `not_run` | Selection excluded the vector. |
-| `infrastructure_error` | Archive verification or target execution prevented evaluation. |
-
-Expected values and provenance never cross the target boundary. Reports retain
-expected and actual digests, not raw observations. An adapter derives its
-observation from the request alone, so a target that guesses by vector identity
-proves nothing.
-
-## Quick start
+This `adapter.exs` tests an Elixir library. It takes the compiled library from the archive
+that is being tested, so the report is about that file:
 
 ```elixir
-alias Wotex.Conformance.{Corpus, Runner, Subject}
+["--archive", archive] = System.argv()
+{:ok, files} = :erl_tar.extract(String.to_charlist(archive), [:memory, :compressed])
+
+for {path, beam} <- files, Path.extname(path) == ".beam" do
+  module = String.to_atom(Path.basename(path, ".beam"))
+  {:module, ^module} = :code.load_binary(module, path, beam)
+end
+
+%{"claim" => claim, "vector" => vector} = JSON.decode!(IO.binread(:line))
+%{"document" => document, "projection" => pointers} = vector["input"]
+
+find = fn pointer ->
+  pointer
+  |> String.split("/", trim: true)
+  |> Enum.map(&String.replace(String.replace(&1, "~1", "/"), "~0", "~"))
+  |> Enum.reduce_while({:ok, document}, fn
+    key, {:ok, %{} = map} when is_map_key(map, key) -> {:cont, {:ok, map[key]}}
+    key, {:ok, list} when is_list(list) -> {:cont, Enum.fetch(list, String.to_integer(key))}
+    _key, _ -> {:halt, :error}
+  end)
+end
+
+answer =
+  if claim["operation"] in ["thing_description.parse", "thing_description.validate"] do
+    actual =
+      case MyLibrary.check(document) do
+        :ok ->
+          found = for pointer <- pointers, {:ok, value} <- [find.(pointer)], do: {pointer, value}
+          %{"accepted" => true, "document" => Map.new(found)}
+
+        {:error, errors} ->
+          %{"accepted" => false, "errors" => Enum.sort_by(errors, &{&1["path"], &1["code"]})}
+      end
+
+    %{"outcome" => "observed", "actual" => actual, "codes" => []}
+  else
+    %{"outcome" => "unsupported", "codes" => ["operation_not_implemented"]}
+  end
+
+answer
+|> Map.merge(%{
+  "protocol" => "wotex.conformance.target",
+  "protocol_version" => "1.0",
+  "vector_id" => vector["id"]
+})
+|> JSON.encode!()
+|> IO.binwrite()
+```
+
+Replace `MyLibrary.check/1` with a call to your own library. Each error is a map with
+`code`, `phase` and `path`, such as
+`%{"code" => "schema_violation", "phase" => "schema", "path" => "/title"}`.
+
+If your library changes documents while reading them, look up the pointers in its result
+instead of in `document`. Otherwise you test the input and not your library.
+
+## 2. Run the test cases
+
+```elixir
+alias Wotex.Conformance
+alias Wotex.Conformance.{Artifact, Report, Subject}
 alias Wotex.Conformance.Target.External
 
-{:ok, corpus} = Corpus.load("priv/vectors/thing-description-1.1")
+archive = "/absolute/path/to/my_library.tar.gz"
+{:ok, digest} = Artifact.digest_file(archive)
 
 {:ok, subject} =
   Subject.from_map(%{
-    id: "example.thing-description",
+    id: "my-library",
     version: "1.2.3",
-    artifact_digest: "sha256:" <> String.duplicate("0", 64),
+    artifact_digest: digest,
     interface: %{"kind" => "archive_adapter", "revision" => "1"}
   })
 
+# Elixir needs to find Erlang and a few system tools.
+path = Enum.join([Path.dirname(System.find_executable("erl")), "/usr/bin", "/bin"], ":")
+
 {:ok, target} =
   External.from_map(%{
-    executable: "/absolute/path/to/elixir",
+    executable: System.find_executable("elixir"),
     args: ["/absolute/path/to/adapter.exs", "--archive", "{subject_archive}"],
-    artifact_path: "/absolute/path/to/subject.tar.gz"
+    artifact_path: archive,
+    environment: %{"PATH" => path, "ELIXIR_ERL_OPTIONS" => "+fnu"}
   })
 
+vectors = Application.app_dir(:wotex_conformance, "priv/vectors/thing-description-1.1")
+{:ok, corpus} = Conformance.load_corpus(vectors)
+
 {:ok, report} =
-  Runner.run(corpus, subject, target,
-    generated_at: ~U[2026-09-02 12:00:00Z],
-    environment: %{"runtime" => "otp-28", "mode" => "air_gapped"}
+  Conformance.run(corpus, subject, target,
+    generated_at: DateTime.utc_now(),
+    environment: %{"runtime" => "otp-29"},
+    select: {:ids, ["td11.parse.minimal", "td11.validate.missing-title"]}
   )
 ```
 
-Use `priv/vectors/thing-model-1.1` when the subject interface implements
-`thing_model.parse` and `thing_model.validate`. The two corpora remain
-independent so a subject can report exactly which document boundary it
-implements.
+Leave out `select` to run all cases. Use `thing-model-1.1` for Thing Models.
 
-Use the digest of the actual archive; the zero digest above only demonstrates
-the required wire shape.
+The adapter gets only the environment variables that you list. A value can
+have 1,024 bytes, which is often too little for your complete `PATH`. Do not put passwords
+there.
 
-## External target protocol
+## 3. Read the report
 
-`Wotex.Conformance.Target.External` starts one direct executable per selected
-vector—never a shell. It writes one canonical JSON request to standard input,
-collects one bounded JSON response from standard output, and enforces a timeout.
-The inherited operating-system environment is removed before explicitly
-configured non-sensitive values are applied.
+```elixir
+for result <- report.results, result.status != :not_run do
+  {result.vector_id, result.status, result.code}
+end
 
-Arguments may contain `{subject_archive}` to receive the verified absolute
-archive path. The target response must echo the vector ID and declare either an
-`observed` value or an `unsupported` outcome. The complete protocol and failure
-codes are specified in [`WCF.01`](../../docs/packages/wotex-conformance/specs/WCF.01-conformance-runner.md).
-
-### Normalized observations
-
-Vectors for `thing_description.parse`, `thing_description.validate`,
-`thing_model.parse`, and `thing_model.validate` declare their input as a
-document plus a projection of RFC 6901 JSON Pointers, and expect one normalized
-observation:
-
-```json
-{"accepted": true, "document": {"/title": "Minimal Thing"}}
+{:ok, json} = Report.encode(report)
 ```
 
-```json
-{
-  "accepted": false,
-  "errors": [{"code": "schema_violation", "phase": "schema", "path": "/title"}]
-}
-```
+| Status | Meaning |
+| --- | --- |
+| `pass` | The answer was correct |
+| `fail` | The answer was wrong |
+| `unsupported` | The adapter said that the library cannot do this |
+| `not_run` | You did not select this case |
+| `infrastructure_error` | The test itself did not work: a timeout, a crash or an answer in the wrong form |
 
-An accepted observation maps each declared pointer that resolves to its member
-value and omits the pointers that do not; an empty projection declares the whole
-accepted document. Rejection errors carry only bounded `code`, `phase`, and
-`path` identifiers, unique and sorted by path and code, because messages are not
-a stable interface. The projection travels to the target inside `vector.input`,
-so an independent adapter derives the observation from the request alone and
-never needs the runner-owned expectation. A non-normalized observation is an
-`infrastructure_error`, not a `fail`.
+The report contains digests of the tested file, the test cases and the answers. It does
+not contain the answers themselves. The adapter never sees the expected answer.
 
-## Security boundary
+## Safety
 
-Corpus loading rejects symbolic links, undeclared files, traversal, duplicate
-vector IDs, oversized inputs, and digest mismatches before invocation. Artifact
-verification streams a bounded regular file without extraction or subject code
-execution. Target output, execution time, arguments, and environment are
-bounded; keys suggesting credentials or secrets are rejected.
-
-The package starts no application callback or supervision tree, owns no
-database or persistent filesystem authority, reads no global configuration,
-and opens no network connection. I/O occurs only when a consumer explicitly
-loads a corpus, verifies an artifact, or runs an external target.
+The adapter is started directly, without a shell, with limits on time and output. It is
+not a sandbox: your library can still use files and the network. Run a library that you do
+not trust in a container.
 
 ## Development
 
-The [specification catalogue](../../docs/packages/wotex-conformance/specs/catalogue.yaml)
-and [completion contract](../../docs/packages/wotex-conformance/plans/wotex-conformance-completion.md)
-define independently implementable work, acceptance gates and remaining claim
-obligations.
-
-Run commands from the repository root; the
-[contributing guide](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md)
-describes the workflow and validation tiers.
+Run commands from the repository root:
 
 ```console
-mix pkg wotex-conformance test test/wotex/conformance/runner_test.exs  # one test file
-mix check.fast --package wotex-conformance                             # compile, format, Credo, tests
-mix pkg wotex-conformance check --no-retry                             # full gate
+mix pkg wotex-conformance test test/wotex/conformance/runner_test.exs
+mix check.fast --package wotex-conformance
+mix pkg wotex-conformance check --no-retry
 ```
 
-The full gate is the same as `WOTEX_PATH_DEPS=1 mix check --no-retry` inside
-`packages/wotex-conformance`. It compiles with warnings as errors, checks the
-lock and unused dependencies, formatting, `mix deps.audit` and `mix hex.audit`,
-Credo, Doctor, `mix docs --warnings-as-errors`, tests with the coverage floor
-(`mix coveralls`), Dialyzer, the boundary scan (`elixir bin/check_boundary.exs`)
-over the source tree and `git diff --check`, and runs two package checks. The
-archive check (`mix run --no-start bin/check_archive.exs`) builds
-one Hex archive, rejects documentation, task and development paths, runs the
-boundary scan (`bin/check_boundary.exs`) over the unpacked archive, compiles
-it outside the source tree and runs the archive-only consumer and external
-target fixtures. The application-free check
-(`mix run --no-start bin/check_application_free.exs`) proves the package
-defines no application callback. This package has no native build, software
-profile or container lane.
+The complete check also builds the package and tests it in a separate application.
 
-The
-[runtime compatibility evidence](../../docs/packages/wotex-conformance/provenance/runtime-compatibility.md)
-records the tested Elixir and Erlang/OTP cohorts and their limits. The
-[package input boundary](../../docs/packages/wotex-conformance/provenance/package-inputs.md)
-describes what enters the Hex archive; Markdown documentation reaches
-consumers through HexDocs.
-
-See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md),
-the [security policy](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-conformance/security.md), and [GOVERNANCE.md](https://github.com/wotex-project/wotex/blob/main/GOVERNANCE.md).
+| Read | For |
+| --- | --- |
+| [Specification](../../docs/packages/wotex-conformance/specs/WCF.01-conformance-runner.md) | Questions, answers, limits and errors |
+| [What the cases cover](../../docs/packages/wotex-conformance/provenance/assertion-inventory.md) | Each case and the part of the standard |
+| [Tested versions](../../docs/packages/wotex-conformance/provenance/runtime-compatibility.md) | Elixir and Erlang versions |
+| [Package contents](../../docs/packages/wotex-conformance/provenance/package-inputs.md) | What is in the published package |
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and
-[NOTICE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-conformance/NOTICE).
+[Apache-2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-conformance/LICENSE)

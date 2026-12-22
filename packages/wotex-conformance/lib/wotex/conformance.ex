@@ -1,22 +1,20 @@
 defmodule Wotex.Conformance do
   @moduledoc """
-  Subject-independent W3C Web of Things conformance evidence.
+  Runs W3C Web of Things test cases against a library and reports the results.
 
-  Use `Wotex.Conformance.Corpus` to load verified vectors,
-  `Wotex.Conformance.Target.External` to configure an isolated adapter, and
-  `Wotex.Conformance.Runner` to produce a `Wotex.Conformance.Report`.
+  | Step | Use |
+  | --- | --- |
+  | Load the test cases | `load_corpus/1` |
+  | Name the library file to test | `Wotex.Conformance.Subject` |
+  | Say how to start your adapter | `Wotex.Conformance.Target.External` |
+  | Run the cases | `run/4` |
+  | Read or save the result | `Wotex.Conformance.Report` |
 
-  `load_corpus/1` verifies a content-addressed corpus before any subject is
-  invoked. `run/4` then evaluates that corpus against one immutable
-  `Wotex.Conformance.Subject` through a consumer-supplied target adapter. The
-  runner retains expected values on its side of the protocol and reduces target
-  observations to digests before they become reportable results.
+  The tested library runs in its own program, so it does not become a dependency. That
+  program never receives the expected answers.
 
-  Evidence is scoped to the exact subject artifact, corpus, claim, vector,
-  protocol, and environment recorded by the report. A successful vector does
-  not imply package-wide conformance, certification, interoperability, or
-  stability. The library starts no application process and includes no tested
-  subject as a production dependency.
+  A report is about one file, these cases and this environment. It does not certify the
+  library or prove that it works with others.
   """
 
   alias Wotex.Conformance.{Corpus, Report, Runner, Subject}
