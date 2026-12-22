@@ -1,28 +1,21 @@
 # Wotex BACnet
 
-**Consumer-neutral BACnet interactions for W3C Web of Things consumers.**
+Read, write and follow values on BACnet/IP devices, such as heating, ventilation and lighting controllers.
 
 [![Hex.pm](https://img.shields.io/hexpm/v/wotex_bacnet.svg)](https://hex.pm/packages/wotex_bacnet)
 [![HexDocs](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/wotex_bacnet)
 [![CI](https://github.com/wotex-project/wotex/actions/workflows/ci.yml/badge.svg)](https://github.com/wotex-project/wotex/actions/workflows/ci.yml)
 [![License](https://img.shields.io/hexpm/l/wotex_bacnet.svg)](https://github.com/wotex-project/wotex/blob/main/packages/wotex-bacnet/LICENSE)
 
-[Installation](#installation) ·
-[Implemented profile](#implemented-profile) ·
-[Quick start](#quick-start) ·
-[Wotex contract](#wotex-contract) ·
-[Development](#development) ·
-[Software contract](#software-implementation-contract)
-
----
+This package is a BACnet client written in Elixir. It reads and writes object Properties,
+finds devices on the network and subscribes to changes. You can use it directly or
+through a Thing Description. It needs no native program.
 
 ## Installation
 
 Wotex BACnet 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through
 Elixir 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
 in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
-Add it to your dependencies; Hex resolves `wotex` and
-`wotex_runtime` from the package's own requirements:
 
 ```elixir
 def deps do
@@ -32,179 +25,150 @@ def deps do
 end
 ```
 
-## Implemented profile
-
-The production client runs in Elixir/OTP using pinned BACstack 0.0.1. It requires
-no Python runtime, native executable or NIF. Independent C-stack processes belong
-only to explicit software fixtures. ReadProperty and WriteProperty use the same
-BEAM transport and codec ownership. `Value` provides
-explicit scalar conversion for declared Form types and retains native tags. The adapter accepts only
-matching acknowledgments and retains tagged values. Abort, Error, Reject,
-missing ACK and wrong object/property/index all fail. `Address` preserves array
-index zero and explicit priorities. `IPv4` owns the complete stack with zero APDU
-retries; `BACstack` borrows an already supervised Client and never stops it.
-
-The owned UDP transport admits at most eight datagrams across its complete
-receive pipeline. Credits return after client consumption; 100 milliseconds of
-credit starvation closes the stack with `:slow_consumer`. Borrowed Runtime COV
-requires `receive_policy: :wotex_bounded` and a verified live Wotex ingress
-transport. Native borrowed read/write defaults to `:consumer_managed` and makes
-no claim about the consumer's receive queues.
-
-## Quick start
+## Connect
 
 ```elixir
-{:ok, address} = Wotex.BACnet.Address.new(%{
-  object_type: :analog_output, instance: 0, property: :present_value
-})
-{:ok, session} = Wotex.BACnet.connect(
-  client: Wotex.BACnet.IPv4,
-  local_ip: {192, 0, 2, 10}, local_port: 47809,
-  destination: {{192, 0, 2, 20}, 47808}, timeout: 3000
-)
-try do
-  Wotex.BACnet.send(session, Map.put(Map.from_struct(address), :type, :read_property))
-after
-  Wotex.BACnet.disconnect(session)
-end
+{:ok, session} =
+  Wotex.BACnet.connect(
+    client: Wotex.BACnet.IPv4,
+    local_ip: {192, 0, 2, 10},
+    local_port: 47_809,
+    destination: {{192, 0, 2, 20}, 47_808},
+    discovery: %{destination: {{192, 0, 2, 255}, 47_808}, timeout_ms: 1000, max_devices: 50},
+    timeout: 3000
+  )
 ```
 
-Use an IP assigned to a broadcast-capable interface. Upstream BACstack does not
-support binding a loopback interface; explicit `local_ip: :none` binds all
-interfaces and is provided for isolated fixtures. It is never selected by default.
-For borrowed clients, writes require `writes: true`; the consumer must disable
-BACstack retries itself. A timeout cannot retract an emitted APDU or cancel a pending request held by
-a raw borrowed BACstack Client. The owned `IPv4` adapter checks caller liveness
-and the absolute deadline again before transmission.
+`local_ip` is the address of your own network interface, and `destination` is the device.
+A session talks to one device; open one for each. `discovery` is only needed to search
+for devices.
 
-Native helpers provide typed single-Property access, sequential batches of up
-to 64 distinct Properties, and bounded Who-Is discovery with an explicitly
-configured destination. Discovery results never replace the configured route.
+You cannot use `127.0.0.1` as `local_ip`. For tests on one machine, use
+`local_ip: :none`, which listens on every interface.
 
-Object and Property Change of Value (COV) subscriptions support finite leases,
-renewal, confirmed and unconfirmed reports, finite receiver queues, and cancellation.
-The WBA-S03a owned ingress bound covers suspended stack owners and clients;
-the consumption window also bounds packets waiting before the COV receiver.
-They require the owned `IPv4` client or a verified Wotex stack wrapper; a raw
-borrowed BACstack Client supports read/write operations only. Native and real
-Runtime lifecycle tests exercise COV ownership. The independent C fixture tests
-object and Property COV, discovery, batch reads, priority release and
-acknowledgment loss. Property tests include the public Runtime observation path.
-Receiver-death stress covers 100 cycles with another association retained.
-The complete WBA-P06 software workflow is accepted for the source, peers and
-toolchains recorded in executable evidence. A separate archive lane rebuilds
-exact core, Runtime and BACnet archives and exercises an isolated reference
-consumer without live-source fallback. Routing/BBMD, MS/TP and BACnet/SC are
-unsupported.
+## Read and write
 
-## Wotex contract
+In BACnet a device has objects, such as "analog output 0", and each object has
+Properties, such as its present value:
 
-This is an ordinary Mix library, with no Application callback or implicit runtime
-work on dependency load. The consumer supplies credentials, routing policy and
-supervision. Telemetry uses `[:wotex, :bacnet, :request, :stop]`, with bounded status
-metadata and duration in native monotonic units; no credentials or values.
-Library-generated errors contain structured, bounded diagnostics; custom clients
-are responsible for keeping their Error details bounded and free of secrets.
-Unknown Form extension terms survive mapping. These development APIs are not yet stable or certified.
+```elixir
+{:ok, reading} = Wotex.BACnet.read_property(session, :analog_output, 0, :present_value)
+21.5 = reading.value
 
-The compatibility callbacks are `capabilities/0`, `connect/1`, `send/2`,
-`receive/2`, `disconnect/1`, `health_check/1`, `subscribe/2`, `unsubscribe/2`.
-`send/2` returns the correlated operation result synchronously. No separate
-receive queue is fabricated; `receive/2` is unsupported. `health_check/1`
-requires a probe, while `health_check/2` performs an explicit validated read.
-Subscriptions return an opaque handle bound to the original native session. Callback names alone do not establish consumer behavioral parity.
-Consumer integration requires separate differential and interoperability evidence.
+{:ok, setpoint} = Wotex.BACnet.Value.encode(22.0, %{"@type" => "bacv:Real"})
+:ok = Wotex.BACnet.write_property(session, :analog_output, 0, :present_value, setpoint)
+```
 
-`profile/0` returns the native read/write Runtime profile. `profile(:ip_cov)`
-adds Property observation through a consumer-owned Runtime subscription. Forms
-that omit `contentType` retain that omission; explicit content types are rejected
-because this profile supplies native values rather than a serialization codec.
-Runtime request tests preserve false, zero, empty values, typed metadata and
-request identity, and reject positive replies that arrive after the deadline.
+Every value has a BACnet type, here a real number. You always give the type when you
+write, by its name in the BACnet vocabulary for Thing Descriptions.
 
-See [implemented profile](../../docs/packages/wotex-bacnet/specs/WBA.03-implemented-profile.md),
-[primary sources](../../docs/packages/wotex-bacnet/provenance/primary-sources.md) and
-[executable evidence](../../docs/packages/wotex-bacnet/provenance/executable-evidence.md).
+`Wotex.BACnet.read_properties/4` reads up to 64 Properties of an object, one after
+another. If one fails, you get an error instead of part of the values.
+
+To write with a priority, or to read one element of an array, use `Wotex.BACnet.send/2`:
+
+```elixir
+{:ok, :written} =
+  Wotex.BACnet.send(session, %{
+    type: :write_property,
+    object_type: :analog_output,
+    instance: 0,
+    property: :present_value,
+    priority: 8,
+    value: setpoint
+  })
+```
+
+An accepted write does not prove that anything moved. If a write fails with
+`effect: :unknown`, for example after a timeout, the device may still have carried it out.
+Read the value before you try again; the package never repeats a write.
+
+## Find devices
+
+```elixir
+{:ok, devices} = Wotex.BACnet.who_is(session)
+```
+
+Each entry has the device's number (`instance`) and address (`source`). Any device on the
+network can answer, so check an address before you connect to it. The current session
+keeps talking to its own device.
+
+## Follow a value
+
+```elixir
+{:ok, subscription} =
+  Wotex.BACnet.subscribe(session, %{
+    type: :cov,
+    device_instance: 123,
+    object_type: :analog_output,
+    instance: 0,
+    lifetime: 300,
+    renew: true,
+    receiver: self()
+  })
+
+reference = subscription.reference
+
+receive do
+  {:wotex_bacnet, ^reference, {:ok, values, _metadata}} -> values
+  {:wotex_bacnet, ^reference, {:error, error}} -> error
+end
+
+:ok = Wotex.BACnet.unsubscribe(session, subscription)
+:ok = Wotex.BACnet.disconnect(session)
+```
+
+This is BACnet's Change of Value (COV). A subscription lasts `lifetime` seconds, and
+`renew: true` extends it. An error is always the last message.
+
+Use `type: :cov_property` with a `property` to follow one Property. Not every device
+supports it.
+
+## Use a BACstack client that you already have
+
+`Wotex.BACnet.BACstack` works with a BACstack client that you started yourself, and never
+stops it. Turn off its retries, and pass `writes: true` if it may write. It can only read
+and write, unless it runs on this package's own transport.
+
+## Use a Thing Description
+
+`Wotex.BACnet.Transport` connects the package to `wotex_runtime`:
+
+| Profile | Supports |
+| --- | --- |
+| `Wotex.BACnet.profile()` | Reading and writing Properties |
+| `Wotex.BACnet.profile(:ip_cov)` | The same plus observing Properties |
+
+Forms must not contain `contentType`, because values are BACnet values, not JSON. The
+[integration specification](../../docs/packages/wotex-bacnet/specs/WBA.06-wotex-integration.md)
+describes the Forms.
+
+## Not supported
+
+Routing between BACnet networks, BBMD, MS/TP and BACnet/SC. The package has been tested
+with an independent BACnet implementation in software, not with physical devices, and is
+not certified.
 
 ## Development
 
-Run commands from the repository root; the
-[contributing guide](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md)
-describes the workflow and validation tiers.
+Run commands from the repository root:
 
 ```console
-mix pkg wotex-bacnet test test/wotex/bacnet/value_test.exs  # one test file
-mix check.fast --package wotex-bacnet                       # compile, format, Credo, tests
-mix pkg wotex-bacnet check --no-retry                       # full gate
-mix native.lint --package wotex-bacnet                      # clang-format on changed C/C++ lines
-mix native.test --package wotex-bacnet                      # native tests
+mix pkg wotex-bacnet test test/wotex/bacnet/value_test.exs
+mix check.fast --package wotex-bacnet
+mix pkg wotex-bacnet check --no-retry
 ```
 
-The full gate also checks the first-party C and C++ code: clang-format on the
-changed lines, clang-tidy and the native tests, built in a cached workspace
-outside the repository; see [Native code](https://github.com/wotex-project/wotex/blob/main/docs/guides/development.md#native-code).
+The ordinary tests need a C compiler (`cc`) but no device.
 
-The full gate is the same as `WOTEX_PATH_DEPS=1 mix check --no-retry` inside
-`packages/wotex-bacnet`. It compiles with warnings as errors, checks the lock
-and unused dependencies, formatting, `mix deps.audit` and `mix hex.audit`,
-Credo, Doctor, `mix docs --warnings-as-errors` (in the `docs` environment),
-tests with the coverage floor (`mix coveralls`), Dialyzer and
-`git diff --check`, then runs `bin/check_archive.exs` and
-`bin/check_application_free.exs`. The archive check builds the exact `wotex`,
-`wotex_runtime` and `wotex_bacnet` archives from `packages/` without path
-dependencies and exercises an isolated reference consumer against them; the
-second check proves that the package defines no Application callback.
-
-The ordinary test run needs a POSIX C11 compiler (`cc`): the software-fixture
-command guardian in `test/interop/native/` is compiled and exercised by
-`test/software/command_test.exs`. Tests tagged `interop`, `software`,
-`hardware` or `peer_shutdown` are excluded; they need the independent peer and
-fail if selected without it.
-
-### Software peer lane
-
-The independent BACnet C-stack peer is an explicit lane, outside the gate and
-the archive evidence. Pass a disposable absolute directory outside
-`packages/wotex-bacnet`:
-
-```console
-mix pkg wotex-bacnet wotex.software.build --workspace /absolute/disposable/dir
-mix pkg wotex-bacnet wotex.software.run --workspace /absolute/disposable/dir
-```
-
-The build needs Docker, `cc` (or `$CC`), `curl` and network access. It
-verifies the locked BACstack Hex archive and the pinned C-stack source archive
-from `priv/fixtures/software-sources-v1.json`, builds normal and ASan/UBSan
-peers in a Linux image from `test/interop/cstack/Dockerfile.software` and
-writes a verified manifest into the workspace. The run needs Docker and that
-built workspace; it runs the shared and terminal-shutdown suites against both
-peers in owned containers and records cleanup receipts. The fully qualified
-task names are `wotex.bacnet.software.build` and `wotex.bacnet.software.run`;
-`test/interop/build_software.sh` and `run_software.sh` are thin delegates.
-No production native build exists for this BEAM client.
-
-## Software implementation contract
-
-The [ordered implementation sequence](../../docs/packages/wotex-bacnet/plans/software-implementation.md)
-and [specifications](https://github.com/wotex-project/wotex/tree/main/docs/packages/wotex-bacnet/specs) define the accepted software
-profile with exact behavior, limits, failure transitions and acceptance scenario
-families. Acceptance is limited to the source, dependency, fixture and toolchain
-identities in executable evidence. Required software peers are separate from
-physical-device tests.
-
-The [WBA.05 standalone client contract](../../docs/packages/wotex-bacnet/specs/WBA.05-standalone-client-and-preservation.md)
-records required native APIs, preserved protocol assets and concrete specified
-fixtures. The concrete standalone corpus has local executable bindings and the
-independent peer matrix is recorded separately in executable evidence.
-
-The [specification catalogue](../../docs/packages/wotex-bacnet/specs/catalogue.yaml) distinguishes implemented
-software profiles from separately scoped nonclaims. The [Wotex integration contract](../../docs/packages/wotex-bacnet/specs/WBA.06-wotex-integration.md)
-defines explicit Runtime profiles, route/value/error boundaries and real
-ConsumedThing acceptance tests. It does not claim hardware, BTL or
-full BACnet conformance, or downstream consumer parity.
+| Read | For |
+| --- | --- |
+| [Implemented profile](../../docs/packages/wotex-bacnet/specs/WBA.03-implemented-profile.md) | What works, in detail |
+| [Client](../../docs/packages/wotex-bacnet/specs/WBA.05-standalone-client-and-preservation.md) | Every operation, its limits and errors |
+| [Security](../../docs/packages/wotex-bacnet/security.md) | BACnet/IP has no encryption or login |
+| [Test lanes](../../docs/packages/wotex-bacnet/test-lanes.md) | Testing with an independent device |
+| [Evidence](../../docs/packages/wotex-bacnet/provenance/executable-evidence.md) | What was tested, and where |
 
 ## License
 
-Wotex BACnet is released under Apache-2.0. See
-[LICENSE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-bacnet/LICENSE) and
-[NOTICE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-bacnet/NOTICE).
+[Apache-2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-bacnet/LICENSE)

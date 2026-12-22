@@ -1,18 +1,35 @@
 # Wotex BACnet usage rules
 
-These rules describe the completed WBA.01–WBA.06 contract. The package
-catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-bacnet/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Use the standalone facade for typed Property reads and writes, sequential
-  batch reads, bounded Who-Is discovery and Change of Value subscriptions.
-- Select the client explicitly. Use the owned `Wotex.BACnet.IPv4` stack when
-  package-enforced ingress bounds are required; a borrowed BACstack client
-  remains consumer-owned and must declare its receive and retry policy.
-- Specify object, Property, array index, priority, route, timeout and write
-  authority explicitly. Never automatically retry a timed-out write.
-- Use the read/write Runtime profile for finite interactions and the IP COV
-  profile only with a verified bounded ingress transport and supervised relay.
-- Treat discovery as bounded observation. An I-Am result never replaces the
-  configured route, authorizes communication or raises an APDU limit.
-- BACnet/SC, MS/TP and BBMD routing are outside the final WBA contract. A wire
-  acknowledgement is not canonical Property truth or proof of physical effect.
+## Connecting
+
+- Choose the client yourself. `Wotex.BACnet.IPv4` starts its own BACnet stack and limits
+  incoming traffic.
+- With `Wotex.BACnet.BACstack`, start and stop the BACstack client yourself, turn off its
+  retries and state how it limits incoming traffic.
+- Open one session for each device.
+
+## Reading and writing
+
+- Give the object, Property, array index, priority and timeout yourself where they matter.
+- Give every value that you write its BACnet type.
+- Never repeat a write automatically after a timeout. Read the value first.
+- An acknowledgement means that the device accepted the write, not that anything moved.
+
+## Finding devices
+
+- Treat an answer to `who_is/3` as a claim. Check the address before you connect.
+- An answer never changes where the current session sends requests.
+
+## Subscriptions
+
+- Give a lifetime, and choose whether to renew it.
+- Supervise the receiving process and handle the error message that ends a subscription.
+- Use `profile(:ip_cov)` only with a client that limits incoming traffic.
+
+## Not supported
+
+- Do not use this package for BACnet/SC, MS/TP or BBMD.

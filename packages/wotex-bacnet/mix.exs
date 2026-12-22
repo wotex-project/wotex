@@ -131,6 +131,7 @@ defmodule WotexBACnet.MixProject do
         [
           "README.md",
           "CHANGELOG.md",
+          "../../docs/packages/wotex-bacnet/test-lanes.md",
           "../../docs/packages/wotex-bacnet/security.md"
         ] ++
           Path.wildcard("../../docs/packages/wotex-bacnet/{specs,plans,provenance}/*.md") ++

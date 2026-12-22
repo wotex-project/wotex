@@ -1,25 +1,28 @@
 defmodule Wotex.BACnet do
   @moduledoc """
-  Executes bounded BACnet operations through an explicitly selected client.
+  Reads, writes and follows values on BACnet/IP devices.
 
-  `Wotex.BACnet` is the package entry point for connection lifecycle and native
-  BACnet requests. `connect/1` validates client configuration and returns a
-  `Wotex.BACnet.Session`; `send/2` accepts the supported request maps; and
-  `disconnect/1` releases only the resources represented by that session.
-  `with_connection/2` provides the same lifecycle with deterministic cleanup.
+  Open a session with `connect/1` and close it with `disconnect/1`, or let
+  `with_connection/2` do both. `Wotex.BACnet.IPv4` starts its own BACnet stack, and
+  `Wotex.BACnet.BACstack` uses one that you already run.
 
-  ## Execution boundary
+  | To | Call |
+  | --- | --- |
+  | Read a Property | `read_property/4` |
+  | Read several Properties | `read_properties/4` |
+  | Write a Property | `write_property/5` |
+  | Use a priority or array index | `send/2` |
+  | Find devices | `who_is/3` |
+  | Follow changes | `subscribe/2`, `unsubscribe/2` |
+  | Check that a device answers | `health_check/2` |
 
-  The consumer selects the `Wotex.BACnet.Client` implementation, supplies
-  addressing and timeouts, and owns credentials, authorization, supervision,
-  and routing policy. Loading this module performs no network operation.
-  Native helpers provide single and sequential Property reads, writes, and
-  explicit Who-Is discovery. `subscribe/2` establishes finite object or Property
-  Change of Value (COV) subscriptions through a supported client. `profile/0`
-  and `profile/1` declare the corresponding Runtime Property operations.
-  `receive/2` remains unsupported; `health_check/2` requires an explicit probe.
-  A successful BACnet exchange is protocol evidence only;
-  it does not establish canonical Property state or authorization.
+  `Wotex.BACnet.Transport` reads, writes and observes Properties for a ConsumedThing.
+
+  An accepted write does not prove that it had a physical effect. Writes are never
+  repeated. If one fails with `effect: :unknown`, read the value before you try again.
+
+  Each request emits `[:wotex, :bacnet, :request, :stop]` with its duration and status,
+  without values or credentials. Loading the package starts nothing.
   """
 
   import Kernel, except: [send: 2]
@@ -27,7 +30,7 @@ defmodule Wotex.BACnet do
   alias Wotex.BACnet.{Error, NativeCall, PortCall, Session, Subscription}
   @operations [:read_property, :write_property]
 
-  @doc "Reports the operations implemented by this library's validated client boundary."
+  @doc "Lists the operations and limits of this package."
   @spec capabilities() :: %{
           operations: [:read_property | :write_property, ...],
           transport: :explicit_client,
@@ -56,14 +59,14 @@ defmodule Wotex.BACnet do
       discovery_capable: false
     }
 
-  @doc "Returns the pure native read/write Runtime profile; it performs no discovery or startup."
+  @doc "Returns the `:ip` Runtime profile: reading and writing Properties."
   @spec profile() :: Wotex.Runtime.BindingProfile.t()
   def profile do
     {:ok, profile} = profile(:ip)
     profile
   end
 
-  @doc "Returns an explicit native Property profile, with optional COV observations."
+  @doc "Returns a Runtime profile. `:ip_cov` adds observing Properties to `:ip`."
   @spec profile(term()) :: {:ok, Wotex.Runtime.BindingProfile.t()} | {:error, Error.t()}
   def profile(mode) when mode in [:ip, :ip_cov] do
     operations = [:readproperty, :writeproperty]
@@ -81,7 +84,7 @@ defmodule Wotex.BACnet do
 
   def profile(_), do: {:error, Error.new(:unsupported_profile)}
 
-  @doc "Opens the supplied client module; absent transport fails explicitly."
+  @doc "Opens a session with the module in `:client`. The other options belong to that client."
   @spec connect(term()) :: {:ok, Session.t()} | {:error, Error.t()}
   def connect(opts) when is_list(opts) do
     if Keyword.keyword?(opts), do: open(opts), else: {:error, Error.new(:invalid_options)}
@@ -89,7 +92,7 @@ defmodule Wotex.BACnet do
 
   def connect(_), do: {:error, Error.new(:invalid_options)}
 
-  @doc "Validates and executes one operation without implicit retry."
+  @doc "Sends one request. It is never repeated."
   @spec send(Session.t(), map()) :: {:ok, term()} | {:error, Error.t()}
   def send(%Session{timeout: timeout} = session, message)
       when is_integer(timeout) and timeout in 1..60_000,
@@ -131,7 +134,7 @@ defmodule Wotex.BACnet do
 
   def send_deadline(_, _, _), do: {:error, Error.new(:invalid_message)}
 
-  @doc "Releases the explicit handle; the client owns idempotent transport cleanup."
+  @doc "Closes the session."
   @spec disconnect(Session.t()) :: :ok | {:error, Error.t()}
   def disconnect(%Session{} = session) do
     case PortCall.invoke(session.client, :disconnect, [session.handle]) do
@@ -141,7 +144,7 @@ defmodule Wotex.BACnet do
     end
   end
 
-  @doc "Runs work with guaranteed handle cleanup when the function returns or raises."
+  @doc "Opens a session, runs the function and closes the session, even if the function raises."
   @spec with_connection(keyword(), (Session.t() -> term())) :: term()
   def with_connection(opts, fun) when is_function(fun, 1) do
     with {:ok, session} <- connect(opts) do
@@ -153,13 +156,13 @@ defmodule Wotex.BACnet do
     end
   end
 
-  @doc "Reads one entire Property as a validated native BACnet value."
+  @doc "Reads one Property."
   @spec read_property(Session.t(), atom() | 0..1023, 0..4_194_302, atom() | 0..4_194_303) ::
           {:ok, Encoding.t() | [Encoding.t()]} | {:error, Error.t()}
   def read_property(session, object, instance, property),
     do: Wotex.BACnet.NativeHelpers.read_property(session, object, instance, property)
 
-  @doc "Writes one entire Property without a priority override, requiring its matching ACK."
+  @doc "Writes one Property without a priority, and waits for the device to accept it."
   @spec write_property(
           Session.t(),
           atom() | 0..1023,
@@ -170,27 +173,27 @@ defmodule Wotex.BACnet do
   def write_property(session, object, instance, property, value),
     do: Wotex.BACnet.NativeHelpers.write_property(session, object, instance, property, value)
 
-  @doc "Reads 1..64 distinct Properties sequentially under one admission slot and deadline."
+  @doc "Reads 1 to 64 Properties, one after another within one timeout. All succeed, or it fails."
   @spec read_properties(Session.t(), atom() | 0..1023, 0..4_194_302, [atom() | 0..4_194_303]) ::
           {:ok, %{non_neg_integer() => Encoding.t() | [Encoding.t()]}} | {:error, Error.t()}
   def read_properties(session, object, instance, properties),
     do: Wotex.BACnet.NativeHelpers.read_properties(session, object, instance, properties)
 
-  @doc "Collects finite Who-Is observations without changing the configured route."
+  @doc "Finds devices, optionally with numbers from `low` to `high`. Needs the `:discovery` option."
   @spec who_is(Session.t(), non_neg_integer() | nil, non_neg_integer() | nil) ::
           {:ok, [Wotex.BACnet.Device.t()]} | {:error, Error.t()}
   def who_is(session, low_limit \\ nil, high_limit \\ nil),
     do: Wotex.BACnet.NativeDiscovery.who_is(session, low_limit, high_limit)
 
-  @doc "Unsolicited receive requires a separately graduated subscription transport."
+  @doc "Always returns an error. Use `subscribe/2` to receive changes."
   @spec receive(term(), term()) :: {:error, Error.t()}
   def receive(_, _), do: {:error, Error.new(:not_supported)}
 
-  @doc "No fabricated liveness result is returned without a protocol probe."
+  @doc "Always returns an error, because checking a device needs a Property. Use `health_check/2`."
   @spec health_check(term()) :: {:error, Error.t()}
   def health_check(_), do: {:error, Error.new(:probe_required)}
 
-  @doc "Reports healthy only after a validated explicit ReadProperty probe succeeds."
+  @doc "Checks that a device answers by reading the Property you name."
   @spec health_check(term(), term()) :: {:ok, :healthy} | {:error, Error.t()}
   def health_check(%Session{timeout: timeout} = session, %{type: :read_property} = probe)
       when is_integer(timeout) and timeout in 1..60_000 do
@@ -209,7 +212,7 @@ defmodule Wotex.BACnet do
 
   def health_check(_, _), do: {:error, Error.new(:invalid_health_probe)}
 
-  @doc "Establishes a finite native COV subscription through the selected client."
+  @doc "Follows an object or Property for a limited time. See `Wotex.BACnet.COVRequest`."
   @spec subscribe(term(), term()) :: {:ok, Subscription.t()} | {:error, Error.t()}
   def subscribe(%Session{timeout: timeout} = session, request)
       when is_integer(timeout) and timeout in 1..60_000,
@@ -222,7 +225,7 @@ defmodule Wotex.BACnet do
   def subscribe_deadline(session, request, deadline),
     do: Wotex.BACnet.NativeSubscription.open(session, request, deadline)
 
-  @doc "Cancels through the original client and validates the opaque subscription handle."
+  @doc "Ends a subscription. Use the session that created it."
   @spec unsubscribe(term(), term()) :: :ok | {:error, Error.t()}
   def unsubscribe(%Session{client: client, timeout: timeout} = session, subscription)
       when is_atom(client) and not is_nil(client) and is_integer(timeout) and

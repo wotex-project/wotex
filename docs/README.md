@@ -273,6 +273,7 @@ BACnet/SC are not supported.
 [Package README](../packages/wotex-bacnet/README.md) ·
 [implemented profile](packages/wotex-bacnet/specs/WBA.03-implemented-profile.md) ·
 [security](packages/wotex-bacnet/security.md) ·
+[test lanes](packages/wotex-bacnet/test-lanes.md) ·
 [evidence](packages/wotex-bacnet/provenance/executable-evidence.md) ·
 [completion plan](packages/wotex-bacnet/plans/software-implementation.md)
 
