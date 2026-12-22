@@ -5,6 +5,10 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
   The consumer serializes routing and supplies verified observations. These
   values start no process, authenticate no observation and prove no cleanup.
   A stopped generation is terminal; replacement requires a new admitted Plan.
+
+  When two observations share a service, close only the handle of the owner that is
+  leaving. A replacement observation needs its own identity and credentials, and the
+  old receiver must be told that continuity was lost.
   """
 
   alias Wotex.Runtime.Implementation.{Admission, Error, Grammar, InstanceKey, Plan}
