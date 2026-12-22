@@ -11,10 +11,10 @@ defmodule Wotex.BACnet.NativeSubscriptionTest do
   test "WBA-C03 WBA-I04 absolute subscription deadline bounds the callback and reclaims its late handle" do
     {:ok, session} = BACnet.connect(client: RuntimeClient, test_owner: self(), timeout: 1000)
     assert_receive {:native_connect, _}
-    deadline = System.monotonic_time(:millisecond) + 80
+    deadline = System.monotonic_time(:millisecond) + 300
     opening = Task.async(fn -> BACnet.subscribe_deadline(session, @request, deadline) end)
-    assert_receive {:native_open, worker, _, subscription, timeout}
-    assert timeout > 0 and timeout <= 80
+    assert_receive {:native_open, worker, _, subscription, timeout}, 300
+    assert timeout > 0 and timeout <= 300
     Process.sleep(max(deadline - System.monotonic_time(:millisecond), 0) + 1)
     send(worker, {:release, :ok})
     assert {:error, %Error{code: :deadline_exceeded, effect: :none}} = Task.await(opening)

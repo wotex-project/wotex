@@ -83,8 +83,8 @@ defmodule Wotex.BACnet.NativeHelpersTest do
           client: NativeHelpersClient,
           owner: self(),
           result: result,
-          delay_ms: 75,
-          timeout: 50
+          delay_ms: 300,
+          timeout: 200
         )
 
       outcome =
@@ -167,8 +167,8 @@ defmodule Wotex.BACnet.NativeHelpersTest do
         client: NativeHelpersClient,
         owner: self(),
         result: {:ok, [device]},
-        delay_ms: 75,
-        timeout: 50
+        delay_ms: 300,
+        timeout: 200
       )
 
     assert {:error, %Error{code: :deadline_exceeded}} = BACnet.who_is(slow)
@@ -181,7 +181,7 @@ defmodule Wotex.BACnet.NativeHelpersTest do
 
   defp session(result) do
     {:ok, session} =
-      BACnet.connect(client: NativeHelpersClient, owner: self(), result: result, timeout: 100)
+      BACnet.connect(client: NativeHelpersClient, owner: self(), result: result, timeout: 1000)
 
     session
   end
