@@ -46,7 +46,7 @@ defmodule Wotex.Conformance.Value do
     end
   end
 
-  @doc "Validates a bounded identifier, with optional `:max_bytes` and `:pattern` limits."
+  @doc "Checks an ID. You can set its length (`:max_bytes`) and form (`:pattern`)."
   @spec validate_identifier(term(), String.t(), keyword()) ::
           {:ok, String.t()} | {:error, Error.t()}
   def validate_identifier(value, field, options \\ []) do

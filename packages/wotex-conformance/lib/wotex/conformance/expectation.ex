@@ -21,7 +21,7 @@ defmodule Wotex.Conformance.Expectation do
 
   @type t :: %__MODULE__{operator: :exact, value: Value.json_value(), digest: String.t()}
 
-  @doc "Constructs an exact-match expectation from decoded vector data."
+  @doc "Makes an expectation from a map. The answer must be exactly the same."
   @spec from_map(map()) :: {:ok, t()} | {:error, Error.t()}
   def from_map(input) when is_map(input) do
     with :ok <- Input.only_keys(input, ~w(operator value)),

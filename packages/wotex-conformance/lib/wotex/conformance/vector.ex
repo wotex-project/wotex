@@ -34,7 +34,7 @@ defmodule Wotex.Conformance.Vector do
           tags: [String.t()]
         }
 
-  @doc "Validates decoded vector data and derives its canonical digest."
+  @doc "Makes a test from a map and calculates its digest."
   @spec from_map(map()) :: {:ok, t()} | {:error, Error.t()}
   def from_map(input) when is_map(input) do
     with :ok <-

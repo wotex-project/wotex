@@ -104,7 +104,7 @@ defmodule Wotex.Conformance.Result do
     {:error, Error.new(:invalid_result_status, :result, "result status is not supported")}
   end
 
-  @doc "Serializes a result, optionally omitting its evidence digest."
+  @doc "Returns the result as a map, with or without its digest."
   @spec to_map(t(), keyword()) :: map()
   def to_map(%__MODULE__{} = result, options \\ []) do
     map = %{

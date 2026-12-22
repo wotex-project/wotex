@@ -21,7 +21,7 @@ defmodule Wotex.Conformance.Subject do
           interface: %{String.t() => Value.json_value()}
         }
 
-  @doc "Constructs an immutable subject identity from decoded input."
+  @doc "Makes a subject from a map: the archive that is tested."
   @spec from_map(map()) :: {:ok, t()} | {:error, Error.t()}
   def from_map(input) when is_map(input) do
     with :ok <- Input.only_keys(input, ~w(id version artifact_digest interface)),

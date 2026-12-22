@@ -55,7 +55,7 @@ defmodule Wotex.Conformance.Error do
           details: map()
         }
 
-  @doc "Returns the closed conformance error phase vocabulary."
+  @doc "Lists the phases in which an error can occur."
   @spec phases() :: [phase(), ...]
   def phases, do: @phases
 

@@ -55,7 +55,7 @@ defmodule Wotex.Conformance.Report do
           digest: String.t()
         }
 
-  @doc "Builds a deterministic report from one subject, corpus digest, and result set."
+  @doc "Makes a report from the results. The order of the results does not matter."
   @spec new(Subject.t(), String.t(), DateTime.t(), map(), [Result.t()]) ::
           {:ok, t()} | {:error, Error.t()}
   def new(%Subject{} = subject, corpus_digest, %DateTime{} = generated_at, environment, results)
@@ -107,7 +107,7 @@ defmodule Wotex.Conformance.Report do
     end
   end
 
-  @doc "Encodes a report using the project canonical JSON form."
+  @doc "Writes a report as JSON with sorted keys."
   @spec encode(t()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(%__MODULE__{} = report), do: Canonical.encode(to_map(report))
 

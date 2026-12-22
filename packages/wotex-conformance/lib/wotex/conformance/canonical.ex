@@ -22,7 +22,7 @@ defmodule Wotex.Conformance.Canonical do
 
   @digest_prefix "sha256:"
 
-  @doc "Encodes a bounded JSON value using the deterministic project canonical form."
+  @doc "Writes a value as JSON with sorted keys, so the same value always gives the same bytes."
   @spec encode(Value.json_value()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(value) do
     with {:ok, validated} <- Value.validate(value) do
@@ -33,7 +33,7 @@ defmodule Wotex.Conformance.Canonical do
       {:error, Error.new(:encoding_failed, :value, "value could not be encoded as canonical JSON")}
   end
 
-  @doc "Returns the canonical SHA-256 digest for a JSON-compatible value."
+  @doc "Returns the SHA-256 of a value written that way."
   @spec digest(Value.json_value()) :: {:ok, String.t()} | {:error, Error.t()}
   def digest(value) do
     with {:ok, encoded} <- encode(value) do

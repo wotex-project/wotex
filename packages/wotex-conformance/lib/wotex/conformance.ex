@@ -23,7 +23,7 @@ defmodule Wotex.Conformance do
   @spec load_corpus(Path.t()) :: {:ok, Corpus.t()} | {:error, Wotex.Conformance.Error.t()}
   defdelegate load_corpus(path), to: Corpus, as: :load
 
-  @doc "Runs a verified corpus against an immutable subject artifact."
+  @doc "Runs the tests of a corpus on one archive."
   @spec run(Corpus.t(), Subject.t(), term(), keyword()) ::
           {:ok, Report.t()} | {:error, Wotex.Conformance.Error.t()}
   defdelegate run(corpus, subject, target, options), to: Runner

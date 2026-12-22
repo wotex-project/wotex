@@ -19,7 +19,7 @@ defmodule Wotex.Conformance.Target do
   @type state :: term()
   @type target :: {module(), state()}
 
-  @doc "Returns the immutable subject archive path owned by the target state."
+  @doc "Returns the path of the archive that is tested."
   @callback artifact_path(state()) :: {:ok, Path.t()} | {:error, Error.t()}
 
   @doc "Invokes one vector request and reports the measured duration in microseconds."
