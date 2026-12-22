@@ -1,24 +1,14 @@
 defmodule Wotex.Binding.HTTP.Transport do
   @moduledoc """
-  Wotex Runtime transport backed by a consumer-supplied HTTP client port.
+  Connects `Wotex.Runtime` to HTTP.
 
-  It maps Runtime requests into HTTP values, normalizes callback failures,
-  decodes finite JSON responses, and adapts client-framed SSE events into
-  Runtime deliveries. Network processes and connection lifecycles remain
-  owned by the caller.
+  Get it from `Wotex.Binding.HTTP.transport/1`. It turns a Form into a request, calls your
+  `Wotex.Binding.HTTP.Client` and decodes the answer.
 
-  `subscribe/4` hands the client the Runtime subscription process as its owner.
-  The client sends raw `{:wotex_transport_frame, event}` messages to that
-  process, and `decode_frame/3` runs there: it enforces the configured event
-  byte limit, decodes one JSON value, and returns `{:ok, data, meta}`, `:ignore`
-  for a keep-alive frame with no data, or a classified binding error. No JSON
-  decoding happens on the client's connection process.
+  For a stream, your client sends each event to the subscription process. `decode_frame/3` runs there, so a large event
+  does not block your connection. An event without data is ignored; servers send these to keep the connection open.
 
-  Every returned `Wotex.Binding.HTTP.Error` carries a retry `class`. HTTP status
-  408 and a client deadline expiry are `:timeout`, 429 is `:rate_limited`, 502,
-  503, and 504 and a failing or raising client call are `:unavailable`, codec,
-  representation, handshake, and client-contract failures are `:protocol`, and
-  every remaining failure is `:permanent`.
+  `Wotex.Binding.HTTP.Error` lists the errors.
   """
 
   @behaviour Wotex.Runtime.Transport

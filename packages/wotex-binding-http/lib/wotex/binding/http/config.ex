@@ -1,37 +1,25 @@
 defmodule Wotex.Binding.HTTP.Config do
   @moduledoc """
-  Immutable configuration for the HTTP Runtime transport.
+  The settings of the HTTP transport: your client, extra headers and limits.
 
-  Configuration binds a client module to consumer-supplied client options,
-  validated static request fields, and independent request, response, and event
-  limits. Consumers must supply credential-free client options. The constructor
-  retains the opaque client configuration unchanged without validating its
-  contents. Inspection omits `:client_config`, but the struct retains the
-  original term. Runtime supplies credentials separately for the immediate
-  client call.
+  | Option | Meaning | Default |
+  | --- | --- | ---: |
+  | `client` | `{module, config}` with your `Wotex.Binding.HTTP.Client`. Required | |
+  | `headers` | Headers for every request, without passwords | `[]` |
+  | `max_request_bytes` | The JSON that you send | 1,048,576 |
+  | `max_response_bytes` | A complete answer | 4,194,304 |
+  | `max_event_bytes` | The data of one event | 1,048,576 |
+  | `max_header_count` | The number of headers | 64 |
+  | `max_header_bytes` | All names and values together | 65,536 |
+  | `max_uri_bytes` | The address | 8,192 |
 
-  Supported options are:
+  Do not put a password in the client configuration. It is not checked, and it stays in memory. Passwords come with
+  each request.
 
-  * `:client` — required `{module, client_config}` tuple whose module implements
-    `Wotex.Binding.HTTP.Client`;
-  * `:headers` — static credential-free request fields, defaulting to `[]`;
-  * `:max_request_bytes` — maximum encoded JSON request size;
-  * `:max_response_bytes` — maximum complete finite response size;
-  * `:max_event_bytes` — maximum data size of one dispatched SSE event;
-  * `:max_header_count` — maximum request or response field count;
-  * `:max_header_bytes` — maximum aggregate field-name and field-value bytes;
-  * `:max_uri_bytes` — maximum request-target bytes.
-
-  Each limit must be a positive integer. Defaults are 1,048,576 request bytes,
-  4,194,304 response bytes, 1,048,576 event bytes, 64 fields, 65,536 aggregate
-  field-name/value bytes, and 8,192 URI bytes. They are package admission
-  values, not limits imposed by an HTTP standard, and can be tightened by the
-  consumer host.
-
-  Each `new/1` call creates a distinct, non-secret instance reference. Reuse the
-  returned configuration for the complete stream lifecycle; reconstructing even
-  equal options creates another instance that cannot close existing streams.
-  This reference correlates trusted consumer calls, not a security sandbox.
+  > #### Create it once {: .warning}
+  >
+  > Keep the result of `new/1` and use it for as long as a subscription runs. A second configuration with the same
+  > options cannot close a subscription of the first.
   """
 
   alias Wotex.Binding.HTTP.{Error, Headers}

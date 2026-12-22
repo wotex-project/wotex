@@ -1,28 +1,20 @@
 defmodule Wotex.Binding.HTTP.Error do
   @moduledoc """
-  Structured, credential-free failure returned at the HTTP binding boundary.
+  An error from the HTTP binding.
 
-  `code` supports stable programmatic handling, `phase` identifies the failed
-  boundary, `class` carries the retry classification, and `details` contains
-  only safe diagnostic context. Client reasons, exceptions, and credential
-  material are deliberately omitted.
+  Use `code`, `phase` and `class` in your code. Errors and exceptions of your client are left out, because they can
+  contain a password.
 
-  Wotex Runtime copies only the atoms `code`, `phase`, and `class` into its own
-  error under `details.cause`, so `Wotex.Runtime.Retry.decision/3` can act on a
-  classification without any message or detail of this package crossing the
-  port boundary.
-
-  | Class | Meaning | Retryable |
+  | Class | Cause | Can be tried again |
   | --- | --- | --- |
-  | `:timeout` | HTTP status 408 or a client deadline expiry | yes |
-  | `:rate_limited` | HTTP status 429 | yes |
-  | `:unavailable` | HTTP status 502, 503, 504, or a failing client call | yes |
-  | `:protocol` | codec, representation, handshake, or client-contract failure | no |
-  | `:permanent` | configuration, Form, request, or other non-transient failure | no |
+  | `:timeout` | Status 408, or no answer in time | yes |
+  | `:rate_limited` | Status 429 | yes |
+  | `:unavailable` | Status 502, 503 or 504, or your client failed | yes |
+  | `:protocol` | The answer or your client did something wrong | no |
+  | `:permanent` | Everything else, such as a wrong Form or setting | no |
 
-  The status-to-class mapping above is complete. Construction and
-  validation failures use the non-retryable default `:permanent`; codec,
-  representation, and client failures state their class explicitly.
+  `Wotex.Runtime` copies the code, phase and class to its own error, and `Wotex.Runtime.Retry.decision/3` uses them.
+  Even with "yes", an Action may already have been done.
   """
 
   @type phase ::

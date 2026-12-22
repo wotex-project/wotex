@@ -1,15 +1,9 @@
 defmodule Wotex.Binding.HTTP.Subscription do
   @moduledoc """
-  Opaque, credential-free handle for one explicitly opened SSE connection.
+  Refers to an open stream of events.
 
-  The value binds the supplied client's opaque handle to the originating
-  request and stream operation. Only the matching close operation and client
-  configuration instance can consume it. The handle retains only a non-secret
-  instance reference, never the client configuration or opening credentials.
-
-  Construction and unwrapping are internal transport operations. Consumers
-  treat the struct as an opaque capability and pass it back to the close path;
-  serializing, forging, or reusing it across binding instances is unsupported.
+  `Wotex.Runtime` keeps it and gives it back to stop the stream. It works only with the same
+  `Wotex.Binding.HTTP.Config`. Do not store it or create one yourself.
   """
 
   alias Wotex.Binding.HTTP.Config

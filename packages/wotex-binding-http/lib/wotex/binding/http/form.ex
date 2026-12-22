@@ -1,21 +1,19 @@
 defmodule Wotex.Binding.HTTP.Form do
   @moduledoc """
-  Builds an immutable HTTP request from an already selected Runtime Form.
+  Turns a Form into an HTTP request.
 
-  This internal mapper applies the package's operation-to-method defaults or a
-  valid explicit method on a single-operation Form. It validates JSON media
-  types, composes configured and Form headers, encodes bounded request content,
-  and carries the interaction identity, deadline, and response limits into
-  `Wotex.Binding.HTTP.Request`. Stream operations require the explicit `sse`
-  subprotocol and select the event-stream Accept field.
+  | Operation | Method, if the Form has none |
+  | --- | --- |
+  | Read, observe, subscribe, query an Action | `GET` |
+  | Write a Property | `PUT` |
+  | Invoke an Action | `POST` |
+  | Cancel an Action | `DELETE` |
 
-  Action status queries and cancellation resolve an explicit target or prior
-  result location against the selected href. `Wotex.Binding.HTTP.EmptyBody`
-  preserves absence separately from JSON null. Contradictory headers, unsupported
-  operations, missing targets, and invalid Form terms return structured binding
-  errors. Mapping performs no I/O or credential handling and does not authorize
-  either the selected Form or a resolved Action target. Draft-derived behavior
-  follows the package's dated baseline without claiming W3C Profile conformance.
+  A Form can name another method only if it has one operation. The content must be JSON, and to observe or subscribe,
+  the Form needs `"subprotocol": "sse"`. To query or cancel an Action, the address comes from the input or the earlier
+  answer.
+
+  Some of this follows a W3C draft; the README names the version.
   """
 
   alias Wotex.Binding.HTTP.{Codec, Config, EmptyBody, Error, Headers}

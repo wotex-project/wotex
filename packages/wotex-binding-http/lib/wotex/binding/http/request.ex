@@ -1,23 +1,15 @@
 defmodule Wotex.Binding.HTTP.Request do
   @moduledoc """
-  Immutable, credential-free HTTP request passed to the supplied client.
+  The request that your client must send.
 
-  The value is the complete result of Form mapping: an absolute HTTP target,
-  validated fields, an optional encoded body, deadline, interaction identity,
-  selected media type, streaming intent, and the response and event byte limits
-  the client must honor. Authentication travels separately through the client
-  callback.
+  It has the address, method, headers, body, limits and deadline. The password is separate; your client gets it as an
+  argument.
 
-  The deadline is absolute: an integer is a point on the calling node's
-  monotonic clock in milliseconds and a `DateTime` is a UTC instant. The client
-  reads its own clock and computes the remaining budget with
-  `Wotex.Runtime.Context.remaining_ms/2`; this package never reads a clock.
+  The deadline is a moment, not a duration: an integer is the monotonic clock of this node in milliseconds, and a
+  `DateTime` is UTC. Use `Wotex.Runtime.Context.remaining_ms/2` to see how much time is left.
 
-  `max_response_bytes` and `max_event_bytes` travel with the request so a client
-  can abort an oversized body or event while it is still reading. The binding
-  repeats both checks on the complete value it receives. Header count,
-  aggregate header-byte, and URI-byte limits are also carried so the client can
-  apply the same admission ceiling to response fields and redirect targets.
+  Your client should stop reading as soon as an answer or event is over its limit. This package checks it again, but
+  only after everything is in memory. Also use the limits for headers and addresses when you follow a redirect.
   """
 
   alias Wotex.Binding.HTTP.{Config, Error, Headers}

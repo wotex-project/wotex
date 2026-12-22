@@ -1,17 +1,9 @@
 defmodule Wotex.Binding.HTTP.Codec do
   @moduledoc """
-  Encodes and decodes complete JSON representations under explicit byte limits.
+  Reads and writes JSON with a size limit.
 
-  Encoding delegates to `Wotex.JSON.encode/2` with the caller's byte limit, so
-  native string/key payload and the package's nesting, node, string, and
-  collection ceilings are checked before encoded output materialization. The
-  exact encoded size is checked again for JSON syntax and escaping overhead.
-
-  Decoding delegates to `Wotex.JSON.decode/2`, so source bytes, nesting depth,
-  node count, string size, collection size, and duplicate object members are
-  bounded before use. The byte limit is validated here, so an invalid limit
-  never reaches core admission. Codec failures are normalized into
-  credential-free binding errors rather than exposing JSON-library values.
+  `Wotex.JSON` does the work. It also limits the depth and the number of values, and refuses a key that occurs
+  twice. The size is checked before the text is built, and again afterwards. Errors do not contain the data.
   """
 
   alias Wotex.Binding.HTTP.Error

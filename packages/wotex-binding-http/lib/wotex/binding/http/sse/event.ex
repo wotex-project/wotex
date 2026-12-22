@@ -1,23 +1,11 @@
 defmodule Wotex.Binding.HTTP.SSE.Event do
   @moduledoc """
-  Immutable Server-Sent Event after client-owned stream framing.
+  One Server-Sent Event that your client received.
 
-  The client joins repeated `data` lines and validates SSE framing before
-  constructing this value. The binding then validates field values and decodes
-  the complete data payload as JSON.
+  Create it with `new/2`. If an event has more than one `data` line, join them with a line feed first. `event`, `id` and
+  `retry` are optional. The type and ID may have no line breaks. The data must be JSON; this is checked later.
 
-  `new/2` retains the joined data together with optional event type,
-  last-event identifier, and non-negative reconnection delay. Event and
-  identifier values must be valid text without null, carriage-return, or
-  line-feed bytes. Accessors expose each field without granting the binding
-  ownership of stream parsing or reconnect policy.
-
-  The value represents one event after dispatch framing, not an HTTP response
-  chunk. `Wotex.Binding.HTTP.Transport` decodes its JSON data;
-  `Wotex.Binding.HTTP.Notification` builds Runtime delivery metadata.
-  The client remains responsible for
-  byte framing, line joining, connection lifetime, backpressure, and deciding
-  whether to act on the optional retry field.
+  You decide whether to use `retry` when you connect again.
   """
 
   alias Wotex.Binding.HTTP.Error

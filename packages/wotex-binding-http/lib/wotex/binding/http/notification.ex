@@ -1,18 +1,9 @@
 defmodule Wotex.Binding.HTTP.Notification do
   @moduledoc """
-  Credential-free delivery metadata for one decoded Server-Sent Event.
+  Builds the metadata of an event.
 
-  Wotex Runtime delivers `{:wotex_runtime, id, {:ok, data, meta}}` to the
-  consumer receiver. This module builds the `meta` map: it preserves the SSE
-  event type, identifier, and retry hint together with the originating WoT
-  interaction identity, while the decoded JSON value travels as `data`.
-
-  The map contains no credential, connection, or client value.
-
-  `new/3` is called after Server-Sent Events framing and payload decoding. It
-  accepts only Property observation and Event subscription operations, keeping
-  transport bookkeeping separate from the application value delivered by
-  `Wotex.Runtime`.
+  The receiver gets `{:wotex_runtime, id, {:ok, data, meta}}`. `data` is the decoded value. `meta` has the type, ID and
+  retry time of the Server-Sent Event, and the operation and request that it belongs to.
   """
 
   alias Wotex.Binding.HTTP.SSE.Event

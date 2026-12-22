@@ -1,26 +1,15 @@
 defmodule Wotex.Binding.HTTP.Headers do
   @moduledoc """
-  Validates and deterministically composes credential-free HTTP fields.
+  Checks HTTP headers and combines them.
 
-  Names are normalized to lowercase and duplicates are rejected. Credential,
-  connection, host, and message-framing fields stay under the supplied client's
-  control and cannot enter a request through static configuration or TD Forms.
+  Names become lowercase and may occur only once. These are refused:
 
-  `new/2` validates field-name tokens and text values for request or response
-  use. Request construction rejects connection-specific framing fields;
-  credential-bearing fields are rejected in both directions. `merge/2` and
-  `put/3` compose already validated lists deterministically, and `get/2`
-  performs a case-insensitive lookup against their normalized names.
+  | Header | Where |
+  | --- | --- |
+  | `authorization`, `proxy-authorization`, `cookie`, `set-cookie` | Everywhere. Your client adds passwords itself |
+  | `host`, `connection`, `content-length`, `transfer-encoding` and similar | In requests. Your client sets them |
 
-  The transport applies a configurable count limit and an aggregate byte limit
-  to complete request and response field lists. Aggregate bytes are the sum of
-  each normalized field name and field value; client-owned wire delimiters and
-  compression are deliberately outside that package admission measure.
-
-  A `t:t/0` preserves field order and original values while representing names
-  in lowercase. The module does not apply an execution credential, calculate
-  Content-Length, or choose HTTP connection behavior. The supplied client owns
-  those operations at the immediate network boundary.
+  The size limit counts the names and values only.
   """
 
   alias Wotex.Binding.HTTP.Error
