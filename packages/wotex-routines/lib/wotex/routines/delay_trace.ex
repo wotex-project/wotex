@@ -1,23 +1,22 @@
 defmodule Wotex.Routines.DelayTrace do
   @moduledoc """
-  Replays a labelled delay path against the current program and concrete clocks.
+  Checks an example of a delay from an analysis against the real kernel.
 
-  Supply a regenerated `delay-prefix@1` model, the full request used by
-  `Wotex.Routines.Analysis.run/5`, a trace and one event/snapshot/time frame
-  per edge. A `wotex.routines.delay.trace@1` contains the exact request
-  `binding`, one declared `property`, a `witness_digest` and ordered `edges`.
-  Each edge names `from`, `event` and `to`. A state lists its phase, elapsed
-  offset from the request and cumulative proposal count in that order.
+  It answers whether an Action after a delay can really come too early or too late. Supply a
+  `delay-prefix@1` model, the request that you gave to `Wotex.Routines.Analysis.run/5`, the
+  trace and one event, snapshot and time for each step.
 
-  All frames use the same snapshot and original. Start the Witness with no
-  runs, null edge, one permitted original and exactly as many steps as frames.
-  Bind its complete canonical digest, including all supplied clock samples.
-  The last sample after a clock change or regression can differ from the
-  coordinate retained by the stopped Run.
+  A `wotex.routines.delay.trace@1` has the `binding` of the request, one `property`, the
+  `witness_digest` and the `edges`. An edge has `from`, `event` and `to`. A state is a list:
+  phase, milliseconds since the start and number of proposals.
 
-  A match returns the complete `Wotex.Routines.Witness` replay. This pure
-  check invokes no backend. It cannot authenticate a clock, authorize a
-  proposal, establish a physical effect or prove anything about other paths.
+  All steps have the same run and snapshot. The `Wotex.Routines.Witness` starts without runs
+  or trigger, permits one run and has exactly as many steps as you supply. Its digest includes
+  every time. If the clock was replaced or went back, the last time can differ from the one
+  in the stopped run.
+
+  A match returns the complete replay. It is about this path only and does not prove that the
+  clock was right.
   """
 
   alias Wotex.Routines.{DelayModel, Error, Limits, Profile, TraceReplay}

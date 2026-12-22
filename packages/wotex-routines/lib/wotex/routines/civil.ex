@@ -1,64 +1,43 @@
 defmodule Wotex.Routines.Civil do
   @moduledoc """
-  Adapts finite civil calendar queries into original routine points.
+  Calculates when a routine is due, from local dates and times such as "every day at 7:00".
 
-  Construct a `Wotex.Routines.CivilRequest`, then call
-  `Wotex.Routines.Civil.page/3` with explicit
-  `Wotex.Routines.Time` and `Wotex.Routines.Limits`. Success is `{:ok, page}` with
-  a `Wotex.Routines.CivilPage`; failures are `{:error, error}` containing a
-  `Wotex.Routines.Error`. The adapter calls only ExBooking's public civil
-  operation. If that operation is absent, the error code is `:civil_unavailable`;
-  its total-work limit uses `:civil_work_bound`, other refusals use
-  `:civil_refused`, and producer exceptions become
-  `:producer_contract_error`. There is no availability or recurrence fallback.
-  Ordinary scalar temporal calculation does not require this optional producer.
+  Create a `Wotex.Routines.CivilRequest` and pass it to `page/3`. The result has every due
+  time between the dates that you asked for, at most 732. It says nothing about later dates,
+  so ask again for those. Use `event/6` to turn one of them into an event for
+  `Wotex.Routines.Kernel.advance/7`.
 
-  A successful page is complete only for its explicit local-date span and
-  half-open UTC window. Gap/fold policies run in the producer before filtering,
-  including rejection outside that window; points are never snapped, clipped or
-  replaced by another fold. The maximum is 732 strictly UTC-ordered points,
-  not a pagination instruction. Lower output Limits refuse the whole result
-  rather than truncate it. No DTSTART, global ordinal, continuation or global
-  exhaustion flag is invented. Submillisecond instants refuse rather than round.
-  The producer's civil offset profile permits each component within
-  `-93_599..93_599` seconds and their total within `-89_999..93_599` seconds;
-  this adapter does not pass results through narrower timezone helpers.
-  Complete ambiguities retain the existing `"first_fold"`/`"second_fold"`
-  resolution strings; local positions 3–732 project as `["fold", index]`.
-  Positions belong to the complete resolution of one nominal label and are never
-  renumbered after filtering: a surviving third alternative keeps `["fold", 3]`.
-  They are not recurrence ordinals; only the `"both"` policy admits positions 3–732.
+  The calculation needs the optional ExBooking package. For a fixed time or interval, use
+  `Wotex.Routines.Temporal`; for recurring calendar rules, use `Wotex.Routines.Calendar`.
 
-  The producer's 732-localization work budget covers the whole query and counts
-  every candidate before policy selection or UTC filtering. `:civil_work_bound`
-  refuses the entire page, without partial output, continuation, retry or automatic
-  query splitting. Consumers may explicitly split the local-date span while
-  retaining the policies and original identities, and own the combined ordering.
-  Original-occurrence and scalar schedules use the separate
-  `Wotex.Routines.Calendar` and `Wotex.Routines.Temporal` adapters.
+  | Error | Cause |
+  | --- | --- |
+  | `:civil_unavailable` | ExBooking is missing or too old |
+  | `:civil_work_bound` | More than 732 candidates; ask for fewer days |
+  | `:civil_refused` | ExBooking did not accept the request |
+  | `:producer_contract_error` | ExBooking or your time zone database failed |
+  | `:missing_utc_basis` | `time@2` without a known UTC time |
 
-  Each original hashes the schedule digest, original coordinate/resolution and
-  declared bases together with the database basis. A module database is identified
-  by its name; an immutable provider adds a SHA-256 digest of its exact context.
-  Context bytes are not projected. Query bounds/span and clock generation are
-  excluded, so overlapping queries and fresh clock projections preserve the same
-  original. These identities do not authenticate callback code or database data;
-  the consumer owns immutable custody and callback work/runtime bounds.
+  You get all results or an error, never a part of them.
 
-  `Wotex.Routines.Civil.to_map/2` regenerates the page from retained inputs
-  and requires exact equality before returning an occurrences-only map.
-  `Wotex.Routines.Civil.event/6` also requires an exact member, matching current
-  time grammar/UTC generation and a compiled due trigger's schedule identity
-  and basis, then binds the program digest to a checked `Wotex.Routines.Event`.
+  ## When the clock changes
 
-  The native page retains its complete checked Time. With Time@2, due
-  descriptors use `"utc_generation"`; elapsed-generation changes alone do not
-  stale that UTC projection. Absent Time@2 UTC confidence refuses
-  `:missing_utc_basis` before database localization or enumeration. The original
-  five-member Time retains its single-generation behavior and permits inert
-  calculation without UTC confidence. Neither a page, descriptor nor checked
-  Event supplies current clock trust, atomic admission, durable no-repeat
-  history or effect authority; those remain consumer responsibilities.
+  A local time can be missing or happen twice. The request says what to do then. A time
+  that happens twice is named `"first_fold"` or `"second_fold"`; rare further ones are
+  `["fold", 3]` and up. These names do not change if other results are filtered out.
+
+  Times are never moved or rounded. A time with a fraction of a millisecond is an error.
+  Offsets can have up to 93,599 seconds for each part, and a total of -89,999 to 93,599.
+
+  ## The same time is recognised again
+
+  Every due time has an identity. It depends on the schedule, the local time and the time
+  zone database, not on the dates that you asked for. Two requests that overlap therefore
+  give the same identity, and you can save it to prevent a second run. For a database with
+  its own data, the identity has a SHA-256 digest of that data.
+
+  `to_map/2` and `event/6` calculate the page again and compare, so a changed page is
+  refused. With `time@2`, only a new UTC clock makes a page out of date.
   """
 
   alias Wotex.Routines.{

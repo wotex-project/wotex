@@ -1,79 +1,67 @@
 defmodule Wotex.Routines.Kernel do
   @moduledoc """
-  Advances retained routine state and returns ordered, inert effect proposals.
+  Moves a routine one step forward and says which Actions it proposes.
 
-  Call `Wotex.Routines.Kernel.advance/7` with a compiled
-  `Wotex.Routines.Program`, a `Wotex.Routines.Event`, a complete
-  `Wotex.Routines.Snapshot`, explicit `Wotex.Routines.Time`, prior state,
-  `Wotex.Routines.Profile` and `Wotex.Routines.Limits`. Every input is
-  revalidated before transition.
-  Success is `{:ok, result}`; invalid inputs or correspondence failures return
-  `{:error, error}` with a `Wotex.Routines.Error`.
+  Call `advance/7` for every event: a report, a due time, or an answer about an Action
+  that was proposed before. It checks every input, does the work and returns a result. It
+  does not send anything, read a clock or save anything.
 
-  Prior state has exactly `"original"`, `"busy"` and `"edge"`. The first two
-  contain complete retained run data or explicit `nil`; the last contains the
-  retained reported-edge baseline or `nil`. The consumer retrieves the original's
-  history and any busy run. Supplying `nil` does not prove an original is new.
-  A different original while a run is nonterminal produces `"skipped-busy"`.
+  ## What you pass in
 
-  To reevaluate an existing run, supply a `"resume"` event with that run's
-  `"original"` and `"program_digest"`, the current snapshot/time, and the exact
-  retained run in prior `"original"`. Missing original history returns
-  `:missing_original`, including when prior `"busy"` contains that run. Resume
-  creates no run, consumes no reported-edge sample and returns the unchanged
-  retained edge. A live run applies current membership, conditions, selected
-  paths, wait/delay progress and the original window/deadlines. A terminal run
-  returns exactly its retained data with no proposals after input validation.
+  `prior` is the state from the last call, as a map with exactly these members:
 
-  Starting with Time@2 produces `"wotex.routines.run@2"` with its selected
-  `"time_format"`; the original five-member Time starts Run@1. A retained run
-  must continue under its original time grammar, including on resume. A
-  grammar switch refuses `:clock_format_mismatch` before changing history.
+  | Member | Value |
+  | --- | --- |
+  | `"original"` | The run that this event belongs to, or `nil` for a new run |
+  | `"busy"` | Another run of this routine that is not finished, or `nil` |
+  | `"edge"` | The `"edge"` from the last result, or `nil` the first time |
 
-  Time@2's `"epoch"`/`"clock_generation"` govern elapsed work independently of
-  `"utc_generation"`. UTC correction or loss alone preserves elapsed waits,
-  delays and countdowns. A live UTC due window retains its original UTC
-  generation: replacement by a non-null generation yields `"clock_changed"`;
-  absent confidence or a non-fitting interval yields `"window_closed"`.
-  Elapsed-basis replacement, regression and deadlines retain their earlier
-  expiry precedence. The complete checked Time remains in the transition basis.
+  The kernel cannot know whether an event is new. If you pass `nil` for a run that already
+  exists, the same Action can be proposed twice. Look it up in your storage first.
 
-  The result contains `"run"`, `"proposals"`, `"outcome"`, `"edge"` and
-  `"basis"`. Run data is absent for `"no-edge"` and `"skipped-busy"` outcomes;
-  the updated edge baseline still needs retention. Otherwise the returned run
-  preserves step identities, receipts and spent admission references. Admission,
-  handoff and result events advance distinct stages; a protocol response does
-  not complete a step requiring a reported match.
+  ## What you get back
 
-  A `"satisfied"` event can complete an already proposed or reserved absolute
-  Property write requiring `"reported_match"`. It needs the exact existing
-  original, selected path, installed report contract and named current Fact.
-  The Fact must pass the unchanged identity, source, quality, continuity,
-  receipt/source-age and exact unit/domain checks, with its known typed value
-  equal to the compiled input. Current root/invocation conditions must permit
-  that path. Inactive or expired live runs follow ordinary cancellation/expiry
-  before a fresh match is recorded. Other invalid matches refuse, and a fresh
-  receipt on a terminal or handed-off step is `:out_of_order_receipt`.
+  | Member | Value |
+  | --- | --- |
+  | `"proposals"` | Actions that can be done now, in order |
+  | `"run"` | The run, or `nil` if nothing started |
+  | `"edge"` | What to remember about the trigger |
+  | `"outcome"` | `"no-edge"`, `"skipped-busy"`, or the status of the run |
+  | `"basis"` | The inputs that led to this result |
 
-  Success retains a `"matched"` satisfied receipt and progresses normal
-  sequence/parallel ancestors. Newly reached later effects may emit proposals.
-  Held admission and spent references remain unchanged; no admission, handoff
-  or result-stage receipt is fabricated. An exact duplicate replays its first
-  receipt even if the Fact has expired or disappeared. A terminal duplicate
-  returns the exact run; a live duplicate still applies current expiry and
-  conditions to later unsent work. A changed event at an occupied satisfied
-  slot refuses `:conflicting_receipt`. Accepted satisfaction alone promotes
-  Run@1 to Run@2 while preserving its Time@1 grammar and unrelated history.
+  Save the complete result *before* you act on a proposal, also when there is no run. A
+  proposal appears only once. A step that was proposed before stays in the run and is not
+  proposed again. Calculating a result again is not a reason to do an Action again.
 
-  Retain the complete transition before acting on its proposals, and supply
-  that state on the next call. Proposals describe newly reached unsent effects;
-  previously proposed or reserved steps remain in the retained run and are not
-  newly emitted proposals. The consumer owns complete active membership,
-  durable originals, skipped events, atomic revalidation/admission and physical
-  handoff. Cancellation or clock/deadline expiry stops unsent continuation
-  without reversing handoffs or refunding spent roots. Recomputing a transition
-  is not an instruction to repeat a physical effect. This module performs no
-  I/O, clock reads or persistence.
+  ## Events for a run that exists
+
+  - `"admission"`, `"handoff"` and `"result"` record how far an Action is. An answer from a
+    device does not finish a step that waits for a matching report.
+  - `"satisfied"` finishes a Property write because a current fact already shows the wanted
+    value. The fact must pass the normal checks of source, age, unit and value. The Action
+    is then recorded as `"matched"`, not as sent.
+  - `"resume"` calculates the run again with the current facts and time. It creates no run
+    and does not count as a report.
+
+  The same event twice gives the same receipt. If the run has ended, it is returned
+  unchanged.
+
+  | Error | Cause |
+  | --- | --- |
+  | `:missing_original` | The event belongs to a run that is not in `"original"` |
+  | `:conflicting_receipt` | A different event for a step that already has this receipt |
+  | `:out_of_order_receipt` | The step has ended or was already handed over |
+  | `:clock_format_mismatch` | The run started with another version of `Wotex.Routines.Time` |
+
+  ## Time
+
+  A run keeps the time format that it started with. With `time@2`, waits and deadlines use
+  the elapsed clock, so a correction of the calendar clock does not change them. Only a run
+  with a time window in UTC is affected: it expires with the reason `"clock_changed"` or
+  `"window_closed"`.
+
+  When a run expires or is cancelled, steps that were not sent yet are stopped. Actions
+  that were sent are not undone.
   """
 
   alias Wotex.Routines.{

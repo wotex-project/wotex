@@ -1,57 +1,45 @@
 defmodule Wotex.Routines.Collection do
   @moduledoc """
-  Evaluates the complete supplied membership before arbitration or batching.
+  Calculates all active routines together, for one moment.
 
-  `Wotex.Routines.Collection.evaluate/3` takes a closed string-keyed input,
-  `Wotex.Routines.Profile` and `Wotex.Routines.Limits`. Success is
-  `{:ok, collection}` with a `t:Wotex.Routines.Collection.t/0`; validation,
-  correspondence and bound failures return `{:error, error}` with a
-  `Wotex.Routines.Error`, without a partial collection.
+  Routines can want the same device. To see that, calculate all of them with the same facts
+  and time, and pass the result to `Wotex.Routines.Arbitration.decide/5`.
 
-  The original input has exactly `"membership"`, `"entries"` and `"time"`.
-  It returns `"wotex.routines.collection@1"`, collecting newly emitted kernel
-  proposals. To select complete pending continuation, add exactly
-  `"format" => "wotex.routines.collection-input@2"`. That input returns
-  `"wotex.routines.collection@2"`. Membership contains `"generation"` and
-  `"programs"`; each program has one entry with `"program"`, `"event"`,
-  `"snapshot"` and `"prior"`. Entries share the explicit Time and coherent
-  snapshot membership, identity, observations and resource revisions.
-  A shared observation must match in full, including numeric types in raw
-  sentinels. Both versions refuse mismatches as `:incoherent_collection_snapshot`
-  before advancing any member.
+  ## Input
 
-  In v2, each live retained run must appear as prior `"original"` with a
-  continuation or receipt event naming that original. `"resume"` is the neutral
-  continuation. A live prior `"busy"` must equal that complete original run;
-  it cannot replace missing history or be displaced by a new trigger. A nil
-  event with live history refuses `:incomplete_run_continuation`. Terminal or
-  absent history may use nil and produces no transition.
+  | Member | Value |
+  | --- | --- |
+  | `"membership"` | The `"generation"` of the list and all its `"programs"` |
+  | `"entries"` | For each program its `"program"`, `"event"`, `"snapshot"` and `"prior"` |
+  | `"time"` | One `Wotex.Routines.Time` for all |
+  | `"format"` | `"wotex.routines.collection-input@2"`, or leave it out |
 
-  After evaluating entries through `Wotex.Routines.Kernel.advance/7`, v2
-  regenerates each currently eligible proposed or reserved effect, including
-  work retained from earlier calls. Eligibility uses this call's explicit
-  snapshot/Time, current root and invoked-child conditions, fixed selected
-  paths, membership, original windows and inherited/effect deadlines. False or
-  unknown conditions preserve state while excluding the step from this cut.
-  Terminal, handed-off, satisfied and unselected steps contribute no proposal.
+  All entries must have the same view of the world. If two of them have different contents
+  for the same fact, the error is `:incoherent_collection_snapshot`.
 
-  Both results retain the complete input, profile, JSON limits, transitions,
-  proposals and `"collection_digest"`. V2 additionally has `"proposal_states"`,
-  a parallel ordered array of exact `"step_original"`/`"status"` records with
-  status `"proposed"` or `"reserved"`, in one-to-one correspondence with
-  proposals. Proposals and states are ordered by
-  program digest and compiled path. The entire eligible set counts against
-  `"pending_work"` before equivalence or batch selection; full nested inputs
-  and outputs must also fit the selected JSON limits.
+  ## Which format
 
-  `Wotex.Routines.Collection.to_map/3` regenerates every transition, proposal,
-  state and digest from the retained input before returning `{:ok, data}`.
-  If regeneration differs, it refuses `:stale_or_forged_collection` even with
-  a recalculated digest. Retain the complete collection for
-  `Wotex.Routines.Arbitration.decide/5`.
-  The consumer owns actual active membership, current facts/clocks, durable
-  originals and atomic authority checks. A collection cannot discover omitted
-  host membership or authorize a charge, handoff or physical effect.
+  Use the second format. It also returns Actions that were proposed before and are still
+  waiting, each with the state `"proposed"` or `"reserved"` in `"proposal_states"`. Without
+  it, you get only new proposals.
+
+  With the second format, every run that is not finished needs an event. Use `"resume"` if
+  nothing special happened. An unfinished run without an event is an error,
+  `:incomplete_run_continuation`, so that you cannot forget one. A new trigger does not
+  replace a run that is still busy.
+
+  A waiting Action is left out while its condition is false or unknown. It stays in the run.
+
+  ## Result
+
+  Proposals are sorted by program and step. All of them count towards the `"pending_work"`
+  limit of the profile, also those that are not chosen later. You get everything or an
+  error.
+
+  Save the complete result. `to_map/3` calculates it again and returns
+  `:stale_or_forged_collection` if anything differs.
+
+  This module cannot see whether you left out a routine.
   """
 
   alias Wotex.Routines.{

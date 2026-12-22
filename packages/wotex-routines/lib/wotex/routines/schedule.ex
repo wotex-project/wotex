@@ -1,46 +1,40 @@
 defmodule Wotex.Routines.Schedule do
   @moduledoc """
-  Closed immutable definitions for UTC, elapsed and local-calendar schedules.
+  Describes when a routine is due.
 
-  Compute `semantic_digest/2` over the definition without its digest, put the result in
-  `"definition_digest"`, then call `new/2` with explicit `Wotex.Routines.Limits`.
-  Hashing alone does not validate the schedule. `new/2` checks the closed selected
-  shape and exact digest; `to_map/2` repeats validation before projection.
-  Successful operations return `{:ok, value}`; refusals contain a
-  `Wotex.Routines.Error` in `{:error, error}`.
+  Every schedule has `"format"` (`"wotex.routines.schedule@1"`), `"kind"`, `"schedule_id"`,
+  `"late_window_ms"` (how late it may still start) and `"definition_digest"`. The rest depends
+  on the kind:
 
-  Every definition has `"format"` equal to `"wotex.routines.schedule@1"`,
-  `"kind"`, `"schedule_id"`, `"definition_digest"` and positive `"late_window_ms"`.
-  Supported kinds add exactly these fields:
+  | Kind | Meaning | Members |
+  | --- | --- | --- |
+  | `"one_shot"` | Once | `"due_ms"`, `"time_basis"` |
+  | `"interval"` | At a fixed interval | `"first_due_ms"`, `"period_ms"`, `"time_basis"` |
+  | `"countdown"` | After some time, until a restart | `"due_elapsed_ms"`, `"epoch"`, `"clock_generation"`, `"time_basis"` |
+  | `"calendar"` | An RRULE of at most 4,096 bytes | `"rule"`, `"dtstart"`, `"time_zone"`, `"time_zone_basis"`, `"producer_basis"` |
+  | `"civil"` | A local time on some weekdays | `"time"`, `"weekdays"`, `"time_zone"`, `"time_zone_basis"`, `"producer_basis"`, `"gap_policy"`, `"fold_policy"` |
 
-    * `"one_shot"`: `"due_ms"` (UTC) and `"time_basis"`.
-    * `"interval"`: `"first_due_ms"`, positive `"period_ms"` and `"time_basis"`.
-    * `"countdown"`: nonnegative `"due_elapsed_ms"`, `"epoch"`,
-      `"clock_generation"` and `"time_basis"`, bound to one boot.
-    * `"calendar"`: `"rule"` (RRULE, at most 4,096 bytes), offset-bearing
-      `"dtstart"`, `"time_zone"`, `"time_zone_basis"` and `"producer_basis"`;
-      enumerate through `Wotex.Routines.Calendar`.
-    * `"civil"`: `"time"` (exact `HH:MM:SS`), `"weekdays"` (nonempty ascending
-      unique ISO integers 1–7), `"time_zone"` (UTF-8, 1–256 bytes),
-      `"time_zone_basis"`, `"producer_basis"`, `"gap_policy"` and `"fold_policy"`;
-      enumerate through `Wotex.Routines.Civil` using an independent finite query.
+  `"time"` is `HH:MM:SS`. `"weekdays"` is a sorted list of 1 (Monday) to 7 (Sunday).
 
-  Digests use `sha256:` followed by 64 lowercase hex characters. UTC coordinates
-  may be signed; elapsed coordinates are nonnegative. The selected Limits bound
-  every input member.
+  When the clock changes, a local time can be missing or happen twice:
 
-  Civil gap policy is explicitly `"skip"` or `"reject"`; fold policy is `"first"`,
-  `"second"`, `"both"` or `"reject"`. There are no civil policy defaults. A civil
-  definition has no DTSTART, RRULE or ordinal. Calendar/civil construction does
-  not resolve timezones or prove the optional producer operation is available.
-  Use `Wotex.Routines.Temporal` for scalar UTC and elapsed calculation.
+  | Member | Choices |
+  | --- | --- |
+  | `"gap_policy"`, for a missing time | `"skip"` or `"reject"` |
+  | `"fold_policy"`, for a time that happens twice | `"first"`, `"second"`, `"both"` or `"reject"` |
 
-  The definition digest covers every member except itself, including policy,
-  pattern, declared bases and late window. Changing those values changes the
-  compiled trigger correspondence. A digest identifies data; it grants no
-  producer authenticity, trusted clock, scheduling process or execution authority.
-  Consumers own immutable database/code custody, current guards, persistence and
-  effects.
+  ## Create one
+
+  1. Make the map without `"definition_digest"`.
+  2. Calculate the digest with `semantic_digest/2` and add it.
+  3. Call `new/2`, which checks everything.
+
+  The digest covers every other member, so any change makes a different schedule. A program
+  that was compiled with the old one must be compiled again.
+
+  A schedule starts no timer, and creating one does not check that the time zone exists.
+  Calculate due times with `Wotex.Routines.Temporal`, `Wotex.Routines.Calendar` or
+  `Wotex.Routines.Civil`.
   """
 
   alias Wotex.Routines.{Error, Limits, Validation}

@@ -1,25 +1,16 @@
 defmodule Wotex.Routines.CivilPage do
   @moduledoc """
-  The complete native result of one finite civil query.
+  The due times that `Wotex.Routines.Civil.page/3` found.
 
-  Returned by `Wotex.Routines.Civil.page/3`, it retains a native
-  `Wotex.Routines.CivilRequest`, checked `Wotex.Routines.Time` projection and
-  ordered occurrence maps in `:request`, `:time` and `:occurrences`. Completeness
-  covers only that request's local-date span and UTC window. An empty list says nothing about
-  later dates; no global ordinal, continuation or exhaustion flag is present.
+  It keeps the request, the time and the results in `:occurrences`. The list is complete for
+  the dates in the request. An empty list says nothing about later dates.
 
-  Use `Wotex.Routines.Civil.to_map/2` to regenerate the complete retained inputs
-  and require exact equality before returning the occurrences-only JSON map.
-  Use `Wotex.Routines.Civil.event/6` to bind an exact regenerated member to the
-  current clock generation and matching compiled due trigger. A constructed
-  struct or edited occurrence map is not trusted without those checks.
+  Do not change a page or build one yourself. `Wotex.Routines.Civil.to_map/2` and
+  `Wotex.Routines.Civil.event/6` calculate it again and refuse it if anything differs.
 
-  The wire projection omits the native request/database and retained time map;
-  retain or rebuild immutable inputs and recompute for later use. Original
-  identities survive query overlap and clock reprojection, but authenticate no
-  producer/database custody. Pages and event descriptors are inert; the consumer
-  owns admission, current time/window guards, persistent no-repeat history and
-  execution authority.
+  To use the results later, save the request and calculate again. The map from `to_map/2`
+  contains only the due times. Before you start a run, check that its due time was not used
+  already.
   """
 
   alias Wotex.Routines.CivilRequest

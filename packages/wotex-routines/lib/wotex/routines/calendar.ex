@@ -1,42 +1,30 @@
 defmodule Wotex.Routines.Calendar do
   @moduledoc """
-  Adapts an optional original-occurrence producer into bounded routine pages.
+  Calculates when a routine is due from a recurring calendar rule (RRULE).
 
-  Construct a request with `Wotex.Routines.CalendarRequest.new/5`, explicitly
-  selecting the calendar schedule, finite UTC query, immutable database and
-  native continuation or `nil`. `Wotex.Routines.Calendar.page/3` takes that
-  request, `Wotex.Routines.Time` and `Wotex.Routines.Limits`. It returns
-  `{:ok, page}` with a `Wotex.Routines.CalendarPage`, or `{:error, error}` with
-  a `Wotex.Routines.Error`. It calls ExBooking's public original-occurrence
-  operation; an absent operation refuses `:recurrence_unavailable`. Work-bound
-  exhaustion refuses `:recurrence_work_bound`, other producer refusals use
-  `:recurrence_refused`, and malformed producer results or exceptions use
-  `:producer_contract_error`.
+  Create a `Wotex.Routines.CalendarRequest` and pass it to `page/3`. A page has up to 1,024
+  due times; its cursor gives you the next page. Use `event/6` to turn a due time into an
+  event for `Wotex.Routines.Kernel.advance/7`.
 
-  Requests select 1 through 1,024 results and at most 100,000 producer work
-  units in a half-open UTC horizon. Output limits cover the complete result.
-  Returned originals retain their schedule, original coordinate/ordinal,
-  resolution and declared bases. No availability interval supplies a trigger.
-  Submillisecond instants refuse rather than round.
+  This needs the optional ExBooking package. For "every day at 7:00", the simpler
+  `Wotex.Routines.Civil` is enough.
 
-  With Time@2, UTC descriptors and the native cursor use `"utc_generation"`;
-  cursor correspondence also binds the selected time grammar. Absent Time@2
-  UTC confidence refuses `:missing_utc_basis` before database localization or
-  enumeration. The original five-member Time keeps its single-generation
-  behavior and permits inert calculation without UTC confidence. A page retains
-  its complete checked Time; changing only the elapsed generation does not
-  stale a Time@2 UTC projection.
+  | Error | Cause |
+  | --- | --- |
+  | `:recurrence_unavailable` | ExBooking is missing or too old |
+  | `:recurrence_work_bound` | More than 100,000 steps, or your lower limit |
+  | `:recurrence_refused` | ExBooking did not accept the rule |
+  | `:producer_contract_error` | ExBooking or your time zone database failed |
+  | `:missing_utc_basis` | `time@2` without a known UTC time |
 
-  `Wotex.Routines.Calendar.to_map/2` regenerates the native page and returns
-  `{:ok, data}` containing only `"occurrences"` and `"has_more"`. The native
-  cursor has no wire codec. `Wotex.Routines.Calendar.event/6` regenerates the
-  page, requires an exact member, matching time grammar/UTC generation and
-  matching compiled schedule, then returns a checked `Wotex.Routines.Event`.
-  A changed cursor or projection refuses instead of retrying on a new basis.
+  Every due time keeps its identity and its place in the series, so you can save it to
+  prevent a second run. Times are never rounded; a fraction of a millisecond is an error.
 
-  The consumer owns database and callback custody/work bounds, trusted clock
-  sampling, original ledgers and atomic execution admission. A page or Event
-  reads no ambient clock and supplies no physical handoff or effect authority.
+  `to_map/2` and `event/6` calculate the page again and compare. If the rule, the time zone
+  data or the UTC clock changed, they refuse the old page. With `time@2`, a restart of the
+  elapsed clock does not matter.
+
+  The cursor cannot be saved as JSON. To continue after a restart, make a new request.
   """
 
   alias Wotex.Routines.{

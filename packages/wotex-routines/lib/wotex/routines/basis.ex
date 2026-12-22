@@ -1,28 +1,25 @@
 defmodule Wotex.Routines.Basis do
   @moduledoc """
-  Describes the installed semantics of one supported interaction affordance.
+  Describes what an installed Property or Action really does.
 
-  `new/3` validates a complete basis map or native value against an explicit
-  `Wotex.Routines.Registry` and `Wotex.Routines.Limits`, returning
-  `{:ok, basis}` or `{:error, error}` with a `Wotex.Routines.Error`.
-  The closed contract covers the operation, typed input/output, evidence and
-  completion threshold, resource roles, timing, repeat policy and unknown
-  outcomes. Required security, lifecycle, report and analysis contracts must
-  match the supplied offline registry exactly.
+  A Thing Description says how to call an Action. A routine must know more: what counts as
+  done, how long it may take, whether it can be repeated and which other Actions it gets in
+  the way of. A basis has those answers.
 
-  `semantic_digest/2` hashes the semantic projection after excluding
-  `"byte_digest"`, `"semantic_digest"`, `"implementation_digest"` and
-  `"compiler_digest"`. Computing that digest does not validate or install the
-  complete basis; `new/3` checks it against the contract and registry.
-  `to_map/3` repeats full validation before returning the complete data map.
+  | Function | Does |
+  | --- | --- |
+  | `new/3` | Checks a basis against the contracts in your `Wotex.Routines.Registry` |
+  | `to_map/3` | Checks it again and returns the map |
+  | `semantic_digest/2` | Calculates the digest that you put in the basis. It checks nothing |
+  | `domains/4` | Returns the resources that one use of it needs |
 
-  `domains/4` requires an exact role-to-resource map and returns sorted, distinct
-  whole-resource identities. Missing or additional role bindings refuse; this
-  profile does not install a narrower concurrency scope.
+  The digest leaves out `"byte_digest"`, `"semantic_digest"`, `"implementation_digest"` and
+  `"compiler_digest"`, so a new build with the same behaviour keeps the same digest.
 
-  A basis describes behaviour, not a particular device or a control grant.
-  The consumer owns installed artifact authenticity, instance mappings, report
-  qualification and admission against current whole-resource history.
+  For `domains/4`, name a resource for every role and no others. An Action always needs the
+  complete resource; it cannot reserve a part of it.
+
+  A basis is about a kind of device, not one device, and gives no permission to use it.
   """
 
   alias Wotex.Routines.{Error, Limits, Registry, Validation, ValueContract}

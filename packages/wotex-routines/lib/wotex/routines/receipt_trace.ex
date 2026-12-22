@@ -1,33 +1,32 @@
 defmodule Wotex.Routines.ReceiptTrace do
   @moduledoc """
-  Checks a finite receipt-model path against concrete routine transitions.
+  Checks an example of receipts from an analysis against the real kernel.
 
-  Supply the regenerated `Wotex.Routines.Model`, the full request used by
-  `Wotex.Routines.Analysis.run/5`, a closed receipt trace and one concrete
-  event/snapshot/time frame per edge. Select either `receipt-prefix@1` or
-  `satisfaction-prefix@1` in the analysis scope.
+  An analysis works on a simple model. When it finds a path that breaks a rule, `replay/6`
+  plays the same path with a real program, so you know that it is not a mistake in the model.
 
-  A `wotex.routines.receipt.trace@1` names the request's `binding`, a single
-  `property`, the `witness_digest` and an ordered `edges` list. Each edge has
-  `from`, `event` and `to` as in the installed receipt graph. Its states contain
-  the phase, proposals issued, held spend count, handoff flag, evidence and
-  stopped flag, in order. All frames share one original, snapshot and frozen
-  time. Repeated events use the same receipt.
+  Supply the model, the request that you gave to `Wotex.Routines.Analysis.run/5`, the trace and
+  one event, snapshot and time for each step.
 
-  For the satisfaction profile, use `wotex.routines.satisfaction.trace@1`
-  with the same fields. Its additional event and evidence are both named
-  `satisfied`. A usable current Fact matching the requested Boolean must
-  be present throughout, even on a path with no satisfaction event. Unsent
-  completion retains any held spend and records no handoff.
+  | Scope of the analysis | Format of the trace |
+  | --- | --- |
+  | `receipt-prefix@1` | `wotex.routines.receipt.trace@1` |
+  | `satisfaction-prefix@1` | `wotex.routines.satisfaction.trace@1` |
 
-  Pin the canonical digest of the complete Witness using the current program,
-  source and compiler, empty initial runs, null edge, one permitted original
-  and exactly the supplied number of steps. A successful replay carries that
-  digest in `trace_digest`. Keep the request and trace with the replay.
+  A trace has the `binding` of the request, one `property`, the `witness_digest` and the
+  `edges`. An edge has `from`, `event` and `to`. A state is a list: phase, number of proposals,
+  number of held permissions, whether it was sent, the evidence and whether it stopped.
 
-  This pure check invokes no backend. It verifies correspondence under the
-  supplied assumptions. It does not authenticate receipts, prove interpreter
-  execution, authorize a proposal or establish a physical incident.
+  All steps have the same run, snapshot and time. An event that occurs twice has the same
+  receipt. With the second scope, a usable fact with the wanted value must be there from the
+  start, also if the path does not use it.
+
+  `witness_digest` is the digest of the complete `Wotex.Routines.Witness`: without runs or
+  trigger at the start, with one permitted run and exactly as many steps as you supply. The
+  result repeats it as `trace_digest`. Save the request and the trace with the result.
+
+  A match is about this path only. It does not run the analysis tool or prove that receipts
+  are real.
   """
 
   alias Wotex.Routines.{

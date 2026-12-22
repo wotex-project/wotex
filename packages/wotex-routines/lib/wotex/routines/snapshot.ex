@@ -1,40 +1,28 @@
 defmodule Wotex.Routines.Snapshot do
   @moduledoc """
-  Validates the complete immutable input snapshot for a compiled routine.
+  Holds everything that a routine may look at when it decides.
 
-  `new/4` takes snapshot data, the program, `Wotex.Routines.Profile` and
-  `Wotex.Routines.Limits`, returning `{:ok, snapshot}` or `{:error, error}` with
-  a `Wotex.Routines.Error`. `to_map/4` repeats validation before returning the
-  complete data map. The program is regenerated before snapshot correspondence
-  is checked.
+  A snapshot is one consistent view: the active routines, the resources and the latest fact
+  of every source. `new/4` checks it against the program.
 
-  Required fields are `"id"`, `"membership_generation"`, `"active_programs"`,
-  `"resource_revisions"`, `"binding_bases"` and `"facts"`. Active programs are
-  distinct IR digests within the selected definition bound. Revisions must cover
-  every compiled Thing and resource role. Both binding maps must contain exactly
-  the compiled binding names, with an explicit `nil` fact for each absent input.
+  | Member | Value |
+  | --- | --- |
+  | `"id"` | Your name for this snapshot |
+  | `"membership_generation"` | The version of the list of active routines |
+  | `"active_programs"` | The `ir_digest` of each active routine |
+  | `"resource_revisions"` | The current version of each Thing and resource that the program uses |
+  | `"binding_bases"` | For each binding, the source that you expect |
+  | `"facts"` | For each binding, a `Wotex.Routines.Fact`, or `nil` if there is none |
 
-  A legacy four-member binding basis supplies the installed Basis semantic
-  digest, expected source identity/epoch and optional source-clock basis.
-  External inputs instead use the six-member record returned by
-  `Wotex.Routines.Input.binding_basis/3`. It preserves the external profile digest
-  and complete `"input_mapping"`; the Fact is not relabelled with a Basis digest.
-  The embedded mapping is revalidated against the regenerated program's registry,
-  exact selected Basis and Limits. Outer identity fields must match its complete
-  reconstruction. Each embedded occurrence counts against aggregate bounds.
+  Name every binding of the program and no others. For a value from a device profile, get
+  the member of `"binding_bases"` from `Wotex.Routines.Input.binding_basis/3`. If it does not
+  match the program, the error is `:stale_binding_basis`.
 
-  Each non-null fact must be a complete `Wotex.Routines.Fact`, including explicit
-  `nil` receipt UTC where unavailable. Its presence does not make it usable or
-  prove that the installed input projection produced it. Evaluation separately
-  checks identity, accepted source class, quality, continuity, elapsed receipt
-  freshness and any required source-time confidence. Stale facts remain data
-  and cannot replace the expected binding basis. Invalid external installation
-  or correspondence refuses with `:stale_binding_basis` or a structured
-  validation error; a snapshot never supplies an alternate registry.
+  A fact may be old or of poor quality. That is not an error here; the routine then treats
+  the value as unknown.
 
-  The consumer owns atomic collection and current membership/resource checks.
-  Constructing a snapshot does not prove that its generations, observations or
-  active set describe current authority, nor does it admit an effect.
+  Collect all members at the same moment, for example in one database transaction. This
+  module cannot see whether they are current.
   """
 
   alias Wotex.Routines.{Compiler, Error, ExternalBinding, Fact, Limits, Profile, Validation}

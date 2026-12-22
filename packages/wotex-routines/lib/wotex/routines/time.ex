@@ -1,40 +1,41 @@
 defmodule Wotex.Routines.Time do
   @moduledoc """
-  Explicit elapsed time and optional UTC confidence with a retained clock grammar.
+  Holds the current time for a calculation.
 
-  `Wotex.Routines.Time.new/2` validates a complete string-keyed map or native
-  value under `Wotex.Routines.Limits`. Success is `{:ok, time}`; refusals are
-  `{:error, error}` with a `Wotex.Routines.Error`.
-  `Wotex.Routines.Time.to_map/2` repeats validation and preserves the complete
-  selected representation.
+  Routines never read a clock. You read it and pass it in, so the same input always gives the
+  same result.
 
-  The original five-member grammar contains `"epoch"`, `"elapsed_ms"`,
-  `"clock_generation"`, `"utc_low_ms"` and `"utc_high_ms"`. It has no
-  `"format"` member and uses one generation for elapsed and UTC checks. The
-  distinct seven-member grammar adds `"format" => "wotex.routines.time@2"`
-  and `"utc_generation"`. Its `"clock_generation"` identifies the elapsed
-  clock; `"utc_generation"` independently identifies qualified UTC confidence.
+  | Member | Value |
+  | --- | --- |
+  | `"format"` | `"wotex.routines.time@2"` |
+  | `"epoch"` | An ID that changes when the computer restarts |
+  | `"elapsed_ms"` | Milliseconds on the clock that only goes forward |
+  | `"clock_generation"` | An ID for that clock |
+  | `"utc_low_ms"`, `"utc_high_ms"` | UTC is between these two, or both are `nil` |
+  | `"utc_generation"` | An ID for the UTC clock. Change it when the time is corrected. `nil` if UTC is unknown |
 
-  Epoch and elapsed generation are nonempty identities; elapsed milliseconds
-  are nonnegative. UTC bounds are ordered signed integer milliseconds or both
-  explicitly `nil`. In the seven-member grammar, integer UTC bounds require a
-  nonempty UTC generation and absent bounds require a `nil` UTC generation.
-  All coordinates obey the selected integer magnitude bound. Missing, mixed or
-  additional members refuse rather than selecting a different grammar.
+  UTC has two values because a clock is never exact. For example, with an error of at most
+  50 ms, use the time minus 50 and plus 50.
 
-  `Wotex.Routines.Kernel.advance/7` uses the elapsed basis for waits, delays,
-  run/step deadlines and countdown windows. Under the seven-member grammar,
-  UTC correction or loss alone does not replace that elapsed basis. A live UTC
-  due window separately requires its original UTC generation and the entire
-  current confidence interval within its half-open bounds. Replacement of a
-  non-null UTC generation expires that window with `"clock_changed"`; absent
-  confidence or a non-fitting interval yields `"window_closed"`. Required
-  source-UTC age checks also need the current confidence interval.
+  ## Which clock is used
 
-  The consumer owns sampling, clock qualification, generation replacement and
-  durable original history. Construction reads no clock, infers no timezone
-  and establishes no confidence in the supplied coordinates. Clock changes do
-  not authorize repeating handed-off work.
+  | For | Clock |
+  | --- | --- |
+  | Waits, delays, deadlines and countdowns | Elapsed |
+  | Dates and times of a schedule, and the age of a source in UTC | UTC |
+
+  A correction of UTC does not change a wait. A run that must start within a time window in
+  UTC does notice it and expires. The reason is `"clock_changed"` for a new
+  `"utc_generation"`, and `"window_closed"` if UTC is unknown or not completely inside the
+  window.
+
+  ## The first format
+
+  Without `"format"` and `"utc_generation"`, you get the first version. It has one ID for both
+  clocks, so a correction of UTC also stops waits. Use it only for runs that started with it.
+  The two cannot be mixed, and a run keeps its format.
+
+  This module cannot see whether the time is right.
   """
 
   alias Wotex.Routines.{Error, Limits, Validation}

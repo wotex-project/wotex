@@ -1,39 +1,26 @@
 defmodule Wotex.Routines.Limits do
   @moduledoc """
-  Caller-selected bounds for routine values and their complete JSON projections.
+  Sets how large values may be.
 
-  Call `Wotex.Routines.Limits.new/1` with a plain string-keyed map containing
-  exactly six positive integer members: `"max_bytes"`, `"max_depth"`,
-  `"max_nodes"`, `"max_string_bytes"`, `"max_collection_size"` and
-  `"max_integer"`. Each selection must fit its supported ceiling; there are no
-  inferred defaults. Success returns `{:ok, limits}` with a
-  `t:Wotex.Routines.Limits.t/0`; invalid selections return `{:error, error}`
-  with a `Wotex.Routines.Error` carrying `:invalid_limits`.
+  Every function of this package needs limits. There are no defaults, because the right size
+  depends on your computer. Create them with `new/1`; all six are required.
 
-  The supported inclusive ceilings are:
+  | Member | Limits | Highest |
+  | --- | --- | ---: |
+  | `"max_bytes"` | The JSON of a value | 67,108,864 |
+  | `"max_depth"` | How deep it is nested | 64 |
+  | `"max_nodes"` | Values, including nested ones | 2,000,000 |
+  | `"max_string_bytes"` | One text | 65,536 |
+  | `"max_collection_size"` | Members of one map or list | 8,192 |
+  | `"max_integer"` | A number, positive or negative | 9,223,372,036,854,775,807 |
 
-  | Member | Ceiling |
-  | --- | ---: |
-  | `"max_bytes"` | 67,108,864 |
-  | `"max_depth"` | 64 |
-  | `"max_nodes"` | 2,000,000 |
-  | `"max_string_bytes"` | 65,536 |
-  | `"max_collection_size"` | 8,192 |
-  | `"max_integer"` | 9,223,372,036,854,775,807 |
+  If one is missing or too high, the error is `:invalid_limits`.
 
-  Pass the accepted value explicitly to constructors and projections.
-  `Wotex.Routines.Limits.to_map/1` revalidates it and returns the exact selected
-  map as `{:ok, data}`. Both functions also accept and revalidate an existing
-  Limits value. Selecting a larger allowed ceiling does not enlarge an
-  existing value's bounds. Full nested inputs and outputs, including repeated
-  embedded copies, count against the supplied JSON limits. Integer magnitude
-  is bounded by the selected `"max_integer"`.
+  Results contain copies of their inputs, and every copy counts. If you get a limit error for
+  a result, the inputs may be small enough on their own. Nothing is ever cut off to make it
+  fit.
 
-  `Wotex.Routines.Profile` independently bounds expanded program structure,
-  runs and pending work. The consumer chooses both the member and aggregate
-  envelopes before use; the maximum of each individual member is not a promise
-  that their complete aggregate fits. Limits allocate no resource, start no
-  process and introduce no retry or truncation policy.
+  How many steps, runs and waiting Actions there can be is set in `Wotex.Routines.Profile`.
   """
 
   alias Wotex.Routines.Error

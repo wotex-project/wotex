@@ -1,43 +1,53 @@
 defmodule Wotex.Routines.Arbitration do
   @moduledoc """
-  Resolves whole-set constraints, equivalence and resource conflicts before batching.
+  Decides which Actions go first when routines want different things.
 
-  `Wotex.Routines.Arbitration.decide/5` takes a complete v1 or v2
-  `Wotex.Routines.Collection`, explicit dispositions, a positive batch limit,
-  `Wotex.Routines.Profile` and `Wotex.Routines.Limits`. It first regenerates
-  the collection through `Wotex.Routines.Collection.to_map/3`. Success returns
-  `{:ok, result}`; malformed inputs, stale correspondence and exceeded bounds
-  return `{:error, error}` with a `Wotex.Routines.Error`.
+  `decide/5` takes a `Wotex.Routines.Collection`, what you permit, how many Actions you want
+  now, the profile and the limits. It works in this order:
 
-  Dispositions have exactly one member per proposal's `"step_original"`.
-  Each value contains `"constraint"` selected from `"allowed"`, `"refused"`
-  or `"unknown"`, and `"override"` selected from `"none"`, `"selected"` or
-  `"suppressed"`. All proposals undergo those checks before equivalent
-  proposals are grouped and every eligible group's resource domains are
-  compared. A conflict beyond the eventual batch cutoff still affects the
-  decision. Only then is the batch limit applied to nonconflicting groups;
-  the limit counts groups, must not exceed the Profile's `"pending_work"`
-  selection, and cannot replace the collection's full proposal bound.
+  1. Leave out what is not permitted.
+  2. Apply the choices of a person. A proposal with the override `"selected"` wins from others
+     that need the same resource; one with `"suppressed"` is left out.
+  3. Put proposals for the same Action together, so that it is done once.
+  4. Find proposals that still need the same resource for different things. None of them is
+     chosen.
+  5. Choose as many of the rest as you asked for.
 
-  The result has exactly `"collection_digest"`, `"dispositions"`,
-  `"batch_limit"`, `"selected"` and `"decisions"`. Selected entries are groups
-  containing every eligible equivalent original contributor, including
-  reserved contributors from Collection@2. Decisions retain one outcome per
-  original: `"selected"`, `"coalesced"`, `"conflict"`, `"constraint-refused"`,
-  `"constraint-unknown"`, `"override-suppressed"` or `"batch-deferred"`.
-  The complete result must fit the supplied JSON limits.
+  A conflict counts even if one of the Actions would not fit in this batch.
 
-  Retain the complete regenerated collection separately: its digest binds the
-  input, transitions, proposals and v2 proposal states, while this result stores
-  only that digest. Join by `"step_original"` to reconcile proposed versus
-  already reserved contributors. A deferred proposal remains retained and may
-  participate in a later complete cut without a new original or trigger.
+  ## What you permit
 
-  Selection is inert. The consumer owns actual membership, current authority,
-  durable charges, held resource claims and physical handoff. Reconcile those
-  atomically before acting; a selected reserved contributor grants no repeated
-  admission charge or handoff. This module performs no I/O, admission,
-  persistence or dispatch.
+  Give each proposal, by its `"step_original"`, a map with two members:
+
+  | Member | Values |
+  | --- | --- |
+  | `"constraint"` | `"allowed"`, `"refused"` or `"unknown"` |
+  | `"override"` | `"none"`, `"selected"` or `"suppressed"` |
+
+  A proposal without this is an error.
+
+  ## Result
+
+  `"selected"` has the groups to do now, each with all proposals that it covers. `"decisions"`
+  has the outcome of every proposal:
+
+  | Outcome | Meaning |
+  | --- | --- |
+  | `"selected"` | Do it |
+  | `"coalesced"` | Done together with another one |
+  | `"conflict"` | Another routine wants something else |
+  | `"constraint-refused"`, `"constraint-unknown"` | Not permitted, or not known |
+  | `"override-suppressed"` | A person stopped it or chose another one |
+  | `"batch-deferred"` | Later. It stays in the run |
+
+  The batch size counts groups and can be at most `"pending_work"` of the profile.
+
+  Save the collection too; the result has only its digest. A chosen proposal may already be
+  reserved by an earlier decision: look in the collection, and do not reserve or send it
+  again.
+
+  Being chosen is not permission. Check that and save the reservation in one transaction
+  before you send anything.
   """
 
   alias Wotex.Routines.{Collection, Error, Limits, Profile, Validation}

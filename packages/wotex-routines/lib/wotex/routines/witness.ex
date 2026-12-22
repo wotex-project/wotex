@@ -1,52 +1,40 @@
 defmodule Wotex.Routines.Witness do
   @moduledoc """
-  Replays a finite supplied counterexample through the pure routine kernel.
+  Plays back a list of events to see whether a routine breaks a rule.
 
-  `Wotex.Routines.Witness.replay/4` takes a compiled program, closed witness
-  map, `Wotex.Routines.Profile` and `Wotex.Routines.Limits`. The witness binds
-  the exact program/source/compiler identities, selects a software property,
-  and supplies initial retained runs/edge plus complete event/snapshot/time
-  frames. It selects at most 256 frames and 1,024 originals, further bounded
-  by the caller's Limits. Initial state may contain at most one live run.
+  When an analysis tool says that a routine can go wrong, it gives an example. `replay/4`
+  runs that example through the real `Wotex.Routines.Kernel` and tells you whether the
+  problem really happens.
 
-  Replay retains an original ledger, calls `Wotex.Routines.Kernel.advance/7`
-  for each frame and checks `"proposal_once"`, `"fixed_absolute_proposal"`,
-  `"held_spend_retained"`, `"stopped_continuation"`, `"completion_evidence"`,
-  `"delay_not_early"`, `"deadline_closed"` or `"condition_required"`.
-  The delay check accepts only a two-step root sequence
-  of a delay followed by an effect. It checks the elapsed time since the
-  delay began. The deadline check compares the accepted elapsed time of
-  each new proposal with the exclusive root deadline. Success returns
-  `{:ok, result}` with the trace/program identities, complete transitions,
-  `"reproduced"` and the first zero-based `"violation_step"` or `nil`.
-  Invalid inputs or failed transition correspondence return `{:error, error}`
-  with a `Wotex.Routines.Error`. Full nested results must fit the supplied
-  limits without truncation.
+  A witness names the program, the rule, the state at the start and up to 256 events with
+  their snapshots and times. At the start, at most one run may be unfinished. It can
+  mention up to 1,024 runs.
 
-  The fixed proposal check takes the same single Boolean Property write
-  as `proposal-prefix@1`. Every emitted descriptor must match the installed
-  binding, root step and run identity, including the completion threshold.
-  A transition with no proposal meets that property vacuously. Use
-  `Wotex.Routines.ProposalTrace.replay/6` to check the required emission,
-  count and event sequence as well.
+  The result has every step, `"reproduced"` and `"violation_step"`: the first step that broke
+  the rule, counted from 0, or `nil`.
 
-  The condition check selects the single comparison and Boolean write
-  supported by `condition-prefix@1`. Every new proposal requires a true
-  comparison at its own frame. Unknown observations block emission.
-  A previously proposed step may remain in history when the input changes.
+  ## Rules
 
-  The completion-evidence property accepts a coherent satisfied receipt for an
-  unsent absolute Property write requiring `"reported_match"`, as well as the
-  existing qualified handoff/result stages. `Wotex.Routines.Run` still checks
-  receipt, path and held-spend coherence, and a fresh satisfaction frame must
-  pass the kernel's current Fact qualification. A retained receipt is history;
-  replay does not manufacture handoff or refund admission spend. This concrete
-  replay support does not broaden `Wotex.Routines.Model`'s frozen model scopes.
+  | Rule | Meaning |
+  | --- | --- |
+  | `"proposal_once"` | An Action is not proposed twice |
+  | `"fixed_absolute_proposal"` | A proposal is exactly the write in the program |
+  | `"held_spend_retained"` | A permission that was used stays used |
+  | `"stopped_continuation"` | A run that has ended proposes nothing |
+  | `"completion_evidence"` | A step is only done if there is a receipt for it |
+  | `"delay_not_early"` | An Action after a delay does not come too early |
+  | `"deadline_closed"` | Nothing is proposed at or after the deadline |
+  | `"condition_required"` | Nothing is proposed while the condition is false or unknown |
 
-  The consumer supplies the finite environment, authentic originals, qualified
-  observations and clock bases. Replay performs no model search, persistence
-  or physical effect. A nonviolating trace proves no universal safety claim,
-  and neither result authenticates history or grants execution authority.
+  Some rules work only for simple routines: `"fixed_absolute_proposal"` for one write of true
+  or false, `"delay_not_early"` for a delay followed by one Action, and
+  `"condition_required"` for one comparison and one such write.
+
+  A proposal that never comes does not break `"fixed_absolute_proposal"`. To check that it
+  does come, use `Wotex.Routines.ProposalTrace.replay/6`.
+
+  If the example does not break the rule, that says something about this example only. It
+  does not prove that the routine is safe.
   """
 
   alias Wotex.Routines.{

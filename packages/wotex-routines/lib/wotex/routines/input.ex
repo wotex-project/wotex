@@ -1,43 +1,38 @@
 defmodule Wotex.Routines.Input do
   @moduledoc """
-  Exact inert joins from qualified external profile proposals to routine Facts.
+  Turns a reading from a device profile into a fact for a routine.
 
-  `project/4` takes the original external proposal, an installed
-  `Wotex.Routines.InputMapping`, complete fact metadata and a context with exactly
-  `"registry"`, `"limits"` and `"reader_limits"`. It revalidates the reader,
-  mapping, source and clock correspondences, returning `{:ok, result}` or
-  `{:error, error}` with a `Wotex.Routines.Error`. The result has `"fact"`
-  containing a `Wotex.Routines.Fact`, plus `"source_proposal_sha256"`,
-  `"mapping_ref"` and `"correspondence_ref"` witnesses.
+  The profile, from the `wotex_profiles` package, says what the raw value means. An
+  installed `Wotex.Routines.InputMapping` says which binding of the routine it belongs to.
+  `project/4` puts the two together.
 
-  Scalar value conversion remains exact. Receipt-clock conversion is separately
-  selected in the mapping: the original four-member clock requires a delta
-  divisible by 1000 microseconds, otherwise `:inexact_conversion`. The explicit
-  `wotex.routines.receipt-clock@1` / `floor_millisecond` alternative requires
-  `receipt_ms = target_origin_ms + floor((receipt_us - source_origin_us) / 1000)`,
-  including floor toward negative infinity. Its expiry cannot exceed that
-  projected coordinate plus the installed freshness bound. Exceeding that expiry
-  or mismatching the epoch/projected coordinate returns `:stale_basis`.
-  Out-of-range floor coordinates or expiry addition return `:input_limit`.
-  No processing-time substitution occurs.
+  The result contains the `"fact"` and three references that show where it came from:
+  `"source_proposal_sha256"`, `"mapping_ref"` and `"correspondence_ref"`.
 
-  Metadata may explicitly retain `nil` for `"received_at"`; it is never filled
-  from source time or a clock read. Source-time trust and uncertainty remain
-  separate checks. Projection does not rewrite the original proposal or its
-  digest to align receipt precision.
+  The value is converted exactly or not at all.
 
-  `binding_basis/3` takes `Wotex.Routines.InputMapping`, `Wotex.Routines.Registry`
-  and `Wotex.Routines.Limits`, returning `{:ok, basis}` for snapshot/edge binding
-  slots. This closed external record retains the external profile digest,
-  expected source/clock identity and complete revalidated mapping. The mapping's
-  installed Basis identity remains separate;
-  replacing the Fact's profile digest with that Basis digest is not a join.
+  ## Time of receipt
 
-  Missing reader capability returns `:missing_producer`; other refusals retain
-  their bounded structured codes and no fallback runs. The consumer qualifies
-  the source and actual clock relation, supplies the current registry and
-  metadata, and owns collection/admission. A successful Fact or binding grants
-  no current-state, clock-trust or physical-effect claim.
+  Readings have microseconds, routines use milliseconds. The mapping says what to do with
+  the rest:
+
+  | In the mapping | Effect |
+  | --- | --- |
+  | Nothing special | The difference must be whole milliseconds, otherwise `:inexact_conversion` |
+  | `wotex.routines.receipt-clock@1` with `floor_millisecond` | Round down, also below zero |
+
+  Rounding never makes a fact valid for longer. If the times do not agree, the error is
+  `:stale_basis`. If they are too large, it is `:input_limit`.
+
+  `"received_at"` may be `nil`. It is never filled in from another time.
+
+  ## Connect the source to the program
+
+  Use `binding_basis/3` for the `"binding_bases"` of a `Wotex.Routines.Snapshot`. Do not put
+  the digest of the installed `Wotex.Routines.Basis` into the fact; the two digests mean
+  different things.
+
+  `:missing_producer` means that `wotex_profiles` is not installed.
   """
 
   alias Wotex.Routines.{Error, Fact, InputMapping, InputValidation, Limits, Registry, Validation}

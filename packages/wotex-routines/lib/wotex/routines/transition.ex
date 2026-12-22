@@ -1,41 +1,26 @@
 defmodule Wotex.Routines.Transition do
   @moduledoc """
-  Checks a claimed routine transition against its explicit original point inputs.
+  Checks a result of the kernel in a second, independent way.
 
-  `Wotex.Routines.Transition.verify/8` takes program, event, snapshot, time and
-  prior state in the same order as `Wotex.Routines.Kernel.advance/7`, followed
-  by the claimed result, `Wotex.Routines.Profile` and `Wotex.Routines.Limits`.
-  Supply the independently held original inputs, including the complete prior
-  `"original"`, `"busy"` and `"edge"` history. The claimed result must have
-  exactly `"run"`, `"proposals"`, `"outcome"`, `"edge"` and `"basis"`.
+  `verify/8` takes the inputs of `Wotex.Routines.Kernel.advance/7` and a result, and says
+  whether the result is right. It does not use the kernel for this, so a mistake in the
+  kernel does not hide itself. Use it before you save a result that came from another
+  computer or an older version.
 
-  Success is `:ok` for the supplied before/after relation; no replacement or
-  repaired transition is returned. Refusals are `{:error, error}` with a
-  payload-free `Wotex.Routines.Error`. A failed claimed relation uses
-  `:invalid_transition`; representation, compiler, identity and limit refusals
-  retain their own codes and paths.
+  Take the inputs from your own storage, not from the result.
 
-  The checker regenerates the compiled program and revalidates the complete
-  `Wotex.Routines.Event`, `Wotex.Routines.Snapshot`, `Wotex.Routines.Time` and
-  retained `Wotex.Routines.Run`/`Wotex.Routines.Edge` values. It compares the normalized
-  input basis, record/path changes, receipts, nonrefundable spent references,
-  edge state, outcome and complete ordered proposals. Resume, current-state
-  satisfaction and both supported time/run/edge representations retain their
-  existing correspondence rules. Verification checks the supplied conclusions
-  without calling the forward transition engine or generating another result.
+  It returns `:ok`, or an error:
 
-  The exact selected Profile and Limits apply throughout. The full argument
-  envelope, including the claimed result and every repeated embedded input,
-  must fit the JSON bounds; a digest does not replace any required member.
-  These pure checks read no clock or filesystem and contact no source owner
-  or consumer database.
+  | Code | Cause |
+  | --- | --- |
+  | `:invalid_transition` | The result does not follow from the inputs |
+  | Another code | One of the inputs is wrong; `path` says where |
 
-  Success establishes internal correspondence at that historical point. The
-  consumer authenticates its inputs, selects actual original/no-repeat history
-  and decides whether an inert point transition may be retained. It must still
-  obtain current complete membership, observations, time and authority before
-  admitting effects. Verification neither renews deadlines nor resolves an
-  uncertain handoff, refunds spend or authorizes repeating physical work.
+  It compares the run and its receipts, the trigger, the outcome and every proposal in
+  order. Inputs and result together must fit in the limits.
+
+  `:ok` means that the result was right for that moment. Before you do an Action, still
+  check that it is current and permitted.
   """
 
   alias Wotex.Routines.{

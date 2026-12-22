@@ -1,49 +1,34 @@
 defmodule Wotex.Routines.Edge do
   @moduledoc """
-  Advances retained reported-edge state over explicit facts and elapsed time.
+  Decides whether a new report is a trigger, such as a temperature that passes a limit.
 
-  `Wotex.Routines.Edge.advance/7` takes a compiled program, its fact event,
-  complete snapshot, explicit time, prior edge data or `nil`,
-  `Wotex.Routines.Profile` and
-  `Wotex.Routines.Limits`. It returns `{:ok, result}` containing `"edge"`,
-  `"eligible"` and `"reason"`, or `{:error, error}` with a
-  `Wotex.Routines.Error`. Retain the returned edge data even when eligibility
-  is false. `Wotex.Routines.Edge.new/4` and `Wotex.Routines.Edge.to_map/4`
-  revalidate retained state against the complete regenerated program, returning
-  `{:ok, edge}` and `{:ok, data}` respectively.
+  `Wotex.Routines.Kernel.advance/7` does this for you. Use `advance/7` directly only to
+  look at a trigger on its own. The result has three members:
 
-  An advance with Time@2 returns `"wotex.routines.edge@2"`, adding
-  `"time_format" => "wotex.routines.time@2"` to the original edge member set.
-  Its `"epoch"` and `"clock_generation"` retain only the elapsed clock basis.
-  The original five-member Time produces the unchanged Edge@1 representation.
-  Constructors preserve the selected edge format.
+  | Member | Value |
+  | --- | --- |
+  | `"edge"` | What to remember. Save it and pass it to the next call, also if nothing happened |
+  | `"eligible"` | Whether the routine may start |
+  | `"reason"` | Why, or why not |
 
-  Eligibility requires a new, qualified continuous report. The first qualified
-  sample establishes a baseline; unknown, lost, retained or replayed input
-  cannot invent an edge. Under the same binding/clock basis, exact qualified
-  duplicates remain duplicates; a reused fact/sequence identity with changed
-  qualified payload refuses with `:conflicting_edge_fact`. Debounce, hysteresis
-  and cooldown use the supplied elapsed coordinate and installed trigger,
-  without starting timers.
+  ## When it triggers
 
-  Retained binding identity accepts the legacy Basis record or the complete
-  external record from `Wotex.Routines.Input.binding_basis/3`. The latter keeps
-  its external profile identity and embedded installed mapping, which is fully
-  revalidated against the current program registry and selected Basis. A valid
-  binding/source, elapsed-clock or time-grammar replacement resets the baseline
-  and consumes no old candidate or cooldown. A Time@2 UTC generation correction
-  alone preserves elapsed qualification. Current source-age requirements still
-  apply: missing required UTC confidence makes the value unknown and resets
-  qualification. A stale program or invalid retained mapping instead refuses
-  with `:stale_edge` or a structured
-  validation error; the caller must explicitly supply `nil` to start fresh under
-  valid new inputs. Neither path reuses an earlier positive edge.
+  - The first good report only sets the starting point. A room that is already hot does
+    not start a routine for passing 26 degrees.
+  - A report that is unknown, lost or repeated never triggers.
+  - The same fact with other contents is an error, `:conflicting_edge_fact`.
+  - Hysteresis, debounce and cooldown use the elapsed time that you pass in. No timer runs.
 
-  Absent receipt UTC remains explicit null. Freshness still requires the elapsed
-  receipt basis and, where selected, independent source-time confidence. The
-  consumer owns continuity after reconnect/restore, current source and clock
-  qualification, durable custody and execution admission. Eligibility is inert
-  and authorizes no effect.
+  ## When it starts again
+
+  The starting point is forgotten when the source, the elapsed clock or the time format
+  changes. A correction of the calendar clock does not matter, unless the trigger needs
+  the age of a report in UTC and that is no longer known.
+
+  If the saved data belongs to another program, you get `:stale_edge`. Pass `nil` to start
+  again.
+
+  With `time@2` the saved data has the format `wotex.routines.edge@2`, otherwise `edge@1`.
   """
 
   alias Wotex.Routines.{

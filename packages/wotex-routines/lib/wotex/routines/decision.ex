@@ -1,25 +1,12 @@
 defmodule Wotex.Routines.Decision do
   @moduledoc """
-  Checks complete pending decisions and their reuse within explicit time cells.
+  Checks a decision again just before you act on it, without calculating everything anew.
 
-  `Wotex.Routines.Decision.verify_point/4` takes an independently held complete
-  Collection@2 input, the claimed `Wotex.Routines.Collection`,
-  `Wotex.Routines.Profile` and `Wotex.Routines.Limits`. It returns `:ok` only
-  after checking input equality, every point transition, pending proposal,
-  proposed/reserved state and collection digest. `Wotex.Routines.Decision.new/3`
-  checks the collection against its own retained input, derives the canonical
-  elapsed/UTC cell and returns `{:ok, decision}` with a
-  `t:Wotex.Routines.Decision.t/0`.
+  Some time passes between a decision and its Actions. A decision knows how long it stays
+  valid: until the next moment at which any timer, deadline or age limit of any routine
+  could change the result. `check/4` tests whether that moment has passed.
 
-  The decision's plain data has exactly `"format"`, `"collection"`, `"cell"`
-  and `"decision_digest"`; its format is `"wotex.routines.decision@1"`.
-  `Wotex.Routines.Decision.to_map/3` accepts a native or plain decision and
-  rechecks the complete point, canonical cell and digest before returning
-  `{:ok, data}`. Rehashing altered members does not establish correspondence.
-  Collection@1 refuses `:unsupported_decision_scope`.
-
-  Integration sketch with consumer-supplied point/current inputs, policy and
-  arbitration claim:
+  ## Use
 
       :ok = Wotex.Routines.Decision.verify_point(point_input, collection, profile, limits)
       {:ok, decision} = Wotex.Routines.Decision.new(collection, profile, limits)
@@ -33,41 +20,37 @@ defmodule Wotex.Routines.Decision do
 
       {:ok, checked} = Wotex.Routines.Decision.check(decision, current, profile, limits)
 
-  `Wotex.Routines.Decision.check/4` accepts exactly those four current-context
-  members. Obtain actual current input independently: every non-time member,
-  including full membership, programs, events, snapshots and prior history,
-  must equal the point input. The complete current `Wotex.Routines.Time` must
-  match the relevant clock identities and remain inside every canonical cell
-  axis. Cell thresholds include members with no proposal; crossing any boundary
-  refuses the whole decision. All constraints, overrides, domain conflicts and
-  equivalent contributors are checked before the arbitration batch cutoff,
-  without calling the forward transition or arbitration engine.
+  | Function | Does |
+  | --- | --- |
+  | `verify_point/4` | Checks a collection against the input that you saved separately |
+  | `new/3` | Creates a decision and calculates how long it is valid |
+  | `check/4` | Checks that nothing changed and that it is still valid |
+  | `to_map/3` | Checks a decision and returns it as a map |
 
-  Success is `{:ok, checked}` with exactly `"format"`, `"scope"`,
-  `"decision_digest"`, `"collection_digest"`, `"point_time"`, `"checked_time"`,
-  `"transitions"`, `"proposal_states"` and `"arbitration"`. Its format is
-  `"wotex.routines.checked-decision@1"` and scope is
-  `"provided_membership_time_cell_only"`. Both complete Times are retained;
-  historical point transitions and states are never retimestamped.
+  Read `current_input` from your storage again. If you reuse the input inside the decision,
+  you compare it with itself.
 
-  Refusals are `{:error, error}` with a payload-free `Wotex.Routines.Error`.
-  Changed non-time input refuses `:stale_decision_input`; an incompatible
-  clock basis or cell crossing refuses `:stale_decision_time`; inconsistent or
-  forged arbitration refuses `:stale_decision_arbitration`. No partial or
-  repaired decision is returned.
-  The exact selected Profile and Limits must match the collection's embedded
-  selections and bound every complete argument envelope and output, including
-  repeated nested copies. No defaults or automatic increases are introduced.
+  ## Errors
 
-  These pure operations read no clock, device, process state or filesystem.
-  Point verification may establish inert historical correspondence after its
-  time cell has expired; it grants no current effect admission. The consumer
-  authenticates inputs and owns actual complete membership, source/clock and
-  artifact qualification, durable originals, transactions, reservations and
-  physical authority. Neither a decision nor a checked result discovers omitted
-  members, proves nil history is new, refunds spend or permits repeated charge
-  or handoff. Each later mutable boundary still needs fresh current inputs and
-  external authority checks.
+  | Code | Cause |
+  | --- | --- |
+  | `:stale_decision_input` | Something other than the time changed |
+  | `:stale_decision_time` | The time is outside the valid period, or the clock was replaced |
+  | `:stale_decision_arbitration` | The choice of Actions does not follow from the input |
+  | `:unsupported_decision_scope` | The collection has the first format; use the second |
+
+  After any of these, calculate a new decision. All parts must fit in the limits, and the
+  profile and limits must be the ones in the collection.
+
+  ## What success means
+
+  The result has the scope `"provided_membership_time_cell_only"`: the decision is right for
+  the routines that you supplied, at this time. It cannot know about a routine that you
+  left out or a run that you did not mention. Check permission and save the reservation in
+  one transaction before you act.
+
+  An old collection can still pass `verify_point/4`. That says that it was right then, not
+  that you may act on it now.
   """
 
   alias Wotex.Routines.{

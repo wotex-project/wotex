@@ -1,53 +1,35 @@
 defmodule Wotex.Routines.Run do
   @moduledoc """
-  Validates retained execution state for one original and program revision.
+  Checks the saved state of one run of a routine.
 
-  `Wotex.Routines.Run.new/4` takes a complete run map or native value, its
-  compiled program, `Wotex.Routines.Profile` and `Wotex.Routines.Limits`.
-  It returns `{:ok, run}` or `{:error, error}` with a `Wotex.Routines.Error`.
-  `Wotex.Routines.Run.to_map/4` repeats these checks before returning the
-  complete retained representation.
+  You get a run from `Wotex.Routines.Kernel.advance/7`. Save it, and pass it back with the
+  next event. `new/4` and `to_map/4` check that a saved run is complete and belongs to the
+  program. They do this by calculating its steps again, so a changed run is refused even if
+  its digest was changed too.
 
-  Validation regenerates every expanded node's path and original. Each path
-  coordinate must be an integer, including in an unselected branch. It then checks
-  program/source/compiler identities, elapsed coordinates and deadlines,
-  selected branches, sequence/join coherence, receipt stages and spent admission
-  references. Missing or altered records cannot be repaired by updating only a
-  digest. Admission, handoff, local queue, protocol response and qualified report
-  receipts remain separate slots with distinct completion meanings.
+  They cannot know whether it is the right run, or the newest one. Your storage must
+  guarantee that.
 
-  The original `"wotex.routines.run@1"` representation retains its exact outer
-  members and seven receipt slots. `"wotex.routines.run@2"` adds a required
-  `"time_format"`, selected as `"wotex.routines.time@1"` or
-  `"wotex.routines.time@2"`, and an eighth `"satisfied"` receipt slot on every
-  step. That slot is `nil` or a closed `"ref"`/`"digest"`/`"outcome"` record
-  with outcome `"matched"`. The kernel hashes the complete satisfied Event for
-  that digest. A satisfied effect must be completed, target an absolute
-  Property write requiring
-  `"reported_match"`, and have no handoff or result-stage receipts. Admission
-  is absent or held, with its exact retained spend. Mixed receipt stages,
-  satisfied non-effect nodes and missing held spend refuse coherence checks.
-  Construction preserves the supplied format and never upgrades history.
+  ## What is recorded for a step
 
-  A new kernel run under Time@2 is Run@2 with Time@2 correspondence. A new run
-  under the original five-member Time remains Run@1. Continuation must use the
-  run's retained time grammar; `Wotex.Routines.Kernel.advance/7` refuses
-  `:clock_format_mismatch` before changing history when the grammar differs.
-  A generation replacement within that grammar follows ordinary clock expiry.
-  Only an accepted current-state satisfaction promotes a kernel Run@1 to
-  Run@2 with `"time_format" => "wotex.routines.time@1"`. It adds nil satisfied
-  slots to the other steps and preserves their identities, receipts, branches
-  and spent references; resume and ordinary receipts do not promote a run.
+  Permission, handing over, waiting in a queue, the answer and the matching report are
+  separate receipts. Each means something different. For example, an answer from a device
+  is not a report that the value changed.
 
-  Obtain transitions from `Wotex.Routines.Kernel.advance/7`, retain the returned
-  run data, and supply it in the next call's original/busy prior state as
-  appropriate. Retain the returned edge baseline separately. These constructors
-  validate correspondence; they do not select the correct original from history
-  or establish that receipts were committed by a trusted consumer.
+  A permission that was used stays used, also when the run is cancelled, expires or is
+  restored from a backup.
 
-  The consumer owns durable custody, no-repeat indexes and receipt qualification.
-  Retained spent references and handed-off uncertainty do not become refundable
-  or safe to repeat because a run is cancelled, expired, restored or revalidated.
+  ## Formats
+
+  | Format | Used for |
+  | --- | --- |
+  | `wotex.routines.run@1` | Runs with the first version of `Wotex.Routines.Time` |
+  | `wotex.routines.run@2` | Runs with `time@2`, and runs with a `"satisfied"` receipt |
+
+  `run@2` adds `"time_format"` and a `"satisfied"` receipt for each step. That receipt means
+  that a fact already showed the wanted value, so nothing was sent. The kernel changes a
+  `run@1` to `run@2` only for that reason, and keeps its time format. Checking or resuming a
+  run never changes its format.
   """
 
   alias Wotex.Routines.{Compiler, Error, Event, ExecutionTree, Limits, Profile, Validation}

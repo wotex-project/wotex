@@ -1,38 +1,27 @@
 defmodule Wotex.Routines.Temporal do
   @moduledoc """
-  Enumerates bounded scalar schedule pages and binds exact original events.
+  Calculates when a routine is due: once, at a fixed interval or after a countdown.
 
-  `Wotex.Routines.Temporal.page/5` takes a checked scalar
-  `Wotex.Routines.Schedule`, a string-keyed `"from_ms"`/`"until_ms"`/`"limit"`
-  query, explicit `Wotex.Routines.Time`, a returned cursor or `nil`, and
-  `Wotex.Routines.Limits`. One-shot, interval and countdown schedules use a
-  half-open finite horizon and a page limit of 1 through 1,024. Success is
-  `{:ok, result}` with `"occurrences"` and `"next_cursor"`; failures return
-  `{:error, error}` with a `Wotex.Routines.Error`. The complete page and cursor
-  must fit the supplied limits; a bound failure returns no partial result.
+  `page/5` returns the due times between `"from_ms"` and `"until_ms"`, at most 1,024 for each
+  page. The end is not included. Pass `"next_cursor"` back to get the next page. No timer
+  is started; your application decides when to look.
 
-  Each occurrence retains its original identity, ordinal, due coordinate and
-  inert event descriptor. A Time@2 occurrence additionally carries
-  `"time_format" => "wotex.routines.time@2"`. Originals bind schedule and due
-  coordinates independently of the query or clock projection. Reuse a cursor
-  only with its original schedule, horizon, time grammar and relevant clock
-  basis; a mismatch refuses `:stale_temporal_cursor`.
+  Use `event/6` to turn a due time into an event for `Wotex.Routines.Kernel.advance/7`.
 
-  UTC schedules use Time@2's `"utc_generation"` for descriptors and cursor
-  binding. Absent Time@2 UTC confidence refuses `:missing_utc_basis` before
-  enumeration. Countdown schedules use only elapsed epoch/generation and may
-  operate without UTC. The original five-member Time retains its existing
-  single-generation behavior, including inert UTC calculation without confidence.
+  | Schedule | Clock |
+  | --- | --- |
+  | `"one_shot"`, `"interval"` | UTC |
+  | `"countdown"` | Elapsed time since the computer started; works without a known date |
 
-  `Wotex.Routines.Temporal.event/6` takes the schedule, an exact occurrence,
-  compiled program, current Time, Profile and Limits. It regenerates the
-  occurrence and checks the compiled trigger, selected time grammar and
-  relevant generation before returning `{:ok, event}` with a
-  `Wotex.Routines.Event`. A stale projection is refused, never silently rebased.
+  | Error | Cause |
+  | --- | --- |
+  | `:missing_utc_basis` | `time@2` without a known UTC time |
+  | `:stale_temporal_cursor` | The cursor belongs to another schedule, period or clock |
 
-  Calculation reads no clock and starts no timer or effect. The consumer owns
-  clock trust, immutable schedule bases, cursor custody, durable no-repeat
-  originals and atomic execution admission.
+  A due time has an identity that does not depend on the period you asked for. Save it to
+  prevent a second run.
+
+  When the clock was replaced, `event/6` refuses an old due time. Calculate the page again.
   """
 
   alias Wotex.Routines.{

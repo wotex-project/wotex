@@ -1,37 +1,34 @@
 defmodule Wotex.Routines.Fact do
   @moduledoc """
-  Retains bounded observation data with source, receipt and provenance metadata.
+  Holds one value from a sensor or service, with where and when it came from.
 
-  `new/2` takes a complete fact map or native value and explicit
-  `Wotex.Routines.Limits`, returning `{:ok, fact}` or `{:error, error}` with a
-  `Wotex.Routines.Error`. `to_map/2` repeats validation and returns the complete
-  normalized data. Source identity, source class, quality, replay and continuity
-  remain explicit; none is inferred from an identifier or timestamp.
+  `new/2` checks a complete map. Nothing is guessed: if the source did not give a time, you
+  say so with `nil`.
 
-  `"received_at"` is required, but may be an ISO-8601 timestamp or explicit
-  `nil` when receipt UTC is unavailable. Null stays null: construction never
-  substitutes source time, evaluation time or an epoch. Receipt freshness uses
-  `"receipt_epoch"`, `"receipt_ms"` and exclusive `"expires_ms"` during
-  evaluation. Receipt UTC does not renew that lifetime or establish confidence.
-  Trusted source time separately requires its timestamp, clock basis and
-  uncertainty; a missing receipt timestamp does not change those requirements.
+  ## Times
 
-  Source and receipt timestamps must fit years 0000 through 9999 before
-  and after normalization to UTC. The instant must be exact at microsecond
-  precision. Additional trailing zeroes are accepted. A nonzero digit after
-  the sixth fractional place returns `:invalid_timestamp`.
+  | Member | Meaning |
+  | --- | --- |
+  | `"receipt_epoch"`, `"receipt_ms"`, `"expires_ms"` | When you received it and when it is too old, on your elapsed clock |
+  | `"received_at"` | The date and time of receipt, or `nil` if you do not know it |
+  | Source time | Only trusted together with its clock and uncertainty |
 
-  For external input, `"profile_digest"` keeps the external profile identity,
-  rather than the installed behaviour Basis digest. Use
-  `Wotex.Routines.Input.binding_basis/3` to construct the corresponding installed
-  snapshot/edge binding. Fact construction alone does not establish that the
-  value came from that mapping or that its source is trustworthy.
+  Only the elapsed clock decides whether a fact is too old. A date never makes it valid for
+  longer.
 
-  A null value cannot be `"usable"`. Nonusable data remains bounded data, not
-  zero or false. Derived provenance must retain distinct contributors in the
-  same receipt epoch and cannot outlive their expiry. All members obey the
-  selected aggregate JSON and integer bounds. Qualification, current snapshot
-  collection and execution admission remain consumer responsibilities.
+  Dates must be in the years 0000 to 9999 and exact to the microsecond. More digits are
+  accepted only if they are zero; otherwise the error is `:invalid_timestamp`.
+
+  ## Quality
+
+  A value of `nil` cannot be `"usable"`. A value that is not usable is unknown, not zero or
+  false. A fact that was calculated from others names each of them and expires with the
+  first.
+
+  For a value from a device profile, `"profile_digest"` is the digest of that profile. Use
+  `Wotex.Routines.Input.binding_basis/3` to connect it to the program.
+
+  A valid fact has the right form. It does not prove that the source can be trusted.
   """
 
   alias Wotex.Routines.{Error, Limits, Unit, Validation}

@@ -1,35 +1,26 @@
 defmodule Wotex.Routines.CivilRequest do
   @moduledoc """
-  An explicit finite civil query joined to an immutable timezone database.
+  Asks for the due times of a local-time schedule, such as "every weekday at 7:00".
 
-  Use `new/4` with a civil `Wotex.Routines.Schedule`, a closed query, the selected
-  database and complete `Wotex.Routines.Limits`. It returns `{:ok, request}` or
-  `{:error, error}` with a `Wotex.Routines.Error`. The native request retains
-  exactly `:schedule`, `:query` and `:database`; `current/2` reconstructs these
-  arguments instead of trusting a caller-built struct.
+  Create one with `new/4` and pass it to `Wotex.Routines.Civil.page/3`. The query has four
+  members, and none has a default:
 
-  The query has exactly the string keys `"first_date"`, `"days"`, `"from"` and
-  `"until"`. The first date is an ISO `YYYY-MM-DD`; days is an integer 1–366 and its
-  complete inclusive local span must fit years 0000–9999. Both UTC-window boundaries are
-  offset-bearing ISO timestamps, normalized to UTC with exact microsecond
-  precision, within the same year range and strictly increasing. Nonzero digits
-  beyond six decimal places refuse the query. The local span
-  and the half-open UTC window are independent; neither supplies defaults for
-  the other. Input JSON and provider context obey the selected Limits.
+  | Member | Value |
+  | --- | --- |
+  | `"first_date"` | The first local date, as `YYYY-MM-DD` |
+  | `"days"` | How many days, from 1 to 366 |
+  | `"from"` | The start in UTC, included |
+  | `"until"` | The end in UTC, not included |
 
-  The database is an explicit existing `Calendar.TimeZoneDatabase` module or a
-  native immutable ExBooking.TimeZoneProvider value checked through its public
-  producer API. Its context obeys both the producer's 1 MiB ceiling and the
-  caller's byte limit. No string selects a module, and no application setting
-  supplies a database.
-  A database module name or provider context identifies supplied input, not the
-  authenticity or immutability of installed code/data. Those obligations and
-  callback runtime bounds remain consumer-owned.
+  A due time must be on one of those dates *and* between the two times. `"from"` and
+  `"until"` need an offset and may have at most microseconds. Years are 0000 to 9999.
 
-  A request is inert: it starts no query, process or effect. Pass it to
-  `Wotex.Routines.Civil.page/3` for bounded calculation. Constructing it does not
-  establish producer capability, trusted time, global completeness or execution
-  authority.
+  The time zone database is a `Calendar.TimeZoneDatabase` module or a fixed
+  `ExBooking.TimeZoneProvider` value of at most 1 MiB. It is never taken from the
+  application configuration. A fixed value is safer: a module can give other answers after
+  an update.
+
+  Creating a request calculates nothing. `current/2` checks an existing request again.
   """
 
   alias Wotex.Routines.{Error, Limits, OccurrenceProvider, Schedule, Validation}

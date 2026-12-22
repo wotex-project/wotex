@@ -1,19 +1,29 @@
 defmodule Wotex.Routines.Analysis do
   @moduledoc """
-  Executes regenerated models for conditional or unconditional proposals,
-  receipts, satisfaction, delay and two pending parallel writes under
-  one deadline.
+  Searches all paths of a small routine for one that breaks a rule.
 
-  For a concrete path use `Wotex.Routines.ProposalTrace`,
-  `Wotex.Routines.ConditionTrace`, `Wotex.Routines.ReceiptTrace`
-  (receipts or satisfaction), `Wotex.Routines.DelayTrace` or
-  `Wotex.Routines.ParallelTrace` (two pending writes).
-  Each checks a complete Witness against the bound model and request.
+  Tests try the cases that you think of. This module lets the Maude tool try every order of
+  events for some simple shapes of routines: one write with or without a condition, its
+  receipts, a delay, or two writes at the same time.
 
-  The consumer owns the task, bounded queue and concurrency. Establish the VM
-  monotonic deadline before queueing; preparation and both disposable searches
-  share it. Results never authorize admission. ExMaude 0.5.0 is optional and the
-  interpreter is supplied explicitly. No persistent worker starts on loading.
+  You need the optional ExMaude 0.5.0 package and must say where the Maude program is. Run
+  the analysis in your own task, because it can take long. Set the deadline before the task
+  waits in a queue; preparing and searching must both finish before it. The Maude process is
+  stopped afterwards.
+
+  ## Check an example
+
+  If a path breaks a rule, play it with the real kernel:
+
+  | Shape | Module |
+  | --- | --- |
+  | One write | `Wotex.Routines.ProposalTrace` |
+  | One write with a condition | `Wotex.Routines.ConditionTrace` |
+  | Receipts, or a value that is already right | `Wotex.Routines.ReceiptTrace` |
+  | A delay | `Wotex.Routines.DelayTrace` |
+  | Two writes at the same time | `Wotex.Routines.ParallelTrace` |
+
+  A good result is not permission to do an Action.
   """
 
   alias Wotex.Routines.{AnalysisExecution, AnalysisRequest, AnalysisResult, Error, Limits, Profile}

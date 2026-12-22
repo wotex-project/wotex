@@ -1,52 +1,34 @@
 defmodule Wotex.Routines.Event do
   @moduledoc """
-  Explicit triggers, continuation requests and receipts for the pure kernel.
+  Tells the kernel what happened.
 
-  `Wotex.Routines.Event.new/2` takes a plain string-keyed event map or an
-  existing Event value, with explicit `Wotex.Routines.Limits`. Every event
-  requires `"kind"`, a nonempty `"original"` identity and a
-  `"program_digest"` in `sha256:` form. Success is
-  `{:ok, event}` with a `t:Wotex.Routines.Event.t/0`; malformed, unsupported or
-  over-bound data returns `{:error, error}` with a `Wotex.Routines.Error`.
-  `Wotex.Routines.Event.to_map/2` repeats validation before returning
-  `{:ok, data}`. Unknown fields are refused.
+  Every event has a `"kind"`, the `"original"` (your ID for the run) and the
+  `"program_digest"`. Some kinds have more members:
 
-  A `"manual"` trigger, `"cancel"` or `"resume"` event has only those three
-  members. Use `"resume"` to reevaluate an existing original with current
-  snapshot/time inputs, without supplying a new trigger, Fact, path or clock
-  coordinate. `Wotex.Routines.Kernel.advance/7` requires the exact retained Run
-  in prior `"original"`; constructing a resume does not establish that history.
-  Resume preserves the reported-edge baseline and cannot create a new run.
+  | Kind | Meaning | More members |
+  | --- | --- | --- |
+  | `"manual"` | Someone started the routine | None |
+  | `"fact"` | A new report arrived | `"binding"`, `"fact_id"` |
+  | `"due"` | A date and time was reached | From `Wotex.Routines.Temporal`, `Wotex.Routines.Calendar` or `Wotex.Routines.Civil` |
+  | `"elapsed_due"` | A countdown ended | From `Wotex.Routines.Temporal` |
+  | `"resume"` | Look at the run again with current facts | None |
+  | `"cancel"` | Stop the run | None |
+  | `"admission"` | An Action was permitted or refused | `"path"`, `"ref"`, `"outcome"`: `"held"` or `"refused"` |
+  | `"handoff"` | An Action was sent | `"path"`, `"ref"` |
+  | `"result"` | An answer about an Action | `"path"`, `"ref"`, `"stage"`, `"outcome"`, `"report_contract"` |
+  | `"satisfied"` | A fact already shows the wanted value | `"path"`, `"ref"`, `"fact_id"`, `"report_contract"` |
 
-  `"due"` adds the immutable UTC schedule/window coordinates; `"elapsed_due"`
-  adds the original elapsed schedule/window coordinates and clock basis.
-  `"fact"` names a binding and Fact ID for actual reported-edge evaluation.
-  The caller supplies the matching qualified snapshot separately to
-  `Wotex.Routines.Kernel.advance/7`.
+  `"path"` is the step, from the proposal. `"ref"` is your own reference for the receipt.
 
-  `"admission"`, `"handoff"` and `"result"` carry a compiled step path and
-  receipt reference. Admission records `"held"` or `"refused"`; result records
-  an `"accepted"`, `"failed"` or `"unknown"` outcome at its explicit receipt
-  stage. Correlated-report and reported-match stages require the installed
-  report-contract identity; queue and protocol-response stages require an
-  explicit `nil` report contract. Construction checks shape and bounds; the
-  kernel checks correspondence with the retained run and installed program.
+  A result is `"accepted"`, `"failed"` or `"unknown"`. `"report_contract"` names the installed
+  contract if the result is a report from the device. For an answer from a queue or
+  protocol it must be `nil`.
 
-  A `"satisfied"` event has exactly `"kind"`, `"original"`,
-  `"program_digest"`, `"path"`, `"ref"`, `"fact_id"` and `"report_contract"`.
-  The path contains at most 32 nonnegative indices; the reference and Fact ID
-  are nonempty text. The report contract contains exactly `"id"`, `"version"`
-  and `"semantic_digest"`. Supply this event with the existing original and a
-  current qualified snapshot to `Wotex.Routines.Kernel.advance/7`. The kernel
-  accepts fresh satisfaction only for an eligible unsent absolute Property
-  write requiring a reported match, whose exact Fact value equals its compiled
-  input. This records current-state completion without a transport handoff or
-  a claim that this request caused the report. Construction authenticates
-  neither the Fact nor the consumer receipt.
+  Use `"satisfied"` only for a Property write that waits for a matching report and that you
+  have not sent. It records that nothing had to be done.
 
-  The consumer owns original identities, authentic receipts, observations,
-  persistence and physical handoff. These values authenticate no transaction
-  or report, read no clock, and perform no effect.
+  `new/2` checks the form. Whether the event fits the run is checked by
+  `Wotex.Routines.Kernel.advance/7`. Unknown members are an error.
   """
 
   alias Wotex.Routines.{Error, Limits, Validation}
