@@ -1,178 +1,57 @@
 # WoTEx
 
-**Reusable IoT protocols and W3C Web of Things building blocks for Elixir.**
+Connect Elixir applications to IoT devices, with one way of working for every protocol.
 
 [![CI](https://github.com/wotex-project/wotex/actions/workflows/ci.yml/badge.svg)](https://github.com/wotex-project/wotex/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 ![Status: Experimental](https://img.shields.io/badge/status-experimental-orange.svg)
 
 > [!WARNING]
-> **WoTEx is experimental.** Package specifications define the intended
-> behavior; catalogue status and executable evidence state what each package
-> implements and tests. Missing implementation or evidence does not reduce a
-> specification. No package claims certification.
+> **WoTEx is experimental.** It is not on Hex yet, and its functions may still change. No
+> package is certified.
 
-WoTEx represents W3C Web of Things descriptions as Elixir values and connects
-their Properties, Actions and Events to protocol-specific code. The repository
-contains twenty-one independent Mix projects including the value model, a runtime,
-bindings, protocol packages, conformance tools and a consumer laboratory.
+WoTEx follows the W3C Web of Things. In that standard, a *Thing Description* says what a
+device can do and how to reach it: values that you can read (Properties), things that it
+can do (Actions) and things that it reports (Events).
 
-This is a development monorepo, not an umbrella application. Each package has
-its own version, dependencies, tests and release archive. No package from this
-repository has been published to Hex yet. Until that changes, use a pinned
-repository commit as described under [Using WoTEx](#using-wotex).
+Your application says "read the temperature". WoTEx finds out whether that means an HTTP
+request, a Modbus register or a Bluetooth characteristic.
 
-## Protocols, external profiles and processing
+## How it works
 
-The family serves industrial and other IoT consumers. Protocol/session mechanics
-and generic profile-reading/authoring tools belong here; consumers own model/
-quantity templates and private drafts. Optional data exports require local
-import/review; no definitions repo or AI provider is required. Adding a supported
-model should add data and qualification, not a sensor-name branch in Runtime.
-The [profile/stream allocation](docs/architecture/profile-and-stream-boundary.md)
-defines this boundary and its [delivery plan](docs/architecture/generic-protocol-profile-delivery.md).
-The profile reader supplies bounded reader, compiler and authoring APIs.
-The optional Streams package validates delivery contracts. Streaming protocols preserve packets,
-clock information and lifecycle; DSP, capture/render, recording, surveillance
-analysis and deployment policy belong to separately selected components/consumers.
-Matter is one optional protocol, not the family-wide IoT capability vocabulary.
+1. `wotex` reads the Thing Description and checks it.
+2. `wotex_runtime` chooses how to reach the device.
+3. A protocol package sends the request and reads the answer.
 
-## From a description to an exchange
+## Packages
 
-A Thing Description says what a Thing exposes and which Forms can reach it.
-WoTEx keeps that description separate from the code that performs an exchange:
+Install only what you need. Each package has its own version, tests and README with
+examples.
 
-1. `wotex` parses and validates the Thing Description.
-2. `wotex_runtime` selects a Form for the requested interaction.
-3. A binding or protocol package performs the exchange through a transport
-   supplied by the application.
+| Task | Packages |
+| --- | --- |
+| Read and write Thing Descriptions | [`wotex`](packages/wotex/README.md) |
+| Use a Thing, or offer one | [`wotex-runtime`](packages/wotex-runtime/README.md) |
+| Keep a list of Things | [`wotex-directory`](packages/wotex-directory/README.md) |
+| Talk to devices and servers | [HTTP](packages/wotex-binding-http/README.md), [MQTT](packages/wotex-binding-mqtt/README.md), [CoAP](packages/wotex-coap/README.md), [OPC UA](packages/wotex-opcua/README.md), [Modbus](packages/wotex-modbus/README.md), [BACnet](packages/wotex-bacnet/README.md) |
+| Talk to wireless devices | [Bluetooth Low Energy](packages/wotex-ble/README.md), [Matter](packages/wotex-matter/README.md), [Zigbee](packages/wotex-zigbee/README.md) |
+| Inspect Thread networks | [`wotex-thread`](packages/wotex-thread/README.md) |
+| Build your own protocol on UDP | [`wotex-udp`](packages/wotex-udp/README.md) |
+| Receive media and data streams | [`wotex-streams`](packages/wotex-streams/README.md) |
+| Decode readings from device profiles | [`wotex-profiles`](packages/wotex-profiles/README.md) |
+| Run schedules and automations | [`wotex-routines`](packages/wotex-routines/README.md) |
+| Exchange messages between edge and cloud | [`wotex-continuum`](packages/wotex-continuum/README.md) |
+| Prepare readings for Nx models | [`wotex-nx`](packages/wotex-nx/README.md) |
+| Test a library against the W3C standard | [`wotex-conformance`](packages/wotex-conformance/README.md) |
+| Try everything in a browser or on a board | [`wotex-lab`](packages/wotex-lab/README.md) |
 
-The same application-facing interaction can therefore use HTTP, MQTT, CoAP,
-OPC UA, Matter, BACnet, Modbus or Bluetooth Low Energy without putting protocol
-details in the Thing Description model. Thread support covers network
-inspection and OpenThread SDK management.
+Some protocols use an existing native program, such as open62541, BlueZ or
+connectedhomeip. It runs outside the Erlang VM, so a crash there does not stop your
+application.
 
-## Package family
+The [package graph](docs/architecture/package-graph.md) shows which package needs which.
 
-### [`wotex`](packages/wotex/README.md)
-
-Parses, validates and encodes Thing Descriptions 1.1 and Thing Models 1.1.
-
-### [`wotex-runtime`](packages/wotex-runtime/README.md)
-
-Provides ConsumedThing and ExposedThing runtimes, Form selection, transports
-and credentials.
-
-### [`wotex-directory`](packages/wotex-directory/README.md)
-
-Implements Thing Description Directory mechanics over consumer-owned storage.
-
-### [`wotex-continuum`](packages/wotex-continuum/README.md)
-
-Defines exchange and lifecycle values shared between edge and cloud systems.
-
-### [`wotex-nx`](packages/wotex-nx/README.md)
-
-Builds deterministic Nx batches from typed observations.
-
-### [`wotex-binding-http`](packages/wotex-binding-http/README.md)
-
-Maps Forms to HTTP exchanges and Server-Sent Events.
-
-### [`wotex-binding-mqtt`](packages/wotex-binding-mqtt/README.md)
-
-Maps Forms to MQTT topics, messages and transport operations.
-
-### [`wotex-bacnet`](packages/wotex-bacnet/README.md)
-
-Connects Web of Things interactions to BACnet.
-
-### [`wotex-ble`](packages/wotex-ble/README.md)
-
-Connects Web of Things interactions to Bluetooth Low Energy through BlueZ.
-
-### [`wotex-coap`](packages/wotex-coap/README.md)
-
-Connects Web of Things interactions to CoAP, with DTLS and OSCORE support.
-
-### [`wotex-matter`](packages/wotex-matter/README.md)
-
-Connects Web of Things interactions to Matter through connectedhomeip.
-
-### [`wotex-modbus`](packages/wotex-modbus/README.md)
-
-Connects Web of Things interactions to Modbus TCP.
-
-### [`wotex-opcua`](packages/wotex-opcua/README.md)
-
-Connects Web of Things interactions to OPC UA through open62541.
-
-### [`wotex-thread`](packages/wotex-thread/README.md)
-
-Inspects Thread networks and manages the OpenThread SDK.
-
-### [`wotex-udp`](packages/wotex-udp/README.md)
-
-Provides bounded datagram transport with explicit socket ownership. Its
-catalogue records the remaining interoperability evidence.
-
-### [`wotex-routines`](packages/wotex-routines/README.md)
-
-Compiles and evaluates bounded routines, calculates schedules and checks
-supported analysis models. The consumer owns persistence, authorization
-and effects.
-
-### [`wotex-profiles`](packages/wotex-profiles/README.md)
-
-Validates and compiles external profiles, interprets readings and checks
-authored definitions. Consumers supply the data, installed bindings and
-approval policy.
-
-### [`wotex-streams`](packages/wotex-streams/README.md)
-
-Manages bounded delivery and checks offline RTP, recorded RTSP control,
-WebRTC binary messages and paired Sendspin player input. Consumers
-select the source, permissions and processing.
-
-### [`wotex-zigbee`](packages/wotex-zigbee/README.md)
-
-Provides a bounded TI ZNP coordinator host and a finite ZCL attribute codec.
-Its catalogue records the remaining hardware and network evidence.
-
-### [`wotex-conformance`](packages/wotex-conformance/README.md)
-
-Runs conformance vectors and produces evidence reports for Web of Things
-libraries.
-
-### [`wotex-lab`](packages/wotex-lab/README.md)
-
-Hosts scenarios, evidence records, Workbench, Nerves hosts and Nx experiments.
-
-The [package graph](docs/architecture/package-graph.md) records dependencies
-and ownership boundaries. Consumers install only the packages they use.
-
-## Ownership stays with the application
-
-Loading a WoTEx package starts no process, reads no application environment and
-performs no I/O. Packages return child specifications when they need supervised
-work. The application remains responsible for Thing state, identifiers,
-credentials, policy, persistence, supervision and retries.
-
-Protocol packages accept transports and credential providers explicitly.
-Failures use structured errors with stable codes, and documented limits bound
-untrusted input and long-lived work. Native stacks such as open62541, BlueZ and
-connectedhomeip run outside the BEAM in owned operating-system processes.
-
-## Using WoTEx
-
-Set up the repository and run one package's tests from the root:
-
-```bash
-git clone https://github.com/wotex-project/wotex.git
-cd wotex
-mix setup
-mix pkg wotex test
-```
+## Install
 
 Before the packages are published, an application can depend on a package at a
 specific repository commit:
@@ -191,32 +70,41 @@ def deps do
 end
 ```
 
-Pin every WoTEx dependency to the same commit. The
-[consumer guide](docs/guides/consumer.md) shows how to add packages with
-transitive WoTEx dependencies, use a local checkout and sync the concise
-`usage-rules.md` for each installed package's completed specification.
+Use the same commit for every WoTEx package. Most packages need other WoTEx packages; the
+[consumer guide](docs/guides/consumer.md) shows how to add those, and how to work with a
+local copy.
 
-All packages are below 1.0, so a minor version may change a public API. Package
-READMEs contain package-specific examples and toolchain requirements.
+## What stays in your application
 
-## Specifications and evidence
+Adding a package starts nothing, reads no configuration and opens no connection. Your
+application decides:
 
-WoTEx does not treat a package name as a claim of complete protocol support.
-Each specification names its standards revision, acceptance cases and
-executable evidence. Its catalogue records whether the implementation is
-planned, partial or complete. Native and interoperability evidence uses pinned
-source identities and records the limits of each result; no package claims
-certification.
+- when processes start and stop;
+- who may read, write or invoke something;
+- where passwords and data are stored; and
+- whether to try again after a failure.
 
-Start with the [documentation index](docs/README.md) for specifications, plans,
-provenance and guides. The package catalogue is also available as a single
-generated [family catalogue](docs/catalogue.yaml).
+Every failure is a value with a stable code. A successful request means that the device
+answered, not that a valve really moved.
 
-## Contributing
+## What is finished?
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers repository setup, package-scoped
-commands and validation. Changes to behavior begin with the owning package's
-specification and finish with evidence for the affected boundary.
+Every package has specifications, and a list that says what is implemented and tested.
+The [combined list](docs/catalogue.yaml) shows all of them, and the
+[documentation](docs/README.md) links to the details. Some parts still need a test with
+real hardware; the list says so.
+
+## Contribute
+
+```console
+git clone https://github.com/wotex-project/wotex.git
+cd wotex
+mix setup
+mix pkg wotex test
+```
+
+The repository has twenty-one separate Mix projects in `packages/`; it is not an umbrella
+project. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change something.
 
 [Governance](GOVERNANCE.md) · [Security](SECURITY.md) ·
 [Code of Conduct](CODE_OF_CONDUCT.md) · [License](LICENSE)
