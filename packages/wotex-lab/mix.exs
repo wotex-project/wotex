@@ -59,8 +59,8 @@ defmodule WotexLab.MixProject do
       {:bandit, "~> 1.14.1", only: :test},
       {:testcontainers, "== 2.4.0", only: :test, runtime: false},
       # Testcontainers 2.4 pins Hackney 1.x; Tesla supports the patched 4.x API.
-      {:hackney, "== 4.12.4", only: :test, runtime: false, override: true},
-      {:plug, "~> 1.20 and >= 1.20.4", optional: true},
+      {:hackney, "== 4.15.0", only: :test, runtime: false, override: true},
+      {:plug, "~> 1.21", optional: true},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:benchee, "~> 1.5", only: :dev, runtime: false},
       {:benchee_markdown, "~> 0.3.4", only: :dev, runtime: false},

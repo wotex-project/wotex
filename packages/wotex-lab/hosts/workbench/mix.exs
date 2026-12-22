@@ -75,7 +75,7 @@ defmodule WotexLabWorkbench.MixProject do
       {:testcontainers, "== 2.4.0", only: :test, runtime: false},
       # Testcontainers 2.4 still requests Hackney 1.x; use the qualified fixed
       # client cohort also selected by the Lab's independent device suite.
-      {:hackney, "== 4.12.4", only: :test, runtime: false, override: true},
+      {:hackney, "== 4.15.0", only: :test, runtime: false, override: true},
       {:lazy_html, "~> 0.1.13", only: :test},
       {:phoenix_test_playwright, "== 0.19.0", only: :test, runtime: false},
       {:playwright_ex, "== 0.15.0", only: :test, runtime: false},
