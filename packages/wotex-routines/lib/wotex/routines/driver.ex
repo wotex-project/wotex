@@ -1,5 +1,11 @@
 defmodule Wotex.Routines.Driver do
-  @moduledoc "Explicit consumer-supervised bounded wakeup driver. Scheduling timers supply no semantic clock or execution authority."
+  @moduledoc """
+  Wakes your application when routines may need evaluating again.
+
+  Add the child from `specification/1` to your own supervisor. The driver calls the
+  `Wotex.Routines.DriverHost` you supply. A wakeup only says that it is time to look:
+  it carries no time to evaluate with and no permission to act.
+  """
 
   use GenServer
   alias Wotex.Routines.{DriverHandle, DriverInbox, Error}

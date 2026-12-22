@@ -1,5 +1,11 @@
 defmodule Wotex.Routines.Continuum do
-  @moduledoc "Lossless explicit Fact exchange through the existing Continuum observation extension."
+  @moduledoc """
+  Converts between `Wotex.Routines.Fact` and Wotex Continuum observations.
+
+  Fields that a Continuum observation has no place for travel in an extension, so
+  converting there and back loses nothing. A fact whose source time is unknown is
+  refused, because an observation needs one.
+  """
 
   alias Wotex.Routines.{Error, Fact, Limits, Validation}
   alias WotexContinuum.ObservationProposal

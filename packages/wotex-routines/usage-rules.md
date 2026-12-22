@@ -1,74 +1,56 @@
 # Wotex Routines usage rules
 
-These rules describe the completed public target contract. The package
-catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-routines/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Supply explicit limits and an immutable offline installed contract closure.
-  Basis data may select installed meanings; it cannot install implementations,
-  choose credentials, authorize an interaction or qualify a device.
-- Use documented constructors and checked projections. Match payload-free
-  errors by code/path. Do not treat caller-built structs as already validated.
-- Preserve dimensions, exact units, source/receipt epochs, sequence, freshness,
-  replay, continuity and derivation. Unknown is distinct from false or zero.
-- Convert scalar values only to exact in-domain integers. Receipt precision is
-  separate: explicitly install the exact clock or conservative floor-millisecond
-  clock; never pair an old report with current processing time.
-- Install the entire `InputMapping` identity before joining a Profiles proposal.
-  Supply both limit selections and an explicit qualified clock correspondence;
-  retain proposal/mapping/correspondence witnesses and recheck consumer admission.
-  Unsupported quantities/shapes cannot relabel a legacy dimension or add an operator.
-- Use `Input.binding_basis/3` for external Snapshot/Edge bindings, retaining the
-  complete installed Mapping and external profile identity. Preserve explicit
-  null receipt UTC and exclusive expiry; neither a Basis digest nor an evaluation
-  timestamp can replace them.
-- Use the public Continuum adapter with explicit scope and evidence references.
-  Supply source time for conversion. Both source and receipt timestamps must
-  fit years 0000–9999 through UTC normalization and represent an exact number
-  of microseconds. Extra fractional zeroes are allowed.
-- Whole-resource effect domains remain conservative. A protocol response is
-  not reported equality or physical cause; uncertain absolute operations are
-  governed by the installed repeat contract.
-- Use civil queries for explicit finite weekday/time spans. Supply every policy
-  and an immutable database; points have no DTSTART ordinal or continuation.
-  Preserve original coordinates and database basis, regenerate checked pages,
-  and reproject after clock-generation changes. Output overflow refuses the
-  whole result. Missing producer capability never falls back to availability.
-- Check a `proposal-prefix@1` path with `ProposalTrace.replay/6`. Supply
-  the complete request, a `wotex.routines.proposal.trace@1` trace and
-  identical input conditions for every step. Keep the same original
-  on manual replay and cancellation. The count measures proposals only.
-- Select `satisfaction-prefix@1` only with a frozen, qualified Fact matching
-  the requested Boolean. Check its id, source, age, value and report contract
-  before using the model. An unsent completion retains any held spend.
-  Supply `wotex.routines.satisfaction.trace@1` to `ReceiptTrace.replay/6`
-  and preserve the matching Fact in every frame, including duplicates.
-- Select `condition-prefix@1` for one integer comparison and a fixed Boolean
-  write. Keep the clock and expected source identity fixed. Supply the actual
-  observations to `ConditionTrace.replay/6` with a
-  `wotex.routines.condition.trace@1` path. Give changed snapshots distinct
-  ids. Label stale readings `unknown` and false comparisons `unmet`.
-  Neither reading can trigger a proposal.
-- Select `parallel-pending@1` for exactly two parallel Boolean writes
-  to one Property. Supply both original contributors on each live cut.
-  Compatible inputs coalesce. Opposing inputs conflict unless the stated
-  constraints or overrides exclude one. Retain each held charge once.
-  Use `ParallelTrace.replay/6` to verify every labelled decision against
-  the concrete history. Match each held receipt to its selected path,
-  keep repeated receipts identical and retain the labelled digest and
-  checked cuts with the Witness. Selection grants no reservation or handoff.
-- Select `delay-prefix@1` only for a manual delay followed by one Boolean
-  write. Keep the requested Time and elapsed-clock identity with the result.
-  Pass each labelled boundary and its exact frame to `DelayTrace.replay/6`.
-  Preserve the final input Time after clock replacement or regression.
-  The named samples cannot establish when a scheduler will run.
-- For receipt-model paths, supply every concrete event, snapshot and frozen
-  time to `ReceiptTrace.replay/6`. Keep the request and its exact path binding
-  with the replay. A path match alone establishes no violation or approval.
-- Before reusing a completed analysis, pass its result and independently
-  selected current Program, scope, request, Profile and Limits to
-  `Analysis.verify_completion/6`. A match checks consistency only. Verify
-  the producer and current installation separately.
-- Kernel proposals and analysis are inert. The consumer owns collection,
-  admission, durable originals, policy, clocks, supervision and effects.
-- The normative specifications define the entire accepted programme; the
-  catalogue separately records the implemented subset and executed evidence.
+## Inputs
+
+- Build values with the documented constructors, and read them back with
+  `to_map/2`. A struct built by hand has not been checked.
+- Pass `limits`, `profile` and the installed context every time. There are no
+  defaults.
+- Match errors by `code` and `path`.
+- Keep unknown separate from `false` and zero.
+- Use exact integers. A conversion that would need rounding is refused.
+- Never replace a missing source time with the receipt time or the current time.
+
+## Evaluation
+
+- Save `run` and `edge` from each result before acting on its proposals, and pass
+  them back next time.
+- Include every active program in the snapshot, even those that did not change.
+- A proposal does not grant permission. Check policy, current state and earlier
+  sends before carrying it out.
+- A protocol reply does not prove that a device changed. Record each outcome as an
+  event, and let the step's `completion` rule decide when it is finished.
+- After an uncertain send, follow the capability's `repeat` rule. Do not simply
+  retry.
+- When routines share a device, use `Wotex.Routines.Collection` and
+  `Wotex.Routines.Arbitration`. Do not evaluate them separately.
+
+## Schedules
+
+- Query a limited time span, and choose what happens when clocks change.
+- Keep each occurrence's original coordinates. After the clock is replaced, ask for
+  the page again.
+- Do not substitute your own calendar calculation when `Wotex.Routines.Civil` or
+  `Wotex.Routines.Calendar` reports that its dependency is unavailable.
+
+## Data from Wotex Profiles
+
+- Install a complete `Wotex.Routines.InputMapping` before calling
+  `Wotex.Routines.Input.project/4`.
+- Use `Input.binding_basis/3` for the matching snapshot and edge bindings.
+- Keep the returned identities with the resulting report.
+
+## Analysis
+
+- Choose the model that matches the routine's shape in `Wotex.Routines.Model`. Do
+  not simplify a routine to make it fit.
+- Set the deadline before queueing the work.
+- To confirm a path that a search found, replay it with the matching trace module.
+  Supply every event, snapshot and time in order.
+- Before reusing a saved result, call `Analysis.verify_completion/6` with the
+  current program. Separately confirm who produced the result.
+- A search without findings does not authorize a device operation.
