@@ -28,7 +28,7 @@ defmodule Wotex.Binding.MQTT.JSON do
 
   def encode(_, _), do: invalid_limit()
 
-  @doc "Decodes a JSON payload under the supplied byte limit and the core structural limits."
+  @doc "Reads JSON of at most `max_bytes`."
   @spec decode(binary(), pos_integer()) :: {:ok, json_value()} | {:error, Error.t()}
   def decode(payload, max_bytes)
       when is_binary(payload) and is_integer(max_bytes) and max_bytes > 0 do

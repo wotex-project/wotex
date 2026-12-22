@@ -29,7 +29,7 @@ defmodule Wotex.Binding.MQTT.TransportConfig do
   @enforce_keys [:client, :client_config, :read_timeout, :max_payload_bytes]
   defstruct @enforce_keys
 
-  @doc "Builds transport configuration around a consumer-supplied client port."
+  @doc "Makes the configuration for your MQTT client."
   @spec new(module(), term(), keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(client, client_config, opts \\ [])
 
@@ -60,7 +60,7 @@ defmodule Wotex.Binding.MQTT.TransportConfig do
      )}
   end
 
-  @doc "Returns the finite maximum duration of a Property read."
+  @doc "Returns how long reading a Property may take."
   @spec read_timeout(t()) :: pos_integer()
   def read_timeout(%__MODULE__{read_timeout: timeout}), do: timeout
 

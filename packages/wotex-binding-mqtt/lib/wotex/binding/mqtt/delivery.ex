@@ -79,7 +79,7 @@ defmodule Wotex.Binding.MQTT.Delivery do
   @spec qos(t()) :: QoS.t()
   def qos(%__MODULE__{qos: qos}), do: qos
 
-  @doc "Returns whether the delivery has retained-message semantics."
+  @doc "Says whether this was a retained message."
   @spec retained?(t()) :: boolean()
   def retained?(%__MODULE__{retain: retain}), do: retain
 

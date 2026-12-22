@@ -48,7 +48,7 @@ defmodule Wotex.Binding.MQTT.Client do
   @doc "Publishes the command's encoded JSON Application Message."
   @callback publish(Command.t(), ExecutionContext.t(), config()) :: :ok | {:error, term()}
 
-  @doc "Performs a finite read and returns one MQTT delivery."
+  @doc "Waits for one message and returns it."
   @callback read(Command.t(), pos_integer(), ExecutionContext.t(), config()) ::
               {:ok, Delivery.t()} | {:error, term()}
 

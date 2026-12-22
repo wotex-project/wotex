@@ -59,7 +59,7 @@ defmodule Wotex.Binding.MQTT.Broker do
   @spec host(t()) :: String.t()
   def host(%__MODULE__{host: host}), do: host
 
-  @doc "Returns the explicit port, or `nil` when the Form omitted it."
+  @doc "Returns the port, or `nil` if the Form has none."
   @spec port(t()) :: 1..65_535 | nil
   def port(%__MODULE__{port: port}), do: port
 

@@ -47,7 +47,10 @@ defmodule Wotex.Binding.MQTT.JSONProjection do
   # Elixir types cannot name the literal string keys and values of a JSON schema.
   @dialyzer {:no_underspecs, selector_schema: 0}
 
-  @doc "Returns the structural selector schema; semantic validation remains explicit."
+  @doc """
+  Returns the JSON Schema of a selector. It checks only the form; use `validate_selector/1` for
+  the rest.
+  """
   @spec selector_schema() :: map()
   def selector_schema do
     %{
@@ -66,7 +69,7 @@ defmodule Wotex.Binding.MQTT.JSONProjection do
     }
   end
 
-  @doc "Checks the closed selector, exact MQTT Topic Name and UTF-8 byte ceilings."
+  @doc "Checks the topic, the path and their length."
   @spec validate_selector(term()) :: :ok | {:error, Error.t()}
   def validate_selector(%{"topic" => topic, "path" => path} = selector)
       when not is_struct(selector) and map_size(selector) == 2 do
@@ -77,7 +80,7 @@ defmodule Wotex.Binding.MQTT.JSONProjection do
 
   def validate_selector(_), do: failure(:invalid_profile_selector)
 
-  @doc "Selects one exact inert value and delivery metadata, or ignores another Topic Name."
+  @doc "Takes one value from a message. A message with another topic is ignored."
   @spec project(term(), term()) ::
           {:ok, Value.t(), %{topic: String.t(), qos: 0..2, retained: boolean()}}
           | :ignore

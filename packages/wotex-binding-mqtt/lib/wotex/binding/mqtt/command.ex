@@ -161,7 +161,7 @@ defmodule Wotex.Binding.MQTT.Command do
   @spec qos(t()) :: QoS.t() | nil
   def qos(%__MODULE__{qos: qos}), do: qos
 
-  @doc "Returns the Form's retain semantics."
+  @doc "Says whether the Form asks for a retained message."
   @spec retain?(t()) :: boolean()
   def retain?(%__MODULE__{retain: retain}), do: retain
 
