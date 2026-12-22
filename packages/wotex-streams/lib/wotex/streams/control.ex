@@ -1,7 +1,8 @@
 defmodule Wotex.Streams.Control do
   @moduledoc """
-  Validates originals before session admission. Protocol controls in this
-  edition accept only an empty object. Only renew carries a lease length.
+  Checks a control message, such as open, start or renew.
+
+  Only `renew` has a value: the length of the new lease. All others have an empty object.
   """
   alias Wotex.Streams.Schema
 

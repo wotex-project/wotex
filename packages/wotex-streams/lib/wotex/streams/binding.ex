@@ -1,14 +1,15 @@
 defmodule Wotex.Streams.Binding do
   @moduledoc """
-  Consumer-installed port for a single explicitly supervised stream session.
+  Connects a stream session to a source, such as a camera or player.
 
-  Callbacks run in short-lived workers. The consumer owns durable resources
-  and monitors the session pid in the context. A worker cannot own resources
-  needed by later calls. Closing releases only the exact local handle.
-  The session waits for worker exit between calls. After cancellation the
-  wait and local release share the cleanup deadline. If exit cannot be
-  confirmed in time the session skips release and reports unconfirmed
-  cleanup. The consumer must retain the exclusive grant in that case.
+  Implement this for a source that this package does not support yet.
+
+  Each callback runs in a short-lived process. Do not open something there that a later call needs; keep it
+  in a process of your own. The context has the pid of the session, so that your process can monitor it.
+
+  When a session closes, stop only what belongs to that session. If a call does not end in time, the session
+  does not call your close function and reports that it is not sure. Then keep the source locked until you
+  have checked it.
   """
   @type context :: %{
           session: pid(),

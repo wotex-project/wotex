@@ -1,7 +1,9 @@
 defmodule Wotex.Streams.Frame do
   @moduledoc """
-  Validates an opaque binary frame and bounded metadata for one declared track.
-  A valid frame still needs a current stream epoch, permission and credit.
+  One piece of data in a stream, with its track and time.
+
+  `new/3` checks it against the description of the stream and the limits. The contents are not read. A session
+  can still refuse a good frame, for example if the receiver is too slow.
   """
   alias Wotex.Streams.{Descriptor, Schema}
 

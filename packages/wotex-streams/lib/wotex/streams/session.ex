@@ -1,14 +1,21 @@
 defmodule Wotex.Streams.Session do
   @moduledoc """
-  One caller-supervised, temporary session. Start with `child_spec/1` under
-  a consumer supervisor. Startup validates options and establishes monitors.
-  Only an explicit open control resolves the private binding.
+  A process that receives or sends one stream within its limits.
 
-  Calls use the exact local session pid. Only the configured owner may issue
-  controls or send. The configured producer submits frames. The receiver gets
-  `{:wotex_frame, session, token, frame}` and releases credit with `release/2`.
-  Overlapping calls return capacity. A failed cleanup fences the resource until
-  the consumer independently confirms release.
+  Add it to your supervisor with `child_spec/1`. It is not restarted automatically, because a stream cannot
+  simply continue. Starting it only checks the options; the `open` message connects it to the source.
+
+  | Who | Can |
+  | --- | --- |
+  | The owner | Send control messages and frames |
+  | The producer | Supply received frames |
+  | The receiver | Get the frames |
+
+  The receiver gets `{:wotex_frame, session, token, frame}` and must call `release/2` when it is done. Until
+  then the frame counts towards the limits. This prevents a slow receiver from filling the memory. Too many
+  calls at the same time get an error about capacity.
+
+  If closing fails, the source stays locked. Check it yourself before you use it again.
   """
   use GenServer
 

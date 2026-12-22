@@ -1,19 +1,18 @@
 defmodule Wotex.Streams.WebRTC do
   @moduledoc """
-  Receives opaque binary messages on a consumer-owned WebRTC data channel.
+  Receives messages from a WebRTC data channel.
 
-  Use one Firefox ESR 153.9.0 answerer and one aiortc 1.14.0 offerer on
-  a direct UDP path. The native DTLS server opens reliable ordered channel
-  1 with label `wotex` and protocol `wotex.binary.v1`. The consumer owns
-  both peer implementations, private signaling, identity checks and all
-  transport resources. This module does not open a connection.
+  You make the WebRTC connection; this module checks and passes on its messages. It was made for one
+  situation: Firefox ESR 153.9.0 that answers and aiortc 1.14.0 that offers, connected directly over UDP. Channel
+  1 has the label `wotex` and the protocol `wotex.binary.v1`, and is reliable and ordered.
 
-  Merge the result of `install/5` into `Wotex.Streams.Session.child_spec/1`
-  options. Grant the resulting session pid exclusive access before open.
-  After start, submit each complete binary message as one frame through
-  `Wotex.Streams.Session.ingest/2`. Supply increasing local sequences and
-  receipt times, no source ticks and no flags. Reject text and messages
-  over 1,024 bytes at the producer. A new connection needs a new session.
+  1. `install/5` makes the options for a session. Add them to `Wotex.Streams.Session.child_spec/1`.
+  2. Give the session the only access to the channel.
+  3. Open and start the session, and give each binary message to `Wotex.Streams.Session.ingest/2` as one frame.
+     Number the frames and add the time of receipt; both must go up. Do not add source ticks or flags.
+
+  Refuse text messages and messages over 1,024 bytes before that. For a new connection, start a new session.
+  Checking who is on the other side is up to you.
   """
 
   alias Wotex.Streams.{Budget, Registration, Schema}

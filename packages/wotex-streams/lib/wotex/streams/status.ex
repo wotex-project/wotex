@@ -1,7 +1,9 @@
 defmodule Wotex.Streams.Status do
   @moduledoc """
-  Validates delivery evidence against a descriptor, including the complete
-  ordered stream set, clocks, exact formats and aggregate queue bounds.
+  Checks a report of how far a stream is.
+
+  `new/3` compares it with the description: all tracks in the right order, the clocks, the formats and the sizes
+  of the queues.
   """
   alias Wotex.Streams.{Descriptor, Schema}
 

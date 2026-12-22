@@ -1,15 +1,17 @@
 defmodule Wotex.Streams.RTP do
   @moduledoc """
-  A receive-only reader for offline, unprotected RFC 3550 datagrams.
+  Reads RTP packets that you received or recorded.
 
-  Supply a pinned registration and an independently admitted source. The
-  application owns demultiplexing, custody, permission and the monotonic
-  receipt clock. This reader cannot detect encrypted media or authenticate
-  a peer. It never negotiates a transport or starts a decoder.
+  1. `install/4` makes the options for a session. Add them to `Wotex.Streams.Session.child_spec/1`.
+  2. Open and start the session with control messages.
+  3. Give each packet to `ingest/6`. Only the producer of the session can do this.
 
-  Merge the result of `install/4` into the options for
-  `Wotex.Streams.Session.child_spec/1`. Use the session controls to open
-  and start. Only the configured producer can submit packets.
+  You receive the packets, separate RTP from other data and measure when they arrive. The README has a
+  complete example.
+
+  Packets must follow RFC 3550 and must not be encrypted. **Encrypted packets are not recognised**; their
+  contents would look like normal data. RTP also does not show who sent a packet. This module does not decode
+  sound or video.
   """
 
   alias Wotex.Streams.{Descriptor, Schema, Session}

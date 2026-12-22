@@ -1,5 +1,10 @@
 defmodule Wotex.Streams.Result do
-  @moduledoc "Checks a control disposition against the complete original and session identity."
+  @moduledoc """
+  The answer to a control message.
+
+  `new/4` checks that it belongs to that message and session, so that an old answer is not taken for a new
+  one.
+  """
 
   alias Wotex.Streams.{Control, Descriptor, Schema, Status}
 

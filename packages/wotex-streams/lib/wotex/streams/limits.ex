@@ -1,7 +1,9 @@
 defmodule Wotex.Streams.Limits do
   @moduledoc """
-  Explicit, finite host and operation budgets. Every field is required.
-  The packaged stream schema lists the maximum values for each field.
+  Limits for memory, size and time.
+
+  All are required, because the right size depends on the stream. The highest values are in the JSON Schema of
+  this package.
   """
   alias Wotex.Streams.Schema
 

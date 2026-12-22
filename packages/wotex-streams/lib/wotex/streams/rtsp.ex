@@ -1,15 +1,15 @@
 defmodule Wotex.Streams.RTSP do
   @moduledoc """
-  Reviews complete, previously separated RTSP 1.0 control messages offline.
+  Checks a recorded RTSP 1.0 conversation.
 
-  Keep the approved URI, service observation and control messages private.
-  Supply the approval from a source independent of the capture. The single
-  receive track describes control messages, with no media clock. The reader
-  never resolves a URI, authenticates the peer or sends a command.
+  `review/5` compares the messages with the address and the camera that you approved. Use it to find out what
+  a recording contains. It connects to nothing and sends nothing.
 
-  A successful review establishes consistency of the supplied records.
-  It grants no authority to open a connection, play media or repeat a
-  command. Delivery, clock trust and remote retirement remain unproved.
+  Take the approval from another place than the recording. The messages can contain addresses and
+  passwords, so keep them private.
+
+  A good result says that the messages fit together. It does not say that they are genuine or that the
+  camera has stopped.
   """
 
   alias Wotex.Streams.{Budget, Registration, Schema}

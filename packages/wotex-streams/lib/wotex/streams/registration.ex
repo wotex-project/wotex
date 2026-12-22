@@ -1,10 +1,9 @@
 defmodule Wotex.Streams.Registration do
   @moduledoc """
-  Checks an explicit installed stream profile against a consumer pin.
+  Says that a stream profile is installed in your application.
 
-  Both inputs are inert maps. Supply the pin from independent consumer
-  storage. No operation discovers a module, resolves private parameters,
-  opens a connection or grants authority.
+  `check/5` compares it with your pin: the version that you chose earlier. Store the pin yourself. If you take
+  it from the same place as the registration, the check proves nothing.
   """
 
   alias Wotex.Streams.{Descriptor, Schema}

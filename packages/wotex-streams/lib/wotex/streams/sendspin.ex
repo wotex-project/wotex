@@ -1,17 +1,19 @@
 defmodule Wotex.Streams.Sendspin do
   @moduledoc """
-  Receives one paired Sendspin player stream on a consumer-owned connection.
+  Receives music from a Sendspin server as a player.
 
-  Use the core v1 and player v1 exchanges with aiosendspin 10.0.2.
-  The consumer owns both peers, approval, pairing, the helper, all
-  transport resources, clock synchronization and native buffer accounting.
-  Keep credentials and native identifiers outside the session.
+  It supports the core v1 and player v1 messages of aiosendspin 10.0.2. You make the connection and pair the
+  player; this package reads the audio messages.
 
-  Merge the options from `install/5` into `Wotex.Streams.Session.child_spec/1`.
-  Grant the resulting pid exclusive access before open. Start enables
-  local receipt only. No library call starts native playback, chooses
-  a group or forwards audio to a device. A changed pairing, connection,
-  group, source, stream or clock requires a fresh approval and session.
+  1. `install/5` makes the options for a session. Add them to `Wotex.Streams.Session.child_spec/1`.
+  2. Give the session the only access to the connection.
+  3. Open and start the session, and give each message to `ingest/5`.
+
+  Starting the session means that you receive audio. Playing it, keeping the clocks equal and choosing a group
+  are up to you. Do not put passwords in the session.
+
+  If the pairing, connection, group, source, stream or clock changes, approve it again and start a new
+  session.
   """
 
   alias Wotex.Streams.{Budget, Descriptor, Registration, Schema, Session}
