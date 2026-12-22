@@ -91,24 +91,39 @@ defmodule Wotex.Lab.SSESessionTest do
   defp serve(answer) do
     {:ok, listener} = :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}])
     {:ok, port} = :inet.port(listener)
-
-    {:ok, server} =
-      Task.start(fn ->
-        {:ok, socket} = :gen_tcp.accept(listener)
-        {:ok, _} = :gen_tcp.recv(socket, 0, 2_000)
-        if answer, do: :ok = :gen_tcp.send(socket, answer)
-
-        receive do
-          :close ->
-            :gen_tcp.close(socket)
-
-          {:report_close, test} ->
-            {:error, :closed} = :gen_tcp.recv(socket, 0, 1_500)
-            send(test, :connection_closed)
-        end
-      end)
-
+    {:ok, server} = Task.start(fn -> await_command(accept(listener, answer)) end)
     :ok = :gen_tcp.controlling_process(listener, server)
     {"http://127.0.0.1:#{port}/events", server}
+  end
+
+  # A client with a short deadline can give up before it connects or sends its
+  # request. Then no connection is left open either.
+  defp accept(listener, answer) do
+    case :gen_tcp.accept(listener, 1_000) do
+      {:ok, socket} -> answer(socket, answer)
+      {:error, :timeout} when answer == nil -> nil
+    end
+  end
+
+  defp answer(socket, answer) do
+    case :gen_tcp.recv(socket, 0, 1_000) do
+      {:ok, _} ->
+        if answer, do: :ok = :gen_tcp.send(socket, answer)
+        socket
+
+      {:error, :closed} when answer == nil ->
+        nil
+    end
+  end
+
+  defp await_command(socket) do
+    receive do
+      :close ->
+        :gen_tcp.close(socket)
+
+      {:report_close, test} ->
+        if socket, do: {:error, :closed} = :gen_tcp.recv(socket, 0, 1_500)
+        send(test, :connection_closed)
+    end
   end
 end
