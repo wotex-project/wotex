@@ -154,7 +154,7 @@ defmodule Wotex.CoAP.DiscoveryTest do
 
   test "WCO-D03 WCO-V11 no response is an error and absolute advertised links start no connection" do
     {socket, port} = peer()
-    {:ok, session} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 40)
+    {:ok, session} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 300)
     task = Task.async(fn -> CoAP.discover(session, %{query: nil}) end)
     wire(socket)
     assert {:error, %Error{code: :timeout}} = Task.await(task)

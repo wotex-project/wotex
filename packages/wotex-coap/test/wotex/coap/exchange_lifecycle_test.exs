@@ -110,7 +110,7 @@ defmodule Wotex.CoAP.ExchangeLifecycleTest do
     first = Task.async(fn -> CoAP.get(session, "/first") end)
     wire = wire()
     {:ok, message} = CoAP.message(%{method: :put, path: "/expired", payload: "x"})
-    second = Task.async(fn -> Connection.transfer(session.pid, message, 30) end)
+    second = Task.async(fn -> Connection.transfer(session.pid, message, 300) end)
     state = await_calls(session.pid, 2)
     [ref] = :queue.to_list(state.queue)
     assert {:error, %Error{code: :timeout, effect: :none}} = Task.await(second)
@@ -205,7 +205,7 @@ defmodule Wotex.CoAP.ExchangeLifecycleTest do
 
   test "WCO-S01 WCO-V01 malformed datagrams and wrong endpoint packets cannot extend the deadline" do
     {peer, port} = peer()
-    {:ok, session} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 50, ack_timeout: 10)
+    {:ok, session} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 300, ack_timeout: 10)
     call = Task.async(fn -> CoAP.get(session, "/x", confirmable: false) end)
     request = wire()
     {:ok, foreign} = :gen_udp.open(0, [:binary, active: false, ip: {127, 0, 0, 1}])

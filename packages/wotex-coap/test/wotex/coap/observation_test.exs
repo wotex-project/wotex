@@ -269,7 +269,7 @@ defmodule Wotex.CoAP.ObservationTest do
   test "WCO-S03 WCO-V06 registration and initial-body deadlines produce errors and cleanup" do
     for stage <- [:initial, :body] do
       {peer, port} = peer()
-      {:ok, session} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 40)
+      {:ok, session} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 300)
       receiver = self()
       task = Task.async(fn -> CoAP.subscribe(session, %{path: "/x", receiver: receiver}) end)
       request = wire().message

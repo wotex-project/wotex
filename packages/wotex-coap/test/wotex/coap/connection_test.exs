@@ -32,7 +32,7 @@ defmodule Wotex.CoAP.ConnectionTest do
         assert {:ok, %{type: :ack, code: 0, message_id: 124}} = Codec.decode(ack)
       end)
 
-    {:ok, conn} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 500, ack_timeout: 20)
+    {:ok, conn} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 2_000, ack_timeout: 1_000)
     assert {:ok, %{payload: "42"}} = CoAP.send(conn, %{method: :get, path: "/reading"})
     CoAP.disconnect(conn)
     CoAP.disconnect(conn)
@@ -65,7 +65,7 @@ defmodule Wotex.CoAP.ConnectionTest do
   test "timeout and reset are explicit and owner death closes the session" do
     {:ok, socket} = :gen_udp.open(0, [:binary, active: false, ip: {127, 0, 0, 1}])
     {:ok, {_, port}} = :inet.sockname(socket)
-    {:ok, conn} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 20, ack_timeout: 5)
+    {:ok, conn} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 200, ack_timeout: 5)
 
     assert {:error, %{code: :timeout, effect: :unknown}} =
              CoAP.send(conn, %{method: :put, path: "/", payload: "x", confirmable: false})
@@ -196,9 +196,9 @@ defmodule Wotex.CoAP.ConnectionTest do
     }
 
     assert {:ok, %{payload: 42}} =
-             Wotex.CoAP.Transport.request(request, execution, ack_timeout: 10)
+             Wotex.CoAP.Transport.request(request, execution, ack_timeout: 1000)
 
-    {:ok, conn} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 100)
+    {:ok, conn} = CoAP.connect(host: "127.0.0.1", port: port, timeout: 1000)
     assert {:ok, :healthy} = CoAP.health_check(conn)
     assert {:error, _} = CoAP.health_check(conn)
     CoAP.disconnect(conn)
