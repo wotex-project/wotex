@@ -1,106 +1,130 @@
 # Wotex UDP
 
+Send and receive UDP packets with limits on size, time and memory.
+
+Use it to build a protocol on top of UDP. It opens sockets, applies limits and cleans up
+after itself. It does not look inside packets, resolve names, match replies to requests or
+send anything again; your protocol does that.
+
+## Installation
+
 Wotex UDP 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through
 Elixir 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
 in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
 
-Wotex UDP provides bounded datagram transport owned by a consumer process.
-It is not a Web of Things binding. It does not parse payloads, discover
-interfaces, resolve names, correlate requests, or retry traffic.
+```elixir
+def deps do
+  [
+    {:wotex_udp, "~> 0.1"}
+  ]
+end
+```
 
-## Use
+## Send and receive
+
+This example sends a packet to itself:
 
 ```elixir
 alias Wotex.UDP
 alias Wotex.UDP.{Config, Endpoint}
 
 {:ok, local} = Endpoint.bind({127, 0, 0, 1}, 0)
-{:ok, config} = Config.new(local: local, max_datagram_bytes: 1_472)
+{:ok, config} = Config.new(local: local)
 {:ok, socket} = UDP.open(config)
 
-try do
-  {:ok, destination} = UDP.local(socket)
-  :ok = UDP.send(socket, destination, <<1, 2, 3>>, 100)
-  {:ok, datagram} = UDP.recv(socket, 100)
-  {datagram.source, datagram.data}
-after
-  UDP.close(socket)
-end
+{:ok, %{port: port}} = UDP.local(socket)
+{:ok, destination} = Endpoint.unicast({127, 0, 0, 1}, port)
+
+:ok = UDP.send(socket, destination, "hello", 100)
+{:ok, datagram} = UDP.recv(socket, 100)
+"hello" = datagram.data
+
+:ok = UDP.close(socket)
 ```
 
-The socket closes when the process calling `UDP.open/1` exits, including
-normal return. Passing the handle to another process does not extend its
-lifetime. For a shared service, supervise `UDP.child_spec/2` and obtain
-the handle with `UDP.handle/1`. Children use
-`:temporary` by default. Choose a different restart policy explicitly only
-if it also preserves the consumer’s interface policy. Constructing
-values does not open sockets. A successful send means the local OS accepted
-the datagram; it does not prove delivery or a remote effect.
+The last argument of `send/4` and `recv/2` is a timeout in milliseconds. Port 0 lets the
+system choose a free port. `datagram.source` is the sender's address, which can be forged.
 
-Broadcast and multicast start disabled. Explicitly mark those destinations
-with `Endpoint.broadcast/2` or `Endpoint.multicast/2` and opt in through
-`Wotex.UDP.Config.new/1`. Multicast group membership requires a chosen IPv4 interface
-address or IPv6 interface index. An IPv4 group ending in `.255` still needs
-multicast permission. Use IPv4-mapped IPv6 addresses only for unicast.
-Check subnet-specific broadcast addresses in the consumer.
+`:ok` from `send/4` means that your computer accepted the packet, not that it arrived.
 
-Each socket admits up to 32 broadcast and multicast attempts and 65,536
-payload bytes in a rolling second by default. Configure the shared limits
-with `max_group_sends_per_second` and `max_group_bytes_per_second`. Empty
-datagrams cost one attempt. The owner returns `:overload` before dispatch
-when either limit would be exceeded. A socket failure still spends the
-budget. Unicast has its own ordinary queue constraints. The consumer must
-validate requesters, limit replies across sockets and prevent reflection.
+## Keep a socket open
 
-Defaults cap datagrams at 1,472 bytes, request a 65,536-byte kernel receive
-buffer, cap a batch at 32 datagrams, admit 32 concurrent owner operations and
-65,536 queued send bytes, and cap each operation deadline at 60,000
-milliseconds. Calls above the admission limits return `:overload` before
-publishing a request. Expired queued sends are discarded before socket
-I/O. The owner monitors admitted callers and cancels abandoned socket waits.
-Complete requests and budgets publish atomically into an owner-owned queue;
-a ten-millisecond sweep recovers a missed wakeup. Zero-timeout calls poll only
-when no request is pending, with a handoff allowance of at most 100 milliseconds
-capped by `max_timeout_ms`. Socket readiness is never awaited for such a poll.
-An admitted close fences new producers and cancels pending work before releasing
-the socket; it shares the call budget and can return `:overload`. `handle/1`
-obtains a local owner's opaque handle without adding a mailbox request.
-Unicast starts with a hop limit of 64; multicast starts with 1.
-Enabling multicast also requires `multicast_interface:`: a concrete IPv4
-interface address or a positive IPv6 interface index. The backend sets this
-egress option before binding and closes the socket if the OS refuses it. Membership
-calls separately name their receive interface; wildcard addresses, index zero
-and conflicting IPv6 scopes are refused. Changing egress requires reopening
-the owner with a new configuration.
+A socket closes when the process that opened it ends. For a socket that several processes
+share, put it under your supervisor:
 
-On Linux, wildcard and group binds opt out of host-wide multicast
-reception. For these binds, the owner tracks up to 256 successful group
-and interface pairs per socket. Use a unique local IPv4 address for each
-join and leave. The incoming interface and group must match an active pair
-at read time, even for a packet queued before leave. Close the owner for a
-fresh queue when rejoining the same group. Leave a group before retrying
-an overloaded join. A packet received outside those memberships returns
-`:membership_mismatch` without bytes. The owner discards any partial
-batch. If the required socket options are unavailable, opening fails.
+```elixir
+{:ok, supervisor} = Supervisor.start_link([UDP.child_spec(config)], strategy: :one_for_one)
+[{_, owner, _, _}] = Supervisor.which_children(supervisor)
+{:ok, shared} = UDP.handle(owner)
+{:ok, _} = UDP.local(shared)
+```
 
-A multicast send that reports a missing or unreachable route, unavailable
-address or missing interface retires the owner. It cancels the other
-accepted calls and returns the OS classification after shutdown within
-the original deadline. Close the owner on observed interface changes even
-when sends succeed. The library does not monitor host routes.
+It is not restarted by default, because the network may have changed. If you choose to
+restart it, get a new handle each time; the old one returns `:stale_handle` or
+`:owner_lost`.
 
-The OS may adjust the receive buffer size. Oversize datagrams
-are discarded with a typed error. `recv_batch/3` has one total deadline.
+## Limits
 
-See the [WUD.01 contract](../../docs/packages/wotex-udp/specs/WUD.01-datagram-transport.md)
-and its [catalogue](../../docs/packages/wotex-udp/specs/catalogue.yaml) for
-implementation status and remaining evidence.
+| Option | Default | Limits |
+| --- | --- | --- |
+| `max_datagram_bytes` | 1,472 | Size of one packet |
+| `max_batch_datagrams` | 32 | Packets for one `recv_batch/3` |
+| `max_pending_calls` | 32 | Calls waiting at the same time |
+| `max_queued_send_bytes` | 65,536 | Data waiting to be sent |
+| `max_timeout_ms` | 60,000 | Timeout of one call |
 
-## Measurements
+When a limit is reached, you get `:overload` immediately and nothing is sent. A packet
+that is too large is dropped with an error. The system can also drop packets on its own,
+without telling anyone.
 
-`mix bench --package wotex-udp` records pure constructor and complete
-loopback send/receive measurements. The checked-in
-[loopback results](bench/output/loopback.md) and
-[constructor results](bench/output/datagram.md) describe local software
-measurements. The loopback workload uses a concrete unicast bind. It cannot
-establish multicast costs, network throughput or remote delivery.
+`Wotex.UDP.Config` describes every option.
+
+## Broadcast and multicast
+
+Both are off by default. Turn on what you need, and name the network interface for
+multicast:
+
+```elixir
+{:ok, any} = Endpoint.bind({0, 0, 0, 0}, 0)
+
+{:ok, config} =
+  Config.new(local: any, multicast: true, multicast_interface: {192, 0, 2, 10})
+
+{:ok, group} = Endpoint.multicast({239, 0, 0, 1}, 5000)
+```
+
+Then receive from a group with `Wotex.UDP.join/3`, and stop with `Wotex.UDP.leave/3`.
+
+- One socket sends at most 32 broadcast and multicast packets, and 65,536 bytes, each
+  second. `max_group_sends_per_second` and `max_group_bytes_per_second` change this.
+- If the interface disappears, the socket closes. Close it yourself when you notice that
+  the network changed.
+- Never reply automatically to an unknown sender. Someone could use you to flood another
+  computer.
+- After you leave a group, a packet that was already waiting gives
+  `:membership_mismatch`. On Linux, open a new socket before you join the same group again.
+
+## Performance
+
+`mix bench --package wotex-udp` measures sending and receiving on one computer. See the
+[results](https://github.com/wotex-project/wotex/blob/main/packages/wotex-udp/bench/output/loopback.md).
+They say nothing about a real network.
+
+## Development
+
+Run commands from the repository root:
+
+```console
+mix pkg wotex-udp test test/wotex/udp/transport_test.exs
+mix check.fast --package wotex-udp
+mix pkg wotex-udp check --no-retry
+```
+
+The [specification](../../docs/packages/wotex-udp/specs/WUD.01-datagram-transport.md) has
+every rule, and the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-udp/specs/catalogue.yaml)
+says what is implemented and tested.
+
+## License
+
+[Apache-2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-udp/LICENSE)

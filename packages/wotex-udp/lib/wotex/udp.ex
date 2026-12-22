@@ -1,11 +1,6 @@
 defmodule Wotex.UDP do
   @moduledoc """
-  Bounded UDP datagrams through an explicitly started, caller-owned process.
-
-  Constructing an `Endpoint` or `Config` performs no I/O. `open/1` starts an
-  owner linked to the caller and returns an opaque `Handle`. A long-lived
-  consumer can instead put `child_spec/2` under its supervisor and obtain a
-  handle from the started owner with `handle/1`. The consumer owns shutdown.
+  Sends and receives UDP packets with limits on size, time and memory.
 
       {:ok, local} = Wotex.UDP.Endpoint.bind({127, 0, 0, 1}, 0)
       {:ok, config} = Wotex.UDP.Config.new(local: local)
@@ -13,17 +8,27 @@ defmodule Wotex.UDP do
       {:ok, bound} = Wotex.UDP.local(handle)
       :ok = Wotex.UDP.close(handle)
 
-  Calls on an old epoch fail with `:stale_handle`, and calls after the owner
-  dies fail with `:owner_lost`. Passive receives bound datagram size, count
-  and elapsed time. No listener, automatic retry or payload decoder runs.
-  The owner cancels waits when an admitted caller dies. An admitted close
-  cancels pending calls with `:closed` before releasing the socket. Close shares
-  the finite call budget and may return `:overload`.
-  A zero timeout polls the socket only when no request is pending. It allows
-  at most 100 ms for owner handoff, capped by the configured `max_timeout_ms`, and
-  starts no socket wait. A busy owner returns `:timeout` or, at a full
-  admission ceiling, `:overload`.
-  UDP send success is local OS acceptance, not remote delivery.
+  Each socket has its own process. `open/1` ties it to the calling process;
+  `child_spec/2` puts it under your supervisor, and `handle/1` then returns its handle.
+
+  ## Errors to expect
+
+  | Code | Meaning |
+  | --- | --- |
+  | `:timeout` | Nothing happened in time |
+  | `:overload` | A limit from `Wotex.UDP.Config` was reached; nothing was sent |
+  | `:closed` | The socket was closed while the call was waiting |
+  | `:owner_lost` | The socket's process has ended |
+  | `:stale_handle` | The handle belongs to an earlier socket |
+
+  `close/1` cancels waiting calls. It counts as a call too, so it can return `:overload`.
+
+  A timeout of 0 checks for a packet without waiting for one. It can still take up to
+  100 ms to reach the socket's process, or `max_timeout_ms` if that is lower. If other
+  calls are waiting, it returns `:timeout`.
+
+  A successful send means that the local system accepted the packet, not that it arrived.
+  Nothing is sent again, and packet contents are never read.
   """
 
   alias Wotex.UDP.{Config, Datagram, Endpoint, Error, Handle, Owner}
@@ -70,15 +75,15 @@ defmodule Wotex.UDP do
     Supervisor.child_spec({Owner, config}, options)
   end
 
-  @doc "Gets a local owner's immutable handle without queueing a mailbox request."
+  @doc "Returns the handle of a socket process on this node."
   @spec handle(pid()) :: result(Handle.t())
   def handle(owner), do: Owner.handle(owner)
 
-  @doc "Closes the socket and memberships, then confirms owner exit before returning."
+  @doc "Closes the socket, leaves its groups and waits until its process has ended."
   @spec close(Handle.t()) :: :ok | {:error, Error.t()}
   def close(handle), do: Owner.call(handle, :close, [])
 
-  @doc "Returns the bound local endpoint, including an OS-assigned port."
+  @doc "Returns the socket's own address, including a port that the system chose."
   @spec local(Handle.t()) :: result(Endpoint.t())
   def local(handle), do: Owner.call(handle, :local, [])
 
@@ -108,7 +113,7 @@ defmodule Wotex.UDP do
   @spec recv(Handle.t(), non_neg_integer()) :: result(Datagram.t())
   def recv(handle, timeout), do: Owner.call(handle, :recv, [timeout])
 
-  @doc "Receives at most `count` datagrams within one total deadline."
+  @doc "Receives up to `count` packets. The timeout covers all of them."
   @spec recv_batch(Handle.t(), pos_integer(), non_neg_integer()) :: result([Datagram.t()])
   def recv_batch(handle, count, timeout), do: Owner.call(handle, :recv_batch, [count, timeout])
 
@@ -124,7 +129,7 @@ defmodule Wotex.UDP do
           :ok | {:error, Error.t()}
   def join(handle, group, interface), do: Owner.call(handle, :join, [group, interface])
 
-  @doc "Leaves a multicast group on the interface previously used to join."
+  @doc "Leaves a multicast group. Use the same interface as for `join/3`."
   @spec leave(Handle.t(), Endpoint.t(), Endpoint.address() | pos_integer()) ::
           :ok | {:error, Error.t()}
   def leave(handle, group, interface), do: Owner.call(handle, :leave, [group, interface])

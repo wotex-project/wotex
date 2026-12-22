@@ -1,37 +1,40 @@
 # Wotex UDP usage rules
 
-These rules describe the completed normative usage contract. The package
-catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-udp/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Construct numeric local and remote endpoints explicitly. The consumer owns
-  name resolution and interface selection.
-- Create a finite configuration before explicitly opening a socket. Close the
-  socket on shutdown. A socket opened with `Wotex.UDP.open/1` closes when
-  its opener exits, even normally. Use `Wotex.UDP.child_spec/2` for a socket
-  that must outlive the opening process. The default
-  child is temporary. Check permissions before choosing a replacement.
-- Pass the opaque handle unchanged. Obtain a fresh handle from each replacement
-  owner. Numeric limits and scope indices must be integers.
-- Supply finite deadlines. A successful send proves only local OS acceptance.
-- Use native IPv4 addresses for broadcast and IPv4 multicast. A group
-  ending in `.255` still requires multicast permission. Check directed
-  broadcasts against the subnet mask before selecting unicast.
-- Admit broadcast and multicast explicitly. Enabling multicast requires an
-  explicit `multicast_interface` for egress. Join each receive group on a
-  concrete interface; wildcard addresses, index zero and conflicting IPv6
-  scopes are refused. Release memberships during shutdown. Close on interface
-  changes. A multicast route failure retires the entire owner and cancels
-  pending work. Open a new socket only after revalidating the route.
-- On Linux wildcard and group binds, budget at most 256 active group and
-  interface pairs. Join and leave with the same unambiguous IPv4 address
-  or IPv6 interface index. A read after leave can report
-  `:membership_mismatch` for a queued datagram and discard a partial batch.
-  Reopen for a fresh queue before reusing a membership.
-- Treat incoming bytes and source metadata as untrusted. Interpret payloads
-  in the consumer protocol layer, under its own correlation and policy.
-- Set `max_group_sends_per_second` and `max_group_bytes_per_second` for
-  broadcast and multicast together. An empty send costs one attempt. On
-  `:overload`, shed work. Never reply automatically to an unverified source.
-  Enforce aggregate and per-peer budgets across sockets in the consumer.
-- Budget datagram bytes, queued bytes, receive credits and concurrent work.
-  The OS may drop datagrams under load; do not fabricate a loss count.
+## Sockets
+
+- Use numeric addresses. Resolve names and choose the network interface yourself.
+- Close the socket when you are done. A socket from `Wotex.UDP.open/1` also closes when
+  the process that opened it ends, even normally.
+- Use `Wotex.UDP.child_spec/2` for a socket that must live longer. Check permissions
+  and interfaces before you let it restart, and get a new handle afterwards.
+- Do not change or build a handle yourself.
+
+## Sending and receiving
+
+- Give every call a timeout.
+- `:ok` means that the local system accepted the packet, not that it arrived.
+- Do not trust the data or the sender's address. Check both in your protocol.
+- On `:overload`, do less work. Do not try again in a loop.
+- The system may drop packets. Do not report a number of lost packets that you cannot
+  know.
+
+## Broadcast and multicast
+
+- Turn each on explicitly. Multicast also needs `multicast_interface`.
+- Use IPv4 addresses for broadcast and IPv4 groups, not IPv4-mapped IPv6 addresses.
+- A group address that ends in `.255` is still multicast. For a subnet's own broadcast
+  address, check the subnet mask yourself.
+- Join and leave a group with the same interface: a real IPv4 address or an IPv6
+  interface number above 0. On Linux, a socket that listens on all addresses or on a
+  group has at most 256 group and interface pairs.
+- Leave groups when you shut down. Close the socket when the network changes.
+- A failed multicast route closes the socket and cancels waiting calls. Check the route
+  before you open a new one.
+- After leaving, a read can return `:membership_mismatch` and drop the rest of its
+  batch. Open a new socket before you join the same group again.
+- Never reply automatically to an unverified sender. Limit your total replies across
+  sockets and for each sender. An empty packet also counts towards the limit.
