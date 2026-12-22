@@ -1,26 +1,24 @@
 defmodule Wotex.Nx.Encoded do
   @moduledoc """
-  The lazy `Nx.Batch` produced from accepted rows and a numerical schema.
+  A batch for a model, with the information to trace it back.
 
-  Alongside the batch, the value preserves feature order, timestamps, source
-  observation identifiers, and the layout identifier. Those fields let a
-  consumer bind model output back to the exact inputs without depending on map
-  enumeration or implicit tensor conventions.
+  Next to the `Nx.Batch`, it has the order of the features, the times and the IDs of the
+  observations. You can pass it directly to `Nx.Defn.jit_apply/3`.
 
-  ## Batch axis and serving
+  ## Rows are time steps, not samples
 
-  Axis 0 of every tensor in the batch is the window row (time step) of one
-  sample: an encoded window is one sample sequence, not `row_count/1`
-  independent samples. The Nx serving abstraction splits batches along axis 0
-  at its batch size, so a serving must receive the whole window (batch size at
-  least `row_count/1`) or a function that reduces over axis 0 silently changes
-  its answer. Masks use `1` for observed and `0` for filled, so a row added by
-  `Nx.Batch.pad/2` reads as unobserved with quality code `0`; treat padded rows
-  through the mask, never through the quality vector alone.
+  Axis 0 is time. A window of 10 rows is *one* sample with 10 steps. The serving process of
+  Nx splits a batch along axis 0, so set its batch size to at least `row_count/1`. Otherwise a model that combines
+  the steps gives a wrong answer without an error.
 
-  Every value tensor is realized on the backend that was the default at encode
-  time; only the stack is deferred. The struct implements `Nx.LazyContainer`,
-  so it can be passed directly to `Nx.Defn.jit_apply/3`.
+  ## Masks
+
+  A mask is `1` for an observed value and `0` for one that was filled in. Rows that
+  `Nx.Batch.pad/2` adds have mask `0` and quality code `0`. Use the mask to recognise them, not
+  only the quality.
+
+  The values are on the backend that was the default when you encoded them. Only stacking them
+  happens later.
   """
 
   alias Wotex.Nx.Schema

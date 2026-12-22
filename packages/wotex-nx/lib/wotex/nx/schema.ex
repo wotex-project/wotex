@@ -1,21 +1,18 @@
 defmodule Wotex.Nx.Schema do
   @moduledoc """
-  The ordered feature contract and allocation limits for numerical encoding.
+  The list of features that a model needs, in order.
 
-  Feature order is authoritative: it determines tuple positions, masks, and
-  quality-vector positions in every encoded row. Limits are validated before
-  tensor allocation so untrusted schemas cannot create unbounded work.
+  The order decides the place of each feature in the values, masks and quality codes. A model that
+  was trained with one order gives wrong answers with another.
 
-  `new/1` requires a non-empty list of distinct, valid `Wotex.Nx.Feature`
-  values. The default ceilings admit 1,024 rows, 256 features, and a flattened
-  width of 65,536 elements; callers can supply smaller or larger positive
-  limits subject to their own application boundary. `batch_key` labels the
-  resulting lazy batch without changing numerical layout.
+  | Limit | Default |
+  | --- | ---: |
+  | Rows | 1,024 |
+  | Features | 256 |
+  | Values in a row | 65,536 |
 
-  The schema describes admission and allocation, not a model architecture.
-  Encoders must use `features/1` order for values, observed masks, quality
-  codes, and provenance so downstream computation can interpret every tensor
-  position from the same contract.
+  They are checked before memory is used. You can change them. `batch_key` only gives the batch a
+  name.
   """
 
   alias Wotex.Nx.{Error, Feature, Options}

@@ -1,23 +1,16 @@
 defmodule Wotex.Nx.OutputSchema do
   @moduledoc """
-  Defines the only numerical output a decoder is allowed to accept.
+  Describes the output of a model, so that it is read correctly.
 
-  The contract binds an output kind and Thing affordance to an exact DataSchema,
-  shape, dtype, maximum width, unit, finite-value policy, and metadata. Anomaly
-  outputs additionally preserve their threshold and comparison rule. This
-  removes model-specific guesswork from result interpretation.
+  It says what the output is (an observation, prediction, anomaly or Action proposal), for which
+  Thing and Property, Event or Action, and with which `Wotex.DataSchema`. The shape and data type
+  are derived from that. If you give them yourself, they must fit.
 
-  Construction infers the semantic shape and compatible Nx data type from a
-  validated `Wotex.DataSchema`, checks any explicit representation against that
-  shape, and enforces the flattened-width limit before decoding. Identity
-  requirements depend on whether the inert result is an observation,
-  prediction, anomaly, or Action proposal.
+  For an anomaly, you also give a threshold and one of four ways to compare. The unit and
+  metadata are optional. The size is limited. Infinity and NaN are refused, unless the kind
+  permits them and you allow them.
 
-  Non-finite output is an explicit policy and is prohibited for result kinds
-  whose contract requires finite values. Anomaly schemas additionally bind a
-  finite threshold and one of four comparison rules. `Wotex.Nx.Decoder` uses
-  the completed value as its numerical interpretation contract; the schema does not
-  run a model or authorize use of its output.
+  `Wotex.Nx.Decoder` uses this to read a tensor.
   """
 
   alias Wotex.DataSchema

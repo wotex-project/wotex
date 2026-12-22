@@ -1,22 +1,14 @@
 defmodule Wotex.Nx.Observation do
   @moduledoc """
-  An immutable input or inert output observation.
+  One value of a Property or Event at one moment.
 
-  The value binds a caller-defined identity and time coordinate to one Property
-  or Event affordance value, optional unit, quality, source, and metadata. It is
-  suitable for deterministic window selection and tensor encoding, but does not
-  assert canonical Property state or Event truth.
+  It has your ID, the Thing and the name, the time, the value and its quality: `:good`,
+  `:uncertain`, `:bad` or `:missing`. The unit, source and metadata are optional.
 
-  `new/1` validates the closed option set, identity fields, affordance type,
-  integer time coordinate, quality, optional unit and source, and metadata.
-  The observation value must be present, although its DataSchema and numerical
-  admissibility are deliberately checked later against a `Wotex.Nx.Feature`.
+  The time is a whole number. You choose the unit, but use the same one everywhere.
 
-  This separation allows windowing to preserve received values and provenance
-  before a particular numerical policy is selected. Quality values are
-  `:good`, `:uncertain`, `:bad`, or `:missing`; a feature decides which are
-  admissible. The caller remains responsible for observation identity, time
-  semantics, and source authenticity.
+  `new/1` does not check the value against a DataSchema. That happens later, when you encode it
+  for a `Wotex.Nx.Feature`. Each feature decides for itself which quality is good enough.
   """
 
   alias Wotex.Nx.{Error, Options}

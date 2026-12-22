@@ -1,17 +1,18 @@
 defmodule Wotex.Nx.NumericalSchema do
   @moduledoc """
-  Derives the package's numerical representation from a supported DataSchema map.
+  Derives the shape and data type of a tensor from a DataSchema.
 
-  This implementation helper maps number, integer and boolean scalars to
-  `{:f, 32}`, `{:s, 64}` and `{:u, 8}` respectively. Nested arrays require one
-  item schema and equal positive `minItems` and `maxItems`; their lengths form
-  the tensor shape. Other schema categories return `Wotex.Nx.Error`.
+  This is an internal helper.
 
-  Feature and output constructors use this helper after core DataSchema
-  admission. Dtype checks preserve the scalar category, normalization requires
-  a floating-point dtype, and `width/1` multiplies admitted shape dimensions.
-  Nx templates validate representation without allocating observation tensors.
-  This is the package's numerical subset, not a general DataSchema validator.
+  | DataSchema | Data type |
+  | --- | --- |
+  | `number` | `{:f, 32}` |
+  | `integer` | `{:s, 64}` |
+  | `boolean` | `{:u, 8}` |
+
+  A list needs one type of item, and `minItems` and `maxItems` must be the same number above zero.
+  Lists in lists give more dimensions. Other types are not supported. Scaling needs a
+  floating-point type.
 
   ## Examples
 

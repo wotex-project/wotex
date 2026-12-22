@@ -1,23 +1,22 @@
 defmodule Wotex.Nx.Decoder do
   @moduledoc """
-  Validates one numerical tensor against an explicit output contract.
+  Turns the output of a model into a value with a meaning.
 
-  Decoding checks vectorization, shape, dtype, DataSchema value constraints,
-  output-specific bounds, and required caller context before returning an
-  observation, prediction, anomaly, or Action proposal. Every result is inert:
-  this module neither admits canonical state nor invokes an Action.
+  `decode/3` takes a tensor and a `Wotex.Nx.OutputSchema`. The schema decides what you get:
 
-  `decode/3` rejects vectorized axes and requires the tensor's shape and data
-  type to equal the `Wotex.Nx.OutputSchema`. It restores booleans and nested
-  arrays according to the underlying `Wotex.DataSchema`, checks value and
-  finite-number constraints, and combines schema metadata with the caller's
-  result metadata map. Metadata size and contents remain caller policy.
+  | Kind | Result |
+  | --- | --- |
+  | Observation | `Wotex.Nx.Observation` |
+  | Prediction | `Wotex.Nx.Prediction` |
+  | Anomaly | `Wotex.Nx.Anomaly` |
+  | Action proposal | `Wotex.Nx.ActionProposal` |
 
-  The requested output kind determines the remaining identity and time
-  options. Expected data failures return `Wotex.Nx.Error`; dependency failures
-  encountered while reading a tensor are translated to a typed read error.
-  Successful decoding establishes conformance to the output contract, not
-  authorization, state admission, or evidence that a proposed effect occurred.
+  The shape and data type must be exactly those of the schema, and the value must be allowed by
+  its `Wotex.DataSchema`. Vectorized tensors are refused. You supply the ID and times; which ones
+  are needed depends on the kind.
+
+  Errors are a `Wotex.Nx.Error`, also if the tensor cannot be read. A value with the right form
+  can still be a wrong prediction.
   """
 
   alias Wotex.DataSchema

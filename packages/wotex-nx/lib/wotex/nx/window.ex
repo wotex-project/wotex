@@ -1,15 +1,15 @@
 defmodule Wotex.Nx.Window do
   @moduledoc """
-  Selects observations into deterministic, caller-defined temporal rows.
+  Chooses which observation to use for each time step.
 
-  The consumer supplies the start coordinate, positive step, row count,
-  selection strategy, and optional maximum age. The module never reads a clock.
-  Stable timestamp and observation-ID tie-breaking makes replayed windows
-  byte-for-byte interpretable by downstream numerical code.
+  You give the start, the step, the number of rows, how to choose, and optionally how old a value
+  may be. No clock is read, so you can repeat a calculation with old data.
 
-  Observations are grouped per feature identity, sorted once by
-  `{observed_at, id}`, and each row selects by binary search, so a window costs
-  `O(n log n + count * features * log n)` rather than a scan per row.
+  If two observations have the same time, their ID decides. The same data therefore always gives
+  the same rows, in whatever order it arrives.
+
+  The observations are sorted once and each row uses a binary search. The time needed is
+  `O(n log n + rows * features * log n)`.
   """
 
   alias Wotex.Nx.{Error, Observation, Options, Row, Schema}

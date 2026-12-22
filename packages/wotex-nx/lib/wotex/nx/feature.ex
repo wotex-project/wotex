@@ -1,22 +1,20 @@
 defmodule Wotex.Nx.Feature do
   @moduledoc """
-  Defines one ordered numerical feature derived from a Wotex DataSchema.
+  Describes one input of a model, such as "the temperature of the kitchen".
 
-  A feature binds a Thing affordance to an exact Nx shape and dtype together
-  with unit, quality, missing-value, normalization, and non-finite policies.
-  Construction rejects ambiguous or unsafe combinations before any observation
-  can reach tensor allocation.
+  It connects a Property or Event to a shape and data type. `new/1` derives these from the
+  `Wotex.DataSchema`, so you give them only to choose another one that fits.
 
-  `new/1` infers the fixed shape and compatible Nx data type from a validated
-  `Wotex.DataSchema`, then checks any explicit overrides against that semantic
-  shape. Identity fields bind the feature to one Thing Property or Event.
-  Accepted quality states, unit conversion requirements, fill behavior, and
-  finite-value policy remain part of the stored contract.
+  You also decide:
 
-  During encoding, a `Wotex.Nx.Observation` must match this identity and policy
-  before its value enters a tensor. `width/1` exposes the flattened allocation
-  cost used by `Wotex.Nx.Schema`. A feature does not select a window, learn
-  normalization statistics, or infer conversions from unit names.
+  - which quality is good enough;
+  - the unit, and whether another unit may be converted;
+  - what to do if a value is missing;
+  - how to scale the value;
+  - whether infinity and NaN are allowed.
+
+  You supply the numbers for scaling; they are not learned from data. Units are not guessed from
+  their names. `width/1` is the number of values that the feature adds to a row.
   """
 
   alias Wotex.DataSchema

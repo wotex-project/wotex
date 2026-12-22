@@ -1,14 +1,9 @@
 defmodule Wotex.Nx.Options do
   @moduledoc """
-  Validates closed keyword options for numerical constructors and operations.
+  Checks the options of functions in this package.
 
-  This implementation helper checks keyword-list shape, rejects duplicate
-  keys, and rejects keys outside the caller-supplied allowlist. The owning
-  operation supplies the error code and phase; an unknown option is retained
-  as the error's field detail. Option values are validated by that operation.
-
-  Validation performs no numerical allocation, conversion or configuration
-  lookup. It does not infer defaults or authorize a unit-conversion callback.
+  This is an internal helper. It refuses an option that is unknown or occurs twice, and names it in
+  the error. The function itself checks the values.
 
   ## Examples
 

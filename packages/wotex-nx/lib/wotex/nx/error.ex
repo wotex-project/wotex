@@ -1,20 +1,13 @@
 defmodule Wotex.Nx.Error do
   @moduledoc """
-  Structured failures returned at the Wotex-to-Nx boundary.
+  An error from this package.
 
-  Stable `code` and `phase` values support programmatic handling while
-  `message` and `details` explain the rejected contract. Errors represent
-  expected invalid input and are returned in tagged tuples by public APIs.
+  Use `code` and `phase` in your code. `phase` says where it happened: creating a value, choosing
+  a window, encoding, converting a unit, decoding or checking a limit. `details` can have the
+  expected and actual shape or the name of a field.
 
-  Phases distinguish construction, window selection, encoding, unit
-  conversion, output decoding, and resource-limit rejection. The details map
-  may carry values such as expected and actual shapes, field names, or
-  configured ceilings. Consumers should branch on `code` and `phase`; message
-  text is explanatory and is not a compatibility surface.
-
-  These errors describe data and numerical-contract failures. They do not
-  confer retry policy, authorize an effect, or replace exceptions raised by an
-  unexpected dependency or programming fault.
+  The text of `message` can change in a new version. A bug or a problem in Nx itself still raises
+  an exception.
   """
 
   @typedoc "The stage at which a numerical contract was rejected."

@@ -1,17 +1,12 @@
 defmodule Wotex.Nx.DataSchemaValidator do
   @moduledoc """
-  Checks admitted host values against the supported numerical DataSchema subset.
+  Checks a value against the part of DataSchema that this package supports.
 
-  Encoder and Decoder use this implementation helper for numbers, integers,
-  booleans and nested homogeneous arrays. It checks the value category, array
-  lengths, enumeration, strict constant equality and numeric bounds before
-  tensor admission or construction of an inert result. The caller supplies the
-  non-finite policy explicitly; symbolic non-finite number values require it.
+  This is an internal helper of the encoder and decoder. It checks numbers, integers, booleans
+  and nested lists: their type, length, `enum`, `const` and limits. Values such as infinity are
+  accepted only if you allow them.
 
-  Expected mismatches return `Wotex.Nx.Error`. The helper receives an already
-  admitted schema map and does not interpret arbitrary Thing Descriptions,
-  resolve references, convert units or validate every JSON Schema keyword.
-  Core DataSchema admission and numerical shape inference remain separate.
+  Other keywords are not checked. For those, use `Wotex.DataSchema`.
 
   ## Examples
 

@@ -1,18 +1,13 @@
 defmodule Wotex.Nx.UnitConverter do
   @moduledoc """
-  Consumer-supplied port for explicit unit conversion.
+  Converts a value to the unit that a feature needs.
 
-  Wotex Nx never guesses conversion rules or depends on a unit library. When
-  an observation unit differs from the accepted feature unit, the encoder calls
-  this port with the value, source unit, target unit, exact DataSchema, and
-  consumer configuration. The returned value is validated again before tensor
-  construction.
+  This package does not convert units by itself. Implement this behaviour and give it to the
+  encoder. It is called only if the units are different, with the value, both units, the
+  DataSchema and your configuration.
 
-  Implementations return `{:ok, value}` or `{:error, reason}`. The encoder
-  translates error tuples to `:unit_conversion_failed` and validates successful
-  values against the feature's DataSchema, shape and finite-value policy. The
-  callback has no implicit deadline or exception isolation. It is never called
-  when source and target units already match.
+  Return `{:ok, value}` or `{:error, reason}`. The new value is checked again. An error becomes
+  `:unit_conversion_failed`. There is no time limit, and an exception is not caught.
   """
 
   alias Wotex.DataSchema

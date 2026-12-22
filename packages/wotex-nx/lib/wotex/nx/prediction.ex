@@ -1,20 +1,12 @@
 defmodule Wotex.Nx.Prediction do
   @moduledoc """
-  An inert prediction associated with a Property or Event affordance.
+  A value that a model expects for a Property or Event.
 
-  `produced_at` and `target_at` are caller-supplied integer time coordinates;
-  the library does not read a clock or interpret their unit. A prediction is
-  advisory data until the consumer validates and admits it.
+  `produced_at` is when it was made and `target_at` is the moment that it is about. Both are your
+  own whole numbers, in the unit that you use everywhere.
 
-  `Wotex.Nx.Decoder` constructs this value only after an output tensor satisfies
-  its `Wotex.Nx.OutputSchema`. The value preserves the caller-supplied result
-  identity, Thing and affordance identity, decoded value, optional unit, and
-  metadata associated with that output contract.
-
-  The struct records what a numerical process predicted, not what a Thing
-  reported or what later occurred. Consumers remain responsible for checking
-  freshness, provenance, model revision, current Thing state, and any policy
-  that governs use of the prediction.
+  `Wotex.Nx.Decoder` creates it. It says what a model expects, not what a Thing reported. Do not
+  store it as if it were measured.
   """
 
   @typedoc "A timestamped numerical prediction that has no canonical-state authority."

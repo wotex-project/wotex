@@ -1,19 +1,15 @@
 defmodule Wotex.Nx.Encoder do
   @moduledoc """
-  Converts accepted temporal rows into a deterministic lazy `Nx.Batch`.
+  Turns rows of observations into a batch for a model.
 
-  Encoding follows schema order and emits a tuple of value tensors, mask
-  tensors, and a quality vector for each row. A mask element is `1` where the
-  value was observed and `0` where the feature's fill policy supplied it, so a
-  zero-padded row reads as unobserved. It validates observation identity,
-  DataSchema values, units, quality, missing policy, shape, dtype, and limits
-  before construction. Non-finite checks run on host values before any tensor
-  is allocated, so encoding never reads a tensor back from a backend. It does
-  not select a backend or execute a model.
+  For each row you get the values, a mask and the quality codes, in the order of the
+  `Wotex.Nx.Schema`. A mask is `1` for an observed value and `0` for one that was filled in, so a
+  model can see the difference between a real zero and a missing value.
 
-  Axis 0 of the resulting `Nx.Batch` is the window row (time step) of one
-  sample, not an independent sample; see `Wotex.Nx.Encoded` before handing the
-  batch to a serving process that splits batches.
+  Everything is checked before a tensor is made: the Thing and Property, type, unit, quality,
+  missing values, shape and size. You choose the backend, and run the model yourself.
+
+  Read `Wotex.Nx.Encoded` before you use a serving process of Nx: the rows are time steps, not samples.
   """
 
   alias Wotex.DataSchema
