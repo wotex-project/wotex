@@ -8,7 +8,7 @@ defmodule Wotex.Binding.HTTP.EmptyBody do
   @type t :: %__MODULE__{}
   defstruct []
 
-  @doc "Returns the immutable empty-body marker."
+  @doc "Returns the value that means \"no body\"."
   @spec new() :: t()
   def new, do: %__MODULE__{}
 end

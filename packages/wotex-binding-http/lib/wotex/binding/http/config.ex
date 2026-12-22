@@ -69,7 +69,7 @@ defmodule Wotex.Binding.HTTP.Config do
   ]
   defstruct @enforce_keys
 
-  @doc "Builds validated transport configuration around a supplied client port."
+  @doc "Makes the configuration for your client."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(opts) when is_list(opts) do
     if Keyword.keyword?(opts), do: build(opts), else: invalid_options()
@@ -123,11 +123,11 @@ defmodule Wotex.Binding.HTTP.Config do
      Error.new(:invalid_config_options, :configuration, "configuration must be a keyword list")}
   end
 
-  @doc "Returns the supplied client module and its non-credential configuration."
+  @doc "Returns your client and its options."
   @spec client(t()) :: {module(), term()}
   def client(%__MODULE__{client_module: module, client_config: config}), do: {module, config}
 
-  @doc "Returns the non-secret identity of this immutable transport configuration."
+  @doc "Returns the name of this configuration. It is not a secret."
   @spec instance_ref(t()) :: reference()
   def instance_ref(%__MODULE__{instance_ref: ref}), do: ref
 

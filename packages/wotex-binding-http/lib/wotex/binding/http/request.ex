@@ -138,15 +138,15 @@ defmodule Wotex.Binding.HTTP.Request do
   @spec body(t()) :: binary() | nil
   def body(%__MODULE__{body: body}), do: body
 
-  @doc "Returns the caller-supplied request identity."
+  @doc "Returns the ID of the request."
   @spec request_id(t()) :: String.t()
   def request_id(%__MODULE__{request_id: request_id}), do: request_id
 
-  @doc "Returns the caller-supplied absolute deadline."
+  @doc "Returns the deadline."
   @spec deadline(t()) :: Context.deadline()
   def deadline(%__MODULE__{deadline: deadline}), do: deadline
 
-  @doc "Returns the exact W3C WoT operation."
+  @doc "Returns the W3C operation, such as `:readproperty`."
   @spec operation(t()) :: atom()
   def operation(%__MODULE__{operation: operation}), do: operation
 
@@ -166,11 +166,11 @@ defmodule Wotex.Binding.HTTP.Request do
   @spec max_event_bytes(t()) :: pos_integer()
   def max_event_bytes(%__MODULE__{max_event_bytes: limit}), do: limit
 
-  @doc "Returns the maximum response field count the client may admit."
+  @doc "Returns how many headers the answer may have."
   @spec max_header_count(t()) :: pos_integer()
   def max_header_count(%__MODULE__{max_header_count: limit}), do: limit
 
-  @doc "Returns the maximum aggregate response field bytes the client may admit."
+  @doc "Returns how large all headers of the answer together may be, in bytes."
   @spec max_header_bytes(t()) :: pos_integer()
   def max_header_bytes(%__MODULE__{max_header_bytes: limit}), do: limit
 

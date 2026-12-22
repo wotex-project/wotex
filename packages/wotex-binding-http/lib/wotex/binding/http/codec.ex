@@ -15,7 +15,7 @@ defmodule Wotex.Binding.HTTP.Codec do
     :string_limit_exceeded
   ]
 
-  @doc "Encodes a Wotex JSON value within the supplied byte limit."
+  @doc "Writes a value as JSON of at most `max_bytes`."
   @spec encode(term(), pos_integer()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(value, max_bytes) when is_integer(max_bytes) and max_bytes > 0 do
     case Wotex.JSON.encode(value, max_bytes: max_bytes) do
@@ -65,7 +65,7 @@ defmodule Wotex.Binding.HTTP.Codec do
      )}
   end
 
-  @doc "Decodes one complete JSON value within the supplied byte limit."
+  @doc "Reads one JSON value of at most `max_bytes`."
   @spec decode(binary(), pos_integer()) :: {:ok, term()} | {:error, Error.t()}
   def decode(body, max_bytes) when is_binary(body) and is_integer(max_bytes) and max_bytes > 0 do
     case Wotex.JSON.decode(body, max_bytes: max_bytes) do

@@ -32,7 +32,7 @@ defmodule Wotex.Binding.HTTP do
     )
   end
 
-  @doc "Builds validated configuration for a consumer-supplied client."
+  @doc "Makes the configuration for your HTTP client."
   @spec config(keyword()) :: {:ok, Config.t()} | {:error, Error.t()}
   def config(opts), do: Config.new(opts)
 
@@ -40,7 +40,7 @@ defmodule Wotex.Binding.HTTP do
   @spec transport(Config.t()) :: {module(), Config.t()}
   def transport(%Config{} = config), do: {Transport, config}
 
-  @doc "Returns an explicit marker for an operation with no HTTP request body."
+  @doc "Returns the value that means \"no body\"."
   @spec empty_body() :: EmptyBody.t()
   def empty_body, do: EmptyBody.new()
 end

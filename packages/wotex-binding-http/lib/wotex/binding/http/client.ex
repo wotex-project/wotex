@@ -49,13 +49,13 @@ defmodule Wotex.Binding.HTTP.Client do
 
   alias Wotex.Binding.HTTP.{Request, Response}
 
-  @typedoc "Non-credential client options supplied by the consumer host."
+  @typedoc "The options for your client, without passwords."
   @type config :: term()
 
   @typedoc "Credential material valid only for the duration of one callback invocation."
   @type credential :: term()
 
-  @typedoc "Opaque identity of exactly one client-owned SSE connection."
+  @typedoc "Identifies one open SSE connection. Only your client knows what is in it."
   @type handle :: term()
 
   @typedoc "Runtime subscription process that receives frames and status messages."
