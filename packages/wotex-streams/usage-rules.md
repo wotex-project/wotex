@@ -1,37 +1,50 @@
-# WoTEx Streams usage rules
+# Wotex Streams usage rules
 
-These rules describe the completed normative contract. The package catalogue
-records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-streams/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Select an exact protocol, role, direction, format and installed binding.
-  Compare an independently approved pin with the installed registration
-  through `Wotex.Streams.Registration.check/5` before resolving private
-  custody. Keep routes and credentials behind the custody reference.
-- Supply all limits. Scope session and stream epochs to a single owner.
-  Keep a durable record of originals across owner replacement.
-- Check current permission before starting or renewing. Retire on loss,
-  clock replacement or expiry. Resolve an unknown handoff before any new work.
-- Keep resources outside callback workers. If worker exit or local release
-  is unconfirmed, retain the exclusive grant until cleanup is verified.
-- Reserve credit before delivery and release it after the consumer releases
-  the buffer. A discontinuity requires a fresh baseline.
-- Treat protocol acceptance, packet time, clock correlation and consumer
-  rendering as separate observations. Keep recording, playback, processing,
-  persistence and physical qualification in the consumer.
-- For Sendspin player receipt, require a current long-term pairing, one
-  approved player and source, an active stream and a synchronized filter.
-  Recheck both peers before handoff. Supply complete 25 ms PCM bodies.
-  Never schedule from `send_ahead` or release server credit from a local
-  token. Retire on takeover, regrouping, clear, end or clock loss.
-- For the WebRTC data channel, approve a direct path and authenticated
-  negotiation independently. Check both peer states at every guard.
-  Reject text, oversize messages and changes of destination, channel
-  or peer. Keep transport cleanup in the host. A reconnect requires a
-  fresh connection, approval and epochs.
-- For offline RTSP review, keep Media2 service evidence and control messages
-  private. Approve the token and destination independently. Supply complete
-  message pairs and receipts on one clock. Never use a review to start,
-  retry or infer the end of remote playback.
-- For the offline RTP profile, require the pinned receiver registration and
-  an admitted plaintext source. Do not feed live, encrypted or multiplexed
-  traffic to that reader. Supply the actual receipt time for each datagram.
+## Setup
+
+- Choose the exact protocol, role, direction and format. Check your saved registration
+  with `Wotex.Streams.Registration.check/5` before you look up addresses or passwords.
+- Give every limit yourself. Use new session and stream IDs for each owner.
+- Keep a record of the commands that you sent, also when the owner is replaced.
+
+## Running
+
+- Check permission before you start or renew. Stop when it ends, when the connection is
+  lost or when the clock changes.
+- Release each frame when you are done with it. After a gap, start from a new reference
+  point.
+- After an unknown result, find out what happened before you do anything else.
+- Keep connections outside the callback processes. If cleanup is not confirmed, keep the
+  connection reserved until you have checked it.
+- Accepted, sent and played are different things. Do not report one as the other.
+
+## RTP
+
+- Use only recorded, unencrypted packets from a source that you approved.
+- Separate RTP from RTCP yourself, and give the real time of receipt for each packet.
+
+## RTSP
+
+- Approve the address and token separately from the recording. Keep both private.
+- Supply complete requests and answers with times from one clock.
+- Never use a report as a reason to start or repeat playback.
+
+## WebRTC
+
+- Approve the direct route and the certificates yourself. Check both sides each time that
+  `observe` is called.
+- Refuse text, messages that are too large, and a changed address, channel or peer.
+- After a reconnect, use a new connection, approval and session.
+
+## Sendspin
+
+- Require a current pairing, one approved player and source, an active stream and a
+  synchronized clock. Check both sides before you pass on audio.
+- Supply complete pieces of 25 ms.
+- Do not plan playback from `send_ahead`. Releasing a frame here does not free space on
+  the server.
+- Stop when the player is taken over, the group changes, or the stream is cleared or ends.

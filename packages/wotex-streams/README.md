@@ -1,179 +1,243 @@
-# WoTEx Streams
+# Wotex Streams
 
-Use `Wotex.Streams` to validate an explicitly supplied stream description,
-frame or delivery report before handing it to a consumer. The optional package
-has no application callback, media engine or default protocol connection.
+Receive audio, sensor and other data streams with fixed limits on memory and time.
 
-WoTEx Streams 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through
-Elixir 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
-in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
+A camera or sensor can send faster than your program can work. This package hands you one
+frame at a time, waits until you are done with it, and counts what was lost. It stops when
+your permission ends or a process disappears.
+
+It does not play, record or decode anything, and it does not open network connections.
+Your application has the connection and passes the packets in.
+
+## What it can read
+
+| Source | Module | Tested with |
+| --- | --- | --- |
+| Recorded RTP packets, not encrypted | `Wotex.Streams.RTP` | Payload type 96 at 48 kHz |
+| Binary messages on a WebRTC data channel | `Wotex.Streams.WebRTC` | Firefox ESR 153.9.0 and aiortc 1.14.0 |
+| A Sendspin audio player stream | `Wotex.Streams.Sendspin` | aiosendspin 10.0.2 |
+| A recorded RTSP conversation, only to check it | `Wotex.Streams.RTSP` | Interleaved RTP and RTCP |
+
+For another source, write a `Wotex.Streams.Binding`.
 
 ## Installation
 
-Use `{:wotex_streams, "~> 0.1.0"}` when that version is available, or select
-the library directory from a pinned source revision.
-
-## Validating a frame
-
-Supply string-keyed maps. The package includes a small example with a hex
-fixture for the binary payload.
+Wotex Streams 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through
+Elixir 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
+in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
 
 ```elixir
-path = Application.app_dir(:wotex_streams, "priv/vectors/session.json")
-v = JSON.decode!(File.read!(path))
-{:ok, limits} = Wotex.Streams.Limits.new(v["limits"])
-{:ok, description} = Wotex.Streams.Descriptor.new(v["descriptor"], limits)
-frame = Map.put(v["frame"], "payload", Base.decode16!(v["payload_hex"]))
-{:ok, checked} = Wotex.Streams.Frame.new(frame, description, limits)
+def deps do
+  [
+    {:wotex_streams, "~> 0.1"}
+  ]
+end
 ```
 
-The example retains the sender's ticks and the receiver's monotonic clock
-separately. A consumer must resolve any clock correlation and decide how to
-handle gaps. A successful validation grants no permission to open a source.
+## Read recorded RTP packets
 
-## Checking a stream profile
-
-Keep a consumer-approved pin separately from the installed registration.
-`Wotex.Streams.Registration.new/2` validates the registration as bounded
-metadata. Use `Registration.check/5` before resolving private source details.
+**1. Set the limits.** There are no defaults, so you always know what a stream can use:
 
 ```elixir
-alias Wotex.Streams.{Registration, RTP}
+alias Wotex.Streams.{RTP, Session}
 
-:ok = Registration.check(pin, RTP.registration(), descriptor, "open", limits)
+limits = %{
+  "max_sessions" => 1,
+  "max_streams" => 1,
+  "max_frame_bytes" => 1188,
+  "max_stream_queue_bytes" => 1188,
+  "max_total_queue_bytes" => 1188,
+  "max_control_bytes" => 4096,
+  "max_depth" => 12,
+  "max_nodes" => 1024,
+  "max_pending_controls" => 1,
+  "max_retained_originals" => 8,
+  "max_pending_events" => 8,
+  "max_lease_ms" => 60_000,
+  "startup_ms" => 1_000,
+  "control_ms" => 1_000,
+  "cleanup_ms" => 1_000,
+  "guard_poll_ms" => 100,
+  "guard_ttl_ms" => 1_000
+}
 ```
 
-This checks the exact references, required contracts, direction, all track
-roles and formats and one operation. A matching pin does not authorize an
-open. The selected binding checks the concrete track combination, clocks
-and parameters. The consumer owns source policy and implementation approval.
-
-## Supervising delivery
-
-Use `Wotex.Streams.Session.child_spec/1` under a consumer supervisor.
-Supply local owner, producer and receiver pids and a temporary restart
-policy. The installed binding implements `Wotex.Streams.Binding`. It owns
-private handles beyond the lifetime of a single callback worker. Its local
-release procedure must tolerate loss of the owner at any point.
-
-Only the owner issues `Wotex.Streams.Session.control/2` and
-`Wotex.Streams.Session.send_frame/2`. Open prepares the session. Start
-admits delivery under the current guard. Renew changes only the local lease.
-The producer calls `Wotex.Streams.Session.ingest/2`. After releasing a received
-buffer the receiver calls `Wotex.Streams.Session.release/2` with its exact
-token. The local profile reserves one call at a time and returns a capacity
-error on contention. A caller must reconcile an unknown handoff before
-issuing any new control.
-
-The host checks the size of the proposed transition result before calling
-the binding. Keep integer fields exact in installed descriptors and release
-receipts. If cleanup is unconfirmed, hold the exclusive grant until the
-consumer verifies release. For each direction and stream epoch, only a
-repeat of the latest accepted sequence increments the duplicate count.
-
-## Receiving a paired Sendspin stream
-
-Use `Wotex.Streams.Sendspin` for one existing core v1 connection with
-[aiosendspin 10.0.2](https://pypi.org/project/aiosendspin/10.0.2/).
-The host owns the paired software peers, exclusive buffered source,
-single-player group and clock filter. Keep all credentials, native
-identifiers and playback resources in that host.
+**2. Describe the stream.** IDs are 32 hexadecimal digits:
 
 ```elixir
-ports = %{observe: observe, project: project, release: release}
-{:ok, config} = Wotex.Streams.Sendspin.install(pin, descriptor, limits, approval, ports)
-child = Wotex.Streams.Session.child_spec(Map.merge(options, config))
+new_id = fn -> Base.encode16(:crypto.strong_rand_bytes(16), case: :lower) end
+
+registration = RTP.registration()
+[role] = registration["roles"]
+[format] = registration["format_contracts"]
+[session_id, session_epoch, track_id, stream_epoch] = for _ <- 1..4, do: new_id.()
+media_clock = %{"epoch" => new_id.(), "rate_n" => 48_000, "rate_d" => 1}
+
+descriptor = %{
+  "format" => "wotex.stream@1",
+  "id" => session_id,
+  "revision" => "1",
+  "profile" => registration["profile"],
+  "direction" => "receive",
+  "custody_ref" => "recording-1",
+  "requires" => [],
+  "tracks" => [
+    %{
+      "id" => track_id,
+      "role" => role,
+      "format_ref" => format,
+      "clock" => media_clock,
+      "maximum_frame_bytes" => 1188
+    }
+  ]
+}
+
+source = %{"ssrc" => 0x01020304, "peer" => :crypto.strong_rand_bytes(16), "cname" => "recorder"}
+{:ok, binding} = RTP.install(registration, descriptor, limits, source)
 ```
 
-See `priv/vectors/sendspin.json` for example private references and
-track values. Verify the registration independently. Grant the session
-exclusive custody before open. Observe current state from both peers
-at each guard and project the server timestamp onto the session clock
-with the synchronized player filter. Release only this local attachment
-on close.
+`registration` identifies the exact version of the reader. In a real application, save the
+one that you approved, and pass that to `install/4`. A different version is then refused.
 
-After local start, use `Wotex.Streams.Sendspin.ingest/5` for each
-authenticated type-4 body. Preserve the 13-byte header and 1,200 stereo
-sample pairs of 16-bit little-endian PCM at 48 kHz. A successful offer
-returns timing metadata to the producer. The receiver gets the 4,800
-sample bytes and releases normal session credit. The host still owns
-the server's full 4,813-byte accounting and any rendering. A change of
-pairing, group, source, stream or clock requires fresh approval and new
-epochs. Even a group that reports playing can have an ended stream.
-
-## Receiving a WebRTC data channel
-
-Use `Wotex.Streams.WebRTC` with an already open, privately negotiated
-channel between a Firefox ESR 153.9.0 browser and an aiortc 1.14.0
-native offerer. Only the browser receives through this binding. The
-consumer owns the peers, signaling, addresses and credential checks.
-No WebRTC stack or signaling server ships with the library.
+**3. Start a session.** `guard` is called again and again while the stream runs. Return
+`{:ok, basis, until}` as long as the stream is allowed. `until` must be at least `lease_ms`
+in the future when the stream starts, otherwise you get the code `unauthorized`:
 
 ```elixir
-ports = %{observe: observe, release: release}
-{:ok, config} = Wotex.Streams.WebRTC.install(pin, descriptor, limits, approval, ports)
-child = Wotex.Streams.Session.child_spec(Map.merge(options, config))
+clock_epoch = new_id.()
+now = fn -> System.monotonic_time(:microsecond) end
+allowed_until = now.() + 3_600_000_000
+
+options =
+  Map.merge(binding, %{
+    descriptor: descriptor,
+    limits: limits,
+    owner: self(),
+    producer: self(),
+    receiver: self(),
+    restart: :temporary,
+    clock_epoch: clock_epoch,
+    clock: fn -> {clock_epoch, now.()} end,
+    basis: "approved by operator",
+    guard: fn _operation -> {:ok, "approved by operator", allowed_until} end,
+    # Send the command "renew" before this time is over.
+    lease_ms: 60_000,
+    next_epochs: fn _previous -> raise "RTP recordings are not restarted" end,
+    initial_status: %{
+      "session_id" => session_id,
+      "session_epoch" => session_epoch,
+      "profile" => registration["profile"],
+      "state" => "ready",
+      "error" => nil,
+      "streams" => [
+        %{
+          "stream_id" => track_id,
+          "stream_epoch" => stream_epoch,
+          "format_ref" => format,
+          "source_clock" => media_clock,
+          "clock_correlation_ref" => nil,
+          "delivery" => "not_established",
+          "continuity" => "unknown",
+          "queued_bytes" => 0,
+          "accepted_bytes" => "0",
+          "lost_frames" => "0",
+          "duplicate_frames" => "0",
+          "last_sequence" => nil,
+          "remote_tail" => %{"bound_us" => nil, "ownership" => "unknown"}
+        }
+      ]
+    }
+  })
+
+{:ok, supervisor} = DynamicSupervisor.start_link(strategy: :one_for_one)
+{:ok, session} = DynamicSupervisor.start_child(supervisor, Session.child_spec(options))
+
+control = fn number, operation ->
+  Session.control(session, %{
+    "request_id" => "request-#{number}",
+    "request_sequence" => Integer.to_string(number),
+    "expected_session_epoch" => session_epoch,
+    "operation" => operation,
+    "payload" => %{},
+    "deadline_us" => Integer.to_string(now.() + 1_000_000)
+  })
+end
+
+{:ok, _} = control.(1, "open")
+{:ok, _} = control.(2, "start")
 ```
 
-Use the independent pin and one receive track with the binary format,
-a null clock and a 1,024-byte maximum. See `priv/vectors/webrtc.json`
-for the approval and observation shapes. Give the started session
-exclusive custody before open. On each guard check, collect current
-evidence from both peers on their private control paths. Return
-`{:ok, observation, until_us}` from `observe.(session_pid, operation)`.
-Use the earlier expiry on the session's monotonic clock. Refuse a
-missing candidate, changed certificate, unapproved route or failed
-native path even if the browser reports a complete message.
-
-After start, call `Wotex.Streams.Session.ingest/2` with a complete
-binary message, local sequence, receipt, null ticks and empty flags.
-Return `:ok` from `release.(connection_ref, context)` after detaching
-that exact session locally. Monitor the session independently. Close
-the peers in the host and use fresh approval and epochs for reconnect.
-
-## Reviewing recorded RTSP control messages
-
-`Wotex.Streams.RTSP` checks a single offline RTSP 1.0 exchange.
-Keep an independently approved destination and Media2 profile token.
-Supply the observed service record and the complete request and response
-bytes for SETUP, PLAY, optional PAUSE and TEARDOWN. The selected transport
-uses interleaved RTP and RTCP on channels 0 and 1.
+**4. Pass in a packet and receive the frame:**
 
 ```elixir
-{:ok, report} =
-  Wotex.Streams.RTSP.review(pin, descriptor, limits, approval, capture)
+packet = <<0x80, 96, 1::16, 960::32, 0x01020304::32, "samples">>
+receipt = %{"clock_epoch" => clock_epoch, "monotonic_us" => Integer.to_string(now.())}
+
+{:ok, %{"missing" => 0}} =
+  RTP.ingest(session, :rtp, packet, source["peer"], stream_epoch, receipt)
+
+frame =
+  receive do
+    {:wotex_frame, ^session, token, frame} ->
+      # Use the frame here, then make room for the next one.
+      :ok = Session.release(session, token)
+      frame
+  end
+
+"samples" = frame["payload"]
+{:ok, _} = control.(3, "close")
 ```
 
-Compare the installed registration with an independent pin before
-accessing the capture. Use a single clockless control track of 2,048
-bytes. See `priv/vectors/rtsp.json` for the private input shapes. Keep
-the URI, session identifier and messages out of logs. The report covers
-the supplied control records only. It cannot confirm packet delivery,
-authenticate the peer or authorize another PLAY.
+If you do not release a frame, the next packet returns the code `capacity`. `missing` is
+the number of packets that were lost before this one.
 
-## Reading offline RTP packets
+## Other sources
 
-`Wotex.Streams.RTP` accepts a single authorized, plain, offline media source.
-The producer separates RTP and RTCP and supplies a monotonic receipt for each
-packet. Use the registration from an independently approved build as the pin.
-The consumer retains the source mapping and any authorization policy.
+`WebRTC` and `Sendspin` work in the same way. Their `install/5` also needs your approval
+and functions that look at the connection:
 
-Receiver profile 1.0.1 counts repeats of the last accepted RTP sequence
-in `duplicate_frames`. An older sequence leaves that count unchanged.
-Both return `original_retired` without consuming credit. Recheck the
-registration before replacing a 1.0.0 pin.
-
-```elixir
-{:ok, config} = Wotex.Streams.RTP.install(pin, descriptor, limits, source)
-options = Map.merge(host_options, config)
-{:ok, pid} = Supervisor.start_child(supervisor, Wotex.Streams.Session.child_spec(options))
-{:ok, _} = Wotex.Streams.Session.control(pid, open)
-{:ok, _} = Wotex.Streams.Session.control(pid, start)
-{:ok, report} = Wotex.Streams.RTP.ingest(pid, :rtcp, compound, peer, epoch, receipt)
-{:ok, delivery} = Wotex.Streams.RTP.ingest(pid, :rtp, bytes, peer, epoch, next_receipt)
+```text
+{:ok, binding} = WebRTC.install(registration, descriptor, limits, approval, %{observe: ..., release: ...})
+{:ok, binding} = Sendspin.install(registration, descriptor, limits, approval, %{observe: ..., project: ..., release: ...})
 ```
 
-The example assumes the same process owns the session and supplies packets.
-The receiver must release the frame token. Use an explicit close original
-when done. The source clock and any RTCP correlation remain untrusted.
-Packet acceptance says nothing about a decoder, renderer or physical output.
+The [example values](https://github.com/wotex-project/wotex/tree/main/packages/wotex-streams/priv/vectors)
+show every field. After a reconnect, start a new session with new IDs.
+
+`RTSP.review/5` needs no session. It checks a complete recorded conversation and returns a
+report. It does not prove that media arrived.
+
+## What results mean
+
+- An accepted packet has the right form. It says nothing about who sent it.
+- Times in packets come from the sender. Compare them with your own clock carefully.
+- After an unknown result, find out what happened before you send another command.
+- If cleanup is not confirmed, do not use the connection again until you have checked it.
+
+Errors are `{:error, %{"code" => ..., "path" => ...}}`. They contain no addresses or
+packet data.
+
+## Performance
+
+`mix bench --package wotex-streams` measures the readers. Results are in
+[`bench/output/`](https://github.com/wotex-project/wotex/tree/main/packages/wotex-streams/bench/output).
+
+## Development
+
+Run commands from the repository root:
+
+```console
+mix pkg wotex-streams test test/wotex/streams/rtp_test.exs
+mix check.fast --package wotex-streams
+mix pkg wotex-streams check --no-retry
+```
+
+| Read | For |
+| --- | --- |
+| [Sessions and values](../../docs/packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md) | Every rule for sessions, frames and commands |
+| [Supported sources](../../docs/packages/wotex-streams/specs/WST.02-protocol-profile-allocation.md) | What each source must do |
+| [WebRTC](../../docs/packages/wotex-streams/specs/data-channel-v1.md) · [Sendspin](../../docs/packages/wotex-streams/specs/sendspin-player-v1.md) · [RTSP](../../docs/packages/wotex-streams/specs/rtsp-control-v1.md) | Exact versions and checks |
+
+## License
+
+[Apache-2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-streams/LICENSE)

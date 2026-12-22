@@ -1,9 +1,22 @@
 defmodule Wotex.Streams do
   @moduledoc """
-  Shared result types for explicit streaming protocol boundaries.
+  Receives data streams with fixed limits on memory and time.
 
-  Validate all input with `Wotex.Streams.Limits` and `Wotex.Streams.Descriptor`
-  before selecting a port. A delivery status contains no physical effect claim.
+  | Task | Module |
+  | --- | --- |
+  | Run a stream | `Wotex.Streams.Session` |
+  | Read recorded RTP packets | `Wotex.Streams.RTP` |
+  | Read a WebRTC data channel | `Wotex.Streams.WebRTC` |
+  | Read a Sendspin player stream | `Wotex.Streams.Sendspin` |
+  | Check a recorded RTSP conversation | `Wotex.Streams.RTSP` |
+  | Add another source | `Wotex.Streams.Binding` |
+  | Check limits, descriptions and frames | `Wotex.Streams.Limits`, `Wotex.Streams.Descriptor`, `Wotex.Streams.Frame` |
+
+  Values are maps with string keys, and large numbers are decimal strings, so they survive
+  JSON unchanged. This module has the shared result types.
+
+  The package opens no connection and plays nothing. An accepted frame was received; that
+  does not mean that anyone saw or heard it.
   """
 
   @version Mix.Project.config()[:version]
