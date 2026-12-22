@@ -1,16 +1,13 @@
 defmodule Wotex.Directory.Event do
   @moduledoc """
-  Transport-neutral W3C WoT Discovery directory lifecycle event.
+  Says that a Thing was added, changed or removed.
 
-  The Discovery Events API defines `thing_created`, `thing_updated`, and
-  `thing_deleted` event types. This value derives their JSON-compatible event
-  data from a successful `Wotex.Directory.Mutation` without starting a stream,
-  assigning a replay identifier, or selecting a transport.
+  It has the names from W3C Discovery: `thing_created`, `thing_updated` and `thing_deleted`. Create it from
+  the `Wotex.Directory.Mutation` that a successful change returns.
 
-  A consumer that implements the optional Server-Sent Events API owns durable
-  ordering, event identifiers, replay, filtering, authorization, and SSE
-  encoding. The mutation and its derived event can be committed to a consumer
-  outbox in the same repository transaction.
+  The directory does not send events. To offer them to clients, for example with Server-Sent Events, save
+  the event in the same transaction as the change. Then none is lost. You also give each event an ID and
+  decide who may see it.
   """
 
   alias Wotex.Directory.{Entry, Error, Mutation}

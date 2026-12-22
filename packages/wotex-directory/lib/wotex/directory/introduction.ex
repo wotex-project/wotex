@@ -1,19 +1,11 @@
 defmodule Wotex.Directory.Introduction do
   @moduledoc """
-  Value for the W3C WoT Discovery well-known Introduction mechanism.
+  Lets clients find the directory itself.
 
-  A transport host serves the directory's own Thing Description at `path`.
-  This value never contains or reads directory entries.
+  Clients look at `/.well-known/wot`. Give the Thing Description of your directory to `new/1`, and let your
+  web server return it at `path` with the media type `application/td+json`.
 
-  `new/1` validates the supplied `Wotex.ThingDescription` and returns the
-  fixed well-known path `/.well-known/wot` together with the
-  `application/td+json` media type. The resulting value describes how a
-  client discovers the directory service itself; listing or retrieving
-  registered Things is a separate directory operation.
-
-  This module contains no HTTP server and performs no content negotiation.
-  A transport adapter is responsible for exposing the value, choosing status
-  codes and headers, and serializing the validated Thing Description.
+  This is not the list of Things. For that, clients use the operations that are in that Thing Description.
   """
 
   alias Wotex.Directory.Error

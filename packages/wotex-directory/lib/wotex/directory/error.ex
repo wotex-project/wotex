@@ -1,21 +1,14 @@
 defmodule Wotex.Directory.Error do
   @moduledoc """
-  Deterministic, redacted failure returned by directory operations.
+  An error from the directory.
 
-  Callers match on `code`, `phase`, and `path`. `phase` names the stage that
-  refused the request, `path` is a JSON Pointer into the submitted document
-  when one applies, and `details` carries the directory `operation` and, when
-  the failure concerns one entry, its `identifier`.
+  Use `code` and `phase` in your code. `path` says where in the document the problem is, as a JSON Pointer.
+  `details` has the operation and, if it is about one entry, its ID.
 
-  Human-readable messages are deliberately free of Thing Description bodies,
-  principals, adapter state, credentials, and unknown port terms.
+  An error never contains a Thing Description, the person who asked, a password or an unknown error of your
+  modules. If one of your modules raises an exception, it is not caught.
 
-  `new/4` derives its message from the supported code vocabulary. Callers of
-  this low-level constructor must supply valid phases and operations and safe
-  details; it does not redact arbitrary caller-supplied details. The facade
-  normalizes returned port failures without retaining unknown reasons. Port
-  implementations remain responsible for exceptions, which the facade does
-  not rescue.
+  If you create an error yourself with `new/4`, do not put secrets in the details.
   """
 
   @type code ::

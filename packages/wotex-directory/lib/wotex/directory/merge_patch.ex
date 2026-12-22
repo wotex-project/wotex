@@ -1,29 +1,22 @@
 defmodule Wotex.Directory.MergePatch do
   @moduledoc """
-  Bounded RFC 7396 JSON Merge Patch mechanics for JSON-compatible maps.
+  Applies a JSON Merge Patch (RFC 7396) to a document.
 
-  The root patch must be an object because Discovery PATCH accepts a Partial
-  Thing Description. Object keys must be strings and all values must be JSON
-  compatible.
+  | In the patch | Effect |
+  | --- | --- |
+  | A value | Replaces the old value |
+  | An object | Changes only the members that it has |
+  | `null` | **Removes** the member |
+  | A list | Replaces the **complete** list. You cannot change one item |
 
-  ## Merge Patch warning
-
-  RFC 7396 gives `null` deletion semantics and replaces arrays as whole values;
-  it does not merge array elements. The directory revalidates the complete
-  merged Thing Description and separately protects server-owned registration
-  members before persistence.
-
-  `apply/3` enforces caller-supplied depth and node ceilings on the submitted
-  patch and bounds merge recursion. It reports the refusing JSON Pointer
-  without retaining the submitted value. These checks do not count untouched
-  target members; the directory validates the complete merged Thing Description
-  separately.
+  The patch must be an object, and has a limit for depth and number of values. An error says where the
+  problem is. After this, the directory checks the complete new Thing Description, and does not let a patch
+  change the parts of the registration that it owns.
 
   ## Examples
 
       iex> Wotex.Directory.MergePatch.apply(%{"title" => "Old", "links" => [1]}, %{"title" => "New", "links" => nil})
       {:ok, %{"title" => "New"}}
-
   """
 
   alias Wotex.Directory.Error

@@ -1,17 +1,12 @@
 defmodule Wotex.Directory.Page do
   @moduledoc """
-  One revision-bound page of Thing Description Directory entries.
+  A part of the list of Things.
 
-  A page carries its ordered entries, the repository-defined collection
-  revision that produced it, and an opaque `next_cursor` when the repository
-  reported further entries. A repository builds the value with `new/1` and
-  reports continuation with `more?: true`; the package derives the cursor from
-  the collection revision and the last listed identifier.
+  It has the entries in order, the version of the collection and `next_cursor`, which is `nil` on the last
+  page. Use `next_query/2` to ask for the next one with the same settings.
 
-  `validate/3` rechecks entry order, activity at the shared retrieval instant,
-  page size, cursor consistency, and collection revision before exposure.
-  `next_query/2` carries the same format and limit forward without revealing
-  cursor internals to a transport host.
+  Your repository creates a page with `new/1` and says with `more?: true` that there are more entries. The
+  directory checks it: the order, the number of entries, and whether none has expired.
   """
 
   alias Wotex.Directory.{Cursor, Entry, Error, Query}

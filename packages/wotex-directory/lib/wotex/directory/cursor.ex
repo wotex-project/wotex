@@ -1,17 +1,13 @@
 defmodule Wotex.Directory.Cursor do
   @moduledoc """
-  Opaque keyset continuation value for bounded Discovery listing.
+  Marks where the next page of a list starts.
 
-  A cursor binds the collection revision that issued it to the last identifier
-  of the page it continues. The package owns the encoding: a transport host and
-  a client treat the string as opaque and return it unchanged, while a
-  repository adapter receives the decoded value and selects the entries whose
-  identifier is greater than `last_identifier` in ascending Unicode code point
-  order.
+  A client gets the cursor as a text and sends it back unchanged. It holds the last ID of the page and the
+  version of the collection. Your repository then returns the entries with a higher ID, sorted by Unicode
+  code points.
 
-  Keyset continuation never depends on an offset into a time-dependent view, so
-  an entry that reaches absolute expiry between pages is omitted from the
-  following page.
+  Because it uses an ID and not a number of entries to skip, nothing is shown twice or missed when an entry
+  expires between two pages.
 
   ## Examples
 
@@ -19,7 +15,6 @@ defmodule Wotex.Directory.Cursor do
       iex> {:ok, cursor} = Wotex.Directory.Cursor.decode(encoded)
       iex> {cursor.collection_revision, cursor.last_identifier}
       {"revision-1", "urn:example:thing:1"}
-
   """
 
   alias Wotex.Directory.{Error, Identifier}

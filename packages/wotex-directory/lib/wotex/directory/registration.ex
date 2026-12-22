@@ -1,22 +1,16 @@
 defmodule Wotex.Directory.Registration do
   @moduledoc """
-  W3C WoT Discovery registration information for one directory entry.
+  Says when an entry was added, changed and expires.
 
-  `created`, `modified`, and `retrieved` are assigned by the directory. A
-  relative `ttl` takes precedence over a supplied absolute `expires` value.
-  Unknown string-keyed members are preserved as extension terms.
+  | Member | Set by |
+  | --- | --- |
+  | `created`, `modified` | The directory |
+  | `retrieved` | The directory, only in an answer. It is not stored |
+  | `ttl` | The client: seconds until it expires, from 0 to 4,294,967,295 |
+  | `expires` | The client, or calculated from `ttl` |
 
-  Creation and refresh operations derive absolute expiry from the current
-  time when a time-to-live (`ttl`) is present. The accepted range is zero
-  through 4,294,967,295 seconds. Refresh preserves `created`, sets
-  `modified` to the supplied time, and rejects a clock value earlier than the stored modification
-  time. Merge-patch reconstruction applies the same value invariants.
-
-  `retrieved` belongs only to a response representation and is removed by
-  `for_storage/1`. `to_map/1` emits JSON-compatible Discovery members, while
-  `valid?/1` checks timestamp ordering, relative expiry, extension values, and
-  the remaining struct invariant. This module represents registration data;
-  repository persistence and expiry deletion belong to the directory service.
+  If the client gives both `ttl` and `expires`, `ttl` is used. Each change starts the `ttl` again. If the
+  clock is earlier than the last change, the new change is refused. Other members are kept.
   """
 
   alias Wotex.Directory.{Error, MergePatch}

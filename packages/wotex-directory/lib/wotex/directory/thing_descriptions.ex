@@ -1,21 +1,12 @@
 defmodule Wotex.Directory.ThingDescriptions do
   @moduledoc """
-  Boundary conversions between core Thing Descriptions and Discovery-enriched documents.
+  Separates a Thing Description from its registration, and combines them again.
 
-  Consumers normally use `Wotex.Directory`; this module is public so custom
-  service layers can apply the same normalization rules at their boundaries.
+  Normally `Wotex.Directory` does this. Use it only if you write your own layer around the directory.
 
-  Incoming values are validated by the core `Wotex.ThingDescription` model.
-  The conversion functions separate the Discovery `registration` member from
-  the stored document, verify that enriched documents declare the W3C
-  Discovery context, and preserve the core library's ownership of Thing
-  Description validation.
-
-  The inverse functions add registration information and the Discovery
-  context when producing a response representation. Failures are translated
-  into `Wotex.Directory.Error` values with JSON Pointer paths where the core
-  validator supplies a location. These functions do not read a repository or
-  assign registration timestamps.
+  A document from a client can have a `registration` member. It is taken out, and the document must then name
+  the W3C Discovery context. In an answer, both are added again. The document itself is checked by
+  `Wotex.ThingDescription`; errors say where the problem is.
   """
 
   alias Wotex.Directory.{Error, Registration}

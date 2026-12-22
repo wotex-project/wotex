@@ -1,21 +1,19 @@
 defmodule Wotex.Directory.Entry do
   @moduledoc """
-  Storage-neutral directory entry for one validated Thing Description.
+  A Thing Description in the directory, with its registration.
 
-  `version` is an optimistic-concurrency value. `state` and `version` are
-  package mechanics and are never emitted as W3C terms.
+  | Function | Use |
+  | --- | --- |
+  | `for_storage/1` | Before you save it. Removes the time of retrieval |
+  | `mark_retrieved/2` | When you return it. Adds that time |
+  | `enriched_thing_description/2` | Get the document that W3C Discovery describes |
+  | `active?/2` | Whether it can still be found |
 
-  An entry contains the validated core `Wotex.ThingDescription`, its
-  `Wotex.Directory.Registration` information, and the identifier by which the
-  repository addresses it. Construction requires the Thing Description `id`
-  to equal the entry identifier and excludes the Discovery `registration`
-  member from the stored core document.
+  `version` goes up with each change, so that two people cannot overwrite each other's change without
+  noticing. `version` and `state` are not part of the W3C document.
 
-  Retrieval can attach a response-only timestamp with `mark_retrieved/2`.
-  Call `for_storage/1` before persistence to remove that value, or
-  `enriched_thing_description/2` to produce the W3C Discovery representation.
-  `active?/2` combines the explicit entry state with the registration expiry
-  time; it does not mutate or delete expired data.
+  The ID of the entry must be the `id` of the Thing Description. The registration is stored next to the
+  document, not inside it.
   """
 
   alias Wotex.Directory.{Error, Identifier, Registration, ThingDescriptions}

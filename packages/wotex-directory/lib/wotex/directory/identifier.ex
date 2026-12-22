@@ -1,20 +1,11 @@
 defmodule Wotex.Directory.Identifier do
   @moduledoc """
-  Consumer identifier-generation port for anonymous Thing Descriptions.
+  Creates an ID for a Thing Description that has none.
 
-  Generated values must be absolute Internationalized Resource Identifier (IRI)
-  strings. The package validates the result before repository access.
+  You implement this, for example with `"urn:uuid:"` and a random UUID. The result must be an absolute IRI:
+  a scheme, a colon and more, without spaces.
 
-  The port is consulted only when a submitted Thing Description has no `id`.
-  A generator may use a sequence, a random identifier, or an external naming
-  service, but it must return the identifier through the tagged callback
-  result. Repository collision handling remains part of directory
-  registration rather than this behavior.
-
-  `valid?/1` accepts a non-empty, valid UTF-8 string with an RFC 3986-style
-  scheme and rejects spaces and control characters. It checks the structural
-  requirements imposed by this library; it does not establish ownership,
-  dereferenceability, or uniqueness.
+  `valid?/1` checks only this form. If the ID already exists, the directory returns an error.
   """
 
   @callback generate(state :: term()) :: {:ok, String.t()} | {:error, term()}

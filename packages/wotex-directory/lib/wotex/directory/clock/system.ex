@@ -1,19 +1,9 @@
 defmodule Wotex.Directory.Clock.System do
   @moduledoc """
-  Stateless UTC system-clock implementation.
+  Uses the UTC clock of the computer.
 
-  `Wotex.Directory.Clock.System` implements `Wotex.Directory.Clock` with
-  `DateTime.utc_now/0`. `c:Wotex.Directory.Clock.now/1` ignores the supplied
-  state and returns the observed UTC instant as a tagged success value. It is
-  suitable when a consumer explicitly chooses the host system clock for
-  registration and expiry decisions.
-
-  The module reads time only when `now/1` is called. Loading the package starts
-  no process and schedules no expiry work. The returned instant is an
-  observation, not a monotonic deadline or proof that the host clock is
-  synchronized. Consumers that require deterministic tests, an authoritative
-  time service, or error-producing clock behavior should provide a different
-  implementation of `Wotex.Directory.Clock`.
+  Entries expire at the right moment only if that clock is right. If you need a guaranteed time, or a fixed
+  time in tests, write your own `Wotex.Directory.Clock`.
   """
 
   @behaviour Wotex.Directory.Clock

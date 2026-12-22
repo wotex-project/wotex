@@ -1,20 +1,18 @@
 defmodule Wotex.Directory.Authorization do
   @moduledoc """
-  Consumer authorization port.
+  Decides who may do what in the directory.
 
-  Implementations decide policy and return `:ok`, `:deny`, or an adapter
-  failure. The directory invokes this port before repository access.
+  You implement this. It is called before every read and write, also when a Thing without an ID is added
+  and when expired entries are removed. You get your own state, the person or service that asks, the
+  operation, the entry or collection, and your context.
 
-  The callback receives the consumer state, the request principal, the
-  directory operation, the affected collection or entry, and the opaque
-  authorization context. Returning `:deny` represents an expected policy
-  decision; returning `{:error, reason}` represents a failure in the policy
-  adapter or its dependency. The service translates both outcomes into typed
-  directory errors without disclosing repository state.
+  | Return | Meaning |
+  | --- | --- |
+  | `:ok` | Allowed |
+  | `:deny` | Not allowed |
+  | `{:error, reason}` | You could not decide, for example because a service is down |
 
-  Implementations should be deterministic for a given request context and
-  should not perform repository mutations. Authorization precedes reads as
-  well as writes, including anonymous registration and expiry processing.
+  In the last two cases the storage is not used. The caller does not learn whether an entry exists.
   """
 
   @type operation :: :register | :get | :replace | :patch | :delete | :list | :expire

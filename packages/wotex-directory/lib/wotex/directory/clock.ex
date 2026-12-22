@@ -1,19 +1,12 @@
 defmodule Wotex.Directory.Clock do
   @moduledoc """
-  Consumer time port used for every registration and expiry decision.
+  Tells the directory what time it is.
 
-  `c:now/1` receives consumer-supplied state and returns `{:ok, datetime}`
-  or an error; it does not return updated state. `Wotex.Directory` calls the port when
-  it needs an instant for registration metadata, expiry evaluation, or a
-  bounded purge. Passing time through this behavior keeps those decisions
-  explicit and independently testable.
+  The time is used for registering, for expiry and for removing expired entries. Use
+  `Wotex.Directory.Clock.System` for the clock of the computer, or a fixed clock in your tests.
 
-  A clock implementation owns access to its time source and error
-  normalization. It must not hide a fallback to the system clock or return an
-  ambiguous local time. The directory does not cache the result as global
-  state. Tests can supply a fixed implementation; production consumers may use
-  `Wotex.Directory.Clock.System` when direct UTC wall-clock observation matches
-  their policy.
+  Your `c:now/1` gets your own state and returns `{:ok, datetime}` in UTC, or an error. If your time source
+  does not work, return the error; do not quietly use another clock.
   """
 
   @doc "Returns the consumer-owned current instant used by directory decisions."

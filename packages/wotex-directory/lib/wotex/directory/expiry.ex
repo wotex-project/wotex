@@ -1,18 +1,16 @@
 defmodule Wotex.Directory.Expiry do
   @moduledoc """
-  Result of one caller-invoked bounded expiry operation.
+  The result of removing expired entries.
 
-  A `t:t/0` records the selected `:purge` or `:retain` strategy, the
-  cutoff returned by the configured `Wotex.Directory.Clock`, and the bounded
-  list of `Wotex.Directory.Entry` values selected by the operation. The value
-  is transport-neutral and preserves the evidence needed by a consumer to
-  report or audit the decision.
+  It has the time that was used and the entries.
 
-  Expiry is evaluated only when the consumer calls `Wotex.Directory.expire/3`. Constructing or loading the library does
-  not start a scheduler. A `:purge` result records entries removed through the
-  repository port; a `:retain` result records entries marked `:expired`,
-  with their version advanced on the first transition. The result does not assert that external caches or replicas have
-  applied the same decision.
+  | Strategy | What happened |
+  | --- | --- |
+  | `:purge` | They were deleted |
+  | `:retain` | They were marked as `:expired` and cannot be found any more |
+
+  Nothing happens by itself. Call `Wotex.Directory.expire/3` regularly, for example with a timer. Each call
+  handles a limited number of entries.
   """
 
   alias Wotex.Directory.Entry

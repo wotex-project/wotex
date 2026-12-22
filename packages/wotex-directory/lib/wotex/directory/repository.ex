@@ -1,34 +1,28 @@
 defmodule Wotex.Directory.Repository do
   @moduledoc """
-  Persistence-neutral repository port for one directory instance.
+  Stores the entries, for example in PostgreSQL.
 
-  Consumers implement conditional creation, conditional mutation, keyset
-  listing, and bounded expiry against their selected persistence system. Each
-  callback is one unit of work: the package never wraps two callbacks in one
-  logical transaction, never retries a callback, and never compensates a
-  partially applied callback.
+  You implement this. The directory calls each function once: it does not try again, and does not combine
+  two calls in one transaction.
 
-  ## Atomicity and isolation
+  ## What each function must guarantee
 
-  - `fetch/3` reads one committed entry. A read that races a concurrent
-    mutation may observe either committed value; the package revalidates the
-    returned entry and applies its own version precondition afterwards.
-  - `insert/3` is an atomic conditional create. It must fail with
-    `{:error, :already_exists}` when the identifier is already present rather
-    than overwrite it, so two concurrent creators cannot both succeed.
-  - `replace/4` and `delete/4` compare `expected_version` and apply the change
-    in one atomic step. They report `{:error, :conflict}` on a version mismatch
-    and `{:error, :not_found}` when the entry is absent.
-  - `list/5` observes one committed snapshot for the page it returns. It never
-    mixes entries from two orderings inside one page.
-  - `expire_due/5` selects and changes its bounded batch in one transaction.
-  - Every successful mutation advances the collection revision exactly once,
-    independently of the number of affected entries. An expiry batch that
-    changed no entry leaves the revision unchanged.
+  | Function | Rule |
+  | --- | --- |
+  | `fetch/3` | Read one entry that was completely saved |
+  | `insert/3` | Return `{:error, :already_exists}` if the ID exists. If two callers add the same ID at the same time, only one may succeed |
+  | `replace/4`, `delete/4` | Compare the version and make the change in *one* step. Return `{:error, :conflict}` for another version and `{:error, :not_found}` if there is no entry |
+  | `list/5` | All entries of a page come from the same moment |
+  | `expire_due/5` | Choose and change the entries in one transaction |
 
-  A consumer that requires a stronger guarantee, such as read-your-writes
-  across two operations or an outbox committed with a mutation, owns that
-  transaction boundary in its adapter.
+  In SQL, put the version in the `WHERE` of the update. If you read it first and then write, two changes can
+  both succeed.
+
+  The collection has a version too. Raise it by one for each successful change, also if that changed many
+  entries. If no entry had expired, do not raise it.
+
+  If you also want to save an event with each change, do that in the transaction of your own function. The
+  package has a test suite that you can run against your repository; see the README.
   """
 
   alias Wotex.Directory.{Cursor, Entry, Page, Query}

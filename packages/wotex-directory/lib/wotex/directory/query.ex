@@ -1,17 +1,15 @@
 defmodule Wotex.Directory.Query do
   @moduledoc """
-  Bounded Thing Description Directory query value.
+  Asks for a part of the list of Things.
 
-  The only implemented profile is `:listing`. A query carries a positive
-  `limit`, a response `format`, and an optional opaque `cursor` copied from the
-  preceding page. There is no public offset: continuation is a keyset over
-  identifiers, so page validity never depends on offset arithmetic over a
-  time-dependent active view.
+  | Option | Meaning |
+  | --- | --- |
+  | `limit` | How many entries |
+  | `format` | How to return the list |
+  | `cursor` | The `next_cursor` of the page before |
 
-  `new/2` applies service bounds to admitted options, and `validate/2` rechecks
-  a struct received across a port boundary. Unsupported profiles, unknown
-  option keys, malformed cursors, and limits above the configured maximum return a
-  typed `Wotex.Directory.Error`.
+  You cannot ask for "page 5" or search in the contents. A limit that is higher than the service allows is
+  an error.
   """
 
   alias Wotex.Directory.{Cursor, Error}

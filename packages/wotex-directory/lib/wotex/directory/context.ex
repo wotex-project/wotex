@@ -1,21 +1,15 @@
 defmodule Wotex.Directory.Context do
   @moduledoc """
-  Opaque consumer context passed to authorization and repository ports.
+  Says who makes a request, and carries your own data to your modules.
 
-  The package interprets only `principal` as the subject to authorize. The two
-  context values have no package-defined scope or persistence semantics.
+  | Value | Goes to |
+  | --- | --- |
+  | `principal` | `Wotex.Directory.Authorization`. Required; anything except `nil` |
+  | `authorization` | `Wotex.Directory.Authorization`, for example roles |
+  | `repository` | `Wotex.Directory.Repository`, for example a transaction or tenant |
 
-  `authorization` can carry request-specific policy material, while
-  `repository` can carry transaction, tenant, or tracing information for a
-  repository adapter. Both values pass unchanged to consumer ports. This
-  separation permits applications to propagate boundary context without
-  coupling directory mechanics to an authentication framework or storage
-  system.
-
-  A principal is required and may be any non-`nil` term selected by the
-  application. `new/2` returns a typed validation error for unknown options;
-  `new!/2` is provided for trusted configuration paths where failure should
-  raise.
+  The directory passes them on and does not look inside. `new/2` returns an error for an unknown option and
+  `new!/2` raises one.
   """
 
   alias Wotex.Directory.Error

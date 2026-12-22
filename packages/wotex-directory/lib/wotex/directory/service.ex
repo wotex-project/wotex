@@ -1,19 +1,15 @@
 defmodule Wotex.Directory.Service do
   @moduledoc """
-  Immutable configuration for one consumer-owned directory instance.
+  The settings of a directory: your modules and the limits.
 
-  Construction validates ports and limits without invoking a callback or
-  performing I/O. Every bound is a positive integer; an invalid bound is
-  rejected with `invalid_service` and is never silently replaced by a default.
+  Create it once, when your application starts. It has your repository, authorization, ID and clock modules,
+  and how lists and expiry work. No module is called yet. A limit must be above zero; a wrong one gives the
+  error `invalid_service`.
 
-  `thing_description_options` accepts only the core limit vocabulary
-  `:max_bytes`, `:max_depth`, `:max_nodes`, `:max_string_bytes`, and
-  `:max_collection_size`, and passes it unchanged to the `wotex` core facade.
+  `thing_description_options` limits the size of a Thing Description. It accepts `:max_bytes`, `:max_depth`,
+  `:max_nodes`, `:max_string_bytes` and `:max_collection_size`.
 
-  A service records explicit repository, authorization, identifier, and clock
-  ports together with expiry and listing policy. It owns no process and opens no
-  storage connection; the consumer places any stateful adapter under its own
-  supervision tree.
+  A service is not a process. If your repository needs one, start it in your own supervisor.
   """
 
   alias Wotex.Directory.{Error, Introduction}
