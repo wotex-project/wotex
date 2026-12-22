@@ -1,21 +1,20 @@
 defmodule WotexContinuum do
   @moduledoc """
-  Entry point for host-neutral continuum values.
+  Messages that edge devices and cloud services exchange about Things.
 
-  Values are inert data. `from_map/1` validates a decoded map and `to_map/1`
-  returns its wire representation without performing I/O or host decisions.
+  Every message is a struct with a `kind` and a `schema_version`. Create one with the
+  `from_map/1` of its own module, such as `WotexContinuum.ActionIntent`.
 
-  `schema_version/0` identifies the common 2.0.0 envelope, and `kinds/0`
-  returns the closed top-level kind registry in lexical order. `from_map/1`
-  resolves that discriminator without creating atoms from input, then delegates
-  to the owning value module. `to_map/1` revalidates registered structs before
-  returning string-keyed JSON-compatible data.
+  | Task | Function |
+  | --- | --- |
+  | Write or read JSON | `WotexContinuum.Codec` |
+  | Read a map when you do not know its kind | `from_map/1` |
+  | Turn a message into a map for JSON | `to_map/1` |
+  | List the kinds and the current version | `kinds/0`, `schema_version/0` |
+  | Get the JSON Schemas | `WotexContinuum.Schema` |
 
-  This facade selects the value constructor by kind and defines wire identity. It does not resolve a Thing,
-  authorize or execute an Action, reconcile state, fetch evidence, deliver an
-  item, or apply lifecycle changes to a runtime. Consumers retain those
-  responsibilities and can use `WotexContinuum.Schema` for the embedded schema
-  bytes that describe the accepted values.
+  A message is only data. Creating or reading one never carries out an Action, sends
+  anything or changes a running program.
   """
 
   alias WotexContinuum.{

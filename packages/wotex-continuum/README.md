@@ -1,44 +1,24 @@
 # Wotex Continuum
 
-**Portable continuum values without persistence, dispatch, or hidden runtime authority.**
+Send readings, Action requests and results between edge devices and the cloud, even when
+the connection is not always there.
 
 [![Hex.pm](https://img.shields.io/hexpm/v/wotex_continuum.svg)](https://hex.pm/packages/wotex_continuum)
 [![HexDocs](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/wotex_continuum)
 [![CI](https://github.com/wotex-project/wotex/actions/workflows/ci.yml/badge.svg)](https://github.com/wotex-project/wotex/actions/workflows/ci.yml)
 [![License](https://img.shields.io/hexpm/l/wotex_continuum.svg)](https://github.com/wotex-project/wotex/blob/main/packages/wotex-continuum/LICENSE)
 
-[Installation](#installation) ·
-[Quick start](#quick-start) ·
-[Scope](#scope) ·
-[Wire contract](#wire-contract) ·
-[Errors](#errors) ·
-[Development](#development) ·
-[License](#license)
+When a device is offline, a request may wait for hours and pass through several systems.
+Each system must read it in the same way. This package defines those messages: what they
+contain, how they are checked and how they look as JSON.
 
----
-
-*Continuum* is a project term for the span from disconnected edge devices to
-cloud services across which these inert values are exchanged. W3C Web of Things
-does not standardize such exchange values; every member name defined here is a
-Wotex Continuum field, never a Thing Description vocabulary term.
-
-Wotex Continuum provides immutable, host-neutral exchange values for carrying
-Thing observations, Action intent and results, evidence, delivery state, and
-deployment-mode lifecycle across that continuum.
-
-Loading the library starts no process, performs no I/O, selects no provider,
-evaluates no policy, and owns no database. A consumer host validates values,
-decides authority, supplies transport and persistence, and supervises every
-runtime component. The values make continuum boundaries explicit and replayable
-without forcing a database, transport, scheduler, framework, or provider on the
-consumer.
+It only creates, checks and converts messages. It does not send, store or carry them out.
 
 ## Installation
 
 Wotex Continuum 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through
 Elixir 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
 in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
-Add it to your dependencies:
 
 ```elixir
 def deps do
@@ -48,136 +28,148 @@ def deps do
 end
 ```
 
-## Quick start
+## Create a message and send it as JSON
+
+This asks a pump to change its level:
 
 ```elixir
-alias WotexContinuum.{ActionIntent, Codec, ExecutionScope, Mode}
+alias WotexContinuum.{ActionIntent, ActionResult, Codec}
 
-{:ok, mode} = Mode.from_map(%{deployment: :air_gapped, connectivity: :disconnected})
-
-{:ok, scope} =
-  ExecutionScope.from_map(%{
-    execution_id: "exec-018",
-    node_id: "edge-a",
-    mode: mode,
-    observed_at: "2026-09-02T10:00:00Z"
-  })
+scope = %{
+  execution_id: "run-1",
+  node_id: "edge-a",
+  mode: %{deployment: :air_gapped, connectivity: :disconnected},
+  observed_at: "2026-09-02T10:00:00Z"
+}
 
 {:ok, intent} =
   ActionIntent.from_map(%{
-    intent_id: "intent-018",
-    thing_id: "urn:example:thing:pump-7",
+    intent_id: "intent-1",
+    thing_id: "urn:example:pump-7",
     action_name: "setLevel",
     input: %{"level" => 42},
     requested_at: "2026-09-02T10:00:01Z",
-    idempotency_key: "set-level-018",
+    idempotency_key: "set-level-1",
     context: scope
   })
 
-{:ok, canonical_json} = Codec.encode(intent, canonical: true)
+{:ok, json} = Codec.encode(intent)
 ```
 
-`ActionIntent` represents a request. Constructing or decoding it never invokes
-the Action. Dispatch, authorization, deduplication, retries, and effect
-recording belong to the consumer host.
+The scope says where the message was made. The receiver can use `idempotency_key` to
+notice that it already handled this request.
 
-## Scope
+## Read a message
 
-| Owned here | Owned by the consumer |
-|------------|-----------------------|
-| Manifest, compatibility, execution-scope, and capability values | Canonical Thing, observation, Action-effect, identity, and policy state |
-| Observation proposal, Action intent/result, evidence, and delivery values | Activation, entitlement, provider selection, credentials, and dispatch |
-| Deployment mode, connectivity, lifecycle, degradation, and exit values | Persistence, migrations, jobs, network clients, UI, and telemetry exporters |
-| Bounded decoding, canonical encoding, schemas, and executable vectors | Supervision, retries, reconciliation, and final authority |
+```elixir
+{:ok, %ActionIntent{action_name: "setLevel"} = received} = Codec.decode(json)
+```
 
-Thing Description parsing and validation belongs to Wotex core.
+`decode/2` finds the right type by itself. It limits size and depth, and refuses unknown
+fields. Reading a request does not carry it out: first check that the sender may do this.
 
-## Wire contract
+Then answer with a result:
 
-WCT.01, WCT.02, and WCT.03 define the public contract at wire schema 2.0.0.
-Every encoded value carries its independent `schema_version`; package version
-and wire-schema version are deliberately not interchangeable. Wire 2.0.0 renamed
-the `execution_context` kind to `execution_scope`, so a value encoded under wire
-1.0.0 is rejected rather than silently reinterpreted. `WotexContinuum.Codec` performs
-bounded decoding and deterministic canonical encoding, while
-`WotexContinuum.Compatibility` reports every capability mismatch instead of
-hiding partial compatibility behind a boolean.
+```elixir
+{:ok, result} =
+  ActionResult.from_map(%{
+    result_id: "result-1",
+    intent_id: received.intent_id,
+    status: :succeeded,
+    output: %{"level" => 42},
+    started_at: "2026-09-02T10:05:00Z",
+    completed_at: "2026-09-02T10:05:03Z",
+    context: scope
+  })
+```
 
-The library uses Thing, Property, Action, Event, Thing Description, Consumer,
-and Exposer with their meanings from
-[Thing Description 1.1](https://www.w3.org/TR/2023/REC-wot-thing-description11-20231205/)
-and
-[WoT Architecture 1.1](https://www.w3.org/TR/2023/REC-wot-architecture11-20231205/).
-Continuum envelopes are Wotex extension contracts, not fields from a W3C
-Recommendation, and do not imply certification.
+If you do not know what happened, use the status `:unknown` and find out before you try
+again.
+
+## Which message do I need?
+
+| To send | Use |
+| --- | --- |
+| A reading or an Event | `WotexContinuum.ObservationProposal` |
+| A request for an Action, and its result | `WotexContinuum.ActionIntent`, `WotexContinuum.ActionResult` |
+| How far a delivery is | `WotexContinuum.Delivery` |
+| A reference to evidence stored elsewhere | `WotexContinuum.EvidenceReference` |
+| What a program contains and can do | `WotexContinuum.Manifest`, `WotexContinuum.Capability` |
+| Whether something is starting, running or stopped | `WotexContinuum.Lifecycle` |
+| That something works only partly | `WotexContinuum.Degradation` |
+| That data was exported or removed | `WotexContinuum.ExitReceipt` |
+
+## Check whether two systems fit together
+
+```elixir
+alias WotexContinuum.{Capability, Compatibility}
+
+{:ok, needs} =
+  Compatibility.from_map(%{
+    schema_requirement: "~> 2.0",
+    required_capabilities: [%{id: "pump.control", version_requirement: "~> 1.2"}]
+  })
+
+{:ok, offers} =
+  Capability.from_map(%{
+    id: "pump.control",
+    version: "1.0.0",
+    operations: ["setLevel"],
+    modes: [:air_gapped],
+    network: :none,
+    degradation: :fail_closed
+  })
+
+{:error, [%{type: :capability_version, actual: "1.0.0"}]} =
+  Compatibility.evaluate(needs, WotexContinuum.schema_version(), [offers])
+```
+
+You get every mismatch, not only the first. A match compares what both sides say about
+themselves; it does not prove that they work.
+
+## Versions
+
+Every message contains a `schema_version`, now 2.0.0. It is separate from the version of
+this package. Messages from version 1.0.0 are refused, because a message type was renamed
+from `execution_context` to `execution_scope`.
+
+To calculate a digest or a signature, use `Codec.encode(value, canonical: true)`: the same
+value then always gives the same bytes. This is the package's own format, not RFC 8785.
+
+For other languages, the package contains
+[JSON Schemas and example messages](https://github.com/wotex-project/wotex/tree/main/packages/wotex-continuum/priv).
 
 ## Errors
 
-Untrusted maps and JSON return `{:error, %WotexContinuum.Error{}}`. Errors carry
-a stable code, a phase, an RFC 6901 JSON Pointer path such as
-`"/extensions/urn:example:payload/0"` (or `nil` when no wire location applies),
-a message, and structured details. Expected input
-failures do not raise. Constructors validate identity, time, limits, modes,
-capabilities, lifecycle relationships, and nested values before returning an
-accepted struct.
+Wrong input returns `{:error, %WotexContinuum.Error{}}` and does not raise. `code` says
+what is wrong, and `path` says where, such as `"/context/mode"`.
+
+## Relation to the standard
+
+Thing, Property, Action and Event have their W3C meaning. The messages themselves are
+defined by this project; the W3C has no standard for them.
 
 ## Development
 
-The [specification catalogue](../../docs/packages/wotex-continuum/specs/catalogue.yaml)
-and [completion contract](../../docs/packages/wotex-continuum/plans/wotex-continuum-completion.md)
-separate package verification from independent consumer, release and
-stable-API evidence. Normative WCT documents retain their single owners under
-`docs/packages/wotex-continuum/specs/` in the repository.
-The [WCT-C01 contract map](../../docs/packages/wotex-continuum/plans/WCT-C01-contract-map.md) indexes every
-field, default, null rule, error family, and lifecycle edge to executable
-evidence. The [WCT-C02 admission map](../../docs/packages/wotex-continuum/plans/WCT-C02-admission-map.md)
-records native UTF-8 parity and the intentional native-versus-decoder resource
-boundary. The [WCT-C03 schema agreement map](../../docs/packages/wotex-continuum/plans/WCT-C03-schema-agreement.md)
-connects every registered kind and nested owner route to schemas,
-constructors, reconstruction, codecs, and published vectors.
-The [WCT-C04 archive-consumer proof](../../docs/packages/wotex-continuum/plans/WCT-C04-archive-consumer.md)
-installs one exact candidate archive in two behavior-complete isolated Hex
-consumers and exercises the three WCT contracts without path or Git
-dependencies.
-The [WCT-C05 release-candidate dossier](../../docs/packages/wotex-continuum/plans/WCT-C05-release-dossier.md)
-separates package API from wire compatibility and records metadata, dependency,
-toolchain, public-content, standards, and nonclaim boundaries.
+Run commands from the repository root:
 
-Run commands from the repository root; the
-[contributing guide](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md)
-describes the workflow and validation tiers.
-
-```bash
-mix pkg wotex-continuum test test/wotex_continuum/codec_test.exs  # one test file
-mix check.fast --package wotex-continuum                          # compile, format, Credo, tests
-mix pkg wotex-continuum check --no-retry                          # full gate
+```console
+mix pkg wotex-continuum test test/wotex_continuum/codec_test.exs
+mix check.fast --package wotex-continuum
+mix pkg wotex-continuum check --no-retry
 ```
 
-The full gate is the same as `WOTEX_PATH_DEPS=1 mix check --no-retry` inside
-`packages/wotex-continuum`. It compiles with warnings as errors, checks locked
-and unused dependencies, formatting, `mix deps.audit` and `mix hex.audit`,
-strict Credo, Doctor, documentation with warnings as errors, tests with the
-coverage floor (`mix coveralls`), Dialyzer, the public boundary scan
-(`elixir bin/check_boundary.exs`), the archive check and `git diff --check`.
+The complete check also builds the package and installs it in separate test applications.
 
-The archive check (`mix run --no-start bin/check_archive.exs`) builds one
-exact artifact and installs it through a signed temporary Hex registry in
-independent contract and reference consumers plus a separately isolated
-direct Jason-floor consumer. It asserts Hex-only exact locks, isolated BEAM
-paths, public examples, lifecycle and failure recovery, and every packaged
-vector. This package has no native build, software profile or container lane.
-
-`WOTEX_PATH_DEPS=1` selects the core package from `packages/wotex`, including
-when Mix evaluates this library as a dependency under the `prod` dependency
-environment. Package construction unsets it and records the released `wotex`
-version requirement instead of a local path. Without it, dependency selection
-uses the published package requirement; a nearby directory never changes
-dependency selection implicitly. A successful local-path check does not
-establish independent consumer installation against released dependencies.
-
-The normative contracts are the WCT specifications linked above; `priv/vectors/`
-holds the executable examples, which also ship in the package.
+| Read | For |
+| --- | --- |
+| [Manifests and capabilities](../../docs/packages/wotex-continuum/specs/WCT.01-manifest-context-capability.md) | Programs, scopes and compatibility |
+| [Messages](../../docs/packages/wotex-continuum/specs/WCT.02-exchange-values.md) | Readings, Actions, evidence and delivery |
+| [Modes and lifecycle](../../docs/packages/wotex-continuum/specs/WCT.03-mode-lifecycle-exit.md) | States and how they may change |
+| [Every field](../../docs/packages/wotex-continuum/plans/WCT-C01-contract-map.md) | Defaults, `null` and errors, with their tests |
+| [Limits when reading](../../docs/packages/wotex-continuum/plans/WCT-C02-admission-map.md) | What is accepted from Elixir and from JSON |
+| [Archive test](../../docs/packages/wotex-continuum/plans/WCT-C04-archive-consumer.md) | How the finished package is tested |
 
 ## License
 
-Wotex Continuum is released under the [Apache License 2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-continuum/LICENSE).
+[Apache-2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-continuum/LICENSE)
