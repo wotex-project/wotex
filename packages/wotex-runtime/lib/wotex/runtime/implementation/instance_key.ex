@@ -14,7 +14,7 @@ defmodule Wotex.Runtime.Implementation.InstanceKey do
         }
   defstruct [:consumer_scope, :instance_id, :generation]
 
-  @doc "Validates the closed consumer identity map."
+  @doc "Checks the map that says which part of your application this is for."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(value) do
     if Grammar.closed?(value, [:consumer_scope, :instance_id, :generation]) and

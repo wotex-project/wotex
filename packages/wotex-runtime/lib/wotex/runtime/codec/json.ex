@@ -59,7 +59,7 @@ defmodule Wotex.Runtime.Codec.JSON do
 
   def decode(_), do: {:error, :invalid_input}
 
-  @doc "Uses the fixed JSON grammar only with exactly empty metadata/configuration."
+  @doc "Decodes JSON. Metadata and configuration must be empty."
   @impl Wotex.Runtime.Codec.Decoder
   @spec decode(term(), term(), term()) :: {:ok, Value.t()} | {:error, Decoder.refusal()}
   def decode(input, metadata, configuration)

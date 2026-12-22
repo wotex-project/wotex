@@ -63,7 +63,7 @@ defmodule Wotex.Runtime do
   @spec operations() :: [operation(), ...]
   def operations, do: @operations
 
-  @doc "Returns the exact TD 1.1 Thing-level meta-interaction operations."
+  @doc "Lists the operations for a complete Thing in Thing Description 1.1."
   @spec thing_operations() :: [thing_operation(), ...]
   def thing_operations, do: @thing_operations
 

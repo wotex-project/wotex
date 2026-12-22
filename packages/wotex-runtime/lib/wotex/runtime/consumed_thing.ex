@@ -68,7 +68,7 @@ defmodule Wotex.Runtime.ConsumedThing do
   @enforce_keys [:td, :profiles, :transports, :credentials]
   defstruct [:td, :profiles, :transports, :credentials]
 
-  @doc "Builds a ConsumedThing from a validated TD and explicit runtime ports."
+  @doc "Makes a ConsumedThing from a Thing Description and your ports."
   @spec new(ThingDescription.t(), keyword()) :: {:ok, t()} | {:error, Error.t() | [Wotex.Error.t()]}
   def new(%ThingDescription{} = td, opts) when is_list(opts) do
     if Keyword.keyword?(opts) do
@@ -258,7 +258,7 @@ defmodule Wotex.Runtime.ConsumedThing do
         opts
       )
 
-  @doc "Returns the immutable Thing Description."
+  @doc "Returns the Thing Description."
   @spec thing_description(t()) :: ThingDescription.t()
   def thing_description(%__MODULE__{td: td}), do: td
 

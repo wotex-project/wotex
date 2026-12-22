@@ -17,7 +17,7 @@ defmodule Wotex.Runtime.Codec do
   alias Wotex.Runtime.Codec.{Call, Grammar, Result}
   alias Wotex.Runtime.Implementation.Error
 
-  @doc "Admits bytes and metadata, calls the supplied executor once and revalidates its result."
+  @doc "Checks the input, calls the executor once and checks its result."
   @spec decode(term(), term(), term(), term(), term()) :: {:ok, Result.t()} | {:error, Error.t()}
   def decode(plan, input, metadata, context, executor) do
     with {:ok, call} <- Call.new(plan, context),

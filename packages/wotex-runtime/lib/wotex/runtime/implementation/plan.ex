@@ -21,7 +21,7 @@ defmodule Wotex.Runtime.Implementation.Plan do
         }
   defstruct [:admission, :configuration, :configuration_sha256, :instance_key, :sha256]
 
-  @doc "Binds admitted configuration to the exact consumer scope and generation."
+  @doc "Makes a plan for one instance and its configuration."
   @spec new(term(), term(), term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def new(admission, configuration, instance_key, validator) do
     with :ok <- Admission.validate(admission),

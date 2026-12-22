@@ -15,7 +15,7 @@ defmodule Wotex.Runtime.Codec.Call do
   @type t :: %__MODULE__{plan: Plan.t(), context: Context.t()}
   defstruct [:plan, :context]
 
-  @doc "Checks the exact codec API, registration, stateless profile and configuration."
+  @doc "Checks that the plan is for a codec that can be called."
   @spec new(term(), term()) :: {:ok, t()} | {:error, Error.t()}
   def new(plan, context) do
     with :ok <- Plan.validate(plan),

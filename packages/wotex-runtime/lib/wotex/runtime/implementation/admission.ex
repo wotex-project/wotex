@@ -56,7 +56,7 @@ defmodule Wotex.Runtime.Implementation.Admission do
     end
   end
 
-  @doc "Reruns admission and rejects changed decisions, horizons or deployment identities."
+  @doc "Checks everything again and returns an error if something changed."
   @spec revalidate(term(), term()) :: :ok | {:error, Error.t()}
   def revalidate(admission, inputs) do
     with :ok <- validate(admission),

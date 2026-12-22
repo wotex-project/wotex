@@ -9,6 +9,6 @@ defmodule Wotex.Runtime.Codec.Decoder do
   The configuration never contains secrets.
   """
   @type refusal :: :invalid_input | :unsupported_format | :unsupported_value | :output_limit
-  @doc "Decodes deterministically or returns a fixed contract refusal."
+  @doc "Decodes the input. The same input must always give the same result."
   @callback decode(binary(), map(), map()) :: {:ok, map()} | {:error, refusal()}
 end

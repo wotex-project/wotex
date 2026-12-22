@@ -23,7 +23,7 @@ defmodule Wotex.Runtime.Codec.Beam do
   @keys [:decoder, :contract, :task_supervisor, :current_inputs, :now]
   @refusals [:invalid_input, :unsupported_format, :unsupported_value, :output_limit]
 
-  @doc "Runs one bounded temporary decoder task after current admission and deadline checks."
+  @doc "Decodes in a separate process, with a deadline."
   @impl Wotex.Runtime.Codec.Executor
   @spec decode(term(), term(), term(), term()) :: {:ok, Result.t()} | {:error, Error.t()}
   def decode(input, metadata, call, config) do

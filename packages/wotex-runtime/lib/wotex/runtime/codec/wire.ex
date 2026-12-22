@@ -22,11 +22,11 @@ defmodule Wotex.Runtime.Codec.Wire do
   @identity ~w(instance_id generation descriptor_sha256 contract_id contract_sha256 decode_ms configuration_sha256)
   @refusals ~w(invalid_input unsupported_format unsupported_value output_limit)
   @derive {Inspect, except: [:buffer]}
-  @typedoc "Immutable partial frame and explicitly supplied allocation ceilings."
+  @typedoc "The start of a message that is not complete yet, and its limits."
   @type t :: %__MODULE__{buffer: binary(), frame_bytes: pos_integer(), queue_bytes: pos_integer()}
   defstruct buffer: <<>>, frame_bytes: @frame, queue_bytes: @queue
 
-  @doc "Creates an empty stream under closed frame_bytes and queue_bytes limits."
+  @doc "Makes an empty buffer with the limits `frame_bytes` and `queue_bytes`."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(limits) do
     if ImplementationGrammar.closed?(limits, [:frame_bytes, :queue_bytes]) and
@@ -87,7 +87,7 @@ defmodule Wotex.Runtime.Codec.Wire do
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(frame), do: encode(frame, @frame)
 
-  @doc "Encodes a frame under the supplied byte ceiling including its final LF."
+  @doc "Writes a message as one line. The limit includes the line end."
   @spec encode(term(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(frame, frame_bytes) when is_integer(frame_bytes) and frame_bytes in 1..@frame do
     with {:ok, body} <- encoded(frame, frame_bytes) do
@@ -154,7 +154,7 @@ defmodule Wotex.Runtime.Codec.Wire do
 
   defp invalid_request, do: {:error, Error.new(:invalid_input, :admission, %{})}
 
-  @doc "Validates the closed v1 frame grammar without implying exchange state."
+  @doc "Checks one message, but not whether it fits in the conversation."
   @spec validate(term()) :: {:ok, map()} | {:error, Error.t()}
   def validate(frame) do
     with {:ok, _} <- encoded(frame, @frame), do: {:ok, frame}

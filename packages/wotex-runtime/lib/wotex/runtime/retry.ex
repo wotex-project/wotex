@@ -27,7 +27,7 @@ defmodule Wotex.Runtime.Retry do
 
   @type decision :: :stop | {:retry, non_neg_integer()}
 
-  @doc "Returns a retry decision using explicit attempt and delay inputs."
+  @doc "Says whether to try again and how long to wait."
   @spec decision(atom(), atom() | Error.t(), keyword()) :: decision()
   def decision(operation, failure_class, opts \\ [])
 

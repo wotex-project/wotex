@@ -39,7 +39,7 @@ defmodule Wotex.Runtime.Implementation.Lifecycle do
         }
   defstruct @fields
 
-  @doc "Constructs a passive admitted lifecycle from a revalidated implementation Plan."
+  @doc "Makes the lifecycle for a plan, after checking the plan again. Nothing starts."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(plan) do
     with :ok <- Plan.validate(plan) do

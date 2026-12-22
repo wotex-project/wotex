@@ -24,7 +24,7 @@ defmodule Wotex.Runtime.ExposedThing do
   @enforce_keys [:td, :handlers]
   defstruct [:td, :handlers]
 
-  @doc "Builds an ExposedThing with explicit affordance and Thing-level handlers."
+  @doc "Makes an ExposedThing from a Thing Description and your handlers."
   @spec new(ThingDescription.t(), map()) ::
           {:ok, t()} | {:error, Error.t() | [Wotex.Error.t()]}
   def new(%ThingDescription{} = td, handlers) when is_map(handlers) do
@@ -43,7 +43,7 @@ defmodule Wotex.Runtime.ExposedThing do
      )}
   end
 
-  @doc "Checks the affordance and invokes the exact registered handler."
+  @doc "Checks a request and calls the handler for it."
   @spec dispatch(t(), atom(), String.t(), term(), Context.t()) :: term() | {:error, Error.t()}
   def dispatch(%__MODULE__{} = exposed, operation, name, input, %Context{} = context)
       when is_binary(name) do
@@ -87,7 +87,7 @@ defmodule Wotex.Runtime.ExposedThing do
     {:error, Error.new(:invalid_exposed_thing, :dispatch, "an ExposedThing is required")}
   end
 
-  @doc "Returns the immutable Thing Description."
+  @doc "Returns the Thing Description."
   @spec thing_description(t()) :: ThingDescription.t()
   def thing_description(%__MODULE__{td: td}), do: td
 

@@ -47,7 +47,7 @@ defmodule Wotex.Runtime.Implementation.Inputs do
         }
   defstruct @fields
 
-  @doc "Revalidates every explicit input; no ambient defaults or discovery are used."
+  @doc "Checks all inputs. There are no defaults."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(value) do
     if Grammar.closed?(value, @fields) and registrations?(value.registrations) and

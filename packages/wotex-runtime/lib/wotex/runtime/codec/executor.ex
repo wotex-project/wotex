@@ -12,6 +12,6 @@ defmodule Wotex.Runtime.Codec.Executor do
   """
   alias Wotex.Runtime.Codec.{Call, Result}
   alias Wotex.Runtime.Implementation.Error
-  @doc "Executes one admitted decode under the original deadline and generation."
+  @doc "Runs the codec once, before the deadline."
   @callback decode(binary(), map(), Call.t(), term()) :: {:ok, Result.t()} | {:error, Error.t()}
 end

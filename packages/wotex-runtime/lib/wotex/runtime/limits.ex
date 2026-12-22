@@ -23,7 +23,7 @@ defmodule Wotex.Runtime.Limits do
   @type name ::
           :request_id_bytes | :metadata_entries | :binding_profiles | :forms_per_interaction
 
-  @doc "Returns every fixed Runtime admission limit."
+  @doc "Returns all limits."
   @spec all() :: %{
           request_id_bytes: 256,
           metadata_entries: 64,
@@ -32,7 +32,7 @@ defmodule Wotex.Runtime.Limits do
         }
   def all, do: @limits
 
-  @doc "Returns one fixed Runtime admission limit."
+  @doc "Returns one limit."
   @spec maximum(name()) :: pos_integer()
   def maximum(name), do: Map.fetch!(@limits, name)
 

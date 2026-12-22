@@ -126,15 +126,15 @@ defmodule Wotex.Runtime.Context do
     end
   end
 
-  @doc "Returns the caller-supplied request id."
+  @doc "Returns the ID of the request."
   @spec request_id(t()) :: String.t()
   def request_id(%__MODULE__{request_id: request_id}), do: request_id
 
-  @doc "Returns the optional caller-supplied absolute deadline."
+  @doc "Returns the deadline, or `nil`."
   @spec deadline(t()) :: deadline()
   def deadline(%__MODULE__{deadline: deadline}), do: deadline
 
-  @doc "Returns caller-supplied non-credential metadata."
+  @doc "Returns the metadata of the request. It never has credentials."
   @spec metadata(t()) :: map()
   def metadata(%__MODULE__{metadata: metadata}), do: metadata
 

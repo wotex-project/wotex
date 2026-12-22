@@ -13,7 +13,7 @@ defmodule Wotex.Runtime.Implementation.Descriptor do
   @type t :: %__MODULE__{value: map(), sha256: String.t()}
   defstruct [:value, :sha256]
 
-  @doc "Parses a closed descriptor, rejecting duplicates and over-bound allocation."
+  @doc "Reads a descriptor. Double keys and too large values are errors."
   @spec decode(term()) :: {:ok, t()} | {:error, Error.t()}
   def decode(input) do
     with {:ok, value} <- JSON.decode(input),

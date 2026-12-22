@@ -37,7 +37,7 @@ defmodule Wotex.Runtime.Implementation.Error do
         }
   defstruct [:code, :phase, :class, :field, :descriptor_sha256, :instance_key]
 
-  @doc "Builds a closed failure, falling back to a detail-free construction refusal."
+  @doc "Makes an error. If its details are not allowed, you get a general error without them."
   @spec new(term(), term(), term()) :: t()
   def new(code, phase, details) when code in @codes and phase in @phases and is_map(details) do
     if valid_details?(details) do

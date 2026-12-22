@@ -13,13 +13,13 @@ defmodule Wotex.Runtime.Codec.Value do
   @type t :: map()
   @wire %{bytes: 65_536, depth: 24, nodes: 4096, entries: 256, string: 5464}
 
-  @doc "Revalidates the closed algebra, depth, node count and encoded output size."
+  @doc "Checks the types, depth, number of values and size."
   @spec validate(term()) :: {:ok, t()} | {:error, Error.t()}
   def validate(value) do
     with {:ok, _} <- encode(value), do: {:ok, value}
   end
 
-  @doc "Returns bounded RFC 8785 canonical bytes after validating the typed tree."
+  @doc "Checks the value and writes it as JSON (RFC 8785)."
   @spec encode(term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(value) do
     case visit(value, 1, 0) do
