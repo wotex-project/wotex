@@ -1,25 +1,12 @@
 defmodule Wotex.Conformance.Vector do
   @moduledoc """
-  Immutable input and runner-owned expectation for one conformance claim.
+  One test case: an input and the right answer for one claim.
 
-  A vector for a document operation declares its input document and the
-  projection its normalized observation reports; see
-  `Wotex.Conformance.Observation`. The declared input, including the
-  projection, is the only vector material the target receives.
+  The case has a digest, so a change can be seen, and says where it came from. For a document, it also
+  has the projection: the members that the answer must contain. See `Wotex.Conformance.Observation`.
 
-  `target_request/3` intentionally omits the expectation and provenance.
-
-  `from_map/1` validates the versioned claim, bounded input, operation-specific
-  observation projection, runner-owned expectation, provenance, tags, and
-  optional declared digest. The resulting digest covers the canonical vector
-  representation. `to_map/2` may omit that digest only while recomputing it.
-
-  `target_request/3` combines immutable subject identity, claim identity,
-  vector input, and runner context under target protocol version 1.0. It never
-  includes the expected value, expected digest, or provenance record. A vector
-  defines one observable case for one claim; its presence in a corpus does not
-  prove that the subject passes it or that adjacent standard behavior is
-  supported.
+  `target_request/3` makes the message for the tested program. It leaves out the right answer, its
+  digest and where the case came from.
   """
 
   alias Wotex.Conformance.{

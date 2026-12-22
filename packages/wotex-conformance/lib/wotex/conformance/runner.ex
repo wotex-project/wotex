@@ -1,19 +1,14 @@
 defmodule Wotex.Conformance.Runner do
   @moduledoc """
-  Verifies a subject archive, invokes an external target for selected vectors,
-  evaluates observations, and emits one content-addressed evidence report.
+  Runs test cases and makes a report.
 
-  Results are ordered by vector ID regardless of corpus file order. Archive
-  verification failure is recorded as `infrastructure_error` for every selected
-  vector; excluded vectors remain `not_run`. An observation that does not satisfy
-  the normalized shape of its operation is a protocol failure recorded as
-  `infrastructure_error`, never as `fail`.
+  It first checks the digest of the library file. If that is wrong, nothing is started and every
+  selected case gets `infrastructure_error`. An answer with the wrong form also gets that status, not
+  `fail`: the adapter has a problem, not the library.
 
-  The caller supplies `generated_at`, selection, and bounded environment
-  metadata. The runner reads no wall clock for that timestamp. Result ordering
-  and canonical encoding are deterministic for identical evidence values,
-  including measured target durations. Repeated live executions can therefore
-  produce different report digests even when their observations agree.
+  You supply the time of the report, the selection of cases and a description of the computer. Results
+  are sorted by ID. Because the report has the time that each case took, two runs do not have the same
+  digest.
   """
 
   alias Wotex.Conformance.{

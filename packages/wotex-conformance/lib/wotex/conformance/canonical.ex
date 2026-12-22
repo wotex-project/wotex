@@ -1,27 +1,21 @@
 defmodule Wotex.Conformance.Canonical do
   @moduledoc """
-  Deterministic JSON encoding and SHA-256 digests for conformance artifacts.
+  Writes JSON so that the same value always gives the same bytes, and calculates digests.
 
-  Objects are ordered by UTF-8 key bytes and contain only string keys. The
-  encoder is a project canonical form; it does not claim RFC 8785 equivalence.
+  Keys are sorted by their UTF-8 bytes and there are no spaces. This is **not** the standard form of
+  RFC 8785, so do not compare digests with tools that use that.
 
-  `encode/1` first applies the bounded JSON-value contract, then emits arrays in
-  order and objects in sorted-key order without insignificant whitespace.
-  `digest/1` hashes those bytes and returns a lowercase, prefixed SHA-256 value.
-  `digest_bytes/1` is reserved for bytes that are already the authoritative
-  encoding, and `valid_digest?/1` checks the exact textual digest shape.
-
-  Canonicalization provides deterministic identity within this package. It does
-  not normalize Unicode, reinterpret numbers, accept non-JSON terms, or promise
-  byte equivalence with another canonicalization scheme. Callers must include
-  every semantically relevant field before deriving an artifact or evidence
-  digest.
+  | Function | Use |
+  | --- | --- |
+  | `encode/1` | Get the bytes |
+  | `digest/1` | Get the SHA-256 of a value |
+  | `digest_bytes/1` | Get the SHA-256 of bytes that are already encoded |
+  | `valid_digest?/1` | Check the form of a digest |
 
   ## Examples
 
       iex> Wotex.Conformance.Canonical.encode(%{"b" => 2, "a" => [true, nil]})
       {:ok, ~s({"a":[true,null],"b":2})}
-
   """
 
   alias Wotex.Conformance.{Error, Value}

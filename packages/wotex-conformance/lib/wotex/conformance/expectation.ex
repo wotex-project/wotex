@@ -1,27 +1,17 @@
 defmodule Wotex.Conformance.Expectation do
   @moduledoc """
-  Runner-owned expected value for a conformance vector.
+  The right answer for a test case.
 
-  Revision 1.0 supports exact canonical equality. Expectations are never sent
-  through the external target protocol.
+  The answer must be exactly the same, compared in the form of `Wotex.Conformance.Canonical`. The order
+  of keys in the JSON therefore does not matter.
 
-  `from_map/1` validates the closed `:exact` operator and a bounded JSON value,
-  then derives the value's `Wotex.Conformance.Canonical` digest. `to_map/1`
-  serializes the operator and value for vector identity while omitting the
-  derived digest.
-
-  The expectation remains inside the verified corpus and runner. A target
-  request contains vector input and projection alongside subject, claim, and
-  execution-context metadata. It omits the runner-owned expectation. Equality applies to the
-  project canonical JSON form; it is not textual source equality and does not
-  claim RFC 8785 equivalence.
+  The tested program never receives this, so it cannot copy the answer.
 
   ## Examples
 
       iex> {:ok, expectation} = Wotex.Conformance.Expectation.from_map(%{"operator" => "exact", "value" => %{"accepted" => true}})
       iex> Wotex.Conformance.Expectation.to_map(expectation)
       %{"operator" => "exact", "value" => %{"accepted" => true}}
-
   """
 
   alias Wotex.Conformance.{Canonical, Error, Input, Value}

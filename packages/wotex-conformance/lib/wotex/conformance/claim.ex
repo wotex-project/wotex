@@ -1,21 +1,12 @@
 defmodule Wotex.Conformance.Claim do
   @moduledoc """
-  One bounded, versioned behavior claim exercised by conformance vectors.
+  One statement that a test case checks, such as "a Thing Description without a title is refused".
 
-  A claim names the exact standards revision and operation it addresses. It is
-  not a package-level conformance declaration.
+  It names the standard with its exact version, the section and the web address, the operation and what
+  must be true. It is about one behaviour, not a whole library.
 
-  `from_map/1` validates a stable identifier and revision, operation,
-  evidence-profile classification, exact standard identifier and revision,
-  absolute HTTPS source, optional section, assertions, and tags. The standard
-  locator distinguishes an external requirement from the project-defined claim
-  that exercises it. `to_map/1` returns the string-keyed interchange form.
-
-  Evidence profiles distinguish value, codec, Runtime, binding, directory,
-  simulator, live-transport, hardware, certification, and production evidence.
-  Selecting a stronger profile name does not create that evidence; the vector,
-  subject, target, and report must still record the corresponding observation.
-  Multiple claims may address different cells of the same specification.
+  The evidence profile says what kind of test it is, for example with a simulator or with real
+  hardware. This is only a label. Look at the report to see what was really tested.
   """
 
   alias Wotex.Conformance.{Error, Input, Value}

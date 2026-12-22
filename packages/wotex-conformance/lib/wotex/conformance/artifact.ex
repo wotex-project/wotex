@@ -1,16 +1,11 @@
 defmodule Wotex.Conformance.Artifact do
   @moduledoc """
-  Streaming digest verification for an immutable subject archive.
+  Checks that the file to test is the one that you named.
 
-  Symbolic links and non-regular files are rejected. Verification performs no
-  extraction and starts no subject code. The byte budget is enforced while
-  reading, and the returned size counts the hashed bytes. Consumers
-  must keep the file unchanged through verification and subsequent execution;
-  this check does not lock the path or provide filesystem isolation.
+  `verify/3` compares its SHA-256 with yours, and `digest_file/1` calculates it. There is a limit for
+  the size. Symbolic links are refused, because they can point to another file later.
 
-  `verify/3` compares every byte of the lowercase SHA-256 digest without an
-  early mismatch exit after the streaming size check. `digest_file/1` exposes the same bounded reader for
-  tooling that must record a digest before constructing a conformance subject.
+  Nothing is unpacked or started. Do not change the file until the test is done; it is not locked.
   """
 
   alias Wotex.Conformance.{Canonical, Error, Input}

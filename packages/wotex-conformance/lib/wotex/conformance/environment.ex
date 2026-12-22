@@ -1,20 +1,15 @@
 defmodule Wotex.Conformance.Environment do
   @moduledoc """
-  Validation for bounded, non-sensitive conformance environment metadata.
+  Describes the computer that ran the tests, for in the report.
 
-  Environment metadata is evidence included in a report. It is not the
-  operating-system environment passed to an external target.
+  Give a map with, for example, the versions of Elixir and the operating system. It has at most 8
+  levels, 128 values and 1,024 bytes for each text.
 
-  `validate/1` requires a string-keyed, bounded JSON object with at most eight
-  levels, 128 nodes, and 1024 bytes per string. It traverses nested objects and
-  arrays and rejects keys whose names indicate passwords, secrets, tokens,
-  credentials, application keys, or private keys.
+  Reports are often public. Keys with names such as "password" or "token" are refused, but a secret
+  under another name is not recognised. Only add what everyone may see.
 
-  The lexical screen is a fail-closed public-report boundary, not a general
-  secret detector. Consumers must still supply only non-sensitive evidence such
-  as runtime versions, operating-system identity, and declared capability
-  settings. Process environment variables and target launch configuration are
-  owned by the adapter and remain outside this reportable value.
+  These are not the environment variables of the tested program. Set those in
+  `Wotex.Conformance.Target.External`.
   """
 
   alias Wotex.Conformance.{Error, Value}

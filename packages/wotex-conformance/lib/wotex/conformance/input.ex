@@ -1,19 +1,9 @@
 defmodule Wotex.Conformance.Input do
   @moduledoc """
-  Normalizes bounded constructor input without creating atoms from external data.
+  Checks the fields of maps and options.
 
-  Public conformance values accept maps whose known fields may use their atom
-  or string representation. `required/2` fetches a required field,
-  `optional/3` applies an explicit default, and `only_keys/2` rejects unknown
-  names and duplicate atom/string representations. `options/2` performs the
-  corresponding validation for keyword options and rejects repeated keys.
-
-  The caller supplies atom keys from a closed, compile-time vocabulary; this
-  module converts those atoms to strings and never converts an input string to
-  an atom. Failures are returned as `Wotex.Conformance.Error` values with stable
-  codes and paths. The helpers validate field representation only. Semantic
-  bounds, standards claims, artifact identity, and cross-field constraints
-  remain with the constructor that calls them.
+  This is an internal helper. A key can be an atom or a text, but not both at the same time. Unknown
+  keys and options that occur twice are errors. Text from outside is never turned into an atom.
   """
 
   alias Wotex.Conformance.Error

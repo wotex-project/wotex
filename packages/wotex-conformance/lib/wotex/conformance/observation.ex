@@ -1,28 +1,25 @@
 defmodule Wotex.Conformance.Observation do
   @moduledoc """
-  Normalized input and observation contract for document operations.
+  The form of an answer about a document.
 
-  Vectors whose claim operation is `thing_description.parse`,
-  `thing_description.validate`, `thing_model.parse`, or `thing_model.validate`
-  declare an input document and a projection, and expect exactly one
-  normalized observation shape:
+  It applies to the operations `thing_description.parse`, `thing_description.validate`,
+  `thing_model.parse` and `thing_model.validate`. Your adapter must return one of these:
 
       %{"accepted" => true, "document" => projected_members}
       %{"accepted" => false, "errors" => [%{"code" => c, "phase" => p, "path" => pointer}]}
 
-  A projection is a list of RFC 6901 JSON Pointers. The accepted observation
-  maps each declared pointer that resolves in the accepted document to its
-  member value; a declared pointer that does not resolve is omitted, so
-  absence is observable evidence. An empty projection declares the whole
-  canonical accepted document.
+  ## Accepted
 
-  A rejected observation lists bounded `code`, `phase`, and `path`
-  identifiers, sorted ascending by `path` and then `code`. Messages, details,
-  and raw values are not observation members, because only codes, phases, and
-  paths are stable across subject revisions.
+  The test case asks for some members with a list of JSON Pointers, the projection. Return a map from
+  each pointer to its value. Leave out a pointer that is not in the document. If the list is empty,
+  return the whole document.
 
-  Other operations carry no normalized shape at this revision and are accepted
-  as bounded JSON values.
+  ## Refused
+
+  Return the errors, sorted by `path` and then `code`. Do not return messages or values; their text
+  can differ between versions.
+
+  Other operations can return any JSON value within the limits.
   """
 
   alias Wotex.Conformance.{Error, Pointer, Value}

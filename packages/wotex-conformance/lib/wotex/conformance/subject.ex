@@ -1,21 +1,12 @@
 defmodule Wotex.Conformance.Subject do
   @moduledoc """
-  Immutable identity of the subject tested by a conformance run.
+  The library file that you test: its name, version and SHA-256.
 
-  Local artifact paths and endpoint credentials are execution configuration and
-  are deliberately absent from this reportable value.
+  The digest makes clear which file it was, because the same name and version can be built twice. The
+  interface tells your adapter how to use the library.
 
-  `from_map/1` validates the subject identifier and version, a lowercase
-  prefixed SHA-256 artifact digest, and a bounded string-keyed interface
-  description. The digest binds results to immutable bytes instead of a mutable
-  package name or local checkout. `to_map/1` produces the form included in
-  target requests and reports.
-
-  The interface describes how the external adapter addresses the subject; it
-  must not contain credentials, expected vector values, or a local artifact
-  path. A subject identity does not claim that the artifact loaded successfully
-  or supports any behavior. Those observations are recorded separately by the
-  runner and target outcome.
+  This is part of the public report. Do not put passwords or a path on your computer in it; those
+  belong in `Wotex.Conformance.Target.External`.
   """
 
   alias Wotex.Conformance.{Canonical, Error, Input, Value}

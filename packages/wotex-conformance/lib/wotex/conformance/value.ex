@@ -1,22 +1,15 @@
 defmodule Wotex.Conformance.Value do
   @moduledoc """
-  Validation for bounded JSON-compatible conformance values.
+  Checks that a value can be written as JSON and is not too large.
 
-  Map keys must be strings. Constructors use this module to reject unsupported
-  terms, invalid UTF-8, non-finite numbers, and excessive depth or size before
-  canonical encoding or target invocation.
+  | Option | Default | Limits |
+  | --- | ---: | --- |
+  | `:max_depth` | 32 | Lists and objects inside each other |
+  | `:max_nodes` | 10,000 | Values, including lists and objects |
+  | `:max_string_bytes` | 1 MiB | One text or key |
+  | `:max_collection_size` | 10,000 | Members of one list or object |
 
-  Limit options use the project vocabulary `:max_depth`, `:max_nodes`,
-  `:max_string_bytes`, and `:max_collection_size`. An invalid limit is rejected
-  with `:invalid_limit` instead of silently replaced, so a caller cannot
-  believe a bound applies when it does not.
-
-  | Option | Default | Bounds |
-  | --- | --- | --- |
-  | `:max_depth` | 32 | nested containers |
-  | `:max_nodes` | 10,000 | JSON values including containers |
-  | `:max_string_bytes` | 1 MiB | one string value or object key |
-  | `:max_collection_size` | 10,000 | members of one object or array |
+  Keys must be texts. A wrong limit is an error, `:invalid_limit`; it is never replaced by the default.
   """
 
   alias Wotex.Conformance.{Error, Input}

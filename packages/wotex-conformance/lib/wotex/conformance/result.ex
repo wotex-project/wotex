@@ -1,21 +1,19 @@
 defmodule Wotex.Conformance.Result do
   @moduledoc """
-  One runner-classified vector result.
+  The result of one test case.
 
-  The reportable value retains expected and actual digests, never the raw
-  observation returned by the target.
+  | Status | Meaning |
+  | --- | --- |
+  | Pass | The answer was right |
+  | Fail | The answer was wrong |
+  | Unsupported | The library does not do this |
+  | Not run | You did not select it |
+  | Infrastructure error | The test itself went wrong. It says nothing about the library |
 
-  `new/3` binds the claim and vector revisions, standards revision, vector
-  digest, classified status, bounded code, measured duration, and observation
-  digests into one evidence digest. The supported statuses distinguish pass,
-  fail, unsupported behavior, work not run, and infrastructure failure; callers
-  must not collapse these categories.
+  Show these separately; do not count "unsupported" as passed.
 
-  Classification belongs to `Wotex.Conformance.Runner`, not the target adapter.
-  An actual value is canonicalized and discarded after its digest is derived.
-  `to_map/2` produces the stable report representation and may omit the evidence
-  digest only when computing that digest. A result proves only its named vector
-  under its recorded evidence coordinates.
+  The result has the digests of the expected and the real answer, but not the answer itself, because
+  that can contain anything. The adapter does not decide the status.
   """
 
   alias Wotex.Conformance.{Canonical, Error, Input, Value, Vector}

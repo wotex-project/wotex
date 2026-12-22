@@ -1,21 +1,11 @@
 defmodule Wotex.Conformance.Target.Response do
   @moduledoc """
-  Validated observation or unsupported outcome from a target adapter.
+  The answer of the tested program.
 
-  This value cannot represent pass or fail; classification remains runner
-  authority.
+  It is either a value or "unsupported". It must have the ID of the test case and the right version of
+  the protocol. An unsupported answer cannot have a value.
 
-  `from_map/2` validates protocol name and version, correlates the vector
-  identifier with the request, and accepts either an observed JSON value or an
-  explicit unsupported outcome. An unsupported response must omit `actual`.
-  Diagnostic codes are bounded, deduplicated, and sorted before the value is
-  returned.
-
-  The external target protocol never carries the runner-owned expectation.
-  This struct records only what the adapter observed or declined to implement.
-  `Wotex.Conformance.Runner` compares an observation with the expectation and
-  assigns pass or fail. A syntactically valid response is therefore not itself
-  evidence that the subject satisfies a claim.
+  A program cannot say that it passed. `Wotex.Conformance.Runner` compares the answer and decides.
   """
 
   alias Wotex.Conformance.{Error, Input, Value}

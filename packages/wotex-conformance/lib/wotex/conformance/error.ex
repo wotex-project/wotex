@@ -1,17 +1,12 @@
 defmodule Wotex.Conformance.Error do
   @moduledoc """
-  Stable structured failure returned when a conformance contract cannot be
-  constructed or an external target cannot be exercised safely.
+  An error from this package.
 
-  Match on `code`, `phase`, and `path`. `phase` names the contract stage that
-  rejected the value and comes from `phases/0`. `path` is an RFC 6901 JSON
-  Pointer string rooted at `/`, or `nil` when the failure does not address one
-  member of a value.
+  Use `code` and `phase` in your code; `phases/0` lists the phases. `path` says where the problem is, as
+  a JSON Pointer, or is `nil`.
 
-  Messages are bounded static text and may improve without a compatibility
-  change; they are not a matching interface. Details contain bounded
-  identifiers and numeric limits. They never contain raw target output,
-  observations, credentials, or exception text.
+  The text of `message` can change in a new version. An error never contains the output of the tested
+  program, so you can log it.
   """
 
   alias Wotex.Conformance.Pointer

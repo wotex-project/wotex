@@ -1,23 +1,17 @@
 defmodule Wotex.Conformance.Target do
   @moduledoc """
-  Behavior for caller-supplied target adapters.
+  Runs a test case with the library that you test.
 
-  Production subjects should normally use `Wotex.Conformance.Target.External`,
-  which keeps subject code outside this application's dependency graph and VM.
-  A custom adapter is represented as `{module, state}` and is owned by the
-  consumer.
+  Normally you use `Wotex.Conformance.Target.External`, which starts a separate program. Write your own
+  adapter as `{module, state}` if that does not work for you.
 
-  `c:artifact_path/1` identifies the immutable archive whose digest binds the
-  subject. `c:invoke/2` accepts one expectation-free vector request and returns
-  a validated `Wotex.Conformance.Target.Response` with measured microseconds or
-  a structured error. `normalize/1` verifies these callbacks before a run.
+  | Callback | Returns |
+  | --- | --- |
+  | `c:artifact_path/1` | The path of the library file |
+  | `c:invoke/2` | The answer to one test case and the time it took |
 
-  Callback invocation is contained: exceptions, throws, malformed returns, and
-  invalid durations become `Wotex.Conformance.Error` values. The behavior does
-  not load a tested subject into the conformance application or grant an
-  adapter authority to classify pass and fail. Adapter state owns execution
-  paths, process environment, deadlines, and cleanup and must keep them out of
-  reportable subject identity.
+  You get the case without the right answer, and you do not say whether it passed. A crash or a wrong
+  answer becomes an error. Deadlines and cleaning up are up to you.
   """
 
   alias Wotex.Conformance.{Error, Target.Response}

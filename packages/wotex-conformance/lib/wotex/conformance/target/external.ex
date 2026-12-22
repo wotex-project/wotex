@@ -1,18 +1,14 @@
 defmodule Wotex.Conformance.Target.External do
   @moduledoc """
-  Direct external executable target for immutable archive conformance.
+  Runs each test case in a new program that you supply.
 
-  One process is started per vector. It receives one canonical JSON request on
-  standard input, emits one JSON response on standard output, and exits. No
-  shell is involved. The inherited environment is removed before the supplied
-  bounded environment is applied.
+  The program gets one line of JSON on standard input, writes one line of JSON to standard output and
+  stops. It is started directly, without a shell, and gets only the environment variables that you
+  list. The README has a complete example.
 
-  The invocation uses one monotonic deadline and non-suspending port writes.
-  Every opened port is closed on return, including write and decoding failures,
-  and the messages it had already delivered are drained, so a corpus run does
-  not accumulate the output of a timed-out or oversized exchange.
-  This is a cooperative execution budget, not a hard-real-time or OS sandbox
-  guarantee; the consumer owns process-tree and resource isolation.
+  One deadline covers the whole exchange. When it passes, the connection to the program is closed. This
+  does not kill a program that ignores it, and it is not a sandbox. If you test code that you do not
+  trust, run everything in a container or virtual machine.
   """
 
   @behaviour Wotex.Conformance.Target

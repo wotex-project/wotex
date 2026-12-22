@@ -1,20 +1,18 @@
 defmodule Wotex.Conformance.Report do
   @moduledoc """
-  Canonical machine-readable evidence for one subject and one corpus.
+  The result of testing one library file with one collection of cases.
 
-  The report digest covers all fields except itself. Given the same typed
-  values, canonical bytes and digest are identical.
+  | Function | Use |
+  | --- | --- |
+  | `encode/1` | Write the report as JSON |
+  | `to_map/2` | Get it as a map |
+  | `new/5` | Create one; `Wotex.Conformance.Runner` does this for you |
 
-  `new/5` validates the subject and corpus digest, normalizes the observation
-  time to UTC, validates non-sensitive environment metadata, sorts results by
-  vector identifier, and derives both a run identifier and report digest. The
-  summary preserves separate counts for every result classification.
+  The summary counts passed, failed, unsupported and not run cases and problems with the test itself
+  separately. The report has a digest of all other fields, so a change can be seen.
 
-  `to_map/2` exposes the schema representation, while `encode/1` emits the
-  project canonical JSON form. A report is evidence only for the exact subject
-  artifact, corpus digest, environment, and results it contains. Its existence
-  does not imply W3C certification, complete conformance, or compatibility with
-  another artifact version.
+  A report is about exactly this file, these cases and this computer. It is not a W3C certificate and
+  says nothing about another version.
   """
 
   alias Wotex.Conformance.{Canonical, Environment, Error, Result, Subject}
