@@ -1,12 +1,10 @@
 defmodule WotexLabWorkbench.Observability.Relay do
   @moduledoc """
-  Explicit host-owned normalization of Lab events for the catalogue plugin.
+  Turns Lab events into the events that PromEx counts.
 
-  Each original event can feed several catalogue metrics. One normalized event
-  per metric avoids registering duplicate Prometheus names for stop/exception
-  sources. Only closed labels and one valid scalar leave the handler. Missing
-  and negative durations are skipped, never emitted as zeros. This host-wide
-  stream describes the Workbench Lab instance, not individual browser sessions.
+  One event can belong to several metrics. Each metric gets its own event, because Prometheus allows a
+  name only once. Only known labels and one valid number are passed on. A missing or negative duration
+  is skipped, not counted as zero.
   """
 
   use GenServer

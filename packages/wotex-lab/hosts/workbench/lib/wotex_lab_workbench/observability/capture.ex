@@ -1,12 +1,10 @@
 defmodule WotexLabWorkbench.Observability.Capture do
   @moduledoc """
-  Public PromEx exposition paired with the host adapter's matching receipt.
+  Takes one sample of all metrics.
 
-  Text alone has no collector reset identity or loss counters. The receipt
-  binds those fields and capture clocks to the SHA-256 of the actual body.
-  A racing scrape with different contents or collector restart is refused,
-  not joined to unrelated metadata. Only one bounded attempt is made. No
-  private PromEx/Peep function, state or table is accessed.
+  The text from PromEx does not say whether the counters started again or events were lost. The Lab keeps
+  that separately, with the digest of the text it belongs to. If the two do not match, the sample is
+  refused.
   """
 
   alias Wotex.Lab.Error

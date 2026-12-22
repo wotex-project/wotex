@@ -1,12 +1,9 @@
 defmodule WotexLabWorkbenchWeb.DashboardController do
   @moduledoc """
-  Downloads a selected set of inert dashboard definitions for a verified session.
+  Downloads the chosen panels as a Grafana dashboard.
 
-  The controller accepts only the panel and selection parameters, delegates
-  panel admission to `WotexLabWorkbench.Observability.Panels`, and returns a
-  JSON attachment with caching disabled. Invalid selections return HTTP 400;
-  failed session admission returns HTTP 403. The export contains catalogue
-  queries and presentation settings, with no session or host measurements.
+  The file has queries and settings, but no measurements. A wrong choice gives 400, and a missing
+  session 403.
   """
 
   use WotexLabWorkbenchWeb, :controller

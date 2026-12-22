@@ -1,10 +1,9 @@
 defmodule WotexLabWorkbench.RunPresentation do
   @moduledoc """
-  Inert presentation of an already owned Run.
+  Prepares a run for the page.
 
-  View links select one task without executing it. Display charts use elapsed
-  seconds from the original run's first event; recorded timestamps, values,
-  masks, quality and query inputs remain unchanged.
+  A link can select a part of the run, but runs nothing. Charts start at zero seconds; the recorded
+  times stay as they are.
   """
 
   alias Wotex.Lab.Error

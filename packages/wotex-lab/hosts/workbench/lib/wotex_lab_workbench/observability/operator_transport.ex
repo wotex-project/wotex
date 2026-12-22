@@ -1,22 +1,17 @@
 defmodule WotexLabWorkbench.Observability.OperatorTransport do
   @moduledoc """
-  Closed transport profiles for the operator scrape and query listeners.
+  Decides who can connect to the ports for metrics.
 
-  The `:local` profile, the default, binds plain HTTP/1 to `127.0.0.1` and
-  admits only that peer. The remote profile is a separately admitted
-  deployment: `configure_remote/5` requires an explicit IP literal to bind, a
-  server certificate and key, a client CA certificate file and a list of 1 to
-  16 CIDR ranges. The listener then serves HTTPS with TLS 1.3 only, using the
-  strong Plug cipher suite, requires and verifies a client certificate issued
-  under that CA (chain depth at most two), issues no session tickets and admits
-  a connection only when the socket peer address lies inside an allowed range.
-  An IPv4 range does not admit an IPv4-mapped IPv6 peer.
+  | Profile | Who can connect |
+  | --- | --- |
+  | `:local`, the default | Programs on this computer, over HTTP |
+  | Remote, from `configure_remote/5` | Clients with a certificate, from 1 to 16 networks, over TLS 1.3 |
 
-  Forwarding headers never change the peer address, and the listener's Bearer
-  credential remains required on top of mutual TLS. Configuration checks that
-  the files are regular files but never reads, logs or retains their contents
-  beyond the paths. Certificate issuance, rotation and revocation lists are
-  operator responsibilities; this module performs no network access.
+  Both also need the token of the port. Forwarding headers are ignored. An IPv4 network does not
+  match an IPv4 address that is written as IPv6.
+
+  This module checks that the certificate files exist. It does not read them. Making and replacing
+  certificates is the operator's work.
   """
 
   alias Wotex.Lab.Error

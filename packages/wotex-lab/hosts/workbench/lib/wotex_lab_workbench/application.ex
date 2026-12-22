@@ -1,36 +1,27 @@
 defmodule WotexLabWorkbench.Application do
   @moduledoc """
-  Explicit supervision for the workbench host.
+  Starts the Workbench.
 
-  Children in order: PubSub, the session registry, one named `Wotex.Lab` instance, the bounded
-  telemetry ring, the optional formal profile (only when the operator
-  configured an engine) and the endpoint. The rest-for-one tree retires the
-  Lab and its rooms before restarting a failed session registry. Nothing else
-  starts implicitly and no child starts an experiment. Explicit `promex_enabled`
-  configuration prepends the host-owned custom metric collector/relay supervisor.
-  Separate `metrics_history_enabled` activation adds bounded operator history
-  and a self-sampler, and is refused unless PromEx is also explicitly enabled.
-  `metrics_durable` adds the bounded local or explicitly pinned hosted
-  GreptimeDB exporter and replaces the sampler as the writer when local
-  history is also active.
-  `metrics_scrape` separately admits a credential-protected loopback listener;
-  it also requires explicit PromEx activation and never joins browser routing.
-  `metrics_durable_query` lets operator inspection scopes read a local or
-  hosted GreptimeDB receiver through `WotexLabWorkbench.Observability.DurableReader`;
-  it also requires explicit PromEx activation.
-  `metrics_query` adds a separate loopback operator query listener; it needs
-  local history or durable reads and a credential different from the scrape
-  credential.
-  `metrics_hosted` adds the public TLS tenant listener and a one-request
-  external BeamLens worker. It requires durable reads; no tenant can reach the
-  host-wide volatile history or select its metric instance.
-  BeamLens additionally requires explicit activation plus local history, and
-  starts only its bounded trusted-operator skill/provider bridge processes.
-  `metrics_otlp` adds the base library's OTLP exporter with the closed
-  `WotexLabWorkbench.Observability.Otlp` profile, independent of PromEx.
-  A `control_mutations` limit list, instead of the default `false`, adds
-  `WotexLabWorkbench.Control.Limits` before the endpoint so the HTTP control
-  API admits its opted-in mutations; invalid limits refuse application start.
+  These processes always start, in this order: PubSub, the sessions, the Lab, the list of recent
+  measurements, the formal engine if there is one, and the web server. No experiment starts. If the
+  process with the sessions fails, the Lab and all rooms restart too.
+
+  The rest starts only if the configuration says so. A wrong value stops the start.
+
+  | Key | Starts | Needs |
+  | --- | --- | --- |
+  | `promex_enabled` | Collects metrics | |
+  | `metrics_history_enabled` | Keeps them in memory | `promex_enabled` |
+  | `metrics_durable` | Sends them to GreptimeDB | `promex_enabled` |
+  | `metrics_scrape` | A port for Prometheus | `promex_enabled` |
+  | `metrics_durable_query` | Reads from GreptimeDB | `promex_enabled` |
+  | `metrics_query` | A port for queries | The history or `metrics_durable_query`, and its own token |
+  | `metrics_hosted` | HTTPS access for tenants | `metrics_durable_query` |
+  | `beamlens_enabled` | Questions to an AI model | `metrics_history_enabled` |
+  | `metrics_otlp` | Sends traces and errors | |
+  | `control_mutations` | Lets the HTTP API change something | |
+
+  With both `metrics_history_enabled` and `metrics_durable`, the exporter also fills the history.
   """
 
   use Application

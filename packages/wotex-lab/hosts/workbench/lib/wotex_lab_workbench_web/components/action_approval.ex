@@ -1,13 +1,10 @@
 defmodule WotexLabWorkbenchWeb.Components.ActionApproval do
   @moduledoc """
-  Renders the approval form for a supplied simulated Action decision.
+  The form to approve or stop a simulated Action.
 
-  The form exposes the Thing, Action input, proposal digest, state revision
-  and expiry before submitting the `approve` event. Hidden fields identify
-  that decision; the LiveView must revalidate them against its owned run.
-  Rendering the form performs no authorization or Action dispatch. Cancellation
-  is a separate event tied to the same run. Both controls start disabled
-  until the review has a live connection. Rejoining never submits the form.
+  It shows the Thing, the input, the digest, the revision and when the approval expires. The LiveView
+  checks all of these again. Both buttons work only while the page is connected, and a new connection
+  never sends the form.
   """
 
   use Phoenix.Component

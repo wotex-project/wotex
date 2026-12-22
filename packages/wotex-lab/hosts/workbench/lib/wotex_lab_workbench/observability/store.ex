@@ -1,15 +1,11 @@
 defmodule WotexLabWorkbench.Observability.Store do
   @moduledoc """
-  Bounded PromEx storage adapter for the exact generated Lab plugin cohort.
+  Keeps the collected metrics for PromEx.
 
-  Only its admitted Telemetry.Metrics definitions are accepted. Handlers update
-  a fixed-capacity ETS aggregate synchronously; histogram samples are never
-  buffered. Inclusive fixed buckets and nanosecond integer sums preserve the
-  catalogue's seconds semantics. No PromEx/Peep private state is accessed.
+  It has a fixed number of places. Each value is added at once, and the values of a histogram are only
+  counted in buckets. It accepts only the metrics of the Lab.
 
-  This is one explicitly activated host collector for the Workbench Lab
-  instance, not a tenant-isolated store or a public metrics listener. Instance
-  slots and tenant history are not inferred from browser metadata.
+  There is one for the whole Workbench. It does not separate sessions or tenants.
   """
 
   @behaviour PromEx.Storage

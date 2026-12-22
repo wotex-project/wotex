@@ -1,7 +1,9 @@
 defmodule WotexLabWorkbench.Investigation.Skill do
   @moduledoc """
-  Read-only BeamLens skill over admitted WoTEx metric queries and bounded run
-  summaries. It exposes no Action, shell, SQL, URL, module or credential seam.
+  What the AI model can read about a room.
+
+  It can list metrics, query them and read the summaries of two runs. It cannot do an Action, run a
+  command or open an address.
   """
 
   @behaviour Beamlens.Skill

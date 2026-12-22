@@ -1,11 +1,8 @@
 defmodule WotexLabWorkbenchWeb.Components.StatusBadge do
   @moduledoc """
-  Displays a status label with an optional semantic colour.
+  Shows a status in a colour that fits.
 
-  `kind_for/1` maps the listed common status values to success, danger, warning
-  or information styling and uses neutral styling for every other value.
-  The label remains visible text. The mapping is presentation only; it does
-  not classify evidence, grant authority or change an underlying run state.
+  `kind_for/1` chooses the colour. An unknown status is grey. The text is always visible.
   """
 
   use Phoenix.Component

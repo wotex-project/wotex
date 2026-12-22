@@ -1,12 +1,9 @@
 defmodule WotexLabWorkbench.Investigation.Provider do
   @moduledoc """
-  Explicit BeamLens provider selection: ChatGPT-plan Codex first, then a fixed
-  local Ollama model.
+  Asks Codex, or the local model in Ollama.
 
-  Missing login, API-key authentication, unavailable quota, timeout or an
-  app-server failure causes a visible local fallback. The caller supplies a
-  whole-request deadline; this module never discovers API keys or downloads a
-  model.
+  Codex uses the ChatGPT login of this computer. If that is not possible or fails, Ollama is used, and the
+  page says so. An API key is never used, and no model is downloaded.
   """
 
   alias WotexLabWorkbench.Investigation.{CodexRunner, Deadline, Ollama, Status}

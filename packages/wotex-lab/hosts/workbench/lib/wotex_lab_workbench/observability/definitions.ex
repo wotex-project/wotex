@@ -1,9 +1,8 @@
 defmodule WotexLabWorkbench.Observability.Definitions do
   @moduledoc """
-  Catalogue-generated Telemetry.Metrics definitions with one normalized event
-  per metric. Relay admission retains the original event's finite dimensions
-  and performs the native-duration conversion before these events are emitted.
-  No metric name, bucket, unit or dimension is accepted from a browser.
+  Makes the PromEx definitions from the list of metrics of the Lab.
+
+  Each metric has its own event, which `WotexLabWorkbench.Observability.Relay` sends.
   """
 
   alias Telemetry.Metrics

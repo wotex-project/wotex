@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbenchWeb.Scope do
   @moduledoc """
-  The `on_mount` hook that binds a LiveView to its session scope.
+  Connects a page to its session.
 
-  The token from the signed cookie session is verified on every mount and
-  assigned as `@scope`; an unknown, malformed or expired token mounts the
-  view in a denied state that renders nothing but the reason and a link to
-  start a new session. `admit/2` repeats the check for every event.
+  When a page opens, the token from the cookie is checked. If it is wrong or too old, the page shows only
+  the reason and a link to start again. `admit/2` and `verify/1` check it again for each event.
   """
 
   import Phoenix.Component, only: [assign: 2, assign: 3]

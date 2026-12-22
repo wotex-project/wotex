@@ -1,9 +1,6 @@
 defmodule WotexLabWorkbenchWeb.Storybook.ReviewLive do
   @moduledoc """
-  Renders inert review examples in the development catalogue.
-
-  The seed describes a connection, never opens one and has no command
-  target. Local notes and disclosures remain native browser controls.
+  Shows examples of the approval form in Storybook. No button there does anything in a room.
   """
 
   use Phoenix.LiveComponent

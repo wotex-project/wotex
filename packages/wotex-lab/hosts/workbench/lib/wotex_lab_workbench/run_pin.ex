@@ -1,10 +1,9 @@
 defmodule WotexLabWorkbench.RunPin do
   @moduledoc """
-  An immutable result and chart captured from an already-owned Run.
+  A pin with the result of a run.
 
-  The session resolves the Run before admission. A pin retains its exact record,
-  analysis query and displayed series; it has no refresh or execution capability.
-  Pinning never starts a Run, transport operation, provider or history query.
+  It keeps the record, query and series as they were. It cannot be refreshed, and making one runs
+  nothing.
   """
 
   alias Wotex.Lab.{Error, Evidence.Record}

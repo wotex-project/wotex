@@ -1,12 +1,11 @@
 defmodule WotexLabWorkbench.Observability.HostedAccess do
   @moduledoc """
-  Fail-closed tenant admission for the hosted metric and investigation surface.
+  Checks the tokens and limits of tenants.
 
-  The checked configuration contains only SHA-256 credential digests. A
-  successful request receives a short owner-bound lease and a server-owned
-  metric instance; neither value can be selected by the request body. Query and
-  investigation concurrency and rate windows are fixed here so a listener or
-  worker cannot loosen them accidentally.
+  The settings have only the SHA-256 of each token. A tenant that is let in gets access for a short
+  time, to its own metrics only. A request cannot choose another instance.
+
+  The limits are fixed in this module, so that no other part can raise them by mistake.
   """
 
   use GenServer

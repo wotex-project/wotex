@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbench.Documentation.StorybookBuilder do
   @moduledoc """
-  Builds or adopts Wotex Lab's production Svelte Storybook as a closed tree.
+  Builds Storybook, or takes one that is already built.
 
-  Source builds execute the pinned Storybook binary from the Workbench asset
-  workspace and import its production components and island stories. Adopted
-  artifacts must carry the same self-verifying manifest. Neither path permits
-  symlinks, source maps, remote runtime assets or an unbounded output tree.
+  A finished one must have a manifest that matches its files. Links, source maps, files from other
+  servers and too many files are refused.
   """
 
   alias WotexLabWorkbench.Documentation.{CommandEnvironment, DesignContract}

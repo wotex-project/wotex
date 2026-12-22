@@ -1,12 +1,10 @@
 defmodule WotexLabWorkbench.Observability.HostedListener do
   @moduledoc """
-  Public HTTPS binding for tenant-scoped metric queries and isolated analysis.
+  The HTTPS port for tenants.
 
-  A digest-only tenant registry authenticates each Bearer credential and binds
-  it to one durable metric instance. Request bodies cannot carry tenant, scope,
-  receiver, limits, credentials or provider selection. Metric queries execute
-  under fixed limits in the host. Investigations execute in a separately
-  verified one-request worker VM supervised by the native custodian.
+  The token says which tenant it is, and so which metrics it can see. A request cannot choose the
+  tenant, database, limits or provider. Metric queries run here; each question to the AI model runs in
+  its own program.
   """
 
   @behaviour Plug

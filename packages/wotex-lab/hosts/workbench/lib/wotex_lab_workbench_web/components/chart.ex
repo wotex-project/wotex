@@ -1,12 +1,10 @@
 defmodule WotexLabWorkbenchWeb.Components.Chart do
   @moduledoc """
-  Renders an admitted chart as SVG with a text and table alternative.
+  Shows a chart as SVG, with a text and a table.
 
-  Geometry comes from `WotexLabWorkbench.Chart`; this component does not admit
-  raw plotting instructions. Missing values break the series. The disclosure
-  shows at most 100 points and states when that preview is truncated, while
-  the SVG retains the admitted chart. The caller supplies a unique DOM id and
-  an optional permalink to the exact chart configuration.
+  `WotexLabWorkbench.Chart` calculates the positions. A missing value interrupts the line. The table
+  has at most 100 points and says if there are more; the chart always has all of them. Each chart needs
+  its own DOM ID.
   """
 
   use Phoenix.Component

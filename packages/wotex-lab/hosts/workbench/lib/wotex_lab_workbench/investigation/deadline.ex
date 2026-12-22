@@ -1,13 +1,9 @@
 defmodule WotexLabWorkbench.Investigation.Deadline do
   @moduledoc """
-  Runs one provider function in a disposable task with an owner-bound timeout.
+  Runs a function with a time limit.
 
-  A private supervisor process monitors the caller and the task, returns a
-  tagged result or exit reason, and shuts the task down before reporting.
-  Timeout and caller death also terminate that task. This boundary owns BEAM
-  processes only; provider adapters remain responsible for any external process
-  or connection they start. Callers normalize error reasons before exposing
-  them as investigation diagnostics.
+  If the time is up or the caller ends, the function is stopped. A program or connection that it started
+  is not; the function must take care of that.
   """
 
   @doc "Returns the result, an exit reason or a timeout; no worker survives the boundary."

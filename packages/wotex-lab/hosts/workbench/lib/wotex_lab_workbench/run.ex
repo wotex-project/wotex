@@ -1,17 +1,12 @@
 defmodule WotexLabWorkbench.Run do
   @moduledoc """
-  One completed or failed experiment run inside a room.
+  One run of an experiment, successful or not.
 
-  A run carries a summary, the tensor summary (dtype, shape, backend, units,
-  masks and quality codes before any number), bounded timeseries, assertion
-  outcomes, the cleanup result, the inert proposal, an optional granted
-  decision awaiting explicit approval, the dispatch outcome and effect once
-  approved, and the evidence record with its digest. Nothing in a run is an
-  authorization: the room's policy decides at dispatch time.
+  It has a summary, the shape and units of the tensors, the series, the checks, the evidence, and the
+  proposed Action with its result.
 
-  While a decision is pending, `review_id` identifies that review across
-  LiveView reconnects. Separate rooms may reuse the same Run and decision
-  numbers. The review identifier grants no permission.
+  A run never permits anything. The rules of the room decide when the Action is about to happen.
+  `review_id` finds the same decision again after the browser reconnects. It gives no permission.
   """
 
   @type status :: :completed | :failed | :awaiting_approval | :dispatched | :cancelled

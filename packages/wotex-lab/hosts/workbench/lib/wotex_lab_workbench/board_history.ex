@@ -1,8 +1,8 @@
 defmodule WotexLabWorkbench.BoardHistory do
   @moduledoc """
-  Refreshes at most sixteen existing metric pins within a shared 1.5-second
-  budget. Each group retains the room binding and closed history ranges. The
-  caller owns task startup, cancellation and session revalidation before use.
+  Refreshes up to 16 metric pins together, in at most 1.5 seconds.
+
+  The caller starts it in a task and checks the session again before it uses the result.
   """
 
   alias WotexLabWorkbench.HistoryPanels

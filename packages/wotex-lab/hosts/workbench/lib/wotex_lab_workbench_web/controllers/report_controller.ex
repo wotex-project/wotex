@@ -1,13 +1,16 @@
 defmodule WotexLabWorkbenchWeb.ReportController do
   @moduledoc """
-  Exports the evidence report from the room owned by a verified browser session.
+  Downloads the report of a session as JSON.
 
-  The controller reads a room snapshot and delegates report admission and
-  encoding to `WotexLabWorkbench.Report`. A successful response is a JSON
-  attachment. The optional closed `run` query selects only that owned Run;
-  an absent query exports the existing session report. Unknown runs receive
-  404, malformed queries 400, oversized reports 413 and session refusals 403.
-  The route never accepts a room identifier or reruns an experiment.
+  With `run`, the report has only that run. A browser gets only the report of its own room, and nothing
+  runs again.
+
+  | Status | Cause |
+  | --- | --- |
+  | 400 | Wrong query |
+  | 403 | No valid session |
+  | 404 | Unknown run |
+  | 413 | The report is too large |
   """
 
   use WotexLabWorkbenchWeb, :controller

@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbenchWeb.Islands do
   @moduledoc """
-  Closed Workbench projections for the registered Wotex Lab islands.
+  Prepares the data for the Svelte parts of the page.
 
-  The functions in this module expose only bounded presentation data. The
-  surrounding LiveView retains the session, room, run, query and command
-  identities, while each island keeps its semantic HEEx fallback beside the
-  ignored Svelte mount root.
+  Each part gets only what it shows. The session, room and commands stay on the server. If a part does
+  not load, the user sees plain HTML.
   """
 
   use Phoenix.Component

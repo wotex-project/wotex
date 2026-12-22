@@ -1,12 +1,9 @@
 defmodule WotexLabWorkbench.Investigation.OperatorRunner do
   @moduledoc """
-  Invokes the explicitly selected BeamLens operator for an investigation.
+  Calls BeamLens with the question.
 
-  The adapter passes the supplied prompt as the invocation reason and forwards
-  the caller's timeout to the dependency's public API. It returns the dependency
-  result unchanged. Admission, queue refusal, cancellation and result validation
-  belong to the surrounding investigation owner; this adapter does not provide
-  those guarantees by itself. Tests can supply another runner at that boundary.
+  It passes on the time limit and returns the result unchanged. Checks and stopping are done in
+  `WotexLabWorkbench.Investigation.Broker`. Tests can use another module here.
   """
 
   @doc false

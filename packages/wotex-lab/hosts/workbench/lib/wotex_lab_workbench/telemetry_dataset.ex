@@ -1,11 +1,10 @@
 defmodule WotexLabWorkbench.TelemetryDataset do
   @moduledoc """
-  An immutable capture of the Workbench's bounded session telemetry ring.
+  A frozen copy of the recent measurements of a session.
 
-  Captures retain every selected event row, including null durations, and bind
-  the source scope, query, interval, watermark and loss to their content digest.
-  They are raw diagnostic events, distinct from `Wotex.Lab.Metrics.Dataset`
-  history-query exports. They perform no normalization, imputation or splitting.
+  It keeps every row, also those without a duration. Its digest covers the source, query, time range
+  and number of lost events. The values are not cleaned up. For metrics from the history, see
+  `Wotex.Lab.Metrics.Dataset`.
   """
 
   alias Wotex.Lab.{Error, Telemetry}

@@ -1,14 +1,11 @@
 defmodule WotexLabWorkbench.Investigation.ContextStore do
   @moduledoc """
-  Holds the bounded, server-admitted run context for the single active
-  investigation. Model text cannot write or select this state.
+  Keeps what the running question may use.
 
-  The store also records the evidence digests the investigation actually
-  received: the admitted current and baseline summary digests, and every
-  `sha256:` digest inside a callback result that fits the output budget. At
-  most 64 digests are kept. A refused callback result records nothing.
-  `evidence/0` lets the broker bind a finished answer to that record before
-  the context is cleared.
+  The server puts in the summaries of the runs. The model can read them, but not change or choose them.
+
+  It also keeps the digests of all data that the model received, at most 64. `evidence/0` returns them,
+  so that `WotexLabWorkbench.Investigation.Answer` can check which findings are based on real data.
   """
 
   use GenServer

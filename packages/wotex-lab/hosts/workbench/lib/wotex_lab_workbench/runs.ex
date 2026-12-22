@@ -1,12 +1,9 @@
 defmodule WotexLabWorkbench.Runs do
   @moduledoc """
-  Helpers shared by the experiment runners.
+  Functions that all experiments use.
 
-  Runners return plain, JSON-compatible values: structs from the WoTEx
-  packages are converted with `plain/1` (string keys, atoms as strings,
-  tensors as their bounded list form), durations are measured around the
-  public calls, and timeseries are derived from the bounded tensor preview
-  so the browser never receives more than the preview window.
+  They turn results into plain maps with text keys, measure durations and make series that are small
+  enough for the browser.
   """
 
   alias WotexLabWorkbench.Preview

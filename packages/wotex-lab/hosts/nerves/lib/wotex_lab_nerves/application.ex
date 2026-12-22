@@ -1,10 +1,9 @@
 defmodule WotexLabNerves.Application do
   @moduledoc """
-  Explicit supervision for the Raspberry Pi 4 reference firmware.
+  Starts the Lab on the Raspberry Pi 4.
 
-  Boot starts one bounded Lab instance but no experiment, network client,
-  simulated Thing or physical effect. The on-target smoke remains an explicit
-  operator call to `WotexLabNerves.Smoke.run/0`.
+  Nothing else starts: no experiment, network client or Thing. To test the device, call
+  `WotexLabNerves.Smoke.run/0` yourself.
   """
 
   use Application

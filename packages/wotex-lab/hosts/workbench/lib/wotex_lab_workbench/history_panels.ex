@@ -1,31 +1,20 @@
 defmodule WotexLabWorkbench.HistoryPanels do
   @moduledoc """
-  Query-backed history for saved metric panels in one session room.
+  Loads the charts for the saved metric panels of a room.
 
-  `load/4` accepts a room history binding from `WotexLabWorkbench.Room.history/1`,
-  1–16 catalogue panel IDs admitted by `WotexLabWorkbench.Observability.Panels`
-  and one closed range: `"5m"`, `"15m"` or `"1h"` with 5-, 15- or 60-second steps.
-  The panel's metric type selects the aggregation. Counters show the per-second
-  rate of the increase inside each step. Gauges show the last value in each step.
-  Histograms show the bucket-derived p95 of the observations inside each step.
-  Each distinct label set is a separate `Wotex.Lab.Metrics.Query` with filters
-  for every dimension. At most eight label sets per panel are queried, in label
-  order, and the result states how many exist.
+  `load/4` takes the history from `WotexLabWorkbench.Room.history/1`, 1 to 16 panel IDs and a range:
+  `"5m"`, `"15m"` or `"1h"`, with steps of 5, 15 or 60 seconds.
 
-  Every query carries the binding's server-owned scope and reduced limits: a
-  one-hour range, 5-second minimum step, 2,000 points, 256 KiB output, a
-  250 ms deadline and two concurrent queries. One 1.5-second budget includes
-  waiting for the stored snapshots and for each query. A panel that runs
-  out of that budget reports `not_queried` and no partial chart. A step without
-  a stored sample is a chart gap, never zero. Rates start at the first capture
-  inside the range. Responses keep freshness, query digests and gap, reset,
-  stale, evicted and clock-rollback markers. A panel without captured series
-  in the range is unavailable.
+  | Kind of metric | Value of a step |
+  | --- | --- |
+  | Counter | Increase per second |
+  | Gauge | Last value |
+  | Histogram | p95, estimated from the buckets |
 
-  The history holds only events attributed to the room's process tree. Things
-  and shared processes started under the host instance, and every other
-  session, are outside it. Loading reads no host-wide PromEx history, starts no
-  collector and dispatches no Action.
+  Each combination of labels is one line. A panel has at most eight and says how many there are. A step
+  without a sample is a gap, not zero.
+
+  All panels together have 1.5 seconds. A panel that has no time left gets `not_queried` and no chart.
   """
 
   alias Wotex.Lab.Error

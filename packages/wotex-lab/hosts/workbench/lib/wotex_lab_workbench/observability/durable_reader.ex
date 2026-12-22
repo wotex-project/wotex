@@ -1,52 +1,26 @@
 defmodule WotexLabWorkbench.Observability.DurableReader do
   @moduledoc """
-  Closed Workbench executor for durable metric reads from a GreptimeDB receiver.
+  Reads metrics from GreptimeDB.
 
-  `configure/2` admits a local receiver's exact IPv4-loopback base URL
-  (`http://127.0.0.1:<port>`, without path, query, fragment or userinfo) and an
-  optional database identifier admitted by
-  `Wotex.Lab.Metrics.Retention.database/1`; without one, reads use `public`.
-  `configure_hosted/3` separately admits an operator-provisioned hosted
-  receiver: an exact HTTPS origin (`https://host` or `https://host:port`), the
-  same optional database and an optional private CA certificate path.
-  `executor/1` returns the one-argument executor that a `:durable`
-  `Wotex.Lab.Metrics.Gateway` binding runs for each admitted descriptor.
+  `configure/2` is for a server on this computer, `http://127.0.0.1:<port>`. `configure_hosted/3` is
+  for another computer over HTTPS. `executor/1` returns the function that
+  `Wotex.Lab.Metrics.Gateway` calls for each query.
 
-  The executor accepts only the fixed `Wotex.Lab.Metrics.DurableQuery` range
-  template and sends its four parameters as a form body to
-  `POST /v1/prometheus/api/v1/query_range?db=<database>`. The database comes
-  from host configuration alone; GreptimeDB 1.1.4 lets that query parameter
-  override any header, and it ignores a `db` form field. Each exchange has a
-  one-second connect and two-second receive deadline, no redirect or retry, and
-  reads at most one MiB of response. Answers with status 200, 400 or 422 are
-  decoded JSON for the template to admit or refuse; other statuses, oversized
-  or undecodable bodies and transport failures are errors.
+  Only the fixed query of `Wotex.Lab.Metrics.DurableQuery` is sent. The database comes from the
+  configuration, never from the caller; without one it is `public`. Connecting may take one second
+  and the answer two. At most 1 MiB is read, and nothing is tried again.
 
-  The local profile sends no credential. The hosted profile sends each
-  exchange through `Wotex.Lab.Metrics.ReqSink`'s hosted destination policy: the
-  origin is re-resolved, private, link-local, metadata, multicast and mixed
-  answers are refused, one public peer is pinned and TLS verifies the original
-  hostname. Its Bearer credential is read from `WOTEX_LAB_GREPTIME_QUERY_TOKEN`
-  inside each executor call and never enters options or state. It must be a
-  43–128 character URL-safe token that differs from the export credentials
-  `WOTEX_LAB_GREPTIME_TOKEN` and `WOTEX_LAB_OTLP_TOKEN`, the administrative
-  credential `WOTEX_LAB_GREPTIME_ADMIN_TOKEN` and the operator listener
-  credentials `WOTEX_LAB_METRICS_TOKEN` and `WOTEX_LAB_METRICS_QUERY_TOKEN`;
-  otherwise the store is unavailable.
+  ## Another computer
 
-  GreptimeDB 1.1.4 answers a query against a database that does not exist with
-  an empty success. When a selected database yields no series, the executor
-  therefore sends the fixed read
-  `SELECT schema_name FROM information_schema.schemata WHERE schema_name = '<database>'`
-  to `POST /v1/sql?db=public` and reports a missing database as an error, so the
-  gateway shows the store as unavailable rather than as having no data.
+  The request goes through `Wotex.Lab.Metrics.ReqSink`: private addresses are refused, and the
+  certificate is checked. The token is read from `WOTEX_LAB_GREPTIME_QUERY_TOKEN` for each query and
+  not kept. If it is the same as another token of the Workbench, reading is not possible.
 
-  `WOTEX_LAB_GREPTIME_QUERY_URL` selects this reader at boot and shares
-  `WOTEX_LAB_GREPTIME_DATABASE` with the exporter;
-  `WOTEX_LAB_GREPTIME_QUERY_PROFILE=hosted` and the optional
-  `WOTEX_LAB_GREPTIME_QUERY_CA_CERTFILE` select the hosted profile. This is
-  source proof for an admitted transport, not proof of a running hosted
-  receiver or of its retention.
+  ## A missing database
+
+  GreptimeDB 1.1.4 gives an empty answer if the database does not exist. That looks like "no data".
+  So when a query on a chosen database finds nothing, this module asks whether the database exists,
+  and returns an error if not.
   """
 
   alias Wotex.Lab.{Error, Options}

@@ -1,10 +1,9 @@
 defmodule WotexLabWorkbench.Presentation do
   @moduledoc """
-  Bounded, inert presentation retained for one documentation round trip.
+  Keeps what was on the page while the user reads the documentation.
 
-  The Workbench supplies already admitted server values. A snapshot contains
-  no worker, command, decision or refresh subscription. Restoring it never
-  executes a read, query, run or model request.
+  It holds only values that were already shown, no processes or commands. Going back shows them again
+  and runs nothing.
   """
 
   alias Wotex.Lab.Error

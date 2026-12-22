@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbench.Evidence do
   @moduledoc """
-  Builds `Wotex.Lab.Evidence.Record` values for workbench runs.
+  Makes the evidence of a run.
 
-  A record binds the run to the compile-time provenance (Lab tree digest,
-  lock digest, dependency archives, fixtures), its seed, toolchain, budgets,
-  inputs, assertion outcomes, outcomes, durations and cleanup. The record's
-  canonical digest is what the Evidence view and the exported report show.
+  The `Wotex.Lab.Evidence.Record` names the exact source code and packages, the input, the checks and
+  their results, and the durations. The page and the report show its digest.
   """
 
   alias Wotex.Lab.Error

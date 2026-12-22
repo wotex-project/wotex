@@ -1,6 +1,6 @@
 defmodule WotexLabWorkbenchWeb.Components.BoardSearch do
   @moduledoc """
-  A bounded, read-only index of the current canvas subjects and owned pins.
+  Finds Things, processes, Directory entries and pins on the board. It changes nothing.
   """
 
   use Phoenix.Component

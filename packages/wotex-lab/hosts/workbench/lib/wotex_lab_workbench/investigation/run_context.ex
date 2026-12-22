@@ -1,7 +1,8 @@
 defmodule WotexLabWorkbench.Investigation.RunContext do
   @moduledoc """
-  Selects current/baseline runs inside one already-admitted browser room and
-  reduces them to the bounded evidence fields an investigation may receive.
+  Chooses the run that a question is about, and the one before it to compare.
+
+  Both come from the user's own room and are reduced to a short summary.
   """
 
   alias WotexLabWorkbench.{Run, Runs}

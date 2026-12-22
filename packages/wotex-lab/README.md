@@ -164,6 +164,7 @@ mix native.test --package wotex-lab
 
 | Read | For |
 | --- | --- |
+| [Operate the Workbench](../../docs/packages/wotex-lab/workbench-operations.md) | Metrics, access for others and the container |
 | [Test lanes](../../docs/packages/wotex-lab/test-lanes.md) | Checks that need Docker, Rust, Node or Maude |
 | [Protocol labs](../../docs/packages/wotex-lab/labs/README.md) | Experiments with real hardware |
 | [Metrics and AI](../../docs/packages/wotex-lab/specs/WLB.10-metrics-storage-and-ai-inspection.md) | Limits, privacy and storage |

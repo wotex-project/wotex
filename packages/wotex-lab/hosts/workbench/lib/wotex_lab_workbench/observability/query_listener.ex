@@ -1,38 +1,32 @@
 defmodule WotexLabWorkbench.Observability.QueryListener do
   @moduledoc """
-  Explicit operator-only HTTP/1 binding of the WLB.10 metric query descriptor.
+  The port where a program can query the metrics.
 
-  The listener is separate from the browser host and from the scrape listener.
-  Its default `:local` transport fixes the address to IPv4 loopback; the
-  `:transport` option may select the mutual-TLS remote profile of
-  `WotexLabWorkbench.Observability.OperatorTransport`. It admits only
-  `POST /query` and `POST /durable/query` with one Bearer query credential, of
-  which only the SHA-256 is retained. The
-  scrape credential, cookies, browser sessions, URLs and forwarding headers
-  cannot authorize a query. A request needs `Content-Type: application/json`,
-  one `Content-Length` of at most 8,192 bytes and no query string, `Origin`,
-  `Expect` or `Transfer-Encoding` header.
+  | Request | Reads |
+  | --- | --- |
+  | `POST /query` | The history in memory |
+  | `POST /durable/query` | GreptimeDB |
 
-  The body is the closed field set of `Wotex.Lab.Metrics.Request`. For each
-  request the listener process opens one owner-bound scope through
-  `WotexLabWorkbench.Observability.Inspection`, so the instance and session
-  scope come from the server, never from the body. `/query` reads the volatile
-  history and `/durable/query` the durable receiver configured through
-  `WotexLabWorkbench.Observability.DurableReader`. The scope admits one call
-  under reduced limits (six-hour range, 2,000 points, 256 KiB output, two-second
-  deadline, one worker), waits at most 2.25 seconds for the terminal result and
-  is revoked before the response. Eight connections, one request per
-  connection and the broker's 32-scope ceiling bound concurrent work.
+  It needs its own token; the one of the Prometheus port does not work. Only its SHA-256 is kept. The
+  body is a `Wotex.Lab.Metrics.Request` in JSON, of at most 8,192 bytes. The caller cannot choose the
+  instance or database.
 
-  A successful answer is JSON with source, interval, unit, freshness, loss
-  markers and query digest; durable answers add the template digest. Refusals
-  are JSON `code`, `phase` and `message` objects with distinct statuses: 400
-  malformed request, 401 credential, 403 non-loopback peer, 404 path, 405
-  method, 409 clock rollback, 413 body size, 415 media type, 422 unsupported or
-  oversized query, 429 scope capacity, 502 a durable receiver that refused the
-  template or answered outside it, 503 an unavailable or unactivated source and
-  504 deadline; 403 also covers a peer outside the remote profile's ranges.
-  Neither transport is a tenant endpoint.
+  A query covers at most six hours, 2,000 points and 256 KiB. After 2.25 seconds the answer is an
+  error. There can be eight connections, each for one request.
+
+  | Status | Cause |
+  | --- | --- |
+  | 400, 413, 415 | Wrong, too large or not JSON |
+  | 401, 403 | Wrong token, or an address that is not permitted |
+  | 404, 405 | Wrong path or method |
+  | 409 | The clock was set back |
+  | 422 | A query that is not possible or too large |
+  | 429 | Too many queries at once |
+  | 502 | GreptimeDB refused the query or gave an unexpected answer |
+  | 503, 504 | Not available, or too slow |
+
+  `WotexLabWorkbench.Observability.OperatorTransport` decides who can connect. This port is for the
+  operator, not for tenants.
   """
 
   @behaviour Plug

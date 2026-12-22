@@ -1,21 +1,19 @@
 defmodule WotexLabWorkbenchWeb.ControlController do
   @moduledoc """
-  The bounded JSON implementation of the generated control schema.
+  The HTTP API, `/api/v1`.
 
-  Static catalogue operations are public and inert. Evidence and run reads are
-  available only with an exact bearer token for the room that retained them.
-  The `startRun`, `cancelRun` and `approveDecision` mutations also require the
-  host's `control_mutations` opt-in. Before any session is read, a mutation
-  must carry an admitted `Origin` (or none), a JSON media type, no query string
-  and a counted body of at most 4,096 bytes. The action then checks the bearer,
-  delegates key and body admission to `WotexLabWorkbench.Control`, verifies the
-  session, takes a `WotexLabWorkbench.Control.Limits` slot and lets the session
-  room execute the command at most once per `Idempotency-Key`. A replayed
-  answer carries `Idempotent-Replayed: true`. `queryMetrics` is read-only and
-  needs no opt-in: it takes the same JSON media type, query-string and body
-  bounds, checks the bearer and asks `WotexLabWorkbench.Control` to answer the
-  closed query descriptor from that session room's attributed history. Responses are never cached and
-  errors retain the family's stable code/phase/path/message shape.
+  Lists of experiments and metrics are public. Everything else needs the token of the session.
+
+  A request that starts, cancels or approves something is checked in this order:
+
+  1. The operator allows it with `control_mutations`.
+  2. The `Origin` is missing or permitted, the body is JSON of at most 4,096 bytes, and there is no
+     query string.
+  3. The token, the key and the fields are right.
+  4. The session exists and has a free place in `WotexLabWorkbench.Control.Limits`.
+
+  The room then runs each `Idempotency-Key` at most once. A repeated answer has the header
+  `Idempotent-Replayed: true`. Answers are never cached.
   """
 
   use WotexLabWorkbenchWeb, :controller

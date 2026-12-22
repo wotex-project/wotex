@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbench.Board do
   @moduledoc """
-  Bounded session-owned metric and Run pins with saved canvas geometry.
+  The pins on the board and where they are.
 
-  History pins come from the fixed metric catalogue and executed room history;
-  Run pins capture an already-owned result and record. Browser layout input supplies geometry only, never chart values,
-  query expressions, source scope or command authority. Restoring a board reads
-  its cached results without executing another query.
+  A pin is a metric from the history or the result of a run. The browser sends only positions and
+  sizes, never values or queries. Opening a saved board shows the stored values and runs no query.
   """
 
   alias Wotex.Lab.Error

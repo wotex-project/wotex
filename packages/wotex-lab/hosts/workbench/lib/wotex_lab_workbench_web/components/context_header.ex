@@ -1,11 +1,6 @@
 defmodule WotexLabWorkbenchWeb.Components.ContextHeader do
   @moduledoc """
-  Displays the caller's run context as a labelled description list.
-
-  Ordered label/value pairs usually identify the run, source mode, numerical
-  backend and state. Values are escaped text and retain the caller's order.
-  The component performs no lookup or status inference; the LiveView supplies
-  the context for its current admitted run.
+  Shows facts about a run, such as its ID, source and state, in the order that you give.
   """
 
   use Phoenix.Component

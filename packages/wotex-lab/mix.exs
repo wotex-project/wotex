@@ -177,6 +177,8 @@ defmodule WotexLab.MixProject do
           "README.md",
           "../../docs/packages/wotex-lab/test-lanes.md",
           "../../docs/packages/wotex-lab/security.md",
+          "../../docs/packages/wotex-lab/workbench-operations.md",
+          "../../docs/packages/wotex-lab/workbench-testing.md",
           "../../docs/packages/wotex-lab/frontend-standard.md",
           "../../docs/packages/wotex-lab/labs/simulators.md",
           {"CHANGELOG.md", [title: "Changelog"]},

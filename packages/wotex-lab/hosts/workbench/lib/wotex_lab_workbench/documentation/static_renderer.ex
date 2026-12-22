@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbench.Documentation.StaticRenderer do
   @moduledoc """
-  Renders the Workbench reader with shared DocShell content and browser behavior.
+  Makes the static pages of the documentation.
 
-  Pagefind owns search in the static publication. The renderer therefore gets
-  the validated search contract but not a duplicate copy of every search record
-  on every generated page. The hosted reader applies the same policy when its
-  admitted site selects Pagefind; embedded search adapters retain their records.
+  They use the same content and scripts as the Workbench. Search uses Pagefind, so its data is not
+  repeated in every page.
   """
 
   alias Phoenix.HTML

@@ -1,12 +1,9 @@
 defmodule WotexLabWorkbench.Report do
   @moduledoc """
-  A bounded JSON evidence report for one session.
+  The report of a session, as JSON.
 
-  The report carries the host identity and source mode, the compile-time
-  provenance, every run record with its digest, the frozen datasets, the
-  formal results in their evidence form and the policy records. Encoding is
-  capped at one mebibyte: runs are dropped from the oldest end until the
-  report fits, and `truncated` says so. Nothing here is an authorization.
+  It has the version and sources of the Workbench, all runs with their digests, captures, formal results
+  and decisions. It can be 1 MiB. If it is larger, the oldest runs are left out and `truncated` is true.
   """
 
   alias Wotex.Lab.Evidence.Record

@@ -143,4 +143,4 @@ CI package lane already selects every change under `packages/wotex-lab/`, runs
 this host gate and the Storybook build, then runs Elixir browser journeys.
 Thus edits to gate modules, plugin files and their tests are CI inputs without
 another path-filter list. A failed rule or regression returns a failing status.
-The complete browser commands are in `hosts/workbench/README.md`.
+The browser commands are in [Test the Workbench](workbench-testing.md).

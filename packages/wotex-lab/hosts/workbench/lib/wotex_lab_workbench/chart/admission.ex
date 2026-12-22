@@ -1,13 +1,9 @@
 defmodule WotexLabWorkbench.Chart.Admission do
   @moduledoc """
-  Validates the value envelope used by the Workbench SVG renderer.
+  Checks the options of a chart.
 
-  `build/1` accepts the closed chart option vocabulary, rejects duplicate
-  options and admits at most eight uniquely named series with 2,000 points
-  each. Text is valid UTF-8 with a 128-byte ceiling. Coordinates are numeric
-  within the declared magnitude bound; nil vertical values represent gaps.
-  Failures return `Wotex.Lab.Error` values. Consumers use
-  `WotexLabWorkbench.Chart` to construct charts and derive their geometry.
+  A chart has at most eight series with different names and 2,000 points each. Text can have 128 bytes.
+  A `nil` value is a gap. Use `WotexLabWorkbench.Chart` to make a chart.
   """
 
   alias Wotex.Lab.Error

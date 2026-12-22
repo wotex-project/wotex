@@ -1,40 +1,23 @@
 defmodule WotexLabWorkbench.Observability.Provisioning do
   @moduledoc """
-  Operator-invoked retention provisioning for a GreptimeDB receiver.
+  Creates the database in GreptimeDB and sets how long it keeps metrics.
 
-  `provision/2` is an explicit administrative call, for example from an
-  attached `iex` session or `bin/wotex_lab_workbench rpc`, never from boot, a
-  browser session or an export worker. It admits the receiver's exact IPv4
-  loopback base URL (`http://127.0.0.1:<port>`, without path, query,
-  fragment or userinfo) and a `Wotex.Lab.Metrics.Retention` plan, then sends
-  only the plan's generated statements to `POST /v1/sql`. Each exchange has a
-  five-second connect and receive deadline, no redirect or retry, and reads at
-  most 64 KiB of response. The call returns the verified database, TTL and
-  effective seconds, or the plan's structured refusal. Local provisioning uses
-  the standalone receiver's local administrative access and sends no
-  credential.
+  An operator calls this, for example from IEx. The Workbench never does. You can call it again to
+  change the time. It returns the time that GreptimeDB reports, not the one that you asked for.
 
-  `provision_hosted/2` is the same explicit call for an operator-provisioned
-  hosted receiver. It admits an exact HTTPS origin (`https://host` or
-  `https://host:port`), the plan options and an optional `:tls_ca_certfile`.
-  Every statement goes through `Wotex.Lab.Metrics.ReqSink`'s hosted destination
-  policy with that origin as audience: the host is re-resolved, private,
-  link-local, metadata, multicast and mixed answers are refused, one public
-  peer is pinned and TLS verifies the original hostname. The administrative
-  Bearer credential is read from `WOTEX_LAB_GREPTIME_ADMIN_TOKEN` for every
-  statement and never stored. It must be a 43–128 character URL-safe token
-  that differs from the export, query, OTLP and operator listener credentials
-  (`WOTEX_LAB_GREPTIME_TOKEN`, `WOTEX_LAB_GREPTIME_QUERY_TOKEN`,
-  `WOTEX_LAB_OTLP_TOKEN`, `WOTEX_LAB_METRICS_TOKEN` and
-  `WOTEX_LAB_METRICS_QUERY_TOKEN`), so no running exporter or reader holds DDL
-  authority. Without an admitted credential the call returns
-  `credential_unavailable` before any connection. Responses are cut at 64 KiB,
-  so an oversized answer fails decoding and is `retention_unavailable`.
+  | Function | Server |
+  | --- | --- |
+  | `provision/2` | `http://127.0.0.1:<port>`, without a token |
+  | `provision_hosted/2` | HTTPS on another computer |
 
-  The exporter and the durable reader select the provisioned database
-  separately through their `:database` options. Hosted provisioning is source
-  proof for an admitted transport, not evidence that a hosted receiver applied
-  or enforces the retention.
+  For another computer, the token is read from `WOTEX_LAB_GREPTIME_ADMIN_TOKEN` for each statement and
+  not kept. It must differ from the other tokens of the Workbench, so that none of them can change the
+  database. Without a valid token, the result is `credential_unavailable` and nothing is sent. The
+  connection goes through `Wotex.Lab.Metrics.ReqSink`, which refuses private addresses.
+
+  Each statement may take five seconds and is not tried again. An answer over 64 KiB is an error.
+
+  The exporter and reader do not use the new database by themselves. Set their `:database` option.
   """
 
   alias Wotex.Lab.{Error, Options}

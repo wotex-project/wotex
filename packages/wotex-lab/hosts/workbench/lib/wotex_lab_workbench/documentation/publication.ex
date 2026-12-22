@@ -1,15 +1,11 @@
 defmodule WotexLabWorkbench.Documentation.Publication do
   @moduledoc """
-  Builds and atomically activates one documentation and Storybook publication.
+  Builds the documentation and Storybook as one site.
 
-  Both producers write to private sibling staging trees. Their manifests,
-  routes and files are validated before the destination is touched. Replacing
-  an existing publication uses a same-filesystem backup and rollback boundary,
-  so a failed producer or preflight leaves the preceding complete tree intact.
+  Both are built in a private directory next to the target and checked there. Only then is the old site
+  replaced. If something fails, the old site stays or is put back.
 
-  The documentation manifest follows DocShell's default per-file ceiling,
-  including full module/member route indexes. Storybook manifests retain a
-  separate 4 MiB ceiling. Both reads remain bounded before JSON decoding.
+  The manifest of Storybook can be 4 MiB. The one of the documentation has the usual limit of DocShell.
   """
 
   alias WotexLabWorkbench.Documentation.{

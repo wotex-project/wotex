@@ -1,7 +1,6 @@
 defmodule WotexLabWorkbenchWeb.Components.Button do
   @moduledoc """
-  Buttons with accessible names. A disabled button is a presentation state
-  only: the server admits every command on its own.
+  A button with a name for screen readers. A disabled button is only a hint: the server checks each command.
   """
 
   use Phoenix.Component

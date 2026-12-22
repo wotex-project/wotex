@@ -1,13 +1,9 @@
 defmodule WotexLabWorkbench.Investigation.Config do
   @moduledoc """
-  Builds the explicit Workbench configuration for its local BeamLens provider bridge.
+  The settings of the AI provider on this computer.
 
-  `client_registry/0` reads required reference-host settings, admits the listed
-  provider choices and validates a plain HTTP URL with a loopback host name.
-  Missing required settings raise; invalid supplied values return tagged
-  errors. Each successful call generates a private random capability for the
-  bridge registry. The caller owns its lifetime and must not publish the
-  returned capability or registry as diagnostics.
+  `client_registry/0` checks them. The address of the bridge must be local HTTP. A missing setting
+  raises; a wrong one returns an error. Each call makes a new secret for the bridge. Do not log it.
   """
 
   @app :wotex_lab_workbench

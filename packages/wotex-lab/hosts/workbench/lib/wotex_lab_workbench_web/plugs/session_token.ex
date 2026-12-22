@@ -1,10 +1,8 @@
 defmodule WotexLabWorkbenchWeb.Plugs.SessionToken do
   @moduledoc """
-  Issues a session token into the signed cookie session when none exists.
+  Gives a new browser a session token.
 
-  A present token is left untouched even when it is unknown or expired, so
-  a forged or stale token is shown as denied instead of being silently
-  replaced; `/session/new` drops the cookie session explicitly.
+  A token that is wrong or too old is kept, so that the page can say so. `/session/new` starts again.
   """
 
   @behaviour Plug

@@ -1,20 +1,14 @@
 defmodule WotexLabWorkbench.Observability.Scrape do
   @moduledoc """
-  Explicit operator-only HTTP/1 scrape listener, separate from the browser host.
+  The port where Prometheus reads the metrics.
 
-  The default `:local` transport fixes the address to IPv4 loopback; the
-  `:transport` option may instead carry the mutual-TLS remote profile admitted
-  by `WotexLabWorkbench.Observability.OperatorTransport`, with its bind address
-  and peer ranges. Only `GET /metrics` without query or body is admitted, using
-  one bounded Bearer credential. Only its SHA-256 is
-  retained in configuration. Cookies, URLs, forwarding headers and browser
-  sessions cannot authorize access. No CORS, HTTP/2, WebSocket or keepalive is
-  enabled. Eight connections, bounded headers and two-second socket waits bound
-  the listener; public PromEx collection also has its own two-second timeout.
+  It answers only `GET /metrics`, with a token. Only the SHA-256 of the token is kept. Cookies and the
+  session of a browser give no access.
 
-  The local transport is a trusted-local-operator profile; neither transport is
-  a tenant endpoint. It does not start PromEx, discover credentials or download
-  anything. The explicit host supervisor composes it with the collector.
+  `WotexLabWorkbench.Observability.OperatorTransport` decides who can connect. There can be eight
+  connections, each for one request, and a client that sends nothing for two seconds is disconnected.
+
+  It is meant for the operator, not for tenants. It does not start the collection of metrics.
   """
 
   @behaviour Plug

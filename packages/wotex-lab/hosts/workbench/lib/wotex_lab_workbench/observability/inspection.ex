@@ -1,27 +1,20 @@
 defmodule WotexLabWorkbench.Observability.Inspection do
   @moduledoc """
-  Explicit local-operator access to the activated host's metric history.
+  Lets the operator query the metrics of the Workbench from IEx.
 
-  `open/1` creates one temporary query gateway per calling process, with a
-  server-generated session identifier and the fixed `workbench` instance.
-  At most 32 scopes exist, and they expire or disappear on owner/history death.
-  The broker starts only with explicit local-history or durable-read
-  activation. Opening a scope performs no query, experiment, introspection or
-  model call.
+  `open/1` gives access to the process that calls it, for a short time. At most 32 can be open. It ends
+  if that process or the history ends. Opening it runs no query.
 
-  The `:source` option selects `:history` (the default), the volatile ETS
-  history, or `:durable`, the receiver configured through
-  `WotexLabWorkbench.Observability.DurableReader`. A durable scope binds that
-  reader's executor, so the receiver, database and response bounds come from
-  host configuration and the `workbench` instance label that the exporter
-  writes. A source the host did not activate is refused as
-  `inspection_source_unavailable`.
+  | `:source` | Reads |
+  | --- | --- |
+  | `:history`, the default | The history in memory |
+  | `:durable` | GreptimeDB, as set in `WotexLabWorkbench.Observability.DurableReader` |
 
-  This API is for a trusted in-VM operator. Browser sessions cannot open it:
-  there is deliberately no route, LiveView event or MCP tool forwarding here.
-  A browser session token or scrape credential must never authorize this
-  host-wide history. Remote/tenant access needs its independently admitted
-  authentication, ingress and isolation profile.
+  A source that is not on gives `inspection_source_unavailable`.
+
+  > #### Only for the operator {: .warning}
+  >
+  > These metrics are from all sessions. Do not add a page, event or tool that calls this for a browser.
   """
 
   use GenServer

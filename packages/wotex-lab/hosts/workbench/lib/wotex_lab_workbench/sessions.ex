@@ -1,20 +1,15 @@
 defmodule WotexLabWorkbench.Sessions do
   @moduledoc """
-  The host's session registry: random per-session tokens, expiry and command
-  admission.
+  Keeps the sessions of all browsers.
 
-  A session is opened by the HTTP layer, identified by a random token the
-  browser holds in a signed cookie, and verified again on every LiveView
-  mount and event. Expired or revoked sessions lose their room: the room
-  process is stopped through `Wotex.Lab.stop_child/3`, which discards every
-  granted decision and disposable Thing. Rooms are started only through
-  `admit/2` for a command that needs one; opening or verifying a session
-  starts nothing.
+  A session has a random token, which the browser keeps in a signed cookie. The token is checked when
+  a page opens and for each event.
 
-  Requests on this host return a bounded session error if the registry is
-  unavailable. An admission still waiting for a room rechecks both deadlines
-  and its caller before renewing the session. A timeout does not confirm
-  cleanup. Revocation and room shutdown stay queued after a caller leaves.
+  Opening a session starts nothing. `admit/2` starts a room when a command needs one, and renews the
+  session. When a session ends, its room stops, and all Things and decisions in it are gone.
+
+  If this process does not answer, the caller gets an error. A room that is being stopped is still
+  stopped if the caller goes away.
   """
 
   use GenServer

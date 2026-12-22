@@ -1,13 +1,15 @@
 defmodule WotexLabWorkbench.Experiments do
   @moduledoc """
-  The admitted experiment catalogue and its parameter admission.
+  The three experiments and their input.
 
-  Three Nx cookbook runs are offered: the checked-in thermal example, the
-  window-anomaly lane over the deterministic simulator, and the smart room
-  composed from disposable loopback Things. Parameters are typed, bounded and
-  admitted from strings without creating atoms; a select value maps through a
-  fixed table. Provenance names the fixture, dataset and model every run
-  reads so the Experiments view can show it before any number.
+  | Experiment | What it does |
+  | --- | --- |
+  | `thermal` | Calculates an example that is stored in the Lab |
+  | `window_anomaly` | Looks for unusual values in a simulated series |
+  | `smart_room` | Reads the Things of the room and proposes a new target |
+
+  Input comes from a form as text. It is checked against a type and limits and never becomes an atom.
+  Each experiment names its data and model, so that the page can show them before any result.
   """
 
   alias Wotex.Lab.Error

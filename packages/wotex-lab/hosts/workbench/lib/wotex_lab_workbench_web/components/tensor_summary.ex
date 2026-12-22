@@ -1,12 +1,8 @@
 defmodule WotexLabWorkbenchWeb.Components.TensorSummary do
   @moduledoc """
-  Presents tensor metadata and an already bounded value preview.
+  Shows the shape, type and units of a tensor, and a small part of its values.
 
-  The caller supplies layout, backend, feature order, shape, dtype, units and
-  quality alongside the preview's row, feature and element limits. Observed
-  and filled counts describe that preview rather than the full batch. This
-  component renders the summary without reading tensor storage or transferring
-  values from a numerical backend.
+  The counts of present and filled values are for that part, not for the whole tensor.
   """
 
   use Phoenix.Component

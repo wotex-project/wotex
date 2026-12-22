@@ -1,14 +1,10 @@
 defmodule WotexLabWorkbench.Provenance do
   @moduledoc """
-  Compile-time provenance of the Lab artifact this host was built against.
+  Says exactly what this Workbench was built from.
 
-  Everything here is read once while the host compiles: the Lab source tree
-  digest, the host lock digest, the exact dependency versions with their Hex
-  archive digests (path dependencies record `:missing` because a checkout is
-  not an archive), the fixture and model digests, the specification digests
-  and the Lab's own source cohort and source index. Nothing is read from the
-  filesystem or the network at runtime, and a host built from a workspace
-  checkout says so through `source_mode/0`.
+  It has digests of the Lab, the packages, the examples and the specifications. They are read when the
+  Workbench is compiled, not later. A package from this repository has no archive, so its digest is
+  `:missing`. `source_mode/0` says which kind of build it is.
   """
 
   alias Wotex.Lab.Documentation

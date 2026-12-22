@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbench.Observability.PromEx do
   @moduledoc """
-  Explicit PromEx reference for the Workbench Lab instance.
+  Collects the metrics of the Lab with PromEx.
 
-  Only the reviewed catalogue plugin is activated. There is no Grafana agent,
-  dashboard upload, self-HTTP listener or runtime dependency download. Raw
-  BEAM/Phoenix/LiveView introspection is not enabled by this custom-metric
-  cohort; its separate host-wide admission remains required before activation.
+  Only the plugin with the Lab metrics is on. It uploads no dashboard and opens no port. The PromEx
+  plugins for the BEAM, Phoenix and LiveView are off.
   """
 
   use PromEx, otp_app: :wotex_lab_workbench

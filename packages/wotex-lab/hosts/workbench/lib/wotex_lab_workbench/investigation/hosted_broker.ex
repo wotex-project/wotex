@@ -1,12 +1,12 @@
 defmodule WotexLabWorkbench.Investigation.HostedBroker do
   @moduledoc """
-  Owns isolated hosted BeamLens workers and their loopback capabilities.
+  Runs the questions of tenants, each in its own program.
 
-  There is no queue. At most eight one-request worker VMs run for the host;
-  tenant concurrency and rate admission happen before this boundary. Owner
-  death, timeout and explicit cancellation terminate the task invoking the
-  native custodian. Provider and metric-query capabilities exist only while
-  their request is active and each has an eight-call ceiling.
+  At most eight run at once, and there is no queue. The limits per tenant are checked before. If the
+  caller ends, cancels or waits too long, the program is stopped.
+
+  While it runs, the program can call the provider and the metrics eight times each. After that, its
+  access is gone.
   """
 
   use GenServer

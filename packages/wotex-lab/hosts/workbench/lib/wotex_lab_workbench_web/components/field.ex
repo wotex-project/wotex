@@ -1,12 +1,9 @@
 defmodule WotexLabWorkbenchWeb.Components.Field do
   @moduledoc """
-  Renders labelled text, number, select and textarea controls.
+  A labelled field: text, number, list or text area.
 
-  The supplied id links the label, help and error text to the control through
-  standard HTML and ARIA attributes. Select options retain caller order and
-  compare their string representations with the selected value. Browser
-  constraints such as `maxlength` and `required` aid input; the receiving
-  server still validates submitted values and owns error classification.
+  The label, help and error belong to the field for screen readers too. `required` and `maxlength` only
+  help the user; the server must check the value again.
   """
 
   use Phoenix.Component

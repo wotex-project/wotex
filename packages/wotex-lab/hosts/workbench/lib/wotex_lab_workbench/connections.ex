@@ -1,10 +1,10 @@
 defmodule WotexLabWorkbench.Connections do
   @moduledoc """
-  Room-owned bindings for the reference smart-room process.
+  The connections between Things and the smart-room experiment.
 
-  Configuration selects only already admitted reference affordances. It performs
-  no read, transport startup or Action dispatch. The room serializes mutations;
-  a draft's revision cannot replace a newer binding.
+  A user chooses which Property or Action each input of the experiment uses. Only those that fit can be
+  chosen. Changing a connection reads and writes nothing. A form that was opened before another change
+  cannot overwrite it.
   """
 
   alias Wotex.Form

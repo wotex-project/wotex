@@ -1,14 +1,11 @@
 defmodule WotexLabWorkbench.Investigation.Broker do
   @moduledoc """
-  Owner-bound admission and cancellation for the single trusted-host BeamLens
-  investigation.
+  Runs one question at a time, for at most 30 seconds.
 
-  There is no queue. One request runs at a time for at most 30 seconds. Caller
-  death, explicit cancellation, timeout and normal completion all kill the
-  worker, clear supplied run context and replace BeamLens's static operator and
-  coordinator so neither conversation nor queued work survives. A completed
-  result carries the evidence digests the investigation received, read from
-  `ContextStore.evidence/0` before the context is cleared.
+  There is no queue. When a question ends, for any reason, its process is stopped and its data removed.
+  The processes of BeamLens are also replaced, so that nothing is left for the next question.
+
+  An answer includes the digests of the data that the model received.
   """
 
   use GenServer

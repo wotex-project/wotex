@@ -1,15 +1,15 @@
 defmodule WotexLabWorkbench.Preview do
   @moduledoc """
-  Bounded browser previews of tensors and timeseries.
+  Makes tensors and series small enough for a browser.
 
-  The server limits before anything is transferred: at most 100 rows and 32
-  columns of a batch, and at most 2,000 points per series. Downsampling is
-  min-max bucketing over fixed intervals: every bucket keeps its minimum and
-  maximum in input order, with gap sentinels before, between and after those
-  extrema as needed. Missing stretches may coalesce, but no retained line
-  crosses an omitted gap. Missing, masked-out and nonfinite
-  values are labelled as such and never rendered as zero. Full tensors are
-  never copied to host lists beyond the preview window.
+  | Kind | Limit |
+  | --- | --- |
+  | Table | 100 rows and 32 columns |
+  | Series | 2,000 points |
+
+  A long series is divided into parts, and each part keeps its lowest and highest value. Gaps stay
+  visible, although several can become one. Missing and not finite values are named and never shown as
+  zero.
   """
 
   alias Wotex.Lab.Error

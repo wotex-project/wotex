@@ -1,13 +1,9 @@
 defmodule WotexLabWorkbench do
   @moduledoc """
-  The reference Phoenix LiveView workbench host for `wotex_lab`.
+  The Workbench: a web page to try the Lab.
 
-  The host owns its endpoint, PubSub, one explicit `Wotex.Lab` instance and
-  the optional formal profile. It consumes the Lab and the WoTEx profile
-  packages through public APIs only; nothing in the Lab library starts
-  because this application exists. Every experiment, disposable Thing and
-  simulated effect belongs to a session room that a server-admitted command
-  started and that expires with the browser session.
+  It uses only public functions of the WoTEx packages. A user's experiments and Things are in a
+  room, which belongs to the browser session and ends with it.
   """
 
   @version Mix.Project.config()[:version]

@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbench.Chart do
   @moduledoc """
-  Closed renderer-neutral charts with missing-aware server-side SVG geometry.
+  Describes a chart and calculates its SVG.
 
-  Admission accepts only line, area or point marks, scalar quantitative axes
-  and bounded inline data. `new/1` returns structured refusals
-  before rendering. No caller expression, selection, URL or arbitrary renderer
-  configuration survives normalization. Area marks use a zero baseline.
+  A chart can have lines, areas or points. `new/1` checks everything first and returns an error if it
+  is wrong. A missing value leaves a gap. An area starts at zero.
   """
 
   alias Wotex.Lab.Error

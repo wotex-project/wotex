@@ -1,38 +1,20 @@
 defmodule WotexLabWorkbench.Observability.Otlp do
   @moduledoc """
-  Closed Workbench activation of the base library's OTLP exporter.
+  Sends traces and errors to GreptimeDB with OpenTelemetry.
 
-  `configure/2` admits the exact local receiver base URL
-  `http://127.0.0.1:<port>/v1/otlp`, without query, fragment or userinfo, and
-  an optional database identifier admitted by
-  `Wotex.Lab.Metrics.Retention.database/1`. `configure_hosted/4` separately
-  admits an authenticated hosted receiver: an exact HTTPS base URL ending in
-  `/v1/otlp`, an audience that is exactly that URL's origin, the same optional
-  database and an optional private CA certificate path. `child_options/1`
-  builds the `Wotex.Lab.Otlp.Exporter` options for the host: service instance
-  `workbench`, both signals, a five-second interval and deadline, 512 buffered
-  records per signal and 256 records per request, writing through
-  `Wotex.Lab.Otlp.GreptimeSink`. The exporter observes the Lab spans of every
-  session on this host; its records carry closed vocabularies only.
+  `configure/2` is for `http://127.0.0.1:<port>/v1/otlp`. `configure_hosted/4` is for another computer
+  over HTTPS; its audience must be the origin of the address. `child_options/1` returns the options
+  for `Wotex.Lab.Otlp.Exporter`. It sends every five seconds and keeps at most 512 records of each
+  kind.
 
-  The local profile sends no credential. The hosted profile writes through the
-  hosted destination policy of `Wotex.Lab.Metrics.ReqSink`, so every export
-  re-resolves the receiver, refuses private, link-local, metadata, multicast
-  and mixed answers, pins one public peer and verifies the original hostname
-  through TLS. Its Bearer credential is read from `WOTEX_LAB_OTLP_TOKEN` for
-  every write and never enters options or exporter state. It must be a 43–128
-  character URL-safe token that differs from the query credentials
-  `WOTEX_LAB_GREPTIME_QUERY_TOKEN`, `WOTEX_LAB_METRICS_TOKEN` and
-  `WOTEX_LAB_METRICS_QUERY_TOKEN` and from the administrative credential
-  `WOTEX_LAB_GREPTIME_ADMIN_TOKEN`; otherwise the batch fails as
-  `credential_unavailable`.
+  The traces are from all sessions. They contain only fixed words, no values or names of Things.
 
-  `WOTEX_LAB_OTLP_URL` and optional `WOTEX_LAB_OTLP_DATABASE` select the local
-  profile at boot. `WOTEX_LAB_OTLP_PROFILE=hosted` additionally requires
-  `WOTEX_LAB_OTLP_AUDIENCE` and the token, and accepts
-  `WOTEX_LAB_OTLP_CA_CERTFILE`. Neither profile needs PromEx or history
-  activation. Hosted source is not proof of a running receiver or of retained
-  records.
+  For another computer, the token is read from `WOTEX_LAB_OTLP_TOKEN` for each request and not kept. If
+  it is the same as a token for queries or administration, the records are lost with
+  `credential_unavailable`. `Wotex.Lab.Metrics.ReqSink` refuses private addresses and checks the
+  certificate.
+
+  Metrics do not need to be on. The settings are in the operations page of the Workbench.
   """
 
   alias Wotex.Lab.{Error, Options}

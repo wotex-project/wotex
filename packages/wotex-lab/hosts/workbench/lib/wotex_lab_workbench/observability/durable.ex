@@ -1,21 +1,16 @@
 defmodule WotexLabWorkbench.Observability.Durable do
   @moduledoc """
-  Closed configuration for the optional GreptimeDB remote-write exporter.
+  The settings for sending metrics to GreptimeDB.
 
-  The default endpoint is an exact IPv4-loopback HTTP path. The separately
-  selected hosted profile requires HTTPS, an exact audience origin and Bearer
-  authentication. Every hosted write is resolved and pinned by
-  `Wotex.Lab.Metrics.ReqSink`; private, link-local, metadata, multicast and
-  mixed public/private DNS answers are refused and TLS peer/hostname checks
-  remain enabled.
-  When bearer authentication is selected, only a fixed environment reference
-  enters supervision; the token is resolved inside each disposable export
-  worker and is never retained in application or bridge state.
+  By default, the server is on this computer. The hosted profile needs HTTPS, an audience and a token;
+  `Wotex.Lab.Metrics.ReqSink` refuses private addresses and checks the certificate.
 
-  `put_database/2` optionally selects a provisioned database, such as one
-  created by `WotexLabWorkbench.Observability.Provisioning` with a retention
-  TTL. Each write then carries `x-greptime-db-name`; without it GreptimeDB
-  writes to `public`, whose retention the Lab does not provision.
+  The settings have only the name of the variable with the token. The process that sends the metrics
+  reads it each time.
+
+  `put_database/2` chooses a database, for example one from
+  `WotexLabWorkbench.Observability.Provisioning`. Without it, GreptimeDB uses `public`, and the Lab does
+  not set how long values stay there.
   """
 
   alias Wotex.Lab.{Error, Options}

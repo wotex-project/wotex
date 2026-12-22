@@ -1,15 +1,12 @@
 defmodule WotexLabWorkbenchWeb.Components.PromptComposer do
   @moduledoc """
-  Renders the optional investigation prompt and cancellation controls.
+  The field for a question to the AI model.
 
-  The textarea advertises a 512-character browser limit and is disabled by
-  default. The caller supplies the availability reason and running state.
-  Submissions emit `ask`; cancellation emits `cancel_investigation`. The
-  receiving LiveView enforces its own admission and size limits. Neither
-  rendering nor submitting this form grants approval for an Action. An
-  available `disclosure` from `WotexLabWorkbench.Investigation.Disclosure` is
-  shown before the question: whether data leaves this host, its destinations,
-  the bounded content sent and what is not sent.
+  It sends `ask` or `cancel_investigation`. The LiveView checks the question again. The field is off
+  unless the caller turns it on, and then shows the reason.
+
+  With `disclosure`, it says before the question whether data leaves this computer, where it goes and
+  what is sent.
   """
 
   use Phoenix.Component

@@ -1,17 +1,14 @@
 defmodule WotexLabWorkbench.Runs.SmartRoom do
   @moduledoc """
-  The smart-room cycle split at the authorization seam.
+  The smart-room experiment, in two parts.
 
-  `run/2` resolves the room's configured Property bindings, then reads them through the
-  runtime, exchanges the observations over the continuum channel, encodes one
-  Nx row, evaluates the public room rule `Wotex.Lab.SmartRoom.Scenario.target/2`,
-  decodes an inert `setTarget` proposal and asks the room policy for a
-  decision. It stops there: a granted decision is presented for explicit
-  approval and nothing is dispatched. `dispatch/3` executes one approved
-  decision through `Wotex.Lab.SmartRoom.Policy.dispatch/4`, which refuses a
-  replayed, expired, revoked or stale approval, records the result on the
-  channel and reads the target afterwards. An attempted dispatch is terminal
-  even if recording or readback fails; its Action cannot be retried.
+  `run/2` reads the Things, sends the values over the Continuum channel, calculates with Nx and applies
+  `Wotex.Lab.SmartRoom.Scenario.target/2`. The result is a proposed `setTarget` Action. If the rules
+  allow it, the run stops there and waits for the user.
+
+  `dispatch/3` does the Action after approval. `Wotex.Lab.SmartRoom.Policy.dispatch/4` refuses it if it is
+  old, withdrawn or was done before. Afterwards the target is read again. Once an Action was tried, it
+  is never tried again, also if a later step failed.
   """
 
   alias Wotex.{DataSchema, ThingDescription}

@@ -1,20 +1,15 @@
 defmodule WotexLabWorkbench.Control.Ledger do
   @moduledoc """
-  The bounded idempotency identities of one room's HTTP control mutations.
+  Remembers which HTTP requests a room has already done.
 
-  A room keeps one ledger in its own state, so the ledger lives and ends with
-  the session room. An identity binds a caller-chosen `Idempotency-Key` to the
-  SHA-256 fingerprint of the admitted operation and to the retained outcome of
-  the room command that ran under it. `check/3` classifies a dequeued mutation
-  as new, a replay of the retained outcome, or a refused key reuse; `retain/4`
-  records an executed outcome. The ledger never evicts an identity: once it
-  holds `capacity/0` identities, `check/3` refuses every new key, so an old key
-  can never be accepted a second time while the room lives.
+  An `Idempotency-Key` belongs to one request. `check/3` says whether a request is new, the same as
+  before, or a different request with an old key, which is an error. `retain/4` keeps the result.
 
-  A retained successful outcome keeps only the run identifier. Replays read the
-  run again from the room and therefore report its current state. The
-  `WotexLabWorkbench.Control` module owns admission and projection; the room
-  owns execution. This module performs no I/O and starts no process.
+  A key is never forgotten while the room exists. When `capacity/0` keys are used, every new key is
+  refused. Forgetting an old one could run its request twice.
+
+  For a success, only the ID of the run is kept. A repeated request therefore returns the current
+  state of the run.
   """
 
   alias Wotex.Lab.Error

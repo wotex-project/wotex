@@ -1,7 +1,6 @@
 defmodule WotexLabWorkbenchWeb.Router do
   @moduledoc """
-  Routes: one persistent Workbench LiveView, the generated token
-  stylesheet, session reset and the bounded evidence report.
+  The addresses of the Workbench: pages, downloads, the documentation and the HTTP API.
   """
 
   use WotexLabWorkbenchWeb, :router

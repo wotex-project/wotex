@@ -1,14 +1,10 @@
 defmodule WotexLabWorkbench.Documentation.SearchAdapter do
   @moduledoc """
-  Adds the canonical DocShell records to Phoenix Assets' pinned Pagefind tree.
+  Makes the search index of the documentation with Pagefind.
 
-  Pagefind remains the browser index. `search-records.json` is the complete
-  renderer-neutral machine corpus used for parity and downstream consumers.
-
-  If another VM occupies a temporary directory, the builder can try up to
-  three fresh names. Each attempt repeats the executable version check.
-  Indexing runs at most once. Filter tables and values are ordered before
-  the browser assets and their digests become part of the site.
+  It also writes `search-records.json`, with everything that can be found, for other programs. The order
+  is fixed, so that the same content gives the same files. If another build uses the same temporary
+  directory, up to three names are tried.
   """
 
   alias WotexLabWorkbench.Documentation.PagefindIndex

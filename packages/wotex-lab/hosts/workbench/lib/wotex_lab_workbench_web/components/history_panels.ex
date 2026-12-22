@@ -1,13 +1,9 @@
 defmodule WotexLabWorkbenchWeb.Components.HistoryPanels do
   @moduledoc """
-  Renders the explicit history query form and the supplied saved-panel results.
+  Shows the form and charts for the saved metric panels.
 
-  Submitting `load_history` requests one closed range for the saved or
-  previewed arrangement. The LiveView queries the session room through
-  `WotexLabWorkbench.HistoryPanels`; rendering performs no query. Each panel
-  states its aggregation, status, freshness, shown and total label sets,
-  history markers and query digests. Charts keep missing steps as gaps, and a
-  panel without captured series says so instead of drawing zero.
+  The form sends `load_history`. `WotexLabWorkbench.HistoryPanels` runs the query. Each chart says how new
+  its values are and how many lines exist. A missing step is a gap, and a panel without values says so.
   """
 
   use Phoenix.Component

@@ -1,12 +1,9 @@
 defmodule WotexLabWorkbenchWeb.Components.Insights do
   @moduledoc """
-  Renders explicit analysis controls and the supplied Explorer result for a run.
+  Shows the form and result for the analysis of a run.
 
-  Submitting `inspect_run` requests a series, event-time range and chart mark.
-  The LiveView admits that request through `WotexLabWorkbench.Insights`.
-  Rendering performs no native analysis. Results expose source and query
-  digests, backend identity, preview truncation and separate observed, missing
-  and nonfinite counts; an empty selection is not presented as a measured zero.
+  The form sends `inspect_run`. `WotexLabWorkbench.Insights` does the work. The result counts present,
+  missing and not finite values separately. An empty selection is not shown as zero.
   """
 
   use Phoenix.Component

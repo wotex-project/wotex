@@ -1,7 +1,6 @@
 defmodule WotexLabWorkbench.Runs.WindowAnomaly do
   @moduledoc """
-  Runs the window-anomaly lane and derives bounded series from the simulated
-  stream and the encoded window.
+  Runs the experiment that looks for unusual values, and makes its charts.
   """
 
   alias Wotex.Lab.Examples.WindowAnomaly

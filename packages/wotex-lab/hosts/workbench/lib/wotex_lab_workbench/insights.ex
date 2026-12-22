@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbench.Insights do
   @moduledoc """
-  Server admission for interactive analysis of an already-owned run.
+  Analyses a run for the page.
 
-  The caller supplies the session-owned run, never a browser-selected instance.
-  Controls select a series, inclusive event-time range and line/point/area mark.
-  The shared optional Lab analytics profile computes summaries in Explorer;
-  this adapter only admits form values and builds the closed chart descriptors.
+  It checks the series, time range and kind of chart from the form. `Wotex.Lab.Analytics` then does the
+  calculation with Explorer. The caller passes the run, so that a browser can only see its own.
   """
 
   alias Plug.Conn.Query

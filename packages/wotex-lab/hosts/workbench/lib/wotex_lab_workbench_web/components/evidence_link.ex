@@ -1,11 +1,8 @@
 defmodule WotexLabWorkbenchWeb.Components.EvidenceLink do
   @moduledoc """
-  Renders an evidence destination with its optional digest visible beside the label.
+  A link to evidence, with its digest.
 
-  Labels and digests are escaped text, and the optional download attribute
-  requests browser download behavior. The caller owns destination admission and
-  digest verification. Displaying a digest neither fetches the target nor
-  establishes that its content matches the digest.
+  The digest is only shown. This component does not check that the file matches it.
   """
 
   use Phoenix.Component

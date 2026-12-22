@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbenchWeb.SessionController do
   @moduledoc """
-  Resets the browser cookie session and redirects to the Workbench entry point.
+  Starts again with a new session.
 
-  The following request passes through normal session admission. This action
-  drops browser session state; it does not directly revoke a server-side room
-  or stop a run. Server-owned session expiry and resource cleanup remain with
-  `WotexLabWorkbench.Sessions` and the owning room.
+  It clears the cookie and opens the first page. The old room is not stopped at once; it ends when the
+  old session expires.
   """
 
   use WotexLabWorkbenchWeb, :controller

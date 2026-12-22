@@ -1,17 +1,11 @@
 defmodule WotexLabWorkbench.Investigation.Answer do
   @moduledoc """
-  Converts BeamLens terminal results into a small escaped-presentation model.
+  Turns the answer of BeamLens into text for the page.
 
-  It preserves the dependency's fact/hypothesis split, admits no model-supplied
-  URL and never emits an Action or approval payload.
+  Each finding must name the digest of data that the model really received. A finding without one, or with
+  an unknown one, is not shown, and the answer says why. If none is left, the status is `unsupported`.
 
-  A finding is presented only when its context, observation or hypothesis cites
-  at least one `sha256:` digest and every cited digest is in the result's
-  `:evidence`, the digests the investigation actually received. A finding that
-  cites nothing, or cites a digest no callback returned, is withheld: its text
-  is not shown and the missing evidence states why. When every finding is
-  withheld the status is `unsupported`. Cited digests are listed as sources
-  without links, because a query digest has no page of its own.
+  Links from the model are removed. An answer never contains an Action.
   """
 
   @max_notifications 8

@@ -1,21 +1,12 @@
 defmodule WotexLabWorkbench.Observability.Supervisor do
   @moduledoc """
-  Explicit host-owned PromEx activation. No public listener, database, polling
-  of application internals or model service starts here. The normalized relay
-  follows the collector in a one-for-all lifecycle; neither can outlive its host.
-  Optional local history shares that lifecycle: a restart discards the whole
-  volatile cohort, not just its sampler. Browser sessions cannot activate it.
-  `:scrape` separately admits an authenticated loopback-only operator listener.
-  `:durable` adds one bounded local or explicitly pinned hosted GreptimeDB
-  exporter; when history is also active that exporter is its sole writer, so
-  no capture is duplicated. `:durable_query` admits
-  `WotexLabWorkbench.Observability.DurableReader` options, so inspection scopes
-  can also read the configured durable receiver. `:query` adds the loopback operator
-  query listener after the history cohort; it needs history or durable reads
-  and a credential distinct from `:scrape`.
-  `:hosted` adds the digest-only tenant registry, TLS listener and isolated
-  investigation broker. It requires durable reads and never exposes the
-  host-wide volatile history.
+  Starts everything that collects, stores or serves metrics.
+
+  If one of these processes fails, all of them restart, and the history in memory is lost. A browser
+  session cannot start any of them. `WotexLabWorkbench.Application` lists the options.
+
+  If both the history and the exporter to GreptimeDB run, only the exporter takes samples, so that
+  none is taken twice. Tenants never see the history of the Workbench.
   """
 
   use Supervisor

@@ -1,12 +1,9 @@
 defmodule WotexLabWorkbenchWeb.AssetController do
   @moduledoc """
-  Serves the design-system stylesheet generated from
-  `Wotex.Lab.DesignSystem.stylesheet/0` plus admitted token overrides.
+  Serves the CSS of the design system and the files of the documentation.
 
-  Overrides come from the host configuration `:token_overrides`, a map of
-  token name to CSS value; names must exist in the design system's token
-  set and values are restricted to a conservative character class, so the
-  stylesheet never carries arbitrary text.
+  You can change colours and sizes with `:token_overrides` in the configuration, a map from name to
+  value. Unknown names and wrong values are ignored.
   """
 
   use WotexLabWorkbenchWeb, :controller

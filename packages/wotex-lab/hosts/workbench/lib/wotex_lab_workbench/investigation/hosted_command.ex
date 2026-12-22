@@ -1,12 +1,11 @@
 defmodule WotexLabWorkbench.Investigation.HostedCommand do
   @moduledoc """
-  Verifies and invokes the isolated hosted-investigation artifacts.
+  Runs the program that answers one question of a tenant.
 
-  The native custodian, Escript runtime and worker archive are each admitted by
-  an absolute path and full SHA-256 digest. Every request runs from a new
-  private directory with a scrubbed environment. The native custodian owns the
-  worker process group, bounds wall time, output, resident memory, descendants
-  and file descriptors, and reports success only after cleanup.
+  It needs three files: the runner, `escript` and the worker. Each has a full path and SHA-256, which
+  are checked. Every question gets a new private directory, and none of the Workbench's environment
+  variables. The runner limits time, output, memory, processes and files, and reports success only
+  after everything has stopped.
   """
 
   alias Wotex.Lab.{Error, Options}

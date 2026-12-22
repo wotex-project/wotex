@@ -1,13 +1,9 @@
 defmodule WotexLabWorkbench.Investigation.BeamlensSupervisor do
   @moduledoc """
-  Bounded BeamLens 0.3.1 tree for one admitted operator.
+  Starts BeamLens with a limit of eight turns.
 
-  BeamLens does not propagate documented per-run iteration options to its
-  static processes. This composition uses its public building blocks so the
-  coordinator and operator both carry the real eight-turn limit. Reset replaces
-  both processes, cancelling queued/current work and discarding conversation.
-  The default skill is the trusted-local WoTEx skill. The hosted Escript may
-  select the hosted skill inside its isolated, one-request VM.
+  BeamLens 0.3.1 ignores this limit in the processes that it starts itself, so they are started here.
+  A reset replaces them and forgets the conversation.
   """
 
   use Supervisor

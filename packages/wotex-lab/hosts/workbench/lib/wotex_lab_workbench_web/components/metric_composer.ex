@@ -1,8 +1,9 @@
 defmodule WotexLabWorkbenchWeb.Components.MetricComposer do
   @moduledoc """
-  Compact source-labelled query/result and pin inspection on the workbench.
-  Rendering performs no query. Only the server-supplied executed result can be
-  pinned; the browser submits catalogue/range identifiers and a bounded title.
+  The form for a metrics query, its result and the details of a pin.
+
+  Showing it runs no query. The browser sends only the metric, range and title. Only a result that the
+  server has can be pinned.
   """
   use Phoenix.Component
 

@@ -1,12 +1,8 @@
 defmodule WotexLabWorkbenchWeb.Components.AnswerBlock do
   @moduledoc """
-  Presents an admitted investigation answer as facts, hypotheses and evidence gaps.
+  Shows the answer of the AI model: facts, guesses and what is missing.
 
-  The supplied answer includes provider and model identity, a suggested next
-  check and optional source links. HEEx escapes the answer text; it is not
-  interpreted as Markdown or executable content. The caller admits source
-  destinations before rendering; a source without a destination renders as
-  text. This component neither calls a model nor executes the suggested check.
+  The text is escaped and never read as Markdown or HTML. A source without a link is shown as text.
   """
 
   use Phoenix.Component

@@ -1,10 +1,9 @@
 defmodule WotexLabWorkbench.Documentation do
   @moduledoc """
-  Loads the inert, release-built documentation site used by public routes.
+  Provides the documentation that the Workbench shows.
 
-  Runtime never resolves Git revisions, compiles documentation or fetches a
-  source. A validated DocShell site is either supplied directly by a host test
-  or read from the release's bounded safe-term artifact.
+  It is built before the release and only read here. A damaged file is refused. Nothing is built or
+  downloaded while the Workbench runs.
   """
 
   @maximum_site_bytes 256 * 1_024 * 1_024

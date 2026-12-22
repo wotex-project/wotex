@@ -1,14 +1,9 @@
 defmodule WotexLabWorkbench.Observability.Sampler do
   @moduledoc """
-  Explicit, single-writer PromEx-to-ETS history sampling for the local operator.
+  Takes a sample of the metrics every five seconds.
 
-  One capture is in flight at a time. The next periodic tick is scheduled
-  after completion, with no queued catch-up samples. Defaults to five seconds
-  (admitted interval 1–60 seconds). No database sink, listener, browser scope
-  or model call is inferred. Failed attempts consume sequence numbers so a
-  later successful history row exposes the gap (or a collector restart's reset);
-  failure is never a zero. Operator calls are serialized; callers must bound
-  their own concurrency. This API is not exposed to telemetry or HTTP callers.
+  You can choose 1 to 60 seconds. The next sample is planned after the previous one is done, so they
+  never pile up. A failed sample is counted and leaves a visible gap, not a zero.
   """
 
   use GenServer

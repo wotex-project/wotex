@@ -1,26 +1,25 @@
 defmodule WotexLabWorkbench.Room do
   @moduledoc """
-  One session's disposable room under the host's Lab instance.
+  The room of one session.
 
-  A room starts three explicitly selected Thing owners (thermostat, energy meter
-  and actuator), using Reference Things or an admitted Modbus room profile,
-  under the instance's `:things` role. It also starts a session Directory, a continuum channel with a simulated cloud host, and
-  a smart-room policy that allows the `operator` principal only. Every run,
-  granted decision, dataset export and formal result lives here and vanishes
-  when the room stops. The room dispatches nothing on its own: a granted
-  decision waits for `approve/3`, which the policy checks again at that
-  moment. Runs are synchronous and bounded; the room refuses more than its
-  run, dataset and Thing capacities.
+  A room has:
 
-  Each room also owns a catalogue collector attributed to the room process
-  and a bounded history of its snapshots. Only events emitted by the room, by
-  processes it started or by tasks it awaits reach that collector; Things and
-  shared processes started under the host instance are not attributed. The
-  room captures a snapshot after each run or approval and every five seconds,
-  keeping at most 120 snapshots and 1 MiB. The history is bound to a random
-  per-room instance identifier, so a query scoped to another room is refused.
-  `history/1` returns the history binding for trusted host queries. The
-  collector, history and snapshots are discarded with the room.
+  - a thermostat, an energy meter and an actuator, simulated or on a Modbus device;
+  - a Directory;
+  - a Continuum channel to a simulated cloud;
+  - rules that allow only the user `operator`;
+  - all runs, decisions, captures and formal results.
+
+  Everything is lost when the room stops. The room never does an Action by itself: a decision waits
+  for `approve/3`, and the rules are checked again at that moment. Runs happen one after another.
+  When there are too many runs, captures or Things, the next one is refused.
+
+  ## Metrics
+
+  The room also collects its own metrics: those of the room, of processes that it started and of tasks
+  that it waits for. The Things are not included. A sample is taken every five seconds and after each
+  run or approval. At most 120 samples and 1 MiB are kept. `history/1` gives access to them. Each room
+  has a random ID, so that a query for another room is refused.
   """
 
   use GenServer

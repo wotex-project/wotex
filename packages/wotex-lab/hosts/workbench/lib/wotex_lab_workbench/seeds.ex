@@ -1,10 +1,8 @@
 defmodule WotexLabWorkbench.Seeds do
   @moduledoc """
-  Reads the generated reference-room seed without starting a room or executing code.
+  Reads the start values of the simulated Things.
 
-  `mix seed` owns generation from `priv/seeds.exs`. The release consumes only
-  bounded JSON. Missing or invalid data refuses room startup; it never supplies
-  fallback Things, readings, Runs or metrics.
+  `mix seed` makes the file from `priv/seeds.exs`. If it is missing or wrong, a room does not start.
   """
 
   alias Wotex.Lab.Error

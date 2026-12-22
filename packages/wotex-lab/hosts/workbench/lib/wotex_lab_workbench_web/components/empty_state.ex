@@ -1,11 +1,9 @@
 defmodule WotexLabWorkbenchWeb.Components.EmptyState do
   @moduledoc """
-  Renders explanatory states when a view has no result or an operation fails.
+  Shows that there is nothing yet, or that something failed.
 
-  Empty states contain a title, optional description and an action slot.
-  Error states use an alert region and render the supplied code and message as
-  escaped text. The caller selects a useful next action and supplies bounded,
-  public diagnostics; this component does not inspect exceptions or retry work.
+  You can add a button for the next step. An error is announced to screen readers. Pass only text that
+  the user may see.
   """
 
   use Phoenix.Component

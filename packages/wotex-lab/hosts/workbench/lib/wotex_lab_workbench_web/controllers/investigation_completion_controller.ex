@@ -1,7 +1,6 @@
 defmodule WotexLabWorkbenchWeb.InvestigationCompletionController do
   @moduledoc """
-  Loopback-only, non-streaming OpenAI-compatible bridge from BeamLens/BAML to
-  the explicitly selected WoTEx investigation provider.
+  Passes requests of BeamLens to the chosen AI provider. It works only from this computer.
   """
 
   use WotexLabWorkbenchWeb, :controller

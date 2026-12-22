@@ -1,21 +1,18 @@
 defmodule WotexLabWorkbench.Control.Limits do
   @moduledoc """
-  Host-owned rate and concurrency admission for HTTP control mutations.
+  Limits how many changes come in over HTTP.
 
-  The application starts this process only when the operator replaced the
-  default `control_mutations: false` value with a limit list. `configure/1`
-  validates that list: `max_requests` admissions per session in a fixed
-  `window_ms` window, `session_concurrency` mutations in flight per session,
-  `host_concurrency` in flight across the host and up to eight extra exact
-  `origins`. Unknown or duplicate keys and out-of-range values are refused.
+  It runs only if the operator turned on `control_mutations`. `configure/1` checks the settings:
 
-  `acquire/2` admits one mutation for a verified session identifier and
-  monitors the calling request process; `release/2` or that process's exit
-  frees the slot. A refused acquisition returns `rate_limited` with the
-  remaining window in `details.retry_after_ms`, or `concurrency_limited`.
-  Admission counts are kept per live window only, so an idle session's entry
-  is discarded when its window ends. The process never reads a session, room
-  or request body.
+  | Key | Meaning |
+  | --- | --- |
+  | `max_requests`, `window_ms` | Changes of one session in a period |
+  | `session_concurrency` | Changes of one session at once |
+  | `host_concurrency` | Changes of all sessions at once |
+  | `origins` | Up to eight more permitted origins |
+
+  `acquire/2` takes a place, and `release/2` gives it back. If the request ends without that, the place
+  is free again too. An error is `concurrency_limited`, or `rate_limited` with `retry_after_ms`.
   """
 
   use GenServer

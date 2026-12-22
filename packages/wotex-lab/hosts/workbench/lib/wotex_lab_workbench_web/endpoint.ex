@@ -1,8 +1,9 @@
 defmodule WotexLabWorkbenchWeb.Endpoint do
   @moduledoc """
-  The host endpoint: local static assets only, bounded request bodies and
-  frames counted by `WotexLabWorkbenchWeb.Plugs.BodyReader`, a signed cookie session with strict same-site and secure flags in
-  production, and the LiveView socket. No CDN, no long polling.
+  The web server of the Workbench.
+
+  It serves only local files and limits the size of requests. The cookie is signed and, in production,
+  sent only over HTTPS. LiveView uses a WebSocket, without long polling.
   """
 
   use Phoenix.Endpoint, otp_app: :wotex_lab_workbench

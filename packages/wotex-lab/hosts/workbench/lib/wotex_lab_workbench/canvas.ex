@@ -1,10 +1,9 @@
 defmodule WotexLabWorkbench.Canvas do
   @moduledoc """
-  Bounded presentation of a session's Things and smart-room wiring.
+  Prepares the Things and connections for the board.
 
-  Only explicit Property read or observation receipts supply values. Simulator state is not
-  presented as an observation. Edges describe the admitted experiment wiring;
-  moving or selecting them never changes a Form, a query or Action authority.
+  A value is shown only after a read or observation. The state inside a simulator is not shown, since
+  nobody measured it. Moving or selecting something changes nothing in the room.
   """
 
   alias WotexLabWorkbench.{Connections, ThingProperties, ThingReadings}

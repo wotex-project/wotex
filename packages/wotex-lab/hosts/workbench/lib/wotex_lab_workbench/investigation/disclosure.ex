@@ -1,22 +1,18 @@
 defmodule WotexLabWorkbench.Investigation.Disclosure do
   @moduledoc """
-  States where trusted-local investigation data goes before a question is asked.
+  Says where the data goes before the user asks a question.
 
-  The statement follows the explicitly selected provider. With
-  `:codex_then_ollama`, requests first go to the Codex service through the
-  signed-in ChatGPT-plan account, so data leaves this host. The configured
-  Ollama fallback follows. With `:ollama`, data stays on this host only when the
-  configured Ollama base URL is plain HTTP on a loopback host; any other
-  endpoint is disclosed as leaving the host. Without a selected provider there
-  is nothing to disclose and the composer stays disabled.
+  | Provider | Statement |
+  | --- | --- |
+  | `:codex_then_ollama` | Data leaves this computer and goes to Codex, and then maybe to Ollama |
+  | `:ollama` | Data stays here only if Ollama has a local HTTP address |
+  | None | Nothing to say; the user cannot ask |
 
-  Either provider can receive the same bounded content: the question, the fixed
-  skill and BeamLens operator instructions with catalogue metadata, the closed
-  current and baseline run summaries, read-only callback results, and the
-  node name, operating system, uptime and current time that BeamLens 0.3.1 adds.
-  Credentials, session and room tokens, dataset rows, Thing Description
-  documents and other sessions' data are not part of that content. This module
-  reads configuration only; it performs no provider call or preflight.
+  A provider gets the question, the instructions, the summaries of the runs and the results of
+  queries. BeamLens 0.3.1 adds the name of the computer, its operating system, how long it runs and the
+  time. Tokens, captured data, Thing Descriptions and data of other sessions are not sent.
+
+  This module only reads the configuration.
   """
 
   alias WotexLabWorkbench.Investigation.Config

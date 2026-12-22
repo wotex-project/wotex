@@ -1,10 +1,9 @@
 defmodule WotexLabWorkbench.Investigation.MetricQuery do
   @moduledoc """
-  Room-bound investigation queries and compact summaries of their exact charts.
+  Runs a metrics query for the AI model.
 
-  The server supplies the room. The model can select a catalogue metric and its
-  type-appropriate aggregation only. The retained result is the same executed
-  history result used to construct the summary; pinning never queries again.
+  The server chooses the room. The model can choose only a metric and how to summarise it. The result is
+  kept, so that the user can pin exactly what the model saw.
   """
 
   alias Wotex.Lab.Metrics.Catalogue

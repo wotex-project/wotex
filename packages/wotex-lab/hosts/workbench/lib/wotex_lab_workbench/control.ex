@@ -1,33 +1,21 @@
 defmodule WotexLabWorkbench.Control do
   @moduledoc """
-  Shared control-plane operations for HTTP and generated clients.
+  The operations of the HTTP API.
 
-  Scenario and metric catalogue reads are inert. Evidence and run lookups
-  require the caller's already-admitted room and return only what that room
-  retains. `run_view/1` is the bounded run projection: identity, status,
-  timing, assertions, evidence digest, the named decision and the read-back
-  effect, without tensors, timeseries or parameters.
+  `WotexLabWorkbenchWeb.ControlController` checks the session and the limits first, and then calls
+  this module. It starts no session and no room.
 
-  `admit_mutation/4` is the closed admission of the three host-opted-in HTTP
-  mutations `startRun`, `cancelRun` and `approveDecision`. It validates the
-  `Idempotency-Key`, the body fields and their bounds, the `deadline_ms`
-  wait bound and, for `startRun`, the experiment and string parameters through
-  `WotexLabWorkbench.Experiments`, the admission of the LiveView form. The
-  result names the session command and a `WotexLabWorkbench.Room` mutation
-  whose SHA-256 fingerprint covers the operation, run identifier and body
-  without the deadline. `mutate/2` hands that mutation to the room, which
-  executes it at most once per key. This module opens no session and starts no
-  room; the controller verifies the session and admits rate and concurrency
-  limits first.
+  | Operation | Function |
+  | --- | --- |
+  | Read a run | `run_view/1`. Without tensors, series and input |
+  | Start, cancel or approve | `admit_mutation/4`, then `mutate/2` |
+  | Query metrics of the room | `query_metrics/2` |
 
-  `query_metrics/2` answers the `queryMetrics` operation from the caller's room.
-  The body is the closed field set of `Wotex.Lab.Metrics.Request`; the room's
-  attributed history binding supplies the instance and session scope. One
-  disposable `Wotex.Lab.Metrics.Gateway`, owned by the calling process, admits
-  a single call under reduced limits (one-hour range, 5-second minimum step,
-  2,000 points, 256 KiB output, a one-second deadline and one worker). The
-  caller waits at most 1.25 seconds, cancels late work and revokes the gateway
-  before answering. The answer is JSON-compatible data with string keys.
+  `admit_mutation/4` checks the key, the fields and `deadline_ms`. For a new run it checks the input
+  in the same way as the form on the page. It also computes a digest over the operation, run and body,
+  without the deadline. The room uses it to run each key at most once.
+
+  A metrics query covers at most one hour and 2,000 points and gives an error after 1.25 seconds.
   """
 
   alias Wotex.Lab.{Error, Scenario}

@@ -1,17 +1,12 @@
 defmodule WotexLabWorkbench.Metrics do
   @moduledoc """
-  A bounded, host-wide ring of Lab telemetry samples.
+  Keeps the most recent measurements of the Lab in memory.
 
-  The host attaches one `:telemetry` handler for every Lab component and
-  operation at start. The handler performs two ETS operations in the emitter:
-  an atomic sequence increment and an insert into the slot the sequence maps
-  to, so the ring never grows past its capacity and overwrites its oldest
-  sample instead of queueing. `query/2` reads a bounded window and reports
-  freshness and how many samples were overwritten since the window's oldest
-  surviving sample; an empty ring is reported as unavailable, never as zero
-  measurements. Only allowlisted Lab metadata reaches the ring, so no Thing
-  id, prompt, payload or principal becomes a label. This is not PromEx,
-  GreptimeDB or a durable store.
+  It has a fixed number of places; a new measurement replaces the oldest. Writing is fast, because it
+  happens in the process that sent the event. `query/2` says how new the values are and how many were
+  replaced. If there are none, it says so and does not return zero.
+
+  IDs of Things, questions and values are never stored. These measurements are lost on a restart.
   """
 
   use GenServer

@@ -1,12 +1,12 @@
 defmodule WotexLabNerves.Smoke do
   @moduledoc """
-  Explicit, inert smoke for the admitted Raspberry Pi 4 firmware lane.
+  A short test that you run on the Raspberry Pi 4.
 
-  The smoke runs the binary-backend thermal example and performs two reads
-  across replacement loopback Thing processes. It never invokes an Action,
-  opens a listener or discovers a device. The record identifies the build
-  target. It leaves boot unobserved, including when a guest runs the
-  Raspberry Pi 4 code. Record physical boot separately on the device.
+  It calculates the thermal example and reads a simulated Thing twice, with a restart in between. It
+  does no Action and looks for no devices.
+
+  The result names the build target. It cannot tell whether real hardware started, because the same code
+  also runs in an emulator. Write that down yourself.
   """
 
   alias Wotex.{Lab, ThingDescription}

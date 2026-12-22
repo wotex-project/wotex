@@ -1,14 +1,10 @@
 defmodule WotexLabWorkbench.Formal do
   @moduledoc """
-  The host's optional ex_maude verification profile.
+  Checks the smart room with Maude, if it is installed.
 
-  The profile exists only when the operator configured `WOTEX_LAB_MAUDE`:
-  the binary is digested, the profile is admitted through
-  `Wotex.Lab.Formal.Profile.new/1` and its pool is placed under the host's
-  Lab instance. Without an engine every verification answers
-  `{:error, :unsupported}` and the workbench shows that word; a missing or
-  unverifiable engine is never an empty success. Results are model-scoped
-  evidence and never authorize anything.
+  Set `WOTEX_LAB_MAUDE` to the path of the program. Without it, every check returns
+  `{:error, :unsupported}` and the page says so. A result is about the model, not about a real room, and
+  permits nothing.
   """
 
   use GenServer
