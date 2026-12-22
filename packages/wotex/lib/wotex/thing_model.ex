@@ -1,21 +1,18 @@
 defmodule Wotex.ThingModel do
   @moduledoc """
-  An immutable W3C WoT Thing Model 1.1 value.
+  A Thing Model (W3C, version 1.1): a template for many Things of the same kind.
 
-  A Thing Model describes a reusable model or class of Things. Unlike a Thing
-  Description, it can contain placeholders, optional Interaction Affordances,
-  and `tm:ref` references, and it need not identify an operational Thing.
+  It looks like a Thing Description, but can have placeholders, optional parts and references to other models (`tm:ref`). It
+  usually has no address of a real device.
 
-  Parse `application/tm+json` with `parse/2`, or use `from_map/2` after a
-  consumer has decoded JSON. Unknown extension terms and Thing Model template
-  values are preserved at native JSON-value semantics. Validation is local and
-  uses a schema pinned to the W3C Thing Description 1.1 Recommendation; remote
-  JSON-LD contexts are never fetched.
+  | Function | Does |
+  | --- | --- |
+  | `parse/2` | Reads JSON |
+  | `from_map/2` | Converts from a map |
+  | `validate/2` | Checks it again |
+  | `encode/2` | Writes JSON, in the same formats as `Wotex.ThingDescription` |
 
-  Byte, depth, node, string, and collection limits are enforced before a value
-  crosses the package boundary. Malformed option containers return
-  `invalid_options`. Source bytes remain available until mutation, while
-  canonical encoding is deterministic within Wotex and makes no RFC 8785 claim.
+  Terms that are not known are kept. Nothing is downloaded, so a reference to another document is not followed.
   """
 
   alias Wotex.{Error, JSON}

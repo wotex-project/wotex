@@ -1,18 +1,9 @@
 defmodule Wotex.ThingModel.Validator do
   @moduledoc """
-  Validates a Thing Model using the bundled schema and local semantic passes.
+  Checks a Thing Model with the JSON Schema of the W3C.
 
-  After the `Wotex.ThingModel` value boundary admits JSON data, this module
-  combines schema failures with context, security-reference and model-reference
-  errors. A successful result preserves the original model. Local references
-  are checked within that model; remote references are admitted syntactically
-  without fetching or composing their targets.
-
-  `schema_info/0` identifies the upstream TD 1.1 Thing Model schema and the
-  bundled adaptation separately. Both are informative validation artifacts,
-  not certificates of conformance. Schema resolution happens at compilation;
-  validation starts no process and performs no runtime network access. The
-  options argument is reserved and currently does not change validation.
+  It also checks the context, the security definitions and the references. Use `Wotex.ThingModel.validate/2`, which calls this.
+  `schema_info/0` says which schema is used and what was changed in it. The options have no effect yet.
   """
 
   alias Wotex.{Error, JSON, ModelReferences, SecurityReferences, ThingModel}

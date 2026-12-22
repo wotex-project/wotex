@@ -1,17 +1,11 @@
 defmodule Wotex.ModelReferences do
   @moduledoc """
-  Checks local references within a structurally admitted Thing Model.
+  Checks the references in a Thing Model.
 
-  `tm:optional` entries must identify existing Property, Action or Event
-  Affordances. Local `tm:ref` fragments must resolve in the supplied document;
-  remote references must have an absolute URI and a fragment. Remote targets
-  are never fetched or verified. Reference failures return `Wotex.Error` values
-  with the location of the declaration that failed.
+  Each item in `tm:optional` must exist. A `tm:ref` to the same document must exist too. One to another document must be a
+  complete address with a fragment; that document is not opened.
 
-  The Thing Model validator composes this pass with schema and context checks.
-  Calling it alone does not validate a Thing Model, expand referenced models or
-  establish that a remote fragment contains a compatible definition. Recursive
-  map traversal sorts keys, while arrays keep their declared order.
+  `Wotex.ThingModel.validate/2` also does this. Use this module if you need only this check.
 
   ## Examples
 

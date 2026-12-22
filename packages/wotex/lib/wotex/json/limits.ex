@@ -1,20 +1,19 @@
 defmodule Wotex.JSON.Limits do
   @moduledoc """
-  Explicit resource limits for JSON admission.
+  The limits for reading JSON.
 
-  Every limit is a positive integer supplied by the caller through keyword
-  options. Absent options use the documented defaults. An invalid value is
-  rejected with `invalid_limit` instead of silently replaced, so a consumer
-  cannot believe a limit applies when it does not. A non-list, improper-list,
-  or non-keyword option container is rejected with `invalid_options`.
+  Give them as options to functions such as `Wotex.ThingDescription.parse/2`.
 
-  | Option | Default | Bounds |
+  | Option | Default | Limits |
   | --- | --- | --- |
-  | `:max_bytes` | 1 MiB | encoded source bytes, or string payload bytes of a native map |
-  | `:max_depth` | 64 | nested object/array containers, including empty ones; a root container counts as one |
-  | `:max_nodes` | 100,000 | JSON values including containers |
-  | `:max_string_bytes` | 256 KiB | one string value or object key |
-  | `:max_collection_size` | 10,000 | members of one object or array |
+  | `:max_bytes` | 1 MiB | The size of the JSON. For a map: all texts together |
+  | `:max_depth` | 64 | Objects and arrays inside each other. The outer one counts as one |
+  | `:max_nodes` | 100,000 | All values together, with objects and arrays |
+  | `:max_string_bytes` | 256 KiB | One text or key |
+  | `:max_collection_size` | 10,000 | The items in one object or array |
+
+  A limit must be a whole number above zero. Otherwise the error is `invalid_limit`, or `invalid_options` if the options are not
+  a keyword list.
   """
 
   alias Wotex.Error

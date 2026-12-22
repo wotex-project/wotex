@@ -1,19 +1,21 @@
 defmodule Wotex.PropertyAffordance do
   @moduledoc """
-  An immutable W3C WoT Property Affordance value.
+  A Property in a Thing Description: a value that you can read, write or observe.
 
-  A Property Affordance combines a DataSchema with readable, writable, and
-  observable interaction metadata. The preserved map is a declaration from a
-  Thing Description; it is not canonical device state and does not prove that a
-  read, write, observation, or physical change occurred.
+  | Function | Returns |
+  | --- | --- |
+  | `new/2`, `to_map/1` | Convert from and to a map |
+  | `read_only?/1`, `write_only?/1`, `observable?/1` | What the description says. The device can differ |
+  | `forms/1` | The Forms, in the same order |
+  | `operations/2` | What you can do with one of these Forms |
 
-  Unknown extension members survive `new/2` and `to_map/1` unchanged at native
-  JSON-value semantics.
+  It describes the Property and does not have its value. Use `wotex_runtime` to read it.
 
-  The read-only, write-only, and observable predicates report declared flags,
-  not verified device behavior. `forms/1` preserves Form order and
-  `operations/2` applies the Property default-operation rules before a runtime
-  performs binding-profile selection.
+  ## Examples
+
+      iex> {:ok, property} = Wotex.PropertyAffordance.new(%{"type" => "number", "readOnly" => true, "forms" => [%{"href" => "/temperature"}]})
+      iex> {Wotex.PropertyAffordance.read_only?(property), Wotex.PropertyAffordance.observable?(property)}
+      {true, false}
   """
 
   alias Wotex.{Form, Value}

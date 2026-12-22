@@ -1,19 +1,21 @@
 defmodule Wotex.Form do
   @moduledoc """
-  An immutable W3C WoT Form value.
+  A Form: says where and how you can use a Property, Action or Event.
 
-  A Form declares where and how an Interaction Affordance may be used. Wotex
-  requires a non-empty `href`, validates the shape of an optional `op`, and
-  preserves all binding-specific and extension members. Relative references
-  remain unresolved here because resolution depends on the enclosing Thing
-  Description and installed binding.
+  | Function | Returns |
+  | --- | --- |
+  | `new/2` | A Form from a map. It needs an `href` |
+  | `href/1` | The address. It can be relative to the `base` of the Thing Description |
+  | `operations/1` | The operations in `op` |
+  | `operations/2` | The same, or the default of the W3C if there is no `op` |
 
-  A valid Form is descriptive metadata. It does not select a transport,
-  resolve credentials, authorize an interaction, or establish its outcome.
+  Terms of a protocol, such as `htv:methodName`, are kept. The packages for each protocol use them.
 
-  Use `href/1` and `operations/1` or `operations/2` to inspect admitted fields;
-  enclosing affordance modules supply the interaction context required for W3C
-  default-operation rules.
+  ## Examples
+
+      iex> {:ok, form} = Wotex.Form.new(%{"href" => "https://device.example/on", "op" => "readproperty"})
+      iex> {Wotex.Form.href(form), Wotex.Form.operations(form)}
+      {"https://device.example/on", ["readproperty"]}
   """
 
   alias Wotex.Value

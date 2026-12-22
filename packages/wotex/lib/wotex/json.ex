@@ -1,24 +1,20 @@
 defmodule Wotex.JSON do
   @moduledoc """
-  Bounded JSON admission and deterministic encoding.
+  Reads and writes JSON that you do not trust.
 
-  `decode/2` rejects oversized, malformed, or hostile input before and during
-  materialization: byte size and UTF-8 validity are checked first, nesting depth
-  and string size are bounded by a lexical scan before allocation-heavy
-  decoding, decoded strings are copied away from the source binary, and the
-  decoded value is then checked for duplicate object members, collection size
-  and node count.
+  | Function | Does |
+  | --- | --- |
+  | `decode/2` | Reads JSON. The size and depth are checked before the values are made |
+  | `validate/2` | Checks a value that was decoded by something else |
+  | `encode/2` | Writes JSON with sorted keys, so the same value always gives the same text |
 
-  String size is measured on source bytes during the scan, so the decoded
-  string is never larger than the limit. `validate/2` applies the same
-  structural limits to a native JSON-compatible value that a consumer decoded
-  elsewhere; there `:max_bytes` bounds the total string and key payload. `encode/2` produces the package
-  canonical form with recursively sorted object keys. It is deterministic
-  within Wotex and is not an RFC 8785 claim.
+  A key that occurs twice in an object is an error. `Wotex.JSON.Limits` lists the limits. The sorted form is not RFC 8785, so
+  use it only to compare with other output of WoTEx.
 
-  `:max_depth` counts nested object and array containers, including empty ones.
-  A root container counts as one; scalars add no container level. Native-value
-  validation and source decoding enforce the same container-depth boundary.
+  ## Examples
+
+      iex> Wotex.JSON.encode(%{"b" => 1, "a" => 2})
+      {:ok, ~s({"a":2,"b":1})}
   """
 
   alias Wotex.Error

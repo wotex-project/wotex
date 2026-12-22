@@ -1,26 +1,26 @@
 defmodule Wotex.ThingDescription do
   @moduledoc """
-  An immutable W3C WoT Thing Description 1.1 value.
+  A Thing Description (W3C, version 1.1): what a device can do and how to reach it.
 
-  A Thing Description is the standardized metadata document for a Thing, not a
-  database row, transport connection, device process, or digital-twin state
-  holder. Wotex validates its TD 1.1 structure, context/title semantics, and
-  security-definition references while preserving unknown extension members at
-  native JSON-value semantics.
+  | Function | Does |
+  | --- | --- |
+  | `parse/2`, `parse!/2` | Reads JSON |
+  | `from_map/2`, `to_map/1` | Converts from and to a map |
+  | `id/1`, `put_id/3` | Reads or changes the ID |
+  | `validate/2` | Checks it again |
+  | `encode/2` | Writes JSON |
 
-  Parse `application/td+json` with `parse/2`, or use `from_map/2` after a
-  consumer has decoded JSON elsewhere. Parsing retains the exact source bytes
-  until a value is changed. `encode/2` offers source, compact, pretty, and
-  deterministic canonical modes.
+  Reading also checks it with the JSON Schema of the W3C, and checks that the security definitions exist. Terms that are not
+  known are kept. Nothing is downloaded. `Wotex.JSON.Limits` lists the limits for size.
 
-  Byte, depth, node, string, and collection limits are applied before or
-  during construction; for a native map, `:max_bytes` bounds the total string
-  payload. Malformed option containers return `invalid_options`. All expected
-  input failures return `Wotex.Error` values (or a list of validation errors);
-  `parse!/2` is the opt-in raising variant.
+  | Format for `encode/2` | Result |
+  | --- | --- |
+  | `:source` | Exactly the text that you parsed, if nothing changed |
+  | `:compact` | Without extra spaces |
+  | `:pretty` | Easy to read |
+  | `:canonical` | Sorted keys, to compare two descriptions |
 
-  Use the public functions instead of depending on struct fields. The
-  representation may evolve in compatible releases.
+  Use these functions and not the fields of the struct, because the fields can change.
   """
 
   alias Wotex.{Error, JSON}

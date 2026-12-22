@@ -1,20 +1,16 @@
 defmodule Wotex.SecurityScheme do
   @moduledoc """
-  An immutable W3C WoT security-scheme definition.
+  Says how a Thing checks who you are, such as `basic`, `bearer` or `nosec`.
 
-  The value requires the standard non-empty `scheme` discriminator and
-  preserves every additional JSON-compatible member. It describes the security
-  mechanism referenced by a Thing Description. It does not resolve credentials
-  or perform authentication or authorization. Extension preservation does not
-  sanitize secrets supplied by a caller; keep credentials outside declarations.
+  Make it with `new/2`. `scheme/1` gives the name and `to_map/1` everything.
 
-  Consumers can inspect the discriminator with `scheme/1` or serialize the
-  complete declaration with `to_map/1`.
+  It never needs a password. Do not put one in it, because it would be kept and shown.
 
-  Scheme names and extension members remain descriptive input to a credential
-  provider. Secret lookup, user consent, authentication exchange, and transport
-  protection occur outside this value and should use consumer-owned storage and
-  process boundaries.
+  ## Examples
+
+      iex> {:ok, security} = Wotex.SecurityScheme.new(%{"scheme" => "bearer"})
+      iex> Wotex.SecurityScheme.scheme(security)
+      "bearer"
   """
 
   alias Wotex.Value

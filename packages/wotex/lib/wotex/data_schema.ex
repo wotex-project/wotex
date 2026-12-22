@@ -1,19 +1,16 @@
 defmodule Wotex.DataSchema do
   @moduledoc """
-  An immutable W3C WoT DataSchema value.
+  A DataSchema: says what a value looks like, such as its type, unit and limits.
 
-  DataSchema terms describe the shape and constraints of data exchanged through
-  Interaction Affordances. Wotex retains every JSON-compatible member,
-  including unknown vocabulary extensions, without translating the schema into
-  an Elixir validation library or consumer storage type.
+  Make it with `new/2` and get the map with `to_map/1`. Terms that are not known are kept.
 
-  Use `new/2` at a value boundary and `to_map/1` when serializing or projecting
-  the schema. Consumers should use those functions rather than struct fields.
+  It does not check whether a value fits the schema.
 
-  Construction enforces bounded JSON-value structure through the shared Wotex
-  limits. It deliberately does not decide whether an instance satisfies
-  vocabulary constraints; validation engines and numerical encoders make that
-  separate, context-specific decision.
+  ## Examples
+
+      iex> {:ok, schema} = Wotex.DataSchema.new(%{"type" => "number", "unit" => "celsius"})
+      iex> Wotex.DataSchema.to_map(schema)
+      %{"type" => "number", "unit" => "celsius"}
   """
 
   alias Wotex.Value

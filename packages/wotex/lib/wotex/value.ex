@@ -1,18 +1,9 @@
 defmodule Wotex.Value do
   @moduledoc """
-  Shares construction and Form extraction among Wotex value modules.
+  Shared code for the modules of a Form, DataSchema and the affordances.
 
-  Affordance and DataSchema constructors delegate JSON admission, required-member
-  predicates and the selected TD 1.1 schema fragment to this helper. The admitted
-  map is retained as the value of the requested struct, including unknown
-  JSON-compatible extensions. Failure returns the first error from that sequence.
-  Consumers normally call the concrete value module's constructor.
-
-  Form extraction validates each declaration in its interaction context,
-  preserves declaration order and prefixes an error path with the Form index.
-  This helper assumes its module, predicates and schema kind come from trusted
-  library code. It does not choose modules from external input, select a binding
-  or invoke an interaction.
+  It checks a map with the right part of the W3C schema and keeps it unchanged. If a Form is wrong, the error says which one.
+  Use the functions of those modules instead.
   """
 
   alias Wotex.{Error, JSON, ValueSchema}
