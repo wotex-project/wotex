@@ -1,32 +1,24 @@
 # Wotex MQTT Binding
 
-**Process-free W3C WoT MQTT Form mapping for Elixir consumers.**
+Use Things over MQTT with the MQTT client that you already have.
 
 [![Hex.pm](https://img.shields.io/hexpm/v/wotex_binding_mqtt.svg)](https://hex.pm/packages/wotex_binding_mqtt)
 [![HexDocs](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/wotex_binding_mqtt)
 [![CI](https://github.com/wotex-project/wotex/actions/workflows/ci.yml/badge.svg)](https://github.com/wotex-project/wotex/actions/workflows/ci.yml)
 [![License](https://img.shields.io/hexpm/l/wotex_binding_mqtt.svg)](https://github.com/wotex-project/wotex/blob/main/packages/wotex-binding-mqtt/LICENSE)
 
-[Installation](#installation) · [Quick start](#quick-start) ·
-[Form mapping](#form-mapping) · [Client port](#client-port) ·
-[Errors and delivery](#errors-and-delivery) · [Boundary](#boundary) ·
-[Development](#development) · [License](#license)
+A Thing Description says which broker and topic belong to each Property, Action and
+Event. This package turns that into publish, read and subscribe commands for your
+client, and turns the replies back into values.
 
----
-
-`wotex_binding_mqtt` maps W3C Web of Things MQTT Forms to immutable commands
-and implements `Wotex.Runtime.Transport`. It deliberately does not choose an
-MQTT client. A consumer adapts its existing connection owner through
-`Wotex.Binding.MQTT.Client`, preserving supervision, reconnect, session, TLS,
-and credential authority in one place.
+It does not include an MQTT client. You write a small adapter, and your application
+keeps control of the connection, TLS, passwords and reconnecting.
 
 ## Installation
 
 Wotex MQTT Binding 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through
 Elixir 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
 in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
-Add it to your dependencies; Hex resolves `wotex` and
-`wotex_runtime` from the package's own requirements:
 
 ```elixir
 def deps do
@@ -34,31 +26,91 @@ def deps do
 end
 ```
 
-## Quick start
+## Write the adapter
+
+Implement four callbacks around your client. `MyApp.Broker` stands for the module
+that owns your connection:
+
+```elixir
+defmodule MyApp.MQTTClient do
+  @behaviour Wotex.Binding.MQTT.Client
+
+  alias Wotex.Binding.MQTT.{Command, Delivery}
+
+  @impl true
+  def publish(command, _context, config) do
+    MyApp.Broker.publish(config.connection, Command.topic(command), Command.payload(command),
+      qos: Command.qos(command),
+      retain: Command.retain?(command)
+    )
+  end
+
+  @impl true
+  def read(command, timeout, _context, config) do
+    with {:ok, message} <-
+           MyApp.Broker.read_retained(config.connection, Command.filters(command), timeout) do
+      delivery(message)
+    end
+  end
+
+  @impl true
+  def subscribe(command, owner, _context, config) do
+    MyApp.Broker.subscribe(config.connection, Command.filters(command), fn message ->
+      with {:ok, delivery} <- delivery(message),
+           do: send(owner, {:wotex_transport_frame, delivery})
+    end)
+  end
+
+  @impl true
+  def unsubscribe(subscription, _command, _context, config) do
+    MyApp.Broker.unsubscribe(config.connection, subscription)
+  end
+
+  defp delivery(message) do
+    Delivery.new(message.payload,
+      topic: message.topic,
+      qos: message.qos,
+      retain: message.retained
+    )
+  end
+end
+```
+
+Then tell Wotex Runtime to use it:
 
 ```elixir
 alias Wotex.Binding.MQTT
 alias Wotex.Binding.MQTT.{Transport, TransportConfig}
 
-{:ok, mqtt_config} =
-  TransportConfig.new(ConsumerMQTTClient, client_reference,
+{:ok, mqtt} =
+  TransportConfig.new(MyApp.MQTTClient, %{connection: MyApp.Broker},
     read_timeout: 2_000,
     max_payload_bytes: 262_144
   )
 
 profiles = [MQTT.profile()]
-transports = %{mqtt: {Transport, mqtt_config}}
+transports = %{mqtt: {Transport, mqtt}}
 ```
 
-Loading the dependency starts nothing. The consumer starts and supervises its
-MQTT connection, then gives the transport an opaque reference in
-`client_config`.
+The third callback argument carries the credential for that one call. Do not store
+it, and do not put passwords in the configuration.
 
-## Form mapping
+### After a reconnect
 
-Only `mqtt` and `mqtts` broker hrefs are accepted. Broker hrefs may contain a
-port and trailing slash, but never user information, a topic path, query, or
-fragment. Targets use the MQTT vocabulary terms:
+Tell each subscription owner what happened to its MQTT session:
+
+| Send to the owner | When |
+| --- | --- |
+| `{:wotex_transport_status, :reconnected}` | The broker kept the session and its subscriptions |
+| `{:wotex_transport_status, :session_lost}` | The session is new or had expired |
+
+After `:session_lost` the owner stops, because the broker no longer knows about the
+subscription. Your supervisor decides whether to subscribe again. If the adapter
+does not report a lost session, the subscription goes quiet without an error.
+
+## Describe the Thing
+
+Put the broker in `href`, and the topic in its own field:
 
 ```json
 {
@@ -71,163 +123,56 @@ fragment. Targets use the MQTT vocabulary terms:
 }
 ```
 
-| WoT operation | MQTT Control Packet | Target term |
-|---------------|---------------------|-------------|
-| `readproperty`, `observeproperty`, `subscribeevent` | `subscribe` | `mqv:filter` |
-| `writeproperty`, `invokeaction` | `publish` | `mqv:topic` |
-| `unobserveproperty`, `unsubscribeevent` | `unsubscribe` | `mqv:filter` |
+| Operation | Sends | Topic field |
+| --- | --- | --- |
+| Read or observe a Property, subscribe to an Event | `subscribe` | `mqv:filter` |
+| Write a Property, invoke an Action | `publish` | `mqv:topic` |
+| Stop observing or subscribing | `unsubscribe` | `mqv:filter` |
 
-An explicit `mqv:controlPacket` must agree with this table. QoS accepts integer
-or string values `0`, `1`, and `2`. Topic Names reject wildcards; Topic Filters
-support valid `+`, `#`, and MQTT 5 shared-subscription syntax.
+- Filters may use `+`, `#` and MQTT 5 shared subscriptions. Topics may not.
+- `mqv:qos` is 0, 1 or 2 and defaults to 0.
+- `mqv:controlPacket` is optional, but must match the table if present.
+- An `href` with a topic path, query or user name is refused.
 
-## Client port
+## What the results mean
 
-Implement four callbacks around the consumer's chosen client:
+- **Reading a Property** returns the broker's retained message, so the Form needs
+  `"mqv:retain": true`. The value can be old: MQTT does not say when it was sent.
+- **Writing or invoking** returns `:accepted`. The broker has the message, but the
+  device may not have acted on it.
+- **Observing** sends `{:wotex_runtime, id, {:ok, value, metadata}}` to your receiver.
+  The metadata has the topic, QoS and retained flag.
 
-| Callback | Expected result |
-|----------|-----------------|
-| `publish/3` | `:ok` after accepting the immutable publish command. |
-| `read/4` | One retained delivery within the supplied finite timeout. |
-| `subscribe/4` | `{:ok, handle}`; deliveries are sent to the owner process. |
-| `unsubscribe/4` | `:ok` after releasing the opaque subscription handle. |
+Errors are `Wotex.Binding.MQTT.Error` values. `class` says whether a retry could
+help (`:timeout`, `:unavailable`, `:protocol` or `:permanent`). They never contain
+your client's own error, because that may include a password.
 
-`subscribe/4` receives the subscription owner pid, not a callback. The client
-sends raw deliveries and connection statuses to that process and decodes
-nothing on its connection:
+## Exact numbers
 
-```elixir
-defmodule ConsumerMQTTClient do
-  @behaviour Wotex.Binding.MQTT.Client
+JSON decoding normally turns decimals into floats. When that matters, use
+`Wotex.Binding.MQTT.JSONProjection` to pick one field from a message with every
+digit kept.
 
-  alias Wotex.Binding.MQTT.{Command, Delivery}
+## Standards
 
-  @impl true
-  def subscribe(command, owner, _execution_context, config) do
-    deliver = fn topic, bytes, qos, retained? ->
-      case Delivery.new(bytes, topic: topic, qos: qos, retain: retained?) do
-        {:ok, delivery} -> send(owner, {:wotex_transport_frame, delivery})
-        {:error, _rejected} -> :ok
-      end
-    end
-
-    # Returns {:ok, handle}; the handle comes back to unsubscribe/4.
-    ConsumerConnection.subscribe(config.connection, Command.filters(command), deliver)
-  end
-
-  # After a reconnect the client tells the owner what happened to the Session:
-  # send(owner, {:wotex_transport_status, :reconnected})   # Session resumed
-  # send(owner, {:wotex_transport_status, :session_lost})  # Clean Start or expiry
-end
-```
-
-A client MUST send `:session_lost` when it reconnects with Clean Start or after
-session expiry, because the broker then holds no subscription for the owner;
-`:reconnected` means the Session and its subscription survived. The owner
-reports both to its receiver and stops on `:session_lost`, leaving restart and
-resubscription to the consumer's supervisor.
-
-Commands contain broker, packet, topic/filter, QoS, retain, content type, the
-payload byte limit, and a bounded payload. The `Wotex.Runtime.ExecutionContext`
-is a separate ephemeral argument: adapters must not retain it, place credentials
-in configuration, or embed credentials in handles.
-
-## Errors and delivery
-
-`Wotex.Binding.MQTT.Error` identifies the failing stage (`:broker`, `:command`,
-`:topic`, `:codec`, `:mapping`, `:configuration`, or `:client`) and a retry
-`class` (`:timeout`, `:unavailable`, `:protocol`, or `:permanent`) without
-leaking arbitrary client exceptions or return terms. Invalid callback results,
-raises, throws, oversized payloads, malformed JSON, unexpected topic names, and
-packet/operation mismatches all fail as structured, classified transport errors.
-
-`readproperty` requires `mqv:retain: true` and is bounded by
-`min(read_timeout, remaining request deadline)`; an exhausted deadline fails as
-`:deadline_exceeded` without calling the client. A publish acknowledgement is an
-`:accepted` result, a retained read an `:ok` result, with control packet, QoS,
-retain flag, and Topic Name in the metadata.
-
-The subscription owner decodes each frame with
-`c:Wotex.Runtime.Transport.decode_frame/3`: a Topic Name outside the Form's
-Topic Filters is ignored, an oversized or malformed payload becomes a classified
-error, and a valid delivery reaches the Runtime receiver as
-
-```elixir
-{:wotex_runtime, subscription_id,
- {:ok, payload, %{topic: topic, qos: qos, retained: retained?, operation: operation}}}
-```
-
-## Exact profile value projection
-
-`Wotex.Binding.MQTT.JSONProjection` provides a separate optional exact-value path.
-Give `project/2` a native `Delivery` and a selector such as
-`%{"topic" => "samples/value", "path" => ["readings", "0", "value"]}`.
-It matches the Topic Name exactly, validates the complete JSON payload through
-`Wotex.Runtime.Codec.JSON`, then returns the selected C02 subtree with unchanged
-topic/QoS/retained metadata. Large integers and decimals remain exact. Missing
-values refuse and are distinct from null, false and empty text.
-
-Use `selector_schema/0` for structural WPF registration and
-`validate_selector/1` for semantic/UTF-8 byte checks before live use. The consumer
-explicitly qualifies its raw-value schema/contract and restricts the source's
-allowed topics. Connection custody, receive clocks, sequence, continuity,
-freshness and authority remain consumer-owned. Existing `Transport` results
-retain their native JSON representation.
-
-## Boundary
-
-The 0.1 series implements the bounded mapping recorded in the
-[MQTT contract](../../docs/packages/wotex-binding-mqtt/specs/WBM.01-values-and-client-port.md) and
-[Runtime contract](../../docs/packages/wotex-binding-mqtt/specs/WBM.03-runtime-transport.md). Draft provenance is dated
-in the [dated draft provenance](../../docs/packages/wotex-binding-mqtt/provenance/mqtt-binding-draft-2026-07-01.md).
-The [client lifecycle proof](../../docs/packages/wotex-binding-mqtt/plans/WBM-C02-client-lifecycle.md) records the
-consumer-owned timeout, handle, close-failure, concurrency, and restart boundary.
-The [limits and security proof](../../docs/packages/wotex-binding-mqtt/plans/WBM-C03-limits-security.md) records
-exact value thresholds, filter cardinality, receiver overload, redaction, and
-the trusted-client authority boundary.
-The [exact archive consumer](../../docs/packages/wotex-binding-mqtt/reference-consumer-inventory.md) compiles one
-core/Runtime/MQTT archive cohort in an isolated OS-temp project and exercises
-PUBLISH, retained read, paired subscription, limits, and redacted failures.
-This is not a W3C certification claim.
-
-The package defines no application callback, supervision tree, connection
-manager, MQTT client, database, filesystem authority, credential store, or
-global configuration. Connection sharing, reconnect policy, durable sessions,
-back-pressure, TLS material, and broker observability remain consumer concerns.
+The mapping follows a [dated draft](../../docs/packages/wotex-binding-mqtt/provenance/mqtt-binding-draft-2026-07-01.md)
+of the W3C MQTT binding, which can still change. This is not a conformance claim.
 
 ## Development
 
-Run commands from the repository root; the
-[contributing guide](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md)
-describes the workflow and validation tiers.
+Run commands from the repository root. No test needs a broker.
 
 ```console
-mix pkg wotex-binding-mqtt test test/wotex/binding/mqtt/mapping_test.exs  # one test file
-mix check.fast --package wotex-binding-mqtt                               # compile, format, Credo, tests
-mix pkg wotex-binding-mqtt check --no-retry                               # full gate
+mix pkg wotex-binding-mqtt test test/wotex/binding/mqtt/mapping_test.exs
+mix check.fast --package wotex-binding-mqtt
+mix pkg wotex-binding-mqtt check --no-retry
 ```
 
-The full gate is the same as `WOTEX_PATH_DEPS=1 mix check --no-retry` inside
-`packages/wotex-binding-mqtt`. It compiles with warnings as errors, checks the
-lock and unused dependencies, formatting, `mix deps.audit` and `mix hex.audit`,
-Credo, Doctor, `mix docs --warnings-as-errors` (in the `docs` environment),
-tests with the coverage floor (`mix coveralls`), Dialyzer, the public
-boundary scan (`elixir bin/check_boundary.exs`) and `git diff --check`. It then
-runs the exact-archive check
-(`mix run --no-start bin/check_archive.exs`), which builds the `wotex`,
-`wotex_runtime` and `wotex_binding_mqtt` archives from `packages/` without
-path dependencies and runs an isolated reference consumer against them, and the
-application-free check (`mix run --no-start bin/check_application_free.exs`).
-
-This package has no native build, software profile, interop or container lane;
-no test needs a broker. These commands do not invoke a release task, publish a
-package, or mutate a remote.
-
-See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md), and
-the [security policy](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-binding-mqtt/security.md).
+The specifications define the [client port](../../docs/packages/wotex-binding-mqtt/specs/WBM.01-values-and-client-port.md)
+and the [Runtime transport](../../docs/packages/wotex-binding-mqtt/specs/WBM.03-runtime-transport.md).
+Report vulnerabilities through the
+[security policy](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-binding-mqtt/security.md).
 
 ## License
 
-Apache-2.0. See
-[LICENSE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-binding-mqtt/LICENSE) and
-[NOTICE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-binding-mqtt/NOTICE).
+[Apache-2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-binding-mqtt/LICENSE).

@@ -1,23 +1,18 @@
 defmodule Wotex.Binding.MQTT do
   @moduledoc """
-  Caller-owned MQTT protocol binding for W3C Web of Things.
+  Maps Things to MQTT, using the MQTT client your application already has.
 
-  The package maps MQTT Forms to immutable commands and implements the
-  `Wotex.Runtime.Transport` callbacks through a consumer-supplied client port.
-  Loading this module starts no process and opens no connection.
+    * `Wotex.Binding.MQTT.Client` is the adapter you write around your client
+    * `Wotex.Binding.MQTT.TransportConfig` configures it
+    * `Wotex.Binding.MQTT.Transport` is what you give to Wotex Runtime
+    * `Wotex.Binding.MQTT.JSONProjection` reads single fields without rounding
 
-  `profile/0` returns the binding profile used by Runtime Form selection. It
-  admits `mqtt` and `mqtts` schemes, JSON representations, and the Property,
-  Action, and Event operations implemented by the package. The profile records
-  mapping capability; it does not choose a broker connection, authenticate a
-  session, authorize an operation, or establish that a retained value is
-  current.
+  `profile/0` tells Runtime which Forms this package can use: `mqtt` and `mqtts`
+  addresses with JSON content. Your application owns the connection and decides who
+  may use it. Loading the package starts nothing.
 
-  The consumer configures `Wotex.Binding.MQTT.Transport` with a
-  `Wotex.Binding.MQTT.TransportConfig` and owns the client session, supervision,
-  credentials, reconnect policy, and broker trust. The mapping vocabulary is a
-  dated editor's draft, so this package makes no W3C binding-registry or Profile
-  conformance claim.
+  The mapping follows a dated W3C draft, so it is not a conformance claim. The README
+  shows a complete adapter.
   """
 
   alias Wotex.Runtime.BindingProfile

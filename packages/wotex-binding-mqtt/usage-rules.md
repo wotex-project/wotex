@@ -1,25 +1,40 @@
 # Wotex MQTT Binding usage rules
 
-These rules describe the completed WBM.01–WBM.03 contract and optional WBM.04 projection. The package
-catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-binding-mqtt/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Obtain the binding profile from `Wotex.Binding.MQTT` and provide
-  `Wotex.Binding.MQTT.Client` explicitly. The binding starts no broker session.
-- Apply only the seven specified operation mappings. Preserve the exact
-  `mqv:retain`, `mqv:controlPacket`, `mqv:qos`, `mqv:topic` and `mqv:filter`
-  terms from the pinned draft; draft behavior is not W3C conformance.
-- Keep broker authority in the Form href and Topic Names or Topic Filters in
-  their binding terms. Never place a topic or filter in the broker href.
-- Let the consumer own connections, sessions, reconnects, credentials,
-  deadlines, TLS and access policy. Command, delivery and error values remain
-  credential-free.
-- A Property read uses the retained-message contract; an arbitrary later
-  publication is not its response. QoS does not prove exactly-once physical
-  effect or authenticated delivery.
-- Re-establish lost subscriptions only under consumer recovery policy and close
-  each Runtime subscription through its specified lifecycle.
-- For exact inert profile values, use `Wotex.Binding.MQTT.JSONProjection` with
-  an explicit exact topic and bounded literal path; validate both its structural
-  schema and semantic selector. Qualify the installed raw-value contract and
-  allowed source topics separately. Preserve returned retained/QoS metadata;
-  projection cannot supply receive time, sequence, continuity or freshness.
+## Client adapter
+
+- Implement all four `Wotex.Binding.MQTT.Client` callbacks. The package has no
+  client of its own.
+- Keep connections, TLS, reconnecting and access rules in your application.
+- Use the credential from the execution context for that call only. Do not store it
+  in the configuration or in a subscription handle.
+- Send raw messages to the subscription owner. Do not decode them first.
+- After a reconnect, send `:reconnected` only if the broker kept the session.
+  Otherwise send `:session_lost`.
+
+## Forms
+
+- Put only the broker in `href`. Put topics in `mqv:topic` and filters in
+  `mqv:filter`.
+- Keep the `mqv:` names exactly as the pinned draft spells them. Do not describe
+  the draft as a W3C standard.
+- Set `"mqv:retain": true` on a Form used to read a Property.
+
+## Results
+
+- A retained value may be old. Do not treat it as a fresh reading.
+- `:accepted` means that the client accepted the message, not that a device acted.
+  QoS 2 does not change that.
+- Decide for yourself when to subscribe again after an owner stops.
+
+## Exact values
+
+- Give `Wotex.Binding.MQTT.JSONProjection` one full topic and a path. Wildcards are
+  refused.
+- Check a selector with `validate_selector/1`; the schema alone does not cover every
+  rule.
+- Keep the returned topic, QoS and retained flag. The package cannot tell you when
+  the message was received or whether one was missed.
