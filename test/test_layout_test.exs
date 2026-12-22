@@ -27,9 +27,14 @@ defmodule WotexWorkspace.TestLayoutTest do
       rules = Path.join(package, "usage-rules.md")
 
       assert File.regular?(rules), "#{name} has no usage-rules.md"
-      assert File.read!(rules) =~ ~r/\A# .+ usage rules\n/
-      assert File.read!(rules) =~ "completed"
-      assert File.read!(rules) =~ ~r/implementation status\s+separately/
+      text = File.read!(rules)
+      assert text =~ ~r/\A# .+ usage rules\n/
+
+      # The rules describe the whole specification; the catalogue has the status.
+      assert text =~ ~r/cover\s+the\s+whole\s+specification/, "#{name} does not state its scope"
+
+      assert text =~ "/docs/packages/#{name}/specs/catalogue.yaml",
+             "#{name} does not link its implementation status"
 
       assert File.read!(Path.join(package, "mix.exs")) =~ "usage-rules.md",
              "#{name} does not ship usage-rules.md"
