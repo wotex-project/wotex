@@ -1,20 +1,19 @@
 defmodule Wotex.Nx do
   @moduledoc """
-  Typed W3C Web of Things observation and numerical conversion boundary.
+  Turns readings from Things into Nx tensors, and model output back into values.
 
-  Wotex Nx turns accepted Thing observations into schema-ordered, bounded Nx
-  inputs and turns explicitly described numerical outputs into inert values.
-  It supplies the contract seam between Wotex semantics and numerical code;
-  consumers retain model, backend, scheduling, policy, state, and Action
-  authority.
+  | Step | Module |
+  | --- | --- |
+  | Describe the model's input | `Wotex.Nx.Feature`, `Wotex.Nx.Schema` |
+  | Hold one reading | `Wotex.Nx.Observation` |
+  | Choose the reading for each point in time | `Wotex.Nx.Window` |
+  | Build the batch | `Wotex.Nx.Encoder`, `Wotex.Nx.Encoded` |
+  | Describe the model's output | `Wotex.Nx.OutputSchema` |
+  | Read the output | `Wotex.Nx.Decoder` |
 
-  Conversions are deterministic and clock-free. Loading the package starts no
-  process, and decoding never dispatches a Thing Action.
-
-  `Wotex.Nx.Encoder` owns observation admission and tensor construction;
-  `Wotex.Nx.Decoder` owns the return path into typed result values. Schemas,
-  units, quality codes, provenance, and output meanings remain explicit inputs
-  at both boundaries.
+  The same input always gives the same result. The package reads no clock, runs no model
+  and starts no process. A `Wotex.Nx.ActionProposal` is a suggestion; invoking the Action
+  is up to your application.
   """
 
   @quality_codes %{good: 0, uncertain: 1, bad: 2, missing: 3}

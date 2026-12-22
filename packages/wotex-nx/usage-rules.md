@@ -1,19 +1,30 @@
 # Wotex Nx usage rules
 
-These rules describe the completed WNX.01 and WNX-C contract. The package
-catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-nx/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Build observations with explicit Thing identity, Interaction Affordance,
-  timestamp, unit, quality and value metadata. Admit only the documented core
-  DataSchema numerical subset.
-- Define ordered features, shapes, dtype, missing-value policy, normalization,
-  temporal window and work limits explicitly. Never infer feature order or
-  silently coerce invalid, missing, non-finite or overflowing values.
-- Use only an explicit unit-conversion callback and revalidate its result. A
-  callback supplies conversion, not authority or lifecycle ownership.
-- Preserve deterministic selection, row order, mask polarity (`1` means
-  observed), quality codes and lazy `Nx.Batch` layout across encoding.
-- Decode model output only through an explicit output schema into inert
-  Observation, Prediction, Anomaly or ActionProposal values.
-- Keep clocks, model selection, training, serving, persistence, policy and
-  Action dispatch outside the package.
+## Input
+
+- Give every observation its Thing, affordance, time, value, unit and quality.
+- Use only number, integer, boolean and fixed-size array DataSchemas that the package
+  accepts.
+- List the features in the order that the model expects. The order is never guessed.
+- Choose for each feature what happens when a reading is missing. Nothing is filled in or
+  converted silently.
+- To convert units, pass your own converter. Its result is checked again.
+
+## Tensors
+
+- Read the mask: 1 means measured, 0 means filled in.
+- Keep all rows of a window together. They are one sample.
+
+## Output
+
+- Describe the output with an `OutputSchema` before you decode it.
+- Treat every result as data. A suggested Action is not permission to invoke it.
+
+## Outside this package
+
+- Read clocks, choose and train models, run servings, store data and invoke Actions in
+  your own application.
