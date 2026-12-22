@@ -1,19 +1,14 @@
 defmodule Wotex.Binding.MQTT.TransportConfig do
   @moduledoc """
-  Configures the MQTT Runtime transport around a consumer-supplied client port.
+  The settings of the MQTT transport: your client and two limits.
 
-  `new/3` verifies that the client exports the required publish, read,
-  subscribe, and unsubscribe callbacks. It stores the client's opaque
-  configuration separately from a finite Property-read timeout and a positive
-  JSON payload limit. The defaults are 5000 milliseconds and 1 MiB.
+  | Setting | Default |
+  | --- | ---: |
+  | Time to wait for a retained value | 5,000 ms |
+  | Largest message | 1 MiB |
 
-  A `t:t/0` is immutable and intentionally contains no credential. Credentials
-  arrive through `Wotex.Runtime.ExecutionContext` only for the immediate client
-  call and must not be retained in `client_config`. Inspection exposes the
-  client module and public limits while omitting the opaque client value.
-  Constructing this value loads no connection, starts no process, and performs
-  no broker I/O. `read_timeout/1` and `max_payload_bytes/1` expose the two bounds
-  used by `Wotex.Binding.MQTT.Transport`.
+  `new/3` checks that your client has all functions, but does not connect. Do not put a password in the
+  client configuration; it comes with each request. Inspecting this value does not show the configuration.
   """
 
   alias Wotex.Binding.MQTT.Error

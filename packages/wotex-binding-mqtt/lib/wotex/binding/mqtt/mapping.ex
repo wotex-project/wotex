@@ -1,19 +1,17 @@
 defmodule Wotex.Binding.MQTT.Mapping do
   @moduledoc """
-  Maps W3C Web of Things MQTT Form terms to immutable client commands.
+  Turns a request and its Form into an MQTT command.
 
-  `command/2` combines a `Wotex.Runtime.Request` with the dated MQTT vocabulary
-  profile documented by this package. It validates the broker-only href,
-  selects or verifies the Control Packet, requires the corresponding
-  `mqv:topic` or `mqv:filter`, normalizes Quality of Service (QoS), applies the
-  payload limit, and returns a `Wotex.Binding.MQTT.Command`.
+  | Operation | Command |
+  | --- | --- |
+  | Read or observe a Property, subscribe to an Event | Subscribe |
+  | Write a Property, invoke an Action | Publish |
+  | Stop observing or unsubscribe | Unsubscribe |
 
-  `default_control_packet/1` maps reads, observations, and Event subscriptions
-  to subscribe; writes and Action invocations to publish; and stop operations to
-  unsubscribe. Property reads additionally require retained-message semantics.
-  Mapping performs no broker I/O and does not authorize an operation. The
-  vocabulary source is an editor's draft, so this module does not claim W3C
-  binding-registry or Profile conformance.
+  To read a Property, the message must be retained; otherwise you would wait for the next one. The Form must
+  have `mqv:topic` for publishing or `mqv:filter` for subscribing, and its address must be only the broker.
+
+  These terms come from a draft of the W3C and can still change. The README has the date of the draft.
   """
 
   alias Wotex.Binding.MQTT.{Broker, Command, Error, QoS}

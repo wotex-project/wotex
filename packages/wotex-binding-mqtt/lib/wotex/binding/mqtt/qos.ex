@@ -1,18 +1,14 @@
 defmodule Wotex.Binding.MQTT.QoS do
   @moduledoc """
-  Normalizes MQTT Quality of Service values at Form and client boundaries.
+  Reads the Quality of Service of a Form: 0, 1 or 2, as a number or a text.
 
-  `normalize/1` accepts integer levels `0`, `1`, and `2`, together with the
-  equivalent string forms used by the dated WoT MQTT vocabulary. The result is
-  the closed `t:t/0` type consumed by `Wotex.Binding.MQTT.Command` and
-  `Wotex.Binding.MQTT.Delivery`. Every other value returns a structured
-  `Wotex.Binding.MQTT.Error`.
+  | Level | A message arrives |
+  | --- | --- |
+  | 0 | At most once |
+  | 1 | At least once |
+  | 2 | Once |
 
-  Normalization changes representation only. It does not negotiate a broker
-  session, guarantee delivery, infer a subscription level, or authorize a
-  publish. The client implementation remains responsible for applying the
-  accepted level to its MQTT operation and reporting the level associated with
-  each received Application Message.
+  This is between client and broker. It does not say whether a device received the message.
 
   ## Examples
 

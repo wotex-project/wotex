@@ -1,19 +1,12 @@
 defmodule Wotex.Binding.MQTT.Delivery do
   @moduledoc """
-  Represents one immutable, credential-free MQTT Application Message delivery.
+  A message that your MQTT client received.
 
-  `new/2` combines an encoded payload with a validated Topic Name, Quality of
-  Service (QoS) level, and retained-message flag. `normalize/1` admits only an
-  existing `t:t/0` at the consumer client boundary, preventing arbitrary maps
-  from being treated as broker deliveries. Accessors expose the payload and
-  protocol metadata without exposing the opaque struct representation.
+  Create it with `new/2` from the contents, topic, QoS and retained flag, and send it to the owner of the
+  subscription.
 
-  Inspection omits the payload and includes only Topic Name, QoS, and retained
-  status. This keeps application values out of routine logs while preserving
-  the metadata required by `Wotex.Binding.MQTT.Transport`. The value contains no
-  broker handle, connection state, execution context, or credentials. It records
-  what the client reported; it does not prove broker persistence, freshness, or
-  canonical Property state.
+  Inspecting it does not show the contents, because they may be private. A retained message can be very old:
+  MQTT does not say when it was sent.
   """
 
   alias Wotex.Binding.MQTT.{Error, QoS, Topic}

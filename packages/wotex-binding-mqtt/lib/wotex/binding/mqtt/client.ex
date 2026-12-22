@@ -1,40 +1,36 @@
 defmodule Wotex.Binding.MQTT.Client do
   @moduledoc """
-  Consumer-supplied MQTT client port.
+  Connects this package to the MQTT client that you use.
 
-  The implementation owns connection lifecycle and MQTT session state. Its
-  configuration and returned handles must be credential-free. Credentials are
-  available only through the execution context during an immediate callback and
-  must not be retained.
+  You implement this around the client library of your choice. The README has a complete example. Your client
+  keeps the connection open and connects again. Passwords come with each call; do not store them in the
+  configuration or a handle.
 
-  ## Subscription owner and messages
+  ## Subscriptions
 
-  `subscribe/4` receives the subscription owner: the caller-supervised
-  `Wotex.Runtime.Subscription` process that requested the subscription. The
-  client sends raw MQTT deliveries to that pid and decodes nothing on its own
-  connection process; `Wotex.Binding.MQTT.Transport` decodes each frame in the
-  owner instead.
+  `subscribe/4` gets the process that wants the messages, the owner. Send it:
 
-  | Message to the owner | Meaning |
+  | Message | Meaning |
   | --- | --- |
-  | `{:wotex_transport_frame, delivery}` | One received `Wotex.Binding.MQTT.Delivery` for a Topic Filter of the subscribe command |
-  | `{:wotex_transport_status, :reconnected}` | The connection was re-established and the MQTT Session, including this subscription, was resumed |
-  | `{:wotex_transport_status, :session_lost}` | The broker holds no subscription for this owner any more |
-  | `{:wotex_transport_status, :transport_down}` | The connection is gone and the client will not restore it |
+  | `{:wotex_transport_frame, delivery}` | A received message, as a `Wotex.Binding.MQTT.Delivery` |
+  | `{:wotex_transport_status, :reconnected}` | You are connected again and the broker still had the subscription |
+  | `{:wotex_transport_status, :session_lost}` | The broker no longer has the subscription |
+  | `{:wotex_transport_status, :transport_down}` | You are not connected and will not try again |
 
-  A client MUST send `:session_lost` when it reconnects with `clean_start: true`
-  (MQTT 5 Clean Start, or MQTT 3.1.1 clean session) or after the Session Expiry
-  Interval elapsed, because the broker then no longer holds the subscription. It
-  MUST send `:reconnected` only when the Session was resumed and the existing
-  subscription survived. The owner reports both statuses to its receiver and
-  stops on `:session_lost` and `:transport_down`, leaving the restart and
-  resubscription decision to the consumer's supervisor. A client that links its
-  connection process to the owner produces `:transport_down` through the exit
-  signal instead.
+  Do not decode the contents. The owner does that, so your connection stays fast.
 
-  The owner enforces `Wotex.Binding.MQTT.Command.max_payload_bytes/1` when it
-  decodes a frame. A client that can measure the encoded Application Message
-  earlier should drop an oversized delivery instead of sending the frame.
+  > #### Choose the right status {: .warning}
+  >
+  > After connecting again with a new session (`clean_start: true`, or a clean session in MQTT 3.1.1), or
+  > after the session expired, you **must** send `:session_lost`. If you send `:reconnected`, the
+  > application waits for messages that never come.
+
+  After `:session_lost` and `:transport_down`, the subscription stops and the supervisor of the application
+  decides what to do. If you link your connection process to the owner, its end counts as
+  `:transport_down`.
+
+  A message that is larger than `Wotex.Binding.MQTT.Command.max_payload_bytes/1` is refused by the owner. If
+  you can see the size earlier, drop it yourself.
   """
 
   alias Wotex.Binding.MQTT.{Command, Delivery}

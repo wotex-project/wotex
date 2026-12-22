@@ -1,13 +1,9 @@
 defmodule Wotex.Binding.MQTT.JSONProjection do
   @moduledoc """
-  Projects exact JSON fields from an explicitly matched MQTT delivery.
+  Takes one field out of a JSON message, without rounding numbers.
 
-  `project/2` takes a `Wotex.Binding.MQTT.Delivery` and a closed selector map
-  with exactly `"topic"` and `"path"`. An empty path selects the complete payload.
-  Object segments are already decoded literal keys; list segments are canonical
-  zero-based decimal indices such as `"0"`. Segments undergo no escape decoding
-  or expression evaluation. Missing members, invalid indices and traversal
-  through a scalar refuse; JSON null, false and empty text remain distinct values.
+  Use this for devices that send many values in one message. The selector has the topic and the path to the
+  field:
 
       iex> payload = ~s({"value":1.2300})
       iex> {:ok, delivery} = Wotex.Binding.MQTT.Delivery.new(payload, topic: "samples/value")
@@ -18,21 +14,19 @@ defmodule Wotex.Binding.MQTT.JSONProjection do
       iex> metadata
       %{topic: "samples/value", qos: 0, retained: false}
 
-  `selector_schema/0` supplies structural profile validation. Use
-  `validate_selector/1`, which returns `:ok` or an error tuple, for the MQTT
-  Topic Name and UTF-8 byte constraints: 1 to 1,024 topic bytes and at most seven
-  path segments of 0 to 128 bytes each. Wildcards are not Topic Names.
+  ## Path
 
-  Selector and delivery validation, including the 65,536-byte payload ceiling,
-  precede Topic Name comparison. A different valid topic returns `:ignore`
-  without JSON decoding. The complete matching payload passes
-  `Wotex.Runtime.Codec.JSON.decode/1` before selection, so invalid unselected
-  fields or exceeded tree/output limits still refuse. Numbers retain exact
-  integers or normalized decimals without native floats; the canonical typed
-  output must also fit 65,536 bytes.
+  The path has at most seven parts of up to 128 bytes. A part is the name of a member, or the place in a list
+  counted from `"0"`. There are no wildcards or escapes. An empty path means the whole message. `null`,
+  `false` and an empty text are values; a missing member is an error.
 
-  Success is `{:ok, value, metadata}`, preserving topic, QoS and retained status.
-  Errors are sanitized `{:error, error}` tuples with a `Wotex.Binding.MQTT.Error`:
+  The topic has 1 to 1,024 bytes and no wildcards. A message with another topic gives `:ignore`. Use
+  `validate_selector/1` to check a selector completely. `selector_schema/0` checks only the form.
+
+  The complete message must be valid, also the parts that you do not use. It has at most 65,536 bytes, and so
+  has the result. Other limits are those of `Wotex.Runtime.Codec.JSON`.
+
+  ## Errors
 
   | Code | Phase | Retry class |
   | --- | --- | --- |
@@ -43,10 +37,8 @@ defmodule Wotex.Binding.MQTT.JSONProjection do
   | `:json_unsupported_value` | `:codec` | `:protocol` |
   | `:json_output_limit` | `:codec` | `:protocol` |
 
-  This pure module starts no transport. The consumer owns source authentication,
-  receipt clocks, continuity and freshness policy; a retained flag supplies no
-  receipt time or freshness proof. Projection creates no registration or consumer
-  authority.
+  They do not contain the message. A retained message can be old, so check yourself whether the value is
+  recent enough.
   """
 
   alias Wotex.Binding.MQTT.{Delivery, Error, Topic}

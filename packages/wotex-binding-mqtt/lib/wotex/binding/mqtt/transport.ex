@@ -1,18 +1,17 @@
 defmodule Wotex.Binding.MQTT.Transport do
   @moduledoc """
-  Process-free MQTT implementation of `Wotex.Runtime.Transport`.
+  Connects `Wotex.Runtime` to MQTT.
 
-  A consumer-supplied `Wotex.Binding.MQTT.Client` owns every connection and
-  subscription. `subscribe/4` hands the client the subscription owner pid and
-  keeps no state; the client sends raw deliveries to that owner, which decodes
-  them with `decode_frame/3` in its own process. No MQTT delivery is decoded on
-  the client's connection process, and no callback captures the execution
-  context.
+  Give it to a Consumed Thing together with a `Wotex.Binding.MQTT.TransportConfig`. Your
+  `Wotex.Binding.MQTT.Client` does the sending and receiving.
 
-  A publish acknowledgement is an `:accepted` result: the broker accepted the
-  Application Message, which is not proof that a subscriber received it. A
-  retained read that yields a representation is an `:ok` result. Control packet,
-  QoS, retain, and Topic Name detail stay in the result metadata.
+  | Request | Result |
+  | --- | --- |
+  | Publish | `:accepted`. The broker has it; whether a device received it is not known |
+  | Read | `:ok` with the retained value |
+
+  Received messages are decoded in the process of the subscription, not in your client. The topic, QoS and
+  retained flag are in the metadata.
   """
 
   @behaviour Wotex.Runtime.Transport

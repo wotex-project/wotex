@@ -1,20 +1,16 @@
 defmodule Wotex.Binding.MQTT.Command do
   @moduledoc """
-  Immutable, credential-free MQTT command.
+  Tells your MQTT client what to do.
 
-  Publish commands contain one Topic Name and an encoded JSON payload.
-  Subscribe and unsubscribe commands contain one or more Topic Filters.
+  | Command | Contents |
+  | --- | --- |
+  | Publish | One topic, the JSON, QoS and whether to retain it |
+  | Subscribe | One or more topic filters and QoS |
+  | Unsubscribe | One or more topic filters |
 
-  Every command also carries the JSON payload byte limit that applies to it, so
-  a client port can reject an oversized Application Message before it reaches
-  the subscription owner.
-
-  Use `publish/5`, `subscribe/4`, or `unsubscribe/4` rather than constructing
-  the struct. Those constructors validate operation membership, Topic syntax,
-  retain semantics, content type, and payload limits. Publish and subscribe
-  commands additionally validate Quality of Service; publication encodes and
-  bounds the JSON body before a consumer-owned `Wotex.Binding.MQTT.Client`
-  receives the command.
+  Each command also has the largest size of a message. Commands are made from a Form by
+  `Wotex.Binding.MQTT.Mapping`. To create one yourself, for example in a test, use `publish/5`,
+  `subscribe/4` or `unsubscribe/4`, because these check everything.
   """
 
   alias Wotex.Binding.MQTT.{Broker, Error, JSON, QoS, Topic}

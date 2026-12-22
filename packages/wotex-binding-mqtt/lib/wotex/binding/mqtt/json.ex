@@ -1,17 +1,10 @@
 defmodule Wotex.Binding.MQTT.JSON do
   @moduledoc """
-  Bounded JSON admission for MQTT Application Messages.
+  Reads and writes the JSON in messages, with limits.
 
-  Encoding and decoding run through `Wotex.JSON`, so an Application Message is
-  admitted under explicit byte, nesting, node, string, and collection limits and
-  duplicate object members are rejected. The MQTT payload limit supplies
-  `:max_bytes`; the remaining limits are the package defaults documented by
-  `Wotex.JSON.Limits`. Encoding is the canonical Wotex form with recursively
-  sorted object keys.
-
-  A core failure becomes a stable binding error. Only the core failure's atom
-  code is retained; payload bytes, member names, and codec terms are never
-  copied into an error.
+  The largest size comes from the transport settings. The other limits are the defaults of
+  `Wotex.JSON.Limits`. A key that occurs twice is an error. Keys are sorted when writing, so the same value
+  gives the same text. Errors do not contain the message.
   """
 
   alias Wotex.Binding.MQTT.Error
