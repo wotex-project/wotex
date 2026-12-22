@@ -25,7 +25,7 @@ defmodule Wotex.Thread.Native.Workspace do
   @typedoc "The manifest family owned by a workspace."
   @type kind :: :native | :software
 
-  @doc "Validates the exact native build task argument shape."
+  @doc "Reads the arguments of the task."
   @spec arguments(term()) :: {:ok, Path.t(), boolean()} | {:error, atom()}
   def arguments(["--workspace", workspace]), do: validate_arguments(workspace, false)
 

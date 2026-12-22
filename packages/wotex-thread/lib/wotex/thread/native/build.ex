@@ -23,13 +23,10 @@ defmodule Wotex.Thread.Native.Build do
     version_readelf target configure compile elf needed)
 
   @typedoc """
-  The explicit outside world of one build.
+  What a build uses from outside: the operating system, the source code, the folders with tools and the
+  download function.
 
-  `platform` is the running operating system, `native` the pinned
-  `priv/openthread` sources, `search_path` the directories searched for build
-  tools, and `fetch` the pinned-source transfer. Production callers use the
-  defaults; a verification build supplies its own recorded tools and sources
-  instead of reaching the network.
+  A test can give its own, so that nothing is downloaded.
   """
   @type environment :: %{
           platform: {atom(), atom()},

@@ -29,7 +29,7 @@ defmodule Wotex.Thread.JoinerIdentity do
           length: nil | 1..64
         }
 
-  @doc "Constructs one exact identity; wildcard and unknown fields are rejected."
+  @doc "Checks the address of one device. You cannot allow all devices at once."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%{eui64: <<_::64>> = value} = input) when map_size(input) == 1,
     do: {:ok, %__MODULE__{kind: :eui64, value: value, length: nil}}

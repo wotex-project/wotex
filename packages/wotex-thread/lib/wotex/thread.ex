@@ -256,10 +256,9 @@ defmodule Wotex.Thread do
   def subscribe(_, _), do: :not_supported
 
   @doc """
-  Cancels a native State subscription and waits for its retirement.
+  Stops a subscription and waits until it has ended.
 
-  Repeated cancellation of a closed handle and cancellation after the owning
-  session ended return `:ok`. Sessions of other clients return `:not_supported`.
+  Stopping it twice returns `:ok`. Only the OpenThread client has subscriptions; another gives `:not_supported`.
   """
   @spec unsubscribe(term(), term()) :: :ok | {:error, Error.t()} | :not_supported
   def unsubscribe(%Session{client: OpenThread} = session, subscription) do

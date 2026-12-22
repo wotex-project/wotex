@@ -9,7 +9,7 @@ defmodule Wotex.Thread.Client do
   the node returned. Do not repeat a change yourself: the first one may have worked.
   """
 
-  @doc "Opens a client handle using explicit configuration. No simulator fallback is allowed."
+  @doc "Opens a connection. If that fails, return an error and never a simulated connection."
   @callback connect(keyword()) :: {:ok, term()} | {:error, term()}
 
   @doc "Executes a validated operation within a finite timeout, preserving protocol errors."

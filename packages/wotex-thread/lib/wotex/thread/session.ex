@@ -14,7 +14,7 @@ defmodule Wotex.Thread.Session do
 
   @type t :: %__MODULE__{client: module(), handle: term(), timeout: pos_integer()}
 
-  @doc "Validates the exact Session shape without consulting or starting its client."
+  @doc "Checks a session without using its client."
   @spec validate(term()) :: :ok | {:error, Wotex.Thread.Error.t()}
   def validate(%__MODULE__{client: client, timeout: timeout} = session)
       when map_size(session) == 4 and is_atom(client) and client not in [nil, true, false] and

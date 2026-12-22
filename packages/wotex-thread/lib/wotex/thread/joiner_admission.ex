@@ -29,7 +29,9 @@ defmodule Wotex.Thread.JoinerAdmission do
 
   @type t :: %__MODULE__{identity: JoinerIdentity.t(), pskd: String.t(), lifetime: 1..3600}
 
-  @doc "Validates an exact identity, PSKd and a lifetime in seconds, defaulting to 60."
+  @doc """
+  Checks the device, its password (PSKd) and how long it may join. The default is 60 seconds.
+  """
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(%{identity: identity, pskd: pskd} = input) when map_size(input) == 2,
     do: new(%{identity: identity, pskd: pskd, lifetime: 60})

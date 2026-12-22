@@ -14,7 +14,7 @@ defmodule Mix.Tasks.Wotex.Thread.Software.Run do
   use Mix.Task
   alias Wotex.Thread.Software.Run
 
-  @doc "Runs the explicit software lanes and reports the result path."
+  @doc "Runs the tests and shows where the result is."
   @spec run([String.t()], Run.environment()) :: :ok
   @impl Mix.Task
   def run(args, environment \\ Run.environment()) do

@@ -16,7 +16,7 @@ defmodule Wotex.Thread.Subscription do
   @enforce_keys [:pid, :reference, :generation]
   defstruct @enforce_keys
 
-  @typedoc "An opaque, generation-bound State subscription handle."
+  @typedoc "A subscription to the state. It works only with the connection that made it."
   @type t :: %__MODULE__{pid: pid(), reference: reference(), generation: pos_integer()}
 
   @doc "Validates the exact field types of a handle without contacting its owner."

@@ -38,7 +38,7 @@ defmodule Wotex.Thread.Software.Build do
     -DOT_FTD=OFF -DOT_MTD=OFF -DOT_RCP=ON -DOT_SIMULATION_MAX_NETWORK_SIZE=45
     -DOT_COMPILE_WARNING_AS_ERROR=ON -DBUILD_TESTING=OFF)
 
-  @doc "Validates exactly one absolute `--workspace` argument."
+  @doc "Reads the arguments of the task."
   @spec arguments(term()) :: {:ok, Path.t()} | {:error, :invalid_software_build_arguments}
   def arguments(["--workspace", workspace]) do
     case Workspace.arguments(["--workspace", workspace]) do
@@ -77,10 +77,9 @@ defmodule Wotex.Thread.Software.Build do
   end
 
   @typedoc """
-  The explicit outside world of one fixture build.
+  What the build of the test network uses from outside.
 
-  It extends the native build environment with `tests`, the first-party
-  `test/native` sources that only a source checkout contains.
+  This is the same as for the native build, with the C sources in `test/native`. The Hex package does not have those.
   """
   @type environment :: %{
           required(:platform) => {atom(), atom()},

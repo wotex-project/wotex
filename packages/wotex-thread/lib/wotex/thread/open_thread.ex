@@ -31,7 +31,7 @@ defmodule Wotex.Thread.OpenThread do
 
   @opaque handle :: %Connection{pid: pid(), reference: reference(), generation: 1}
 
-  @doc "Acquires the explicitly configured native SDK and returns its opaque handle."
+  @doc "Starts the OpenThread program and returns its handle."
   @impl Wotex.Thread.Client
   @spec connect(term()) :: {:ok, handle()} | {:error, Error.t()}
   def connect(options) do
@@ -55,16 +55,16 @@ defmodule Wotex.Thread.OpenThread do
       shutdown: 1000
     }
 
-  @doc "Returns the acquired Session from its explicitly supervised owner process."
+  @doc "Returns the session of a connection under your supervisor."
   @spec session(term()) :: {:ok, Session.t()} | {:error, Error.t()}
   defdelegate session(pid), to: Connection
 
-  @doc "Executes one validated native request under a single finite deadline."
+  @doc "Sends one request and waits for the answer."
   @impl Wotex.Thread.Client
   @spec request(term(), term(), term()) :: {:ok, term()} | {:error, Error.t()}
   defdelegate request(handle, message, timeout), to: Connection
 
-  @doc "Registers a native State subscription for `receiver` with a bounded delivery queue."
+  @doc "Sends changes of the state to `receiver`. The subscription ends if too many are waiting."
   @spec subscribe(term(), pid(), 1..10_000, 1..60_000) ::
           {:ok, Wotex.Thread.Subscription.t()} | {:error, Error.t()}
   defdelegate subscribe(handle, receiver, queue_limit, timeout), to: Connection
@@ -73,7 +73,7 @@ defmodule Wotex.Thread.OpenThread do
   @spec unsubscribe(term(), term(), 1..60_000) :: :ok | {:error, Error.t()}
   defdelegate unsubscribe(handle, subscription, timeout), to: Connection
 
-  @doc "Closes an owned generation and waits for bounded native resource cleanup."
+  @doc "Closes the connection and waits until everything has stopped."
   @impl Wotex.Thread.Client
   @spec disconnect(term()) :: :ok | {:error, Error.t()}
   defdelegate disconnect(handle), to: Connection

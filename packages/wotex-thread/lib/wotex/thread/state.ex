@@ -16,7 +16,7 @@ defmodule Wotex.Thread.State do
   @enforce_keys @fields
   defstruct @fields
 
-  @typedoc "A validated snapshot from one explicitly owned session generation."
+  @typedoc "The state of the node at one moment."
   @type t :: %__MODULE__{
           role: :disabled | :detached | :child | :router | :leader,
           network_name: String.t() | nil,
@@ -26,7 +26,7 @@ defmodule Wotex.Thread.State do
           generation: non_neg_integer()
         }
 
-  @doc "Validates an exact snapshot map without acquiring resources."
+  @doc "Checks the state."
   @spec new(term()) :: {:ok, t()} | {:error, Error.t()}
   def new(fields) when is_map(fields) and map_size(fields) == 6 do
     if Enum.all?(@fields, &Map.has_key?(fields, &1)) do

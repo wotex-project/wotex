@@ -11,7 +11,7 @@ defmodule Wotex.Thread.Mapping do
   alias Wotex.Thread.Error
   @operations %{readproperty: :read}
 
-  @doc "Maps a selected Form, preserving extensions and requiring an explicit target identity."
+  @doc "Turns a Form into a request. The Form must have a complete address."
   @spec command(Form.t(), atom(), term(), String.t() | nil) :: {:ok, map()} | {:error, Error.t()}
   def command(form, operation, input, href \\ nil)
 

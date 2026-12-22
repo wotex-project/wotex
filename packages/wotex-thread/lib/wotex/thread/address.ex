@@ -13,7 +13,7 @@ defmodule Wotex.Thread.Address do
   """
   alias Wotex.Thread.Error
 
-  @doc "Allows only the explicit read-only daemon operation set."
+  @doc "Checks that a request only reads something from the daemon."
   @spec validate_message(term()) :: :ok | {:error, Error.t()}
   def validate_message(%{type: type} = message)
       when map_size(message) == 1 and type in [:state, :version, :network_name, :rloc16],

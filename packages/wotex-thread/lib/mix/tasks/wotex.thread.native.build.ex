@@ -18,7 +18,7 @@ defmodule Mix.Tasks.Wotex.Thread.Native.Build do
   use Mix.Task
   alias Wotex.Thread.Native.{Build, Workspace}
 
-  @doc "Runs the explicit native build and reports its verified executable."
+  @doc "Builds the program and shows where it is."
   @spec run([String.t()], Build.environment()) :: :ok
   @impl Mix.Task
   def run(args, environment \\ Build.environment()) do

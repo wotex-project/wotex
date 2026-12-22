@@ -23,12 +23,10 @@ defmodule Wotex.Thread.Native.Source do
   def fetch(_, _, _), do: {:error, :invalid_source_download}
 
   @doc """
-  Transfers one HTTPS resource into a cached target within the byte limit.
+  Downloads one file, unless it is already there.
 
-  `fetch/3` applies the pinned-source allowlist before calling this step with the
-  system trust store. The explicit `ssl` options must verify the peer; a build
-  verification run may supply its own trust anchors. A cached target is only
-  re-verified, a mismatched digest removes the download, and redirects fail.
+  The size is limited and the SHA-256 must be right; otherwise the file is removed. Redirects are errors. `ssl` must check the
+  server.
   """
   @spec transfer(String.t(), Path.t(), String.t(), keyword()) :: :ok | {:error, atom()}
   def transfer(url, target, expected, ssl)
@@ -65,7 +63,7 @@ defmodule Wotex.Thread.Native.Source do
 
   def digest(_), do: {:error, :invalid_source_file}
 
-  @doc "Hashes a regular-file tree in deterministic relative-path order and rejects links."
+  @doc "Calculates the SHA-256 of all files in a folder. Links are errors."
   @spec tree_digest(Path.t()) :: {:ok, String.t()} | {:error, atom()}
   def tree_digest(path) when is_binary(path) do
     with {:ok, %File.Stat{type: :directory}} <- File.lstat(path),
@@ -116,7 +114,7 @@ defmodule Wotex.Thread.Native.Source do
 
   def copy_tree(_, _), do: {:error, :invalid_source_tree}
 
-  @doc "Checks a gzip tar archive's finite regular-file tree before extraction."
+  @doc "Checks the list of files in an archive before it is unpacked."
   @spec validate_archive(Path.t(), String.t()) :: {:ok, list()} | {:error, atom()}
   def validate_archive(path, root) when is_binary(path) and is_binary(root) do
     case :erl_tar.table(String.to_charlist(path), [:compressed, :verbose]) do
@@ -152,7 +150,7 @@ defmodule Wotex.Thread.Native.Source do
     _ -> {:error, :invalid_source_archive}
   end
 
-  @doc "Applies the pinned unsigned Spinel shifts after exact before/after hash checks."
+  @doc "Corrects a calculation in the Spinel code, after checking the SHA-256 of the file."
   @spec patch_spinel(Path.t(), map()) :: :ok | {:error, atom()}
   def patch_spinel(sdk, pin) do
     replacements = [
@@ -163,7 +161,7 @@ defmodule Wotex.Thread.Native.Source do
     patch(sdk, pin, "src/lib/spinel/spinel.c", replacements)
   end
 
-  @doc "Applies the pinned full-width discerner mask after exact hash checks."
+  @doc "Corrects the mask of the discerner, after checking the SHA-256 of the file."
   @spec patch_discerner(Path.t(), map()) :: :ok | {:error, atom()}
   def patch_discerner(sdk, pin) do
     patch(sdk, pin, "src/core/meshcop/meshcop.hpp", [
@@ -173,7 +171,7 @@ defmodule Wotex.Thread.Native.Source do
     ])
   end
 
-  @doc "Finds one executable in an explicit search path, or through the process PATH."
+  @doc "Finds a program in these folders, or in `PATH`."
   @spec executable(String.t(), String.t() | nil) :: Path.t() | nil
   def executable(name, nil) when is_binary(name), do: System.find_executable(name)
 

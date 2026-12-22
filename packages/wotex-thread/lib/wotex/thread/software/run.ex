@@ -38,11 +38,10 @@ defmodule Wotex.Thread.Software.Run do
   end
 
   @typedoc """
-  The explicit outside world of one software run.
+  What a test run uses from outside.
 
-  `platform` is the running operating system, `project_root` the package
-  directory whose suite and inventory are used, `build` the fixture-workspace verification,
-  `mix` the suite runner and `proc` the process table consulted for survivors.
+  This is the operating system, the folder of the package, the check of the build, the function that runs the tests, and the list
+  of processes to see whether something is left.
   """
   @type environment :: %{
           platform: {atom(), atom()},
@@ -96,11 +95,10 @@ defmodule Wotex.Thread.Software.Run do
   end
 
   @doc """
-  Compares recorded ExUnit case lines with one lane inventory.
+  Checks that all required tests ran and passed.
 
-  Each line is a JSON object with exactly `module`, `name` and `state`. The
-  result lists required cases that are missing or not passed, duplicated cases,
-  cases outside the inventory that did not pass and malformed lines.
+  Each line is JSON with `module`, `name` and `state`. The result lists tests that are missing, failed or ran twice, and lines
+  that cannot be read.
   """
   @spec evaluate([map()], binary()) :: evaluation()
   def evaluate(required, lines) when is_list(required) and is_binary(lines) do

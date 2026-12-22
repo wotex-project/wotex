@@ -14,7 +14,7 @@ defmodule Mix.Tasks.Wotex.Thread.Software.Build do
   use Mix.Task
   alias Wotex.Thread.Software.Build
 
-  @doc "Runs the explicit software fixture build and reports its manifest."
+  @doc "Builds the test network and shows where it is."
   @spec run([String.t()], Build.environment()) :: :ok
   @impl Mix.Task
   def run(args, environment \\ Build.environment()) do

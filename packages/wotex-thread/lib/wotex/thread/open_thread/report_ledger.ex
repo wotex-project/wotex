@@ -105,7 +105,7 @@ defmodule Wotex.Thread.OpenThread.ReportLedger do
     end
   end
 
-  @doc "Applies an exact retirement barrier, discarding that stream's validated reports."
+  @doc "Ends a subscription and removes its waiting values."
   @spec retire(t(), stream(), non_neg_integer()) :: {:ok, t()} | :error
   def retire(%__MODULE__{} = ledger, stream, last_sequence) do
     case Map.fetch(ledger.streams, stream) do

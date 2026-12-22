@@ -87,7 +87,7 @@ defmodule Wotex.Thread.Daemon do
   def disconnect(%{owner: owner}) when owner != self(), do: {:error, Error.new(:wrong_owner)}
   def disconnect(_), do: {:error, Error.new(:invalid_options)}
 
-  @doc "Parses bounded daemon output; Error responses never count as Done."
+  @doc "Reads the answer of the daemon. An error in it is never a success."
   @spec parse(term()) :: {:ok, String.t()} | :more | {:error, Error.t()}
   def parse(bytes), do: parse_frame(bytes, :generic)
 
