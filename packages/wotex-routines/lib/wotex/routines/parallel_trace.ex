@@ -1,24 +1,28 @@
 defmodule Wotex.Routines.ParallelTrace do
   @moduledoc """
-  Checks a labelled history of two pending writes to one Boolean Property.
+  Checks an example with two writes at the same time against the real kernel.
 
-  Supply the current `parallel-pending@1` model, request, a
-  `wotex.routines.parallel.trace@1` record, one event/snapshot/time frame
-  per edge, Profile and Limits. Use the complete request binding, a declared
-  property and the digest of the complete Witness. Start with empty runs,
-  null edge, one permitted original and exactly as many steps as frames.
+  An analysis works on a simple model. This plays a path of that model with a real program and
+  `Wotex.Routines.Arbitration`. The scope of the analysis is `parallel-pending@1`; both writes are for the same Boolean
+  Property.
 
-  Keep the original, snapshot and Time fixed. Each edge has `from`, `event`
-  and `to`. Start in `["fresh", 0, 0, "none"]`. The two integers retain
-  held charges on paths `[0]` and `[1]`. Policy changes use a concrete
-  resume. A held receipt must name a previously selected contributor.
-  Repeats use the identical receipt and cannot renew spend.
+  Supply the model, the request, a trace in the format `wotex.routines.parallel.trace@1`, and one event, snapshot and time for
+  each step. The run, snapshot and time stay the same.
 
-  Success returns `{:ok, result}`. The labelled trace digest covers policy
-  choices, while `witness` is the direct concrete replay. Each member of
-  `cuts` binds a complete decision, collection and arbitration by digest.
-  The consumer owns membership, authority and the history of real receipts.
-  No selection authorizes a reservation or handoff.
+  An edge has `from`, `event` and `to`. The first state is `["fresh", 0, 0, "none"]`. The two numbers say how many permissions
+  are held for the first and second write. If you change what is permitted, the event is a `resume`. Only a write that was
+  selected can get a permission. The same receipt twice does not count again.
+
+  The result has:
+
+  | Member | Contents |
+  | --- | --- |
+  | `trace_digest` | The digest of the trace, with your choices |
+  | `witness` | The path as the kernel played it |
+  | `cuts` | For each step, the digests of the decision, collection and arbitration |
+
+  `witness_digest` in the trace is the digest of the complete `Wotex.Routines.Witness`: without runs or trigger at the start,
+  with one permitted run and exactly as many steps as you supply.
   """
 
   alias Wotex.Routines.{Error, Limits, ParallelCut, ParallelModel, Profile, TraceReplay, Validation}

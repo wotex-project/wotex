@@ -1,9 +1,9 @@
 defmodule Wotex.Routines.InputMapping do
   @moduledoc """
-  An explicitly installed scalar correspondence from an external profile.
+  Says how one value of a device profile becomes a fact for a routine.
 
-  The consumer qualifies and installs the complete mapping identity. Construction
-  checks that identity, current Basis and references; it confers no authority.
+  It has the units, clocks and versions of both sides. Check it once and install it in your application. If the profile or
+  the `Wotex.Routines.Basis` changes, it no longer fits and is refused.
   """
 
   alias Wotex.Routines.{Basis, Error, InputValidation, Limits, Registry, Validation}

@@ -1,24 +1,24 @@
 defmodule Wotex.Routines.ProposalTrace do
   @moduledoc """
-  Checks one path of the inert `proposal-prefix@1` model.
+  Checks an example with one write from an analysis against the real kernel.
 
-  Supply the model and full analysis request, a
-  `wotex.routines.proposal.trace@1` record and one concrete frame for
-  each edge. Use `property` to select `proposal_once` or
-  `fixed_absolute_proposal`. Bind the same eleven subjects in `binding`
-  and the canonical digest of the complete Witness in `witness_digest`.
-  Begin with no runs, a null edge and one permitted original. Set the
-  Witness step limit to the exact number of frames.
+  An analysis works on a simple model. This plays a path of that model with a real program. The scope of the analysis is
+  `proposal-prefix@1`.
 
-  Each member of `edges` has `from`, `event` and `to`. Start in
-  `["fresh", 0]`. The first `manual` enters `["proposed", 1]` and
-  `cancel` enters `["cancelled", 1]` only after a proposal. Another
-  manual submission or repeated cancellation preserves the count.
-  All frames share one snapshot, original and request time.
+  Supply the model, the request that you gave to `Wotex.Routines.Analysis.run/5`, a trace in the format
+  `wotex.routines.proposal.trace@1`, and one event, snapshot and time for each step. The snapshot, run and time stay the same.
 
-  A match returns the concrete `Wotex.Routines.Witness` replay.
-  This pure check neither starts a search nor authenticates history.
-  An inert proposal grants no authority and establishes no physical effect.
+  The `property` of the trace is `proposal_once` or `fixed_absolute_proposal`.
+
+  | From | Event | To |
+  | --- | --- | --- |
+  | `["fresh", 0]` | `manual` | `["proposed", 1]` |
+  | `["proposed", 1]` | `cancel` | `["cancelled", 1]` |
+
+  The same event again changes nothing. A path starts in the first state.
+
+  `witness_digest` is the digest of the complete `Wotex.Routines.Witness`: without runs or trigger at the start, with one
+  permitted run and exactly as many steps as you supply. The result is that witness.
   """
 
   alias Wotex.Routines.{Error, Limits, Profile, TraceReplay, Validation, WitnessProperties}

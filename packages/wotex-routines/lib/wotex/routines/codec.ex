@@ -1,5 +1,7 @@
 defmodule Wotex.Routines.Codec do
-  @moduledoc "Bounded source JSON admission using core's public offline parser and canonical encoding."
+  @moduledoc """
+  Reads the JSON text of a routine and writes it in one fixed form, within your limits.
+  """
 
   alias Wotex.Routines.{Error, Limits, Profile, Source, Validation}
 

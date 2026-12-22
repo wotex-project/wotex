@@ -1,5 +1,10 @@
 defmodule Wotex.Routines.Registry do
-  @moduledoc "Caller-supplied immutable offline contract closure. No code, fetch or registration occurs."
+  @moduledoc """
+  The contracts that are installed in your application.
+
+  You create it from a map. `Wotex.Routines.Basis` may only use contracts that are in it. Nothing is downloaded and no code is
+  run.
+  """
 
   alias Wotex.Routines.{Error, Limits, Validation}
 

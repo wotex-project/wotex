@@ -1,26 +1,33 @@
 defmodule Wotex.Routines.ConditionTrace do
   @moduledoc """
-  Checks a finite path of the `condition-prefix@1` model.
+  Checks an example with a condition from an analysis against the real kernel.
 
-  Pass the current model, analysis request, a
-  `wotex.routines.condition.trace@1` record and one concrete frame per
-  edge. Select `proposal_once`, `condition_required` or
-  `stopped_continuation`. Keep the request's full binding and the
-  canonical digest of the complete Witness. Start with one permitted
-  original, no runs, a null edge and a step limit equal to the path length.
+  An analysis works on a simple model. This plays a path of that model with a real program, so you know that it is not a
+  mistake in the model. The scope of the analysis is `condition-prefix@1`.
 
-  Each edge supplies `from`, `event` and `to`. Start in
-  `["fresh", 0, "none"]`. The middle value counts all proposals issued.
-  Use `manual-met`, `manual-unmet` or `manual-unknown` for the first
-  observation. A live run can also use `resume` with the same suffixes
-  or a bare `cancel`. Once cancelled use bare `manual`, `resume` or
-  `cancel`. Concrete events always use the bare kind.
+  Supply the model, the request that you gave to `Wotex.Routines.Analysis.run/5`, a trace in the format
+  `wotex.routines.condition.trace@1`, and one event, snapshot and time for each step.
 
-  Only the observed Fact and the snapshot id can change. One id must
-  identify a single snapshot throughout the path. Keep the original and
-  request Time fixed. A false or unknown comparison blocks new work
-  without removing an earlier proposal. The caller owns observation
-  history, source continuity and any decision to act.
+  The `property` of the trace is `proposal_once`, `condition_required` or `stopped_continuation`.
+
+  ## Steps
+
+  An edge has `from`, `event` and `to`. The first state is `["fresh", 0, "none"]`; the number counts all proposals.
+
+  | Event | When |
+  | --- | --- |
+  | `manual-met`, `manual-unmet`, `manual-unknown` | The first one, with the answer of the condition |
+  | `resume-met`, `resume-unmet`, `resume-unknown` | Later, while the run is active |
+  | `cancel` | While the run is active |
+  | `manual`, `resume`, `cancel` | After it was cancelled |
+
+  The event that you supply for the kernel always has the short name.
+
+  Only the observed fact and the ID of the snapshot may change, and one ID always means the same snapshot. If the condition
+  is false or unknown, there is no new proposal, but an earlier one stays.
+
+  `witness_digest` is the digest of the complete `Wotex.Routines.Witness`: without runs or trigger at the start, with one
+  permitted run and exactly as many steps as you supply.
   """
 
   alias Wotex.Routines.{

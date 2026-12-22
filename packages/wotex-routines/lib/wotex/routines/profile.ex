@@ -1,29 +1,28 @@
 defmodule Wotex.Routines.Profile do
   @moduledoc """
-  Selects finite limits for bounded routine compilation and execution.
+  Sets how large a routine may be and how long it may run.
 
-  `new/1` requires all twelve string-keyed selections as positive integers and
-  returns `{:ok, profile}`. Missing, additional, noninteger or over-ceiling
-  selections return `{:error, error}` with `Wotex.Routines.Error` code
-  `:invalid_profile`. There are no implicit defaults. `to_map/1` revalidates a
-  native profile before returning its selections.
+  Give `new/1` a map with all twelve members. There are no defaults, so that you choose what your system can handle.
 
-  Source bounds are `"source_bytes"` and `"source_depth"`; expansion bounds are
-  `"expanded_nodes"`, `"predicate_nodes"`, `"invocation_depth"` and
-  `"parallel_width"`. The remaining selections are `"effects"`, `"waits"`,
-  `"active_definitions"`, `"active_runs"`, `"pending_work"` and `"run_ms"`.
-  Run duration is measured in elapsed milliseconds. Compilation counts all
-  possible expanded paths, rather than only the branch later selected.
+  | Member | Limits | Maximum |
+  | --- | --- | ---: |
+  | `"source_bytes"` | The text of the routine | 1 MiB |
+  | `"source_depth"` | How deep it is nested | 32 |
+  | `"expanded_nodes"` | Steps after all calls are filled in | 4,096 |
+  | `"predicate_nodes"` | Parts of a condition | 4,096 |
+  | `"invocation_depth"` | Calls inside calls | 16 |
+  | `"parallel_width"` | Steps at the same time | 64 |
+  | `"effects"` | Actions | 1,024 |
+  | `"waits"` | Waits | 1,024 |
+  | `"active_definitions"` | Active routines | 1,024 |
+  | `"active_runs"` | Active runs | 1,024 |
+  | `"pending_work"` | Waiting Actions | 1,024 |
+  | `"run_ms"` | The time of a run | 7 days |
 
-  The installed ceilings are 1 MiB of source, depth 32, 4096 expanded/predicate
-  nodes each, invocation depth 16, parallel width 64, 1024 for each effect, wait
-  and activity count, and seven days per run. Consumers may select lower bounds.
-  Separate `Wotex.Routines.Limits` still constrain JSON shape, bytes and integer
-  magnitude; neither set of limits widens the other.
+  All possible paths of a routine count, not only the one that is taken later. `Wotex.Routines.Limits` limits the JSON
+  separately.
 
-  These selections bound the executable representation. They do not reserve
-  host capacity, establish complete active membership or enforce a consumer's
-  durable admission and pending-work accounting.
+  The kernel looks at one routine at a time. Your application must check how many are active together.
   """
 
   alias Wotex.Routines.Error

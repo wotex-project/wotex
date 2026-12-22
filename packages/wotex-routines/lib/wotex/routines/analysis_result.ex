@@ -1,5 +1,10 @@
 defmodule Wotex.Routines.AnalysisResult do
-  @moduledoc "Closed bounded analysis axes and complete correspondence binding. Results supply no positive admission."
+  @moduledoc """
+  The result of `Wotex.Routines.Analysis.run/5`.
+
+  It says whether the search finished, what it found, and exactly which routine, model, versions and limits it was about.
+  A good result does not give permission to do an Action.
+  """
 
   alias Wotex.Routines.{Error, Limits, Validation}
 

@@ -1,5 +1,9 @@
 defmodule Wotex.Routines.DriverHandle do
-  @moduledoc "Opaque local admission handle for one explicitly started driver. It is neither a grant nor portable state."
+  @moduledoc """
+  Refers to one running `Wotex.Routines.Driver`.
+
+  Do not store it: it does not work after a restart. Having it is not a permission.
+  """
 
   @enforce_keys [:pid, :token, :counter, :capacity]
   defstruct [:pid, :token, :counter, :capacity]

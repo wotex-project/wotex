@@ -1,18 +1,20 @@
 defmodule Wotex.Routines.DriverHost do
   @moduledoc """
-  Consumer-owned wakeup processing boundary.
+  Your side of `Wotex.Routines.Driver`: storage, facts, permissions and sending.
 
-  The host obtains fresh complete active membership, facts and caller-owned
-  time, evaluates inert transitions and atomically rechecks authors/grants,
-  program/proof identities, revisions, constraints, capacity and root accounting.
-  It persists originals and held/refused outcomes together. Claim and final
-  handoff repeat mutable guards; transport begins only after the durable marker.
-  Restart, timeout, cancellation and restore retain no-repeat/unknown history.
+  The driver only calls you when something may have to be done. For each call:
 
-  A wakeup cause supplies no original or permission. Returning :ok only reports
-  processing completion; an unconditional-success host does not meet the
-  transaction contract. Work must fit the explicit budget. The host owns any
-  subprocesses, native containment, clock qualification and physical evidence.
+  1. Read the active routines, the facts and the time.
+  2. Calculate the result with `Wotex.Routines.Kernel`.
+  3. In **one** transaction, check again that the routine, the permissions and the versions are still the same, and save the
+     run with all results, also the refused ones.
+  4. Before you send an Action, check again and save that you are going to send it. Send it only after that is saved.
+
+  If your application stops between saving and sending, you do not know whether the Action was done. Do not send it again;
+  record it as unknown.
+
+  The reason of a call does not say which run it is about, and gives no permission. Return `:ok` when you are done, within the
+  time that you get. If you start other programs, you must also stop them.
   """
 
   @type cause :: :manual | :basis_changed | :poll
