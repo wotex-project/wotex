@@ -67,7 +67,7 @@ defmodule Wotex.Zigbee.Routes do
             entries: %{binary() => entry()}
           }
 
-  @doc "Builds an empty inert table for one owner epoch, with at most 1,024 peers."
+  @doc "Makes an empty table for one start of the coordinator, for at most 1,024 devices."
   @spec new(reference(), pos_integer()) :: {:ok, t()} | {:error, Error.t()}
   def new(epoch, capacity \\ 128)
 
@@ -77,10 +77,9 @@ defmodule Wotex.Zigbee.Routes do
   def new(_, _), do: failure(:invalid_value)
 
   @doc """
-  Checks bounded entries and custody across the complete table.
+  Checks the complete table.
 
-  Current entries must belong to this epoch. All entries sharing a route
-  must be conflicted, including records retained across owner replacement.
+  If two devices have the same short address, both must be blocked.
   """
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = table) do
@@ -95,7 +94,10 @@ defmodule Wotex.Zigbee.Routes do
 
   def valid?(_), do: false
 
-  @doc "Retains records while fencing their authority to a newly selected owner epoch."
+  @doc """
+  Keeps the devices after a restart of the coordinator, but they must be seen again before you
+  can use them.
+  """
   @spec rebind(t(), reference()) :: {:ok, t()} | {:error, Error.t()}
   def rebind(table, epoch) do
     cond do
@@ -120,11 +122,10 @@ defmodule Wotex.Zigbee.Routes do
   end
 
   @doc """
-  Adopts a complete matching interview with a finite lifetime from its identity observation.
+  Adds a device after a successful interview, for a limited time.
 
-  On conflict, the third element is the updated quarantined table. On other
-  refusals it is the original table, or nil for an invalid table. Retain it
-  before dispatching or resolving further traffic.
+  If another device has the same short address, both are blocked, and you get the changed table with the error. For another error,
+  you get the old table. Always save the table that you get before you send anything.
   """
   @spec adopt(t(), Result.t(), integer(), pos_integer()) ::
           {:ok, t()} | {:error, Error.t(), t() | nil}
@@ -139,7 +140,7 @@ defmodule Wotex.Zigbee.Routes do
     end
   end
 
-  @doc "Returns bounded peer records in deterministic raw-IEEE order."
+  @doc "Lists the devices, sorted by address."
   @spec entries(t()) :: {:ok, [entry()]} | {:error, Error.t()}
   def entries(table) do
     with :ok <- table_admission(table) do
@@ -152,7 +153,7 @@ defmodule Wotex.Zigbee.Routes do
     end
   end
 
-  @doc "Forgets one peer without granting authority to any remaining conflicted peer."
+  @doc "Removes one device. Other devices with the same short address stay blocked."
   @spec forget(t(), binary()) :: {:ok, t()} | {:error, Error.t()}
   def forget(table, ieee) do
     with :ok <- table_admission(table),
@@ -165,7 +166,7 @@ defmodule Wotex.Zigbee.Routes do
     end
   end
 
-  @doc "Resolves a received source through current custody, retaining the unchanged Event."
+  @doc "Finds the device that sent an event."
   @spec resolve(t(), Event.t(), integer()) ::
           {:ok, %{entry: entry(), event: Event.t()}} | {:error, Error.t()}
   def resolve(table, %Event{} = event, now) do
@@ -188,12 +189,9 @@ defmodule Wotex.Zigbee.Routes do
   end
 
   @doc """
-  Checks an explicit raw IEEE peer and unicast route in current receiver custody.
+  Checks that this short address still belongs to this device, and returns until when that is known.
 
-  Return the custody expiry for an explicitly selected peer operation. This
-  supplies host mapping only; it grants no permission to configure a device
-  or select a binding destination. Immutable old tables cannot observe newer
-  consumer decisions.
+  Use the newest table: an old one does not know what changed since.
   """
   @spec check_peer(t(), binary(), non_neg_integer(), reference(), integer()) ::
           {:ok, integer()} | {:error, Error.t()}
@@ -212,7 +210,9 @@ defmodule Wotex.Zigbee.Routes do
     end
   end
 
-  @doc "Checks an AF request at a current receiver epoch and returns its custody expiry."
+  @doc """
+  Checks that a request still goes to the right device, and returns until when that is known.
+  """
   @spec check_request(t(), DataRequest.t(), reference(), integer()) ::
           {:ok, integer()} | {:error, Error.t()}
   def check_request(table, request, epoch, now) do

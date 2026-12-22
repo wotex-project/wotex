@@ -60,7 +60,7 @@ defmodule Wotex.Zigbee.DataRequest do
 
   @allowed ~w(peer_ieee route_address destination_endpoint source_endpoint cluster transaction correlation_id data radius aps_ack aps_security)a
 
-  @doc "Builds a finite request and rejects missing, duplicate or unknown fields."
+  @doc "Makes a request. Missing, double and unknown fields are errors."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) when is_list(options) do
     if Keyword.keyword?(options) and Enum.all?(Keyword.keys(options), &(&1 in @allowed)) and

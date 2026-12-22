@@ -87,7 +87,7 @@ defmodule Wotex.Zigbee.Freshness do
           }
 
   @doc """
-  Builds an empty inert table for one owner epoch, with 1–1,024 streams (default 128).
+  Makes an empty table for one start of the coordinator: 1 to 1,024 items, default 128.
 
       iex> {:ok, policy} = Wotex.Zigbee.Freshness.Policy.checkin(peer_ieee: <<1::64>>, remote_endpoint: 1, local_endpoint: 2, expected_interval_ms: 172_800_000)
       iex> {:ok, table} = Wotex.Zigbee.Freshness.new(make_ref())
@@ -105,7 +105,7 @@ defmodule Wotex.Zigbee.Freshness do
 
   def new(_, _), do: failure(:invalid_value)
 
-  @doc "Revalidates complete fields, bounded policy/receipt evidence and time/sequence relationships."
+  @doc "Checks the table again, with all its times and numbers."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = table) do
     complete?(table, @fields, true) and is_reference(table.epoch) and
@@ -119,12 +119,10 @@ defmodule Wotex.Zigbee.Freshness do
   def valid?(_), do: false
 
   @doc """
-  Arms or explicitly replaces one stream policy, starting its window at `now`.
+  Starts to watch one attribute or check-in, from `now`.
 
-  Replacing the same selector resets current receipts and retains its latest
-  receipt with the previous policy. Type, full-range and cadence changes do
-  not create a second stream. Overflow refuses a new selector without dropping
-  an existing one. Historical observations cannot satisfy a newly armed window.
+  If it was already watched, the new policy replaces the old one and the time starts again. The last value is kept, but does not
+  count for the new period. If the table is full, a new one is refused.
   """
   @spec arm(t(), Policy.t(), integer()) :: {:ok, t()} | {:error, Error.t()}
   def arm(table, policy, now) do
@@ -142,18 +140,12 @@ defmodule Wotex.Zigbee.Freshness do
   end
 
   @doc """
-  Consumes one source-checked Report Attributes or Poll Control Check-in Event.
+  Handles an event of a device: a report or a check-in.
 
-  Require the current table and route ledger's owner epoch, monotonically
-  increasing owner sequence and nondecreasing owner observation time. A
-  matching stream accepts only observations at or after its arming time.
-  The supplied `now` may be later than the observation. Each matched receipt
-  retains partial records; only values, nulls and Check-in renew cadence.
+  Give the tables of the current start of the coordinator. Events must come in order, and those from before you started to watch
+  do not count. A report renews the time also if it says "no value", but not if it only has an error.
 
-  Return the updated table, unchanged Event, decoded message and matching
-  receipts ordered by stream selector. A valid unmatched message advances
-  the watermarks and remains visible in the result. No failed observation
-  mutates the supplied table or triggers a command.
+  Returns the new table, the event, the decoded message and what it matched. An event that matches nothing is not an error.
   """
   @spec observe(t(), Routes.t(), Event.t(), integer()) ::
           {:ok,
@@ -190,13 +182,16 @@ defmodule Wotex.Zigbee.Freshness do
   end
 
   @doc """
-  Evaluates explicit cadence at `now`, returning rows and an advanced table.
+  Says for each item whether it is late.
 
-  Retain its returned table to fence later clock rewind. Rows are ordered by
-  stream selector. Before a periodic deadline they are `:awaiting` until an
-  eligible receipt, then `:within_window`; at or after the exact deadline they
-  are `:late`. Nonperiodic rows are `:on_change` or `:disabled`, with no due
-  time. Receipt dispositions remain separate from these cadence states.
+  | State | Meaning |
+  | --- | --- |
+  | `:awaiting` | Nothing received yet, but it is not late |
+  | `:within_window` | Received in time |
+  | `:late` | Nothing received in time |
+  | `:on_change`, `:disabled` | Has no fixed time |
+
+  Keep the returned table. It makes sure that the clock cannot go back.
   """
   @spec snapshot(t(), integer()) ::
           {:ok, %{table: t(), evaluated_at_ms: integer(), rows: [row()]}} | {:error, Error.t()}
@@ -211,7 +206,10 @@ defmodule Wotex.Zigbee.Freshness do
     end
   end
 
-  @doc "Removes one explicit stream selector and returns its retained entry without an offline claim."
+  @doc """
+  Removes one attribute or check-in and returns its last state. That does not mean the device is
+  offline.
+  """
   @spec forget(t(), Policy.t(), integer()) ::
           {:ok, %{table: t(), forgotten: entry()}} | {:error, Error.t()}
   def forget(table, policy, now) do
@@ -227,12 +225,10 @@ defmodule Wotex.Zigbee.Freshness do
   end
 
   @doc """
-  Replaces the owner epoch explicitly and rearms retained policies at `now`.
+  Starts again after a restart of the coordinator.
 
-  Current receipts and owner ordering reset; each stream retains one previous
-  receipt and its interpretation policy. A fresh source-checked observation
-  requires current route custody. This function neither rebinds routes nor
-  transfers network credentials or counter state.
+  All periods start at `now`. The last value of each item is kept to look at. Update `Wotex.Zigbee.Routes` too: this function
+  does not do that.
   """
   @spec rebind(t(), reference(), integer()) :: {:ok, t()} | {:error, Error.t()}
   def rebind(table, epoch, now) do

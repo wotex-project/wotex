@@ -50,14 +50,10 @@ defmodule Wotex.Zigbee.Network.Snapshot do
   @max_time 0x7FFFFFFFFFFFFFFF
 
   @doc """
-  Builds evidence from zero to two ordered raw readings and one bounded issue.
+  Makes a snapshot from at most two answers of the coordinator.
 
-  Each input map has exactly `phase`, `payload` and `observed_at_ms`. The
-  device reading precedes the network reading; observation time never rewinds.
-  Values are decoded from raw bytes rather than accepted as caller claims.
-  Missing readings and failed device status require an explicit issue. Changed
-  route/state remains a completed observation with changed consistency. These
-  consistency checks do not prove that an owner ran.
+  Each has `phase`, `payload` (the bytes) and `observed_at_ms`. The one about the device comes first. If one is missing or failed,
+  you must give the reason.
   """
   @spec new(reference(), [input_reading()], Error.kind() | nil) ::
           {:ok, t()} | {:error, Error.t()}
@@ -82,7 +78,7 @@ defmodule Wotex.Zigbee.Network.Snapshot do
     end
   end
 
-  @doc "Revalidates the complete snapshot and every retained decoded value after copying."
+  @doc "Checks the snapshot again."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = snapshot) do
     if map_size(snapshot) == 6 and

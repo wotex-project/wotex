@@ -29,7 +29,7 @@ defmodule Wotex.Zigbee.Continuity.Profile do
           network_key_sequence: byte()
         }
 
-  @doc "Builds an exact expected identity without opening, quiescing or changing a coordinator."
+  @doc "Makes the description of the coordinator that you expect. The coordinator is not used."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) do
     with true <- Keyword.keyword?(options),
@@ -43,7 +43,7 @@ defmodule Wotex.Zigbee.Continuity.Profile do
     end
   end
 
-  @doc "Checks every field after copying, including the exact CC26x2 backend family."
+  @doc "Checks all fields again. Only the CC26x2 family is supported."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = profile) when map_size(profile) == length(@enforce_keys) + 1 do
     Enum.all?(@enforce_keys, &Map.has_key?(profile, &1)) and

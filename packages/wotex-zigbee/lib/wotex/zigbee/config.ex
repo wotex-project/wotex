@@ -45,7 +45,7 @@ defmodule Wotex.Zigbee.Config do
           timeout_ms: 1..60_000
         }
 
-  @doc "Builds an inert coordinator configuration and rejects unknown options."
+  @doc "Checks the settings of a coordinator. Unknown options are errors."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) when is_list(options) do
     if Keyword.keyword?(options) and Enum.all?(Keyword.keys(options), &(&1 in @fields)) and

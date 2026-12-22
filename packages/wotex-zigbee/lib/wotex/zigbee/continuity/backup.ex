@@ -20,7 +20,7 @@ defmodule Wotex.Zigbee.Continuity.Backup do
           sealed_sha256: Firmware.digest()
         }
 
-  @doc "Rebuilds a locator from its public fields for an explicit restore request."
+  @doc "Makes the reference to a saved backup, to restore it."
   @spec new(Profile.t(), pos_integer(), Firmware.digest()) :: {:ok, t()} | {:error, Error.t()}
   def new(source, generation, digest) do
     backup = %__MODULE__{source: source, generation: generation, sealed_sha256: digest}
@@ -30,7 +30,7 @@ defmodule Wotex.Zigbee.Continuity.Backup do
       else: {:error, %Error{kind: :invalid_value, operation: :continuity}}
   end
 
-  @doc "Checks the exact locator shape and bounds without querying custody."
+  @doc "Checks the form of the reference, but not whether the backup exists."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{source: source, generation: n, sealed_sha256: <<_::256>>} = backup)
       when map_size(backup) == 4 and is_integer(n) and n in 1..0x7FFFFFFFFFFFFFFF,

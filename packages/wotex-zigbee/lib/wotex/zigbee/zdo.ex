@@ -42,11 +42,10 @@ defmodule Wotex.Zigbee.ZDO do
         }
 
   @doc """
-  Decodes the SWRA198 revision 1.14 IEEE response, preserving raw identity bytes.
+  Reads the answer with the address of a device and the devices that belong to it.
 
-  This revision places `StartIndex` before `NumAssocDev`; at most 35 associated
-  routes are retained. A nonzero status never verifies the claimed IEEE identity.
-  Later firmware layouts need a separately admitted profile.
+  There are at most 35 in one answer. Look at the status first: if it failed, the address is not reliable. This is the layout of
+  revision 1.14; other firmware can differ.
   """
   @spec ieee_address(binary()) :: {:ok, ieee_response()} | {:error, Error.t()}
   def ieee_address(
@@ -118,7 +117,7 @@ defmodule Wotex.Zigbee.ZDO do
 
   def active_endpoints(_), do: invalid()
 
-  @doc "Decodes one complete `ZDO_SIMPLE_DESC_RSP` payload with bounded cluster lists."
+  @doc "Reads the description of one endpoint, with its clusters."
   @spec simple_descriptor(binary()) :: {:ok, simple_response()} | {:error, Error.t()}
   def simple_descriptor(
         <<source::little-16, status, network::little-16, length, descriptor::binary>>

@@ -43,27 +43,30 @@ defmodule Wotex.Zigbee.Freshness.Policy do
           }
 
   @doc """
-  Builds a finite report expectation with an explicit type and cadence.
+  Says how often you expect the report of an attribute.
 
-  Required options are `peer_ieee`, `remote_endpoint`, `local_endpoint`,
-  `cluster`, `attribute_id`, `type` and `expected_interval_ms`. Defaults are
-  `grace_ms: 0`, `direction: :server_to_client`, `manufacturer: nil` and
-  `full_range: false`. Only the finite `Wotex.Zigbee.ZCL.Value` types are
-  admitted. Numeric full-range policy requires an adopted attribute definition.
-  Unknown or duplicate options fail without coercion.
+  Required are `peer_ieee`, `remote_endpoint`, `local_endpoint`, `cluster`, `attribute_id`, `type` and `expected_interval_ms`.
+
+  | Option | Default |
+  | --- | --- |
+  | `grace_ms` | 0 |
+  | `direction` | `:server_to_client` |
+  | `manufacturer` | `nil` |
+  | `full_range` | `false` |
+
+  The type must be one of `Wotex.Zigbee.ZCL.Value`. Set `full_range` only if the attribute uses all numbers, also the one that
+  normally means "no value".
   """
   @spec report(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def report(options), do: build(:report, options, @common ++ @report)
 
   @doc """
-  Builds a Check-in expectation for cluster `0x0020`, server to client.
+  Says how often you expect the check-in of a device (cluster `0x0020`).
 
-  Required options are `peer_ieee`, `remote_endpoint`, `local_endpoint` and
-  `expected_interval_ms`; grace defaults to zero. The interval is periodic
-  or explicitly `:disabled`. Convert a qualified quartersecond interval with
-  `Wotex.Zigbee.ZCL.PollControl.quarterseconds_to_ms/1` separately. Wire zero
-  CheckInInterval means disabled; this constructor requires that explicit
-  disposition rather than accepting a zero periodic interval.
+  Required are `peer_ieee`, `remote_endpoint`, `local_endpoint` and `expected_interval_ms`. `grace_ms` is 0 by default.
+
+  A device gives its interval in quarters of a second; convert it with `Wotex.Zigbee.ZCL.PollControl.quarterseconds_to_ms/1`. An
+  interval of zero means that it does not check in. Use `:disabled` for that.
   """
   @spec checkin(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def checkin(options), do: build(:checkin, options, @common)
@@ -80,11 +83,9 @@ defmodule Wotex.Zigbee.Freshness.Policy do
   def valid?(_), do: false
 
   @doc """
-  Returns the stable stream selector, or nil for an invalid policy.
+  Returns what the policy is about, or `nil` if it is wrong.
 
-  Type, full-range interpretation and cadence are excluded: explicitly arming
-  an updated policy replaces that selector's expectation and starts a new
-  window. Different attributes, headers, endpoints and peers remain separate.
+  The type and interval are not part of it. So a policy with only another interval replaces the old one.
   """
   @spec key(t()) :: key() | nil
   def key(policy) do

@@ -46,14 +46,14 @@ defmodule Wotex.Zigbee.Firmware do
           sha256: digest() | nil
         }
 
-  @doc "Pins an exact image digest without contacting the verifier."
+  @doc "Says which firmware you expect, by its SHA-256."
   @spec new(pid(), digest()) :: {:ok, t()} | {:error, Error.t()}
   def new(verifier, <<_::256>> = digest) when is_pid(verifier),
     do: {:ok, %__MODULE__{verifier: verifier, sha256: :binary.copy(digest)}}
 
   def new(_, _), do: {:error, %Error{kind: :invalid_config, operation: :firmware}}
 
-  @doc "Checks the exact pin shape without measuring firmware or testing liveness."
+  @doc "Checks the form, but not the firmware itself."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{verifier: pid, sha256: <<_::256>>} = pin),
     do: is_pid(pid) and map_size(pin) == 3

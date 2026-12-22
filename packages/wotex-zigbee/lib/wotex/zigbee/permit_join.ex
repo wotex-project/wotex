@@ -42,7 +42,7 @@ defmodule Wotex.Zigbee.PermitJoin do
   @type response :: %{source_address: 0..65_535, status: byte()}
   @type indication :: %{duration_s: byte()}
 
-  @doc "Builds an inert request with an explicit expected network and finite duration."
+  @doc "Makes a request to open the network for some time. You say which network you expect."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) do
     if Keyword.keyword?(options) and length(options) == length(@enforce_keys) and
@@ -65,7 +65,7 @@ defmodule Wotex.Zigbee.PermitJoin do
 
   def valid?(_), do: false
 
-  @doc "Builds the exact five-byte MT request for address mode 2 and coordinator address 0."
+  @doc "Writes the message for the coordinator."
   @spec frame(t()) :: {:ok, Frame.t()} | {:error, Error.t()}
   def frame(request) do
     if valid?(request) do
@@ -81,7 +81,7 @@ defmodule Wotex.Zigbee.PermitJoin do
     end
   end
 
-  @doc "Checks expected identity against complete matching coordinator metadata, without granting authority."
+  @doc "Says whether the coordinator has the network that you expect."
   @spec matches_snapshot?(t(), Snapshot.t()) :: boolean()
   def matches_snapshot?(request, snapshot) do
     valid?(request) and Identity.matches_snapshot?(request, snapshot)

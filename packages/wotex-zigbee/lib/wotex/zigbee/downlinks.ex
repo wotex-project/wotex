@@ -64,12 +64,13 @@ defmodule Wotex.Zigbee.Downlinks do
           }
 
   @doc """
-  Builds an empty queue for one owner epoch with explicit host budgets.
+  Makes an empty queue for one start of the coordinator.
 
-  Options are `capacity` (default 128, maximum 1,024), `per_peer` (default 8,
-  maximum 128) and `max_bytes` (default 16,384, maximum 131,072). The byte
-  budget counts AF payload bytes; finite entries and correlation lengths bound
-  the other request fields. No clock or owner starts here.
+  | Option | Limit | Default | Maximum |
+  | --- | --- | ---: | ---: |
+  | `capacity` | Messages | 128 | 1,024 |
+  | `per_peer` | Messages for one device | 8 | 128 |
+  | `max_bytes` | Data of all messages | 16,384 | 131,072 |
   """
   @spec new(reference(), keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(epoch, options \\ [])
@@ -107,7 +108,7 @@ defmodule Wotex.Zigbee.Downlinks do
 
   def valid?(_), do: false
 
-  @doc "Revalidates a complete inert delivery receipt and its supplied finite absolute lifetime."
+  @doc "Checks a delivery receipt and its lifetime again."
   @spec valid_delivery?(term()) :: boolean()
   def valid_delivery?(delivery) when is_map(delivery) do
     complete?(delivery, [:entry, :deadline_ms, :owner_epoch], false) and
@@ -120,12 +121,10 @@ defmodule Wotex.Zigbee.Downlinks do
   def valid_delivery?(_), do: false
 
   @doc """
-  Enqueues one explicit request for 1 ms to 24 hours without dispatching it.
+  Adds a message that may wait for 1 ms to 24 hours. It is not sent yet.
 
-  Expired entries continue to occupy capacity until `expire/2` or `take/5`
-  explicitly removes them. Duplicate pending correlation IDs for the same
-  peer fail. Queue tickets never wrap; context/token allocation remains with
-  the consumer. A refused admission leaves the queue unchanged.
+  An old message keeps its place until `expire/2` or `take/5` removes it. The same correlation ID twice for one device is an
+  error. If there is no room, the queue does not change.
   """
   @spec enqueue(t(), DataRequest.t(), integer(), pos_integer()) ::
           {:ok, %{queue: t(), ticket: pos_integer()}} | {:error, Error.t()}
@@ -168,13 +167,10 @@ defmodule Wotex.Zigbee.Downlinks do
   end
 
   @doc """
-  Removes up to `limit` FIFO entries for an explicitly selected peer.
+  Takes the oldest messages for one device: 1, or up to `limit`.
 
-  The limit is 1 through the configured per-peer bound, default 1. All expired
-  entries are returned separately first. Every selected request receives a
-  current custody check, including route, epoch, conflict and expiry. A refused
-  request is removed and returned with its bounded reason, never retried or
-  retargeted. Retain the returned queue before attempting any ready entry.
+  All messages that are too old are returned separately. Each other message is checked again: is this still the right device? If
+  not, it is returned with the reason and not sent. Save the new queue before you send anything, so that nothing is sent twice.
   """
   @spec take(t(), Routes.t(), binary(), integer(), pos_integer()) ::
           {:ok, %{queue: t(), ready: [delivery()], refused: [refusal()], expired: [entry()]}}
@@ -201,7 +197,7 @@ defmodule Wotex.Zigbee.Downlinks do
     end
   end
 
-  @doc "Cancels one pending ticket explicitly; cancellation is no delivery observation."
+  @doc "Cancels one message that is still waiting. It says nothing about messages that were sent."
   @spec cancel(t(), pos_integer()) ::
           {:ok, %{queue: t(), cancelled: entry()}} | {:error, Error.t()}
   def cancel(queue, ticket) do
@@ -215,7 +211,10 @@ defmodule Wotex.Zigbee.Downlinks do
     end
   end
 
-  @doc "Invalidates all queued requests on explicit epoch replacement, retaining ticket history."
+  @doc """
+  Removes all waiting messages after the coordinator restarted. Old ticket numbers are not used
+  again.
+  """
   @spec rebind(t(), reference()) ::
           {:ok, %{queue: t(), invalidated: [entry()]}} | {:error, Error.t()}
   def rebind(queue, epoch) do

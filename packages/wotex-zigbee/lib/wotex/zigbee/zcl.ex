@@ -44,7 +44,7 @@ defmodule Wotex.Zigbee.ZCL do
           attributes: [attribute()]
         }
 
-  @doc "Encodes at most 32 attribute IDs into a bounded global read request."
+  @doc "Writes a request to read at most 32 attributes."
   @spec read_attributes([non_neg_integer()], byte(), direction(), non_neg_integer() | nil) ::
           {:ok, binary()} | {:error, Error.t()}
   def read_attributes(ids, sequence, direction, manufacturer \\ nil)
@@ -64,18 +64,12 @@ defmodule Wotex.Zigbee.ZCL do
   def read_attributes(_, _, _, _), do: invalid()
 
   @doc """
-  Decodes one finite Read Attributes Response or Report Attributes frame.
+  Reads the values that a device sends, as an answer or as a report.
 
-  Standard non-values become `:null`, with their original wire bytes in
-  `:raw`. The optional `full_range_ids` list selects at most 32 distinct
-  numeric attribute IDs whose adopted definition uses the full range,
-  including the otherwise reserved non-value. Those records retain their
-  integer value. Selection for a successful nonnumeric record is refused.
-  The caller owns the cluster and manufacturer context that justifies this policy.
+  "No value" becomes `:null`; the bytes are in `:raw`. For attributes that use all numbers, give their IDs in `full_range_ids`, at
+  most 32. Look that up in the definition of the cluster or device.
 
-  An unsupported type has unknown width in this finite profile. Its `:raw`
-  retains the entire remaining payload, and no further record boundaries are
-  inferred from that opaque tail.
+  If a type is not known, its length is not known either. The rest of the message is then in `:raw`.
   """
   @spec decode_attributes(binary(), pos_integer(), [non_neg_integer()]) ::
           {:ok, decoded()} | {:error, Error.t()}

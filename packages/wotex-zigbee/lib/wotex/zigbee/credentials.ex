@@ -106,7 +106,9 @@ defmodule Wotex.Zigbee.Credentials do
               :ok | {:error, term()}
   @optional_callbacks with_network_key: 4
 
-  @doc "Builds an inert custody port using an explicit module and opaque consumer handle."
+  @doc """
+  Makes the access to your keys from your module and its handle. The module is not called yet.
+  """
   @spec new(module(), handle()) :: {:ok, t()} | {:error, Error.t()}
   def new(module, handle) do
     port = %__MODULE__{module: module, handle: handle}
@@ -116,7 +118,7 @@ defmodule Wotex.Zigbee.Credentials do
       else: {:error, %Error{kind: :invalid_value, operation: :credentials}}
   end
 
-  @doc "Revalidates the exact port shape without loading a module or consulting its custody."
+  @doc "Checks its form without calling your module."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = port),
     do:

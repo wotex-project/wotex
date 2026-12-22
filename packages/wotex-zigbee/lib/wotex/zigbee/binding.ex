@@ -43,13 +43,11 @@ defmodule Wotex.Zigbee.Binding do
         }
 
   @doc """
-  Builds a complete request with explicit operation and destination.
+  Makes a request to bind a cluster of one device to another device or a group.
 
-  All fields are required. `operation` is `:bind` or `:unbind`; `target` is
-  `{:ieee, raw_eight_bytes, endpoint}` or `{:group, group_id}`. Raw IEEE bytes
-  use the NCP wire order consistently with interview identity. Group IDs
-  admit 0 through `0xFFF7` and carry no endpoint. `correlation_id` is 1–64
-  opaque bytes and is never transmitted. Unknown and duplicate options fail.
+  All fields are required. `operation` is `:bind` or `:unbind`. `target` is `{:ieee, address, endpoint}`, with the 8 bytes of
+  the address in the same order as in an interview, or `{:group, id}` with a number up to `0xFFF7`. `correlation_id` is 1 to 64
+  bytes for your own use and is not sent.
   """
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) when is_list(options) do
@@ -78,16 +76,12 @@ defmodule Wotex.Zigbee.Binding do
   def valid?(_), do: false
 
   @doc """
-  Encodes exactly one finite Bind/Unbind MT frame without dispatching it.
+  Writes the message for the coordinator, but does not send it.
 
-  Both target modes use a 23-byte MT payload. IEEE targets use address mode
-  three; groups use mode one, the low two bytes of the eight-byte destination
-  field and seven trailing zero bytes (six address bytes and endpoint zero).
-  This follows the exact SDK Bind/Unbind parser; the revision 1.14 document's
-  variable-width usage grid disagrees with that parser. There is no implicit
-  destination, short-address binding mode or broadcast request.
-  Ordinary `Wotex.Zigbee.Command` admission excludes these frames; use the
-  explicit owner workflow with current source custody.
+  You cannot send this message with `Wotex.Zigbee.Command`; use the function of `Wotex.Zigbee.Owner`.
+
+  The message is always 23 bytes. The documentation (revision 1.14) shows another length for a group, but the firmware reads it
+  this way: the group in the first two bytes of the address, and zeros after it.
   """
   @spec frame(t()) :: {:ok, Frame.t()} | {:error, Error.t()}
   def frame(request) do

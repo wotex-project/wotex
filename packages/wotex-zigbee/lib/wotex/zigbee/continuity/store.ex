@@ -53,7 +53,7 @@ defmodule Wotex.Zigbee.Continuity.Store do
           deadline_ms: integer()
         }
 
-  @typedoc "Private comparison data valid only in the calling custody process for one attempt."
+  @typedoc "Private data to compare two states, for one attempt and only in the calling process."
   @type ledger :: %{
           network: reference(),
           network_out: 0..0xFFFFFFFF,
@@ -94,21 +94,24 @@ defmodule Wotex.Zigbee.Continuity.Store do
         }
 
   @doc """
-  Authorize this exact operation with a fresh, operation-specific permission.
-  Bind the attempt to the caller, isolate the source and offline target, and
-  exclude other owners. Return the same attempt and a finite expiry in local
-  monotonic milliseconds. No mutation of coordinator state is permitted.
+  Say whether this backup or restore may start.
+
+  Ask for a permission that is only for this. Make sure that nobody else uses the coordinator or the other USB stick. Return the
+  same attempt, and until when it may run, in monotonic milliseconds. Do not change the coordinator yet.
   """
   @callback reserve(handle(), reference(), intent()) ::
               {:ok, reference(), integer()} | :denied | :busy | {:error, term()}
 
   @doc """
-  Observe the actual device profiles, security and independent durable
-  generation and high-water records while fenced. For backup, stage a
-  coherent, privately sealed image with the next generation. For restore,
-  authenticate the exact locator and stage a qualified counter advance.
-  For recovery, stage a fresh network key and an empty peer table, without
-  any image. Do not publish, import or activate during preparation.
+  Prepare everything, but do not use it yet.
+
+  Read which devices and security there are, and the saved numbers of the last backup and counters.
+
+  | To do | Prepare |
+  | --- | --- |
+  | Backup | An encrypted copy, with the next number |
+  | Restore | The checked copy, with counters that are higher than any used before |
+  | Recovery | A new network key and an empty list of devices, without a copy |
   """
   @callback prepare(handle(), intent()) :: {:ok, prepared()} | {:error, term()}
 
@@ -135,7 +138,7 @@ defmodule Wotex.Zigbee.Continuity.Store do
   """
   @callback release(handle(), reference()) :: :ok | {:error, term()}
 
-  @doc "Builds an inert port using an opaque consumer handle, without loading the adapter."
+  @doc "Makes a store from your module and its handle. The module is not called yet."
   @spec new(module(), handle()) :: {:ok, t()} | {:error, Error.t()}
   def new(adapter, handle) do
     store = %__MODULE__{adapter: adapter, handle: handle}
@@ -145,7 +148,7 @@ defmodule Wotex.Zigbee.Continuity.Store do
       else: {:error, %Error{kind: :invalid_config, operation: :continuity}}
   end
 
-  @doc "Checks the exact shape of the consumer port without invoking it."
+  @doc "Checks the form of the store without calling it."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{adapter: module, handle: handle} = store) do
     map_size(store) == 3 and is_atom(module) and module not in [nil, true, false] and

@@ -48,12 +48,10 @@ defmodule Wotex.Zigbee.ZCL.PollControl do
         }
 
   @doc """
-  Encodes an explicit Check-in Response, retaining zero and ignored timeout values.
+  Answers a check-in.
 
-  `start_fast_polling` is a boolean; timeout is 0–65,535 quarterseconds.
-  Zero asks the server to use its FastPollTimeout attribute, not an infinite
-  host deadline. When start is false, the server may ignore the timeout.
-  Client commands permit Default Responses by clearing that header flag.
+  With `start_fast_polling`, the device stays awake for the timeout: 0 to 65,535 quarters of a second. Zero means the time that is
+  set in the device, not forever. If you do not start fast polling, the timeout has no effect.
   """
   @spec checkin_response(byte(), boolean(), non_neg_integer()) ::
           {:ok, binary()} | {:error, Error.t()}
@@ -65,7 +63,7 @@ defmodule Wotex.Zigbee.ZCL.PollControl do
 
   def checkin_response(_, _, _), do: failure(:invalid_value)
 
-  @doc "Encodes an explicit Fast Poll Stop; other bound clients may keep the server polling."
+  @doc "Tells a device to stop polling fast. It can go on if another device needs it."
   @spec fast_poll_stop(byte()) :: {:ok, binary()} | {:error, Error.t()}
   def fast_poll_stop(sequence), do: encode(sequence, 1, <<>>)
 
@@ -85,14 +83,17 @@ defmodule Wotex.Zigbee.ZCL.PollControl do
 
   def set_short_poll_interval(_, _), do: failure(:invalid_value)
 
-  @doc "Converts uint32 quarterseconds exactly to milliseconds without inferring zero's meaning."
+  @doc """
+  Converts quarters of a second to milliseconds. Zero can have a special meaning, which is not
+  handled.
+  """
   @spec quarterseconds_to_ms(non_neg_integer()) :: {:ok, non_neg_integer()} | {:error, Error.t()}
   def quarterseconds_to_ms(value) when is_integer(value) and value in 0..0xFFFFFFFF,
     do: {:ok, value * 250}
 
   def quarterseconds_to_ms(_), do: failure(:invalid_value)
 
-  @doc "Decodes only the complete finite layouts, retaining sequence, flags, parameters and bytes."
+  @doc "Reads a command. An unknown or incomplete one is an error."
   @spec decode(binary()) :: {:ok, message()} | {:error, Error.t()}
   def decode(<<control, sequence, 0>> = raw) when control in [9, 25],
     do: decoded(raw, sequence, :server_to_client, :checkin, %{})
@@ -127,13 +128,10 @@ defmodule Wotex.Zigbee.ZCL.PollControl do
   def decode(_), do: failure(:invalid_frame)
 
   @doc """
-  Checks one AF Check-in source through current custody and preserves its Event.
+  Checks a check-in and returns until when you can answer.
 
-  The response deadline is at most 7,680 ms from the owner observation and
-  current custody expiry. A late observation remains visible with an elapsed
-  window. An open host window is no proof the server still polls; revision 8
-  permits it to return to its long interval without a response after 7.68 s.
-  This function sends no response and changes no reporting or queue policy.
+  A device waits at most 7.68 seconds, and may go back to sleep. A late check-in is returned too, with a time that is over. No
+  answer is sent.
   """
   @spec observe_checkin(Routes.t(), Event.t(), integer()) ::
           {:ok, observation()} | {:error, Error.t()}

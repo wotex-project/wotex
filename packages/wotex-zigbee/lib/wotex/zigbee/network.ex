@@ -46,12 +46,10 @@ defmodule Wotex.Zigbee.Network do
   def frame(_), do: failure(:invalid_command)
 
   @doc """
-  Decodes the complete device-info response, preserving status and associated routes.
+  Reads what the coordinator says about itself and its devices.
 
-  The exact layout has a 14-byte fixed prefix followed by two bytes per
-  associated route. The finite profile admits at most 64 routes, with order,
-  duplicates and reserved address values unchanged. Failed status does not
-  become successful identity evidence. Truncation and trailing bytes fail.
+  It has at most 64 devices, in the order of the coordinator. Double and unusual addresses are kept. Look at the status first: if
+  it failed, the address is not reliable.
   """
   @spec device_info(binary()) :: {:ok, device_info()} | {:error, Error.t()}
   def device_info(
@@ -73,13 +71,12 @@ defmodule Wotex.Zigbee.Network do
   def device_info(_), do: failure(:invalid_frame)
 
   @doc """
-  Decodes the exact 24-byte SDK network-info response without inventing a status.
+  Reads what the coordinator says about its network, in 24 bytes.
 
-  The SDK includes one device-state byte after the short address and one
-  channel byte at the end. Revision 1.14's grid omits that state and describes
-  a two-byte channel; this profile follows the pinned source, with no fallback.
-  Reserved/uninitialized PANs, addresses, identities and channels remain raw
-  evidence and are not silently normalized into a commissioned network.
+  There is no status in it. Without a network, the addresses and channel have unusual values, which are kept.
+
+  The documentation (revision 1.14) shows another layout. The firmware has a byte for the state after the short address, and one
+  byte for the channel.
   """
   @spec network_info(binary()) :: {:ok, network_info()} | {:error, Error.t()}
   def network_info(

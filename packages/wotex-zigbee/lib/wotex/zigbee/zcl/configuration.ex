@@ -59,11 +59,9 @@ defmodule Wotex.Zigbee.ZCL.Configuration do
         }
 
   @doc """
-  Builds an inert ordinary Write Attributes request from distinct IDs.
+  Makes a request to write attributes.
 
-  Each record has `id`, `type` and `value`, with optional numeric `full_range`
-  policy (default false). Unknown fields/types, duplicate IDs, unsupported
-  values and oversized frames fail. No undivided or no-response fallback occurs.
+  Each has `id`, `type` and `value`, and `full_range` if the attribute uses all numbers. An ID may be in it once.
   """
   @spec write_attributes([map()], byte(), Wotex.Zigbee.ZCL.direction(), non_neg_integer() | nil) ::
           {:ok, Request.t()} | {:error, Error.t()}
@@ -71,19 +69,24 @@ defmodule Wotex.Zigbee.ZCL.Configuration do
     do: build(:write_attributes, records, sequence, direction, manufacturer)
 
   @doc """
-  Builds an explicit send/receive reporting configuration request.
+  Makes a request to set up reporting.
 
-  A `:send` record has `id`, `report_direction`, `type`, `min_interval_s` and
-  `max_interval_s`, plus integer `change` for analog types only. A `:receive`
-  record has `id`, `report_direction` and `timeout_s`. Intervals are uint16
-  seconds; a nonzero maximum cannot be less than the minimum. Maximum
-  `0xFFFF` disables reports. Minimum `0xFFFF` with maximum zero requests
-  defaults. Both special modes require analog change zero. Other maximum-zero
-  records retain change-based reporting. Signed changes retain their bytes;
-  the revision specifies that the receiver ignores their sign.
-  Minimum zero imposes no lower limit; receive timeout zero disables that
-  reporting timeout. The record direction is separate from the ZCL header
-  direction. Binding destinations and cluster-specific limits are consumer owned.
+  | Record | Fields |
+  | --- | --- |
+  | `:send`: the device sends reports | `id`, `report_direction`, `type`, `min_interval_s`, `max_interval_s`; for numbers also `change` |
+  | `:receive`: the device expects reports | `id`, `report_direction`, `timeout_s` |
+
+  The device reports after a change of at least `change`, but not more often than the minimum. It always reports after the maximum.
+
+  | Special value | Meaning |
+  | --- | --- |
+  | Minimum 0 | No minimum |
+  | Maximum 0 | Only after a change |
+  | Maximum `0xFFFF` | No reports. `change` must be 0 |
+  | Minimum `0xFFFF` and maximum 0 | The defaults of the device. `change` must be 0 |
+  | Timeout 0 | No timeout |
+
+  A device needs a binding to know where to send its reports.
   """
   @spec configure_reporting(
           [map()],
@@ -95,13 +98,13 @@ defmodule Wotex.Zigbee.ZCL.Configuration do
   def configure_reporting(records, sequence, direction, manufacturer \\ nil),
     do: build(:configure_reporting, records, sequence, direction, manufacturer)
 
-  @doc "Builds a finite read of distinct `{report_direction, id}` reporting records."
+  @doc "Writes a request to read how reporting is set up. Each attribute may be in it once."
   @spec read_reporting([map()], byte(), Wotex.Zigbee.ZCL.direction(), non_neg_integer() | nil) ::
           {:ok, Request.t()} | {:error, Error.t()}
   def read_reporting(records, sequence, direction, manufacturer \\ nil),
     do: build(:read_reporting, records, sequence, direction, manufacturer)
 
-  @doc "Revalidates complete request fields, canonical records and wire bytes after copying."
+  @doc "Checks a request again, with its bytes."
   @spec valid_request?(term()) :: boolean()
   def valid_request?(%Request{} = request) do
     fields = [:command, :sequence, :direction, :manufacturer, :records, :payload]
@@ -125,26 +128,19 @@ defmodule Wotex.Zigbee.ZCL.Configuration do
   def valid_request?(_), do: false
 
   @doc """
-  Decodes bounded write, configure, read-configuration or Default Response bytes.
+  Reads the answer to a request to write or set up reporting.
 
-  Aggregate success and failure-only records remain distinct. Record order and
-  duplicates stay visible. Read-configuration failures have no configuration;
-  standard non-value change remains null. An unsupported configuration type
-  retains the entire remaining opaque tail without guessing later boundaries.
-  This decoder supplies no source or request correlation by itself.
+  A device can answer with one success for everything, or list only what failed. The order and double records are kept. If a type
+  is not known, the rest of the message is in `:raw`. To combine it with your request, use the function for the event.
   """
   @spec decode_response(binary(), pos_integer()) :: {:ok, response()} | {:error, Error.t()}
   def decode_response(bytes, max_records \\ 32), do: Codec.decode(bytes, max_records)
 
   @doc """
-  Correlates one source Event and reports inert outcomes in original request order.
+  Says for each attribute of your request what the device answered.
 
-  Only an exact current-custody source and inverse ZCL header can match. A
-  well-formed failure-only response implies success for omitted request keys
-  only if all response keys are expected and distinct. Anomalies preserve raw
-  records and leave those omissions unconfirmed. Missing read-configuration
-  records, duplicates and unsupported configuration stay unconfirmed. Default
-  Responses retain command status and leave every record unconfirmed.
+  The event must come from the right device and belong to the request. If the device lists only failures, the others succeeded, but
+  only if the list has no double or unknown attributes. Otherwise they stay unconfirmed, as after a Default Response.
   """
   @spec observe(Request.t(), DataRequest.t(), Routes.t(), Event.t(), integer()) ::
           {:ok, observation()} | {:error, Error.t()}

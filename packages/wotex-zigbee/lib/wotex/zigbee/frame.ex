@@ -39,9 +39,10 @@ defmodule Wotex.Zigbee.Frame do
   def encode(_), do: {:error, %Error{kind: :invalid_frame, operation: :encode}}
 
   @doc """
-  Parses a bounded serial chunk and returns frames, the incomplete tail and
-  the number of discarded malformed bytes or frames. A chunk that would
-  exceed `max_buffer` is rejected before allocation of a combined buffer.
+  Reads bytes from the serial port.
+
+  Returns the complete messages, the rest, and how many wrong bytes or messages were skipped. More than `max_buffer` bytes together
+  is an error.
   """
   @spec feed(binary(), binary(), pos_integer()) ::
           {:ok, [t()], binary(), non_neg_integer()} | {:error, Error.t()}

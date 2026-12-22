@@ -20,13 +20,13 @@ defmodule Wotex.Zigbee.ZCL.Value do
     0x29 => {2, :signed}
   }
 
-  @doc "Returns the admitted reporting category, refusing uncatalogued types."
+  @doc "Says whether a type counts (analog) or only changes (discrete), for reporting."
   @spec category(byte()) :: {:ok, :analog | :discrete} | {:error, Error.t()}
   def category(type) when is_map_key(@numeric, type), do: {:ok, :analog}
   def category(type) when type in [0x10, 0x41, 0x42], do: {:ok, :discrete}
   def category(_), do: failure(:invalid_value)
 
-  @doc "Encodes one admitted value, including an explicit standard `:null`."
+  @doc "Writes one value. `:null` means \"no value\"."
   @spec encode(byte(), term(), boolean()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(type, value, full_range \\ false)
 
@@ -58,12 +58,10 @@ defmodule Wotex.Zigbee.ZCL.Value do
   def encode(_, _, _), do: failure(:invalid_value)
 
   @doc """
-  Decodes a value prefix from at most 128 bytes, returning value, raw bytes and tail.
+  Reads one value and returns it with its bytes and the rest.
 
-  Standard non-values become `:null`. Explicit numeric full-range policy keeps
-  the otherwise reserved integer. An uncatalogued byte type returns
-  `{:unsupported, type}` with the whole opaque remainder and no inferred tail.
-  Truncated or forbidden known values fail.
+  "No value" becomes `:null`, unless you use `full_range`. An unknown type gives `{:unsupported, type}` and all other bytes,
+  because its length is not known.
   """
   @spec decode(byte(), binary(), boolean()) ::
           {:ok, term(), binary(), binary()} | {:error, Error.t()}

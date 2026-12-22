@@ -53,7 +53,10 @@ defmodule Wotex.Zigbee.KeyRotation do
           correlation_id: binary()
         }
 
-  @doc "Builds an inert rotation request with no key bytes and no sequence wrap."
+  @doc """
+  Makes a request for a new network key. The key itself is not in it. The last key number cannot
+  be followed by another.
+  """
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) do
     if Keyword.keyword?(options) and length(options) == length(@enforce_keys) and
@@ -65,7 +68,7 @@ defmodule Wotex.Zigbee.KeyRotation do
     end
   end
 
-  @doc "Revalidates exact fields, network/cohort bounds, delays and the next sequence."
+  @doc "Checks the request again."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = request) do
     map_size(request) == 12 and Enum.all?(@enforce_keys, &Map.has_key?(request, &1)) and

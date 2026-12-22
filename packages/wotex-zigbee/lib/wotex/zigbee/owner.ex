@@ -96,11 +96,17 @@ defmodule Wotex.Zigbee.Owner do
   @spec start_link(Config.t()) :: GenServer.on_start()
   def start_link(config), do: start_owner(config, :linked)
 
-  @doc "Starts an owner without linking while serial/version admission runs."
+  @doc """
+  Starts the coordinator without linking it to your process, until it has answered with its
+  version.
+  """
   @spec start(Config.t()) :: GenServer.on_start()
   def start(config), do: start_owner(config, :unlinked)
 
-  @doc "Waits 1–60,000 ms for exact SYS_VERSION without extending the original startup budget."
+  @doc """
+  Waits until the coordinator has answered with its version: 1 to 60,000 ms, but never longer
+  than the start may take.
+  """
   @spec ready(pid(), 1..60_000) :: {:ok, Handle.t()} | {:error, Error.t()}
   def ready(owner, timeout) when is_pid(owner) and is_integer(timeout) and timeout in 1..60_000 do
     deadline = System.monotonic_time(:millisecond) + timeout
@@ -113,7 +119,7 @@ defmodule Wotex.Zigbee.Owner do
   @spec handle(pid()) :: {:ok, Handle.t()} | {:error, Error.t()}
   def handle(owner), do: safe_call(owner, :handle, 5_000)
 
-  @doc "Executes one bounded owner call through its opaque epoch and caller deadline."
+  @doc "Sends one request to the coordinator and waits for the answer."
   @spec call(Handle.t(), atom(), [term()]) :: term()
   def call(%Handle{owner: owner, epoch: epoch, timeout_ms: limit}, operation, [value, timeout])
       when is_pid(owner) and is_reference(epoch) and is_integer(limit) and limit > 0 and

@@ -68,10 +68,10 @@ defmodule Wotex.Zigbee.Command do
   def simple_descriptor(_, _), do: invalid()
 
   @doc """
-  Admits one bounded AF data request with a caller-selected transaction ID.
+  Makes a message with data for a device.
 
-  The NCP's SRSP and later AF_DATA_CONFIRM remain separate. `options` is
-  limited to APS acknowledgement and APS security flags; radius is finite.
+  The coordinator first says whether it accepts the message, and later whether it was delivered. `options` can ask the device to
+  confirm and use APS encryption.
   """
   @spec data_request(
           non_neg_integer(),
@@ -119,7 +119,10 @@ defmodule Wotex.Zigbee.Command do
 
   def data_request(_, _, _, _, _, _, _), do: invalid()
 
-  @doc "Checks complete ordinary commands against the finite non-administrative profile."
+  @doc """
+  Says whether you may send this command yourself. Commands that change the coordinator are not
+  allowed.
+  """
   @spec admitted?(term()) :: boolean()
   def admitted?(
         %Frame{type: :sreq, subsystem: 5, id: 1, payload: <<address::little-16, 0, 0>>} = frame

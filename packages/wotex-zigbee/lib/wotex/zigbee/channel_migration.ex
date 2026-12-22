@@ -59,7 +59,7 @@ defmodule Wotex.Zigbee.ChannelMigration do
           correlation_id: binary()
         }
 
-  @doc "Builds an inert, explicitly bounded migration request and observation cohort."
+  @doc "Makes a request to move the network to another channel, with the devices to check."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(options) do
     if Keyword.keyword?(options) and length(options) == length(@enforce_keys) and
@@ -71,7 +71,7 @@ defmodule Wotex.Zigbee.ChannelMigration do
     end
   end
 
-  @doc "Checks the complete request, exact peer shapes and distinct identities/routes."
+  @doc "Checks the request again. No device or route may be in it twice."
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = request) do
     map_size(request) == 10 and Enum.all?(@enforce_keys, &Map.has_key?(request, &1)) and
