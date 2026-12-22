@@ -8,7 +8,7 @@ defmodule Wotex.Value do
 
   alias Wotex.{Error, JSON, ValueSchema}
 
-  @doc "Builds an opaque value after JSON and required-member validation."
+  @doc "Checks a map and makes the struct."
   @spec build(
           module(),
           term(),
@@ -31,7 +31,7 @@ defmodule Wotex.Value do
     {:error, Error.new(:object_required, :value, "Value must be a JSON object")}
   end
 
-  @doc "Returns the preserved map held by an opaque Wotex value."
+  @doc "Returns the original map."
   @spec to_map(map()) :: map()
   def to_map(%{value: value}), do: value
 

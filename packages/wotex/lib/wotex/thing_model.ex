@@ -18,7 +18,7 @@ defmodule Wotex.ThingModel do
   alias Wotex.{Error, JSON}
   alias Wotex.ThingModel.Validator
 
-  @typedoc "Pinned identity and provenance of the bundled informative Thing Model schema."
+  @typedoc "The version, source and SHA-256 of the JSON Schema for a Thing Model."
   @type schema_info :: %{
           standard: String.t(),
           recommendation_date: String.t(),
@@ -167,7 +167,7 @@ defmodule Wotex.ThingModel do
      })}
   end
 
-  @doc "Returns the immutable identity of the bundled informative Thing Model schema."
+  @doc "Returns which JSON Schema is used for a Thing Model."
   @spec schema_info() :: schema_info()
   def schema_info, do: Validator.schema_info()
 

@@ -23,7 +23,7 @@ defmodule Wotex.JSON do
   @type json_scalar :: nil | boolean() | number() | String.t()
   @type json_value :: json_scalar() | [json_value()] | %{String.t() => json_value()}
 
-  @doc "Decodes JSON bytes into a JSON-compatible value under explicit limits."
+  @doc "Reads JSON and checks its limits."
   @spec decode(binary(), keyword()) :: {:ok, json_value()} | {:error, Error.t()}
   def decode(json, opts \\ [])
 
