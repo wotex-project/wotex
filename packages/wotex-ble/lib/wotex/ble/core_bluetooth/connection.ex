@@ -1,20 +1,26 @@
 defmodule Wotex.BLE.CoreBluetooth.Connection do
   @moduledoc """
-  Owns one bounded CoreBluetooth native generation.
+  Passes Bluetooth calls to the CoreBluetooth program on macOS.
 
-  Handles bind a local process, private reference and consumer-supplied generation.
-  At most 64 calls are admitted, including one active native procedure. Queued
-  deadlines and caller loss remove unsent work; active loss retires the entire
-  generation. Close joins native retirement and guardian exit within 1,500 ms.
-  The consumer must keep admitted artifact paths immutable through execution.
-  Both the caller and the explicit owner must be alive at each step from
-  verification to discovery under the original startup deadline.
+  This process starts the program and stops it. One call runs at a time, and at most 64 can
+  wait or run. A call that waits is removed without being sent if its caller ends or its time
+  is up. If that happens to the running call, the whole connection stops, because the
+  program may still be busy with it.
 
-  Explicit streams share 64 native report credits across sixteen live owners.
-  A public claim fences early reports; exact receiver admission returns credit.
-  Cancellation fences delivery before native stop and may close the generation
-  when another operation holds native control. At most 256 retired handles are
-  retained for exact idempotent cancellation within this generation.
+  The files of the program are checked before the start. Do not change them while it runs. If
+  the owner or caller ends during the start, the start stops.
+
+  ## Notifications
+
+  There can be 16 subscriptions, which share 64 places for notifications that were not
+  received yet. A place is free again when the receiver has the notification, so a slow
+  receiver slows down the device and does not fill the memory.
+
+  After a cancel, no more notifications arrive. If another call is using the program at that
+  moment, the connection may have to close. You can cancel twice; the last 256 are
+  remembered.
+
+  Closing waits at most 1,500 ms for the program to end.
   """
   use GenServer
 
