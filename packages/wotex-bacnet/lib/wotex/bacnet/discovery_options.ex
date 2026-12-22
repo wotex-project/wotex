@@ -1,16 +1,17 @@
 defmodule Wotex.BACnet.DiscoveryOptions do
   @moduledoc """
-  Validates explicit BACnet/IP Who-Is configuration and instance ranges.
+  The settings for finding devices.
 
-  Discovery is disabled when configuration is absent. Enabled configuration
-  contains exactly a destination, a 10 through 60,000 millisecond collection
-  window, and a maximum of one through 1024 devices. A broadcast destination
-  must be supplied explicitly; no default broadcast is inferred.
+  Without them, searching is not allowed. Give a map with exactly:
 
-  The request builder accepts either no instance range or an ordered inclusive
-  pair from zero through 4,194,302. It builds the pinned SDK Who-Is APDU without
-  sending it. `Wotex.BACnet.DiscoveryWindow` combines this admission with the
-  caller's absolute deadline.
+  | Field | Meaning |
+  | --- | --- |
+  | `destination` | Where to ask: `{{255, 255, 255, 255}, port}` for everyone, or one address |
+  | `timeout_ms` | How long to wait for answers, from 10 to 60,000 ms |
+  | `max_devices` | The most devices, from 1 to 1,024 |
+
+  You can also search only for devices with a number in a range. Give both the lowest and highest number, or
+  neither.
   """
 
   alias BACnet.Protocol.Services.WhoIs

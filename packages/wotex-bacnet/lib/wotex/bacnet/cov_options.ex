@@ -1,14 +1,9 @@
 defmodule Wotex.BACnet.COVOptions do
   @moduledoc """
-  Admits the finite COV option map used by Runtime Property observations.
+  Checks the options for observing a Property through `Wotex.Runtime`.
 
-  Mapping supplies a Property COV message, an explicit receiver, and optional
-  confirmation, lifetime, renewal, queue-length, duplicate-window, and increment
-  fields. Unknown option keys fail before subscription establishment.
-
-  `Wotex.BACnet.COVRequest` validates the merged request and applies its defaults.
-  This helper does not infer a device instance from the first notification or
-  turn a general BACnet service into an observation.
+  You can set the confirmation, lifetime, renewal, queue length, time to recognise repeats and increment.
+  `Wotex.BACnet.COVRequest` explains them. An unknown option is an error.
   """
 
   alias Wotex.BACnet.{COVRequest, Error}

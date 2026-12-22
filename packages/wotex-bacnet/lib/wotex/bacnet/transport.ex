@@ -1,23 +1,15 @@
 defmodule Wotex.BACnet.Transport do
   @moduledoc """
-  Executes Wotex Runtime requests through a scoped BACnet client session.
+  Lets a ConsumedThing read, write and observe Properties of a BACnet device.
 
-  `Wotex.BACnet.Transport` implements the Runtime transport boundary for the
-  package's supported Property operations. It validates the execution context,
-  maps the selected Form through `Wotex.BACnet.Mapping`, opens the configured
-  client, validates the native reply, and closes the exact session. A single
-  deadline covers mapping, setup, exchange, conversion, and successful cleanup.
-  Property observations use a relay that monitors the Runtime owner and owns
-  the native COV session, handle, reports, and cancellation lifecycle.
+  Give it to `Wotex.Runtime` with a client and its options. The settings must name the device (`target`), and it must be
+  the one in the Form.
 
-  ## Runtime boundary
+  A read or write opens a session and closes it again, within one time limit. Observing keeps one open. With
+  `Wotex.BACnet.BACstack`, that needs `receive_policy: :wotex_bounded`.
 
-  The transport requires an exact target identity and rejects credentials in
-  the execution context because this profile has no credential transport
-  contract. Runtime selection does not grant permission to contact a peer, and
-  a successful request does not establish canonical Property truth. The
-  consumer owns authorization, routing, deadlines, supervision, and any policy
-  for interpreting returned BACnet metadata.
+  Passwords are refused, because BACnet/IP has none here. Anyone in the network can reach the device, so your
+  application must decide who may write.
   """
   @behaviour Wotex.Runtime.Transport
   alias Wotex.BACnet.{COVOptions, Error, Mapping, RuntimeExchange, RuntimeFrame, RuntimeRelay}

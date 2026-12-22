@@ -1,31 +1,30 @@
 defmodule Wotex.BACnet.BACstack do
   @moduledoc """
-  Adapts a borrowed BACstack 0.0.1 client process to `Wotex.BACnet.Client`.
+  Uses a BACstack client that your application already runs.
 
-  The adapter translates validated Wotex request maps into BACstack operations
-  and normalizes ComplexACK, SimpleACK, Error, Abort, Reject, timeout, and
-  missing-acknowledgment outcomes. Read acknowledgments are correlated with the
-  requested object, Property, and array index before their values are returned.
+  Use `Wotex.BACnet.IPv4` if you have none.
 
-  ## Ownership
+  | Option | Meaning |
+  | --- | --- |
+  | `stack_client` | The process. Required |
+  | `destination` | The address and port of the device. Required |
+  | `writes` | Must be true to allow writing. Default false |
+  | `timeout` | From 1 to 60,000 ms. Default 5,000 |
+  | `peer_receive` | What the device can receive |
+  | `discovery` | Allows finding devices; see `Wotex.BACnet.DiscoveryOptions` |
+  | `stack_client_kind` | `:bacstack` (default), or `:wotex` for a `Wotex.BACnet.StackClient` |
+  | `receive_policy` | `:consumer_managed` (default) or `:wotex_bounded` |
 
-  The client process already exists when `connect/1` is called. Its consumer
-  owns startup, supervision, retry configuration, networking, and shutdown;
-  `disconnect/1` therefore leaves the borrowed process running. Writes require
-  explicit enablement in the adapter options. For a raw SDK Client, a Wotex
-  timeout cannot cancel a retained pending operation; the consumer must disable
-  BACstack retries when one-attempt behavior is required.
+  `disconnect/1` does not stop your client.
 
-  The verified Wotex stack wrapper adds deadline and caller checks at dispatch.
-  Object and Property Change of Value subscriptions require that wrapper; Who-Is
-  discovery also requires its discovery capability and an explicit destination.
-  A raw borrowed BACstack Client does not provide those listener contracts.
+  > #### Turn off retries in BACstack {: .warning}
+  >
+  > A normal BACstack client sends a request again by itself, and goes on after a timeout here. A write can then
+  > happen later or more than once. Set its retries to 0.
 
-  `receive_policy: :consumer_managed` is the default for native borrowed use;
-  it does not bound the consumer's transport queues. `:wotex_bounded` verifies
-  the wrapper's live, generation-bound ingress transport before opening a
-  session. The Runtime COV transport requires that verified mode. Disconnect
-  removes the borrowed session's watch while retaining the consumer's stack.
+  With a normal client, you cannot follow changes or find devices. For that, use `:wotex`. To observe Properties
+  through `Wotex.Runtime`, also set `receive_policy: :wotex_bounded`, which checks that received packets are
+  limited.
   """
   @behaviour Wotex.BACnet.Client
   alias BACnet.Protocol.{APDU, Constants}

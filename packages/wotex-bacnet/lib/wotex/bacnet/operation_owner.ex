@@ -1,20 +1,11 @@
 defmodule Wotex.BACnet.OperationOwner do
   @moduledoc """
-  Coordinates finite native operations within one BACnet session generation.
+  The process that runs all work of one session.
 
-  The owner admits reads, writes, sequential batches, explicit discovery, and
-  COV control under their absolute deadlines. It bounds pending work and COV
-  subscriptions to 64 and permits one discovery window at a time. Session
-  generation checks prevent a handle from authorizing work in a later session.
+  It allows 64 requests and 64 subscriptions at the same time, and one search. Closing the session stops them all.
+  A BACstack client that you started yourself keeps running.
 
-  Individual workers and subscription owners carry caller monitors, timers,
-  and cleanup responsibility. Renewal obtains capacity through an explicit
-  control lease. Closing the session cancels its operations and children,
-  releases owned stack resources, and preserves a borrowed SDK client.
-
-  `Wotex.BACnet.BACstack` and `Wotex.BACnet.IPv4` construct this owner. Its
-  internal process protocol is not a consumer API; callers use the facade and
-  return native subscription handles intact.
+  Its messages are internal. Use `Wotex.BACnet`.
   """
 
   use GenServer

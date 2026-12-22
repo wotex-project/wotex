@@ -1,21 +1,16 @@
 defmodule Wotex.BACnet.StackClient do
   @moduledoc """
-  Hosts the pinned BACstack client with bounded Wotex ownership extensions.
+  The BACstack client with the extra checks of this package.
 
-  This wrapper delegates ordinary SDK behavior while adding capability
-  negotiation, monitored exchanges, invoke-ID retirement, and explicit COV and
-  discovery registrations. Confirmed service capacity is bounded. Absolute
-  deadline and caller-liveness checks run at final admission before a wrapped
-  send, including sends that were queued while the process was paused.
+  `Wotex.BACnet.IPv4` starts it. If you run your own stack, you can start this instead of the client of BACstack, to be
+  able to follow changes and find devices.
 
-  Direct incoming APDUs use the tag decoder that preserves CharacterString
-  selectors; COV reports follow the scoped filter and reassembly path in
-  `Wotex.BACnet.StackCOV`. Owner loss retires or removes the associated work.
+  Just before sending, it checks that there is time left and that the caller still exists. It also limits the number of
+  requests and keeps the character set of texts.
 
-  The wrapper is created and owned explicitly. Borrowing a raw BACstack Client
-  does not install these extensions or authorize mutation of its internals.
-  This module depends on the pinned SDK's callback state contract and requires
-  compatibility review when that dependency changes.
+  ## Notes for maintainers
+
+  This depends on the internal state of BACstack 0.0.1. Check it again before you update BACstack.
   """
 
   use GenServer

@@ -1,17 +1,9 @@
 defmodule Wotex.BACnet.NativeHelpers do
   @moduledoc """
-  Implements the facade's native read, write, and sequential Property helpers.
+  Does the reading and writing for `Wotex.BACnet`.
 
-  Each operation validates the session and address before invoking a client.
-  Writes require an explicit supported value and the exact `:written` reply;
-  reads validate the native returned value. A batch contains one through 64
-  distinct properties for one object and must return exactly those keys.
-
-  Validation, dispatch, and result admission share one absolute session
-  deadline. Batch errors include the failed position and completed count but
-  omit partial values. `Wotex.BACnet.Batch` owns sequential progress for the
-  first-party client; custom implementations remain responsible for honoring
-  the supplied timeout and equivalent result contract.
+  It checks the session and address before the client is called, and the answer after it. A write succeeds only if the
+  client returns exactly `:written`.
   """
 
   alias Wotex.BACnet

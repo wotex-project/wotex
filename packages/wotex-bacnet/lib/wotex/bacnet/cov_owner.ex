@@ -1,21 +1,17 @@
 defmodule Wotex.BACnet.COVOwner do
   @moduledoc """
-  Owns one native COV subscription from registration through cancellation.
+  The process of one subscription, from start to end.
 
-  The process monitors the session, client, receiver, listener, and establishing
-  caller. It uses cancellable workers for control exchanges so renewal and
-  cleanup remain responsive to owner loss. Establishment succeeds only after a
-  validated control ACK; an early report is buffered until that point.
+  Use it through `Wotex.BACnet.subscribe/2`.
 
-  A finite local lease starts with the control exchange and may renew halfway
-  through its configured lifetime. Server time remaining is retained as report
-  metadata and cannot silently extend the lease. Confirmed duplicate reports
-  are acknowledged by the listener while repeated delivery is suppressed.
+  ## Notes for maintainers
 
-  Queue overflow, expiry, protocol failure, and owner death end delivery and
-  begin bounded cancellation. Cleanup stops owned workers and timers and settles
-  their wrapper registrations without terminating a borrowed client. Consumers
-  interact through `Wotex.BACnet.Subscription`, not process messages.
+  Requests to the device run in separate processes, so this one can always react when the receiver or session ends.
+  A report that arrives before the device accepted the subscription is kept until then.
+
+  The lifetime is counted here, from the moment of the request, and renewed halfway. The time that a device reports
+  is only information, and never makes the subscription longer. If the queue is full, the time is over or something
+  fails, the subscription ends and is cancelled at the device.
   """
 
   use GenServer

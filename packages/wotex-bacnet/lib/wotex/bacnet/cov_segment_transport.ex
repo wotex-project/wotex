@@ -1,15 +1,10 @@
 defmodule Wotex.BACnet.COVSegmentTransport do
   @moduledoc """
-  Adapts COV reassembly destinations to the pinned BACstack transport.
+  Keeps long COV reports apart from other long answers.
 
-  COV assemblies use a tagged source containing the transport module and actual
-  source. This keeps their segment-store identity separate from ordinary
-  confirmed exchanges. The adapter unwraps that identity for destination
-  validation and SegmentACK transmission through the original transport.
-
-  `Wotex.BACnet.StackCOV` constructs these internal destinations. This module
-  owns no transport and performs no independent validation of an arbitrary
-  module supplied by a caller.
+  BACstack combines the parts of a message by their source. A report and an answer from the same device could be
+  mixed up. `Wotex.BACnet.StackCOV` therefore marks the source of a report, and this module removes the mark when a
+  confirmation is sent.
   """
 
   @doc false

@@ -1,25 +1,13 @@
 defmodule Wotex.BACnet.StackOwner do
   @moduledoc """
-  Owns and monitors the BACstack processes created for one IPv4 session.
+  Starts and stops the BACnet stack of one `Wotex.BACnet.IPv4` session.
 
-  `start_link/1` starts an isolated transport and client process group with
-  Application Protocol Data Unit (APDU) retries set to zero. `client/1` returns
-  the client pid used for native requests. `close/1` terminates the group and
-  waits for its cleanup path.
-  Transport messages and linked-process exits remain scoped to this owner.
+  If a part of the stack fails, all of it stops. It is not started again, because a write could then be sent twice.
 
-  This module supports `Wotex.BACnet.IPv4`; it is not a global registry or an
-  application supervisor. Every owner is started by an explicit connection
-  call and represents only that connection. The caller determines where the
-  owner sits in a larger supervision tree. Failure of the BACstack client stops
-  the isolated group instead of silently creating a replacement connection or
-  retrying a write.
+  ## Notes for maintainers
 
-  The owned ingress transport carries eight receipt credits through this owner
-  to StackClient. Forwarding preserves each receipt and grants no credit.
-  Terminal ingress failure uses one finite cleanup worker to request OTP system
-  shutdown, including when this owner is suspended. That worker has no socket
-  or protocol operation and shares the group's cleanup deadline.
+  Packets pass through this process with their receipt, and only the client frees their place. If the transport fails, a
+  separate process stops the stack, so that this also works while this process is suspended.
   """
   use GenServer
   alias BACnet.Stack.Segmentator

@@ -1,16 +1,9 @@
 defmodule Wotex.BACnet.COVWire do
   @moduledoc """
-  Performs one SubscribeCOV control exchange through the verified SDK wrapper.
+  Sends one request to start, renew or cancel a subscription.
 
-  `Wotex.BACnet.COVOwner` supplies the request, subscriber identifier, absolute
-  deadline, and whether this is cancellation. The pure COV codec constructs the
-  APDU, and `Wotex.BACnet.StackClient` checks admission before transmission.
-  Configured peer receive limits govern the exchange.
-
-  The response must acknowledge the requested control service; errors pass
-  through the typed BACstack response boundary. This function runs inside the
-  owner's cancellable worker and does not independently schedule renewal or
-  decide that a subscription is established.
+  It checks that the device confirmed that request. `Wotex.BACnet.COVOwner` runs it in a separate process and decides
+  when to renew.
   """
 
   alias Wotex.BACnet.{BACstack, COV, COVRequest, Error, StackClient}

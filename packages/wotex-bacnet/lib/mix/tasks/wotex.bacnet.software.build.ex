@@ -1,20 +1,15 @@
 defmodule Mix.Tasks.Wotex.Bacnet.Software.Build do
   @shortdoc "Builds the explicitly owned BACnet software peer"
   @moduledoc """
-  Builds or verifies the independent BACnet software fixture in an explicit workspace.
+  Builds a BACnet device in software for the tests.
 
-  Invoke `mix pkg wotex-bacnet wotex.bacnet.software.build --workspace /absolute/disposable/workspace`
-  from the repository root, or `mix wotex.bacnet.software.build` inside
-  `packages/wotex-bacnet` with `WOTEX_PATH_DEPS=1`; the package also defines the
-  alias `mix wotex.software.build`. The task loads only the checked-in fixture
-  runner and rejects another project's application identity before acquisition.
-  Native downloads, compiler invocation and Docker builds occur only through
-  this explicit task; loading the dependency starts no fixture process.
+  From the root of the repository:
 
-  The fixture runner validates pinned source and build manifests and reports a
-  nonzero Mix failure for unavailable tooling, changed inputs or failed builds.
-  This development task requires the source checkout's `test/interop` assets;
-  running a protocol client from an installed package does not require them.
+      mix pkg wotex-bacnet wotex.bacnet.software.build --workspace /absolute/path
+
+  It needs Docker and the source of this repository; it is not for applications that use this package. The task
+  downloads and compiles the device, and checks everything against fixed versions. A finished folder is only
+  checked. Then run `mix wotex.bacnet.software.run`. In this package you can also use `mix wotex.software.build`.
   """
 
   use Mix.Task

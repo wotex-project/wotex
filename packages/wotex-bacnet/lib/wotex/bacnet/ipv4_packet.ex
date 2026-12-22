@@ -1,22 +1,9 @@
 defmodule Wotex.BACnet.IPv4Packet do
   @moduledoc """
-  Encodes and validates bounded BACnet/IP datagrams with the pinned packet codecs.
+  Reads and writes BACnet/IP packets.
 
-  The four-byte BVLL header must identify IPv4 and declare exactly the received
-  size. The package permits at most 1536 bytes before decoding. BACstack owns
-  BVLC, NPCI and network-message decoding; this boundary keeps their failures
-  payload-free and rejects zero-hop routed frames. APDU bytes remain unchanged
-  for the client's service decoder and its stricter 1476-byte admission limit.
-
-  Decoding does not acknowledge a confirmed service or authorize forwarding to
-  a consumer. The owned transport reserves a receipt before handing a decoded
-  frame to the stack, and the client independently validates service identity.
-
-  Encoding uses BACstack's public NPCI and APDU builder and constructs the IPv4
-  BVLL envelope locally. It preserves explicit BVLC and header options, limits
-  APDU data to 1476 bytes and complete datagrams to 1536 bytes, and converts
-  codec exceptions into payload-free errors. Socket and destination policy
-  belong to `Wotex.BACnet.IngressTransport`.
+  A packet has at most 1,536 bytes and the message in it 1,476. The length in the packet must be right. BACstack reads
+  the network part. Errors do not contain the packet.
   """
 
   alias BACnet.Protocol

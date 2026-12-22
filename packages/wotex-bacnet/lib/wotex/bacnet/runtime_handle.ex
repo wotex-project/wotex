@@ -1,15 +1,9 @@
 defmodule Wotex.BACnet.RuntimeHandle do
   @moduledoc """
-  Opaque identity for a BACnet observation relay owned by Runtime.
+  Refers to an observed Property.
 
-  The value combines a process identifier with a fresh generation reference.
-  `Wotex.BACnet.RuntimeRelay` verifies that generation before closing a live
-  relay. Inspection omits both fields so the handle is not presented as a
-  portable or serializable address.
-
-  Shape validation alone proves neither liveness nor ownership. Consumers
-  receive this value through the transport boundary and must return it intact;
-  it is distinct from the native `Wotex.BACnet.Subscription` handle.
+  `Wotex.Runtime` keeps it and uses it to stop observing. It works only for the process that it was made for. For
+  `Wotex.BACnet.subscribe/2` there is `Wotex.BACnet.Subscription`.
   """
 
   @derive {Inspect, only: []}

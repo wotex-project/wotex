@@ -1,20 +1,11 @@
 defmodule Wotex.BACnet.Session do
   @moduledoc """
-  Carries the client handle and timeout for one BACnet connection.
+  An open connection to a BACnet device.
 
-  A `t:t/0` is created by `Wotex.BACnet.connect/1` after the selected
-  `Wotex.BACnet.Client` accepts its options. The `client` field identifies that
-  implementation, `handle` is its opaque session value, and `timeout` supplies
-  the finite request budget used by `Wotex.BACnet.send/2`. Custom clients must
-  implement the timeout and cleanup behavior required by their callback contract.
+  You get it from `Wotex.BACnet.connect/1` and give it to the other functions. `timeout` is the time for each request.
+  Close it with `Wotex.BACnet.disconnect/1`, or use `Wotex.BACnet.with_connection/2`.
 
-  The struct is an explicit capability held by the caller. It is not registered
-  globally and does not imply ownership of any process beyond the selected
-  client contract. Its inspection representation omits the opaque handle so
-  adapter state and possible credential-bearing transport details are not
-  printed accidentally. The consumer must still call
-  `Wotex.BACnet.disconnect/1` or use `Wotex.BACnet.with_connection/2` to release
-  owned resources.
+  Inspecting it does not show the handle of the client.
   """
 
   @derive {Inspect, only: [:client, :timeout]}

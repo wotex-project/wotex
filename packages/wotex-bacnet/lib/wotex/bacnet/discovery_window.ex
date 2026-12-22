@@ -1,17 +1,10 @@
 defmodule Wotex.BACnet.DiscoveryWindow do
   @moduledoc """
-  Pure state transitions for one bounded Who-Is collection window.
+  Collects the answers of a search.
 
-  The window ends at the earlier of its configured duration and the caller's
-  absolute deadline. Admission reserves time for the send to complete. Reaching
-  the caller deadline is an error; completing the collection window can return
-  an empty list successfully.
-
-  Valid I-Am records are keyed by source and device instance and sorted by that
-  pair on success. Identical repeats are harmless, out-of-range or malformed
-  reports are ignored, and conflicting records or excess capacity fail the
-  entire collection. `Wotex.BACnet.DiscoveryOwner` supplies time and received
-  APDUs; this module starts no listener or timer.
+  A device that answers twice in the same way counts once. Wrong answers and numbers outside the range are ignored.
+  Two different answers for the same device, or too many devices, are an error. The list is sorted by address and
+  number, and can be empty.
   """
 
   alias Wotex.BACnet.{Device, DiscoveryOptions, Error}

@@ -1,15 +1,8 @@
 defmodule Wotex.BACnet.NativeDiscovery do
   @moduledoc """
-  Facade admission and result validation for explicit native Who-Is calls.
+  Checks a search and its result for `Wotex.BACnet.who_is/3`.
 
-  One session timeout covers range validation, client dispatch, and result
-  admission. First-party clients receive the original start time and deadline;
-  custom clients use an optional Who-Is callback with the remaining budget.
-
-  Results must be a sorted list of at most 1024 valid `Wotex.BACnet.Device`
-  values with unique source-and-instance pairs. Invalid or late results become
-  typed errors. This helper neither supplies a broadcast destination nor starts
-  ambient discovery; collection belongs to the selected client.
+  The result must be sorted, without repeats and at most 1,024 devices. This also applies to your own client.
   """
 
   alias Wotex.BACnet.{Device, DiscoveryOptions, Error, PortCall, Session}

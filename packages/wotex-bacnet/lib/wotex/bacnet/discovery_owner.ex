@@ -1,18 +1,10 @@
 defmodule Wotex.BACnet.DiscoveryOwner do
   @moduledoc """
-  Owns the listener and send worker for one explicit Who-Is window.
+  The process that searches for devices once.
 
-  Registration precedes transmission. The verified wrapper checks the caller,
-  listener, and absolute deadline again immediately before sending. Direct
-  I-Am messages from the selected client feed
-  `Wotex.BACnet.DiscoveryWindow`; routed or unrelated messages do not become
-  discovered devices through this path.
-
-  Caller, session, or client loss terminates collection. Completion unregisters
-  the listener, cancels timers, and stops the owned send worker within the
-  cleanup budget. Overflow or failed cleanup is reported as failure rather than
-  a successful partial device list. No continuous discovery process is started
-  by loading the library.
+  It listens before it sends, so that no answer is missed. Only devices in the same network are found, not those
+  behind a BACnet router. It stops when the time is over, or when the caller or session ends. If there are too many
+  devices, you get an error and not a part of the list.
   """
 
   use GenServer

@@ -1,17 +1,9 @@
 defmodule Wotex.BACnet.CharacterString do
   @moduledoc """
-  Preserves a BACnet character-set identifier and its original encoded bytes.
+  A text from a device, with its character set.
 
-  BACnet CharacterString values carry an encoding selector alongside their
-  octets. This struct retains both fields so transport and mapping layers do
-  not lose the wire-level character-set identity by converting every value to
-  an Elixir string prematurely.
-
-  `new/2` accepts character-set identifiers from 0 through 255 and byte strings
-  up to 65,536 bytes. Character set zero denotes UTF-8 in this package and
-  therefore requires valid UTF-8 bytes; other identifiers preserve their bytes
-  without claiming that the library can transcode them. The value contains decoded protocol data and owns no client
-  or transport resource.
+  Not all devices use UTF-8. This keeps the original bytes and the number of the character set, so that nothing is
+  lost. Set 0 is UTF-8 and is checked. For another set, convert the bytes yourself. The maximum is 65,536 bytes.
 
   ## Examples
 
@@ -21,7 +13,6 @@ defmodule Wotex.BACnet.CharacterString do
       iex> {:error, error} = Wotex.BACnet.CharacterString.new(0, <<255>>)
       iex> error.code
       :invalid_character_string
-
   """
 
   alias Wotex.BACnet.Error

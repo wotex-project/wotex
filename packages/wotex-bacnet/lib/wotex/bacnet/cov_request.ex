@@ -1,17 +1,23 @@
 defmodule Wotex.BACnet.COVRequest do
   @moduledoc """
-  Finite Change of Value subscription request with explicit device and object identity.
+  The settings for following a value.
 
-  The value fixes the subscription form, BACnet object and optional Property,
-  target device, receiver process, confirmation mode, lifetime, renewal policy,
-  increment threshold, queue bound, and duplicate-suppression window before a
-  listener is registered. Device identity is supplied by the consumer and is
-  never inferred from a notification.
+  | Field | Meaning | Default |
+  | --- | --- | ---: |
+  | `type` | `:cov` for an object, `:cov_property` for one Property | |
+  | `object_type`, `instance` | The object | |
+  | `device_instance` | The number of the device. Always give it | |
+  | `property`, `array_index` | For `:cov_property` | |
+  | `cov_increment` | For `:cov_property`: report only changes of at least this size | |
+  | `receiver` | The process that gets the messages | The caller |
+  | `confirmed` | Whether the device waits for a confirmation and repeats | true |
+  | `lifetime` | From 2 to 86,400 seconds | 60 |
+  | `renew` | Renew before the lifetime ends | true |
+  | `max_queue_length` | From 1 to 10,000 messages | 1,000 |
+  | `duplicate_window_ms` | How long repeats are recognised, up to 60,000 | 60,000 |
 
-  Construct requests with `new/2`. Validation is pure and performs no network
-  exchange or process registration; the persistent BACnet owner remains
-  responsible for issuing, renewing, cancelling, and bounding delivery for the
-  admitted request.
+  Give it as a map to `Wotex.BACnet.subscribe/2`. If the receiver falls behind by more than `max_queue_length`, the
+  subscription ends with an error.
   """
 
   alias Wotex.BACnet.{Address, Error}

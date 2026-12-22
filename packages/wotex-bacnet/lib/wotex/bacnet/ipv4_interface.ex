@@ -1,16 +1,9 @@
 defmodule Wotex.BACnet.IPv4Interface do
   @moduledoc """
-  Resolves an explicitly selected IPv4 interface for the owned BACnet transport.
+  Finds the network of your local address.
 
-  A concrete address must belong to a local interface with an IPv4 netmask and
-  broadcast address. Resolution records those values once at startup; it does
-  not choose a default interface or change a route. The explicit `:none` fixture
-  mode binds all interfaces and conservatively treats every destination as
-  routed. That mode has no inferred network prefix.
-
-  The transport uses the recorded broadcast address for its receive socket and
-  outgoing BVLC selection. A consumer must reconnect after interface addressing
-  changes; this module does not monitor DHCP or interface configuration.
+  It needs the mask and broadcast address to know which devices are in the same network. This is read once. If the
+  address of the computer changes, connect again. With `:none`, every device is treated as one behind a router.
   """
 
   import Bitwise, only: [band: 2]

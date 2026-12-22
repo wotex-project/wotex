@@ -1,22 +1,20 @@
 defmodule Wotex.BACnet.Value do
   @moduledoc """
-  Converts supported WoT payloads to and from typed BACnet scalar values.
+  Converts values to and from BACnet types.
 
-  `encode/2` requires an explicit BACnet type declaration or an already encoded
-  BACstack value. It validates the value against the selected scalar type and
-  returns the native encoding consumed by the client adapter. `result/1`
-  separates a decoded Property value from its BACnet type metadata so Runtime
-  can retain protocol evidence without changing the value's WoT meaning.
+  When you write, say which type the device expects:
 
-  ## Conversion boundary
+  | `@type` | Value |
+  | --- | --- |
+  | `bacv:Null` | `nil`, to release a priority |
+  | `bacv:Boolean` | `true` or `false` |
+  | `bacv:Signed`, `bacv:Unsigned` | An integer |
+  | `bacv:Real`, `bacv:Double` | A float such as `21.0`. The integer `21` is an error |
+  | `bacv:String` | A text |
+  | `bacv:OctetString` | Bytes |
 
-  Conversion is deterministic and performs no I/O. Native tags are preserved;
-  the module does not infer a BACnet type from an arbitrary Elixir value.
-  Encoding and validation reject unsupported types, malformed native encodings,
-  and out-of-range values with `Wotex.BACnet.Error`. `result/1` is a projection,
-  not a validator; the Runtime adapter validates native values before calling it. The conversion result is
-  protocol data, not a unit conversion, authorization decision, or claim about
-  canonical Property state.
+  The type is never guessed: `1` could be an integer, a real or a state. If it is missing, you get
+  `:value_type_required`. `result/1` separates a value that was read from its type. Units are not converted.
   """
   alias BACnet.Protocol.ApplicationTags
   alias BACnet.Protocol.ApplicationTags.Encoding

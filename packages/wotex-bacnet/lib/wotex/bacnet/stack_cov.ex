@@ -1,19 +1,12 @@
 defmodule Wotex.BACnet.StackCOV do
   @moduledoc """
-  Tracks COV filters, confirmations, and assemblies inside the SDK wrapper.
+  Finds the subscription that a report belongs to.
 
-  Registration binds a live listener to an explicit destination and validated
-  request. Up to 64 filters and 64 concurrent assemblies are retained, with
-  bounded pending confirmation contexts. Incoming reports must match source,
-  subscriber identifier, initiating device, monitored object, and confirmation
-  mode before they reach a listener.
+  The address, subscription, device, object and kind of confirmation must all be right; otherwise the report is ignored.
+  There can be 64 subscriptions and 64 long reports at the same time. A long report has at most 32 parts and one second
+  to arrive.
 
-  Confirmed replies are bound to their listener and invoke ID. Reassembly keeps
-  COV source identity separate, rejects inconsistent headers, and applies the
-  pinned SDK's 32-segment ceiling with a one-second assembly lifetime. Listener
-  death removes its filters, reply contexts, and unshared assemblies. All state
-  belongs to `Wotex.BACnet.StackClient`, never to a borrowed raw SDK client's
-  private state.
+  This is a part of the state of `Wotex.BACnet.StackClient`.
   """
 
   alias BACnet.Protocol.APDU

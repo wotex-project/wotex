@@ -1,17 +1,12 @@
 defmodule Wotex.BACnet.Device do
   @moduledoc """
-  Represents one validated I-Am observation with its original IPv4 source.
+  A device that answered a search.
 
-  The exact value records source address and port, device instance, maximum
-  APDU size, segmentation capability, and vendor identifier. `new/1` validates
-  an existing struct or a map with precisely those fields. Unknown fields,
-  invalid numeric bounds, and unsupported segmentation values return
-  `:invalid_device`.
+  It has the address, the number of the device, the largest message, whether it can split messages, and the
+  number of the manufacturer. Get devices with `Wotex.BACnet.who_is/3`.
 
-  `Wotex.BACnet.NativeDiscovery` returns these values in source-and-instance
-  order. An observation describes what the sender advertised; it does not
-  establish trust, choose a destination for later operations, or modify session
-  receive limits. The consumer configures any subsequent connection explicitly.
+  The device says this itself, and BACnet/IP does not prove who answered. Your open sessions do not change; use the
+  address to open a new one.
 
   ## Examples
 

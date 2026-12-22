@@ -1,16 +1,9 @@
 defmodule Wotex.BACnet.NativeCall do
   @moduledoc """
-  Preserves a native request deadline across client dispatch and return.
+  Keeps one time limit for a request, from the call to the result.
 
-  An expired request returns an internal `:not_started` outcome before invoking
-  a callback. First-party clients receive the absolute deadline; other clients
-  receive the remaining milliseconds through `Wotex.BACnet.PortCall`.
-
-  Successful single-operation responses arriving after expiry become deadline
-  errors. A write then carries unknown effect because transmission may already
-  have occurred. Batch completion checks belong to `Wotex.BACnet.NativeHelpers`
-  and `Wotex.BACnet.Batch`. This helper does not independently interrupt a
-  custom client callback.
+  If the time is already over, nothing is sent. If an answer comes too late, it is an error; for a write, the effect
+  is then unknown. Your own `Wotex.BACnet.Client` gets the time that is left, but is not stopped.
   """
 
   alias Wotex.BACnet.{Error, PortCall, Session}

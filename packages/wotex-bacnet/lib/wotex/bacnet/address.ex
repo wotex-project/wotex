@@ -1,16 +1,16 @@
 defmodule Wotex.BACnet.Address do
   @moduledoc """
-  Represents a validated BACnet object and Property address.
+  Says which value to read or write: an object, its number and a Property.
 
-  An address contains an object type, object instance, and Property identifier.
-  It may also carry an array index and a BACnet write priority. The constructor
-  preserves array index zero rather than treating it as absent, and rejects
-  values outside the package's documented protocol bounds.
+  | Field | Value |
+  | --- | --- |
+  | `object_type` | A name such as `:analog_input`, or a number |
+  | `instance` | The number of the object, from 0 to 4,194,302 |
+  | `property` | A name such as `:present_value`, or a number |
+  | `array_index` | One item of a list. `0` gives its length |
+  | `priority` | For writing, from 1 (highest) to 16 |
 
-  `new/1` constructs the value from a map. `validate_message/1` then checks that
-  a read or write request contains the fields required by its operation. The
-  resulting `t:t/0` is used by `Wotex.BACnet`,
-  `Wotex.BACnet.Mapping`, and the selected `Wotex.BACnet.Client`.
+  Use numbers for the objects and Properties of a manufacturer. In the result, names are numbers.
 
   ## Examples
 

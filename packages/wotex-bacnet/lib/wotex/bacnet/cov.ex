@@ -1,17 +1,12 @@
 defmodule Wotex.BACnet.COV do
   @moduledoc """
-  Pure BACnet COV request encoding and notification validation.
+  Builds requests to follow changes, and reads the reports.
 
-  The codec builds SubscribeCOV or SubscribeCOVProperty requests, including
-  cancellation by omission of the confirmation and lifetime fields. Notification
-  decoding validates the subscriber identifier, initiating device, monitored
-  object, time remaining, and one through 1024 bounded Property entries.
+  BACnet calls this Change of Value (COV). A report must have the right subscription, device and object, and 1 to
+  1,024 values. If it has the same Property twice with different values, it is an error, because it is not clear
+  which one is right.
 
-  Property selection requires an exact Property and array-index match. Equal
-  repeated selected values are accepted; conflicting values fail instead of
-  choosing the last report entry. Companion entries remain available as native
-  report metadata. The codec opens no subscription and sends no ACK; correlation
-  and lifecycle ownership belong to the SDK wrapper and COV owner.
+  Sending and confirming are done by `Wotex.BACnet.COVOwner` and `Wotex.BACnet.COVListener`.
   """
 
   alias BACnet.Protocol.APDU

@@ -1,17 +1,16 @@
 defmodule Wotex.BACnet.Subscription do
   @moduledoc """
-  Redacted handle bound to a Change of Value subscription and its original session.
+  Refers to a subscription to a value.
 
-  The handle carries the owner PID, an opaque subscription reference, and
-  generation references for both the listener and session. These fields let the
-  BACnet transport reject stale, forged, or cross-session cancellation attempts
-  without exposing device addresses, credentials, queue contents, or protocol
-  state through inspection.
+  You get it from `Wotex.BACnet.subscribe/2`. Messages have its `reference`:
 
-  Consumers treat the struct as opaque and return it to the matching close
-  operation. `valid?/1` checks only its field types; live ownership, generation,
-  and session identity are verified by the persistent subscription owner before
-  any protocol request is issued.
+  | Message | Meaning |
+  | --- | --- |
+  | `{:wotex_bacnet, reference, {:ok, value, metadata}}` | A new value |
+  | `{:wotex_bacnet, reference, {:error, error}}` | The subscription has ended |
+
+  Stop it with `Wotex.BACnet.unsubscribe/2`, with the same session. `valid?/1` checks only the form, not whether it is
+  still active.
   """
 
   @enforce_keys [:pid, :reference, :generation, :session_generation]

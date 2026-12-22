@@ -1,22 +1,28 @@
 defmodule Wotex.BACnet.IPv4 do
   @moduledoc """
-  Owns an isolated BACnet/IP transport for a `Wotex.BACnet.Session`.
+  Connects to a BACnet/IP device with its own BACnet stack.
 
-  `Wotex.BACnet.IPv4` implements `Wotex.BACnet.Client` by starting a bounded
-  BACstack process group through `Wotex.BACnet.StackOwner`. Connection options
-  identify the local interface, UDP port, destination, and request timeout.
-  Local and destination ports accept the explicit range 1 through 65535.
-  Requests are delegated to BACstack with Application Protocol Data Unit
-  (APDU) retries configured to zero, and
-  `disconnect/1` closes the exact process group created for the session.
+      {:ok, session} =
+        Wotex.BACnet.connect(
+          client: Wotex.BACnet.IPv4,
+          local_ip: {192, 0, 2, 5},
+          destination: {{192, 0, 2, 10}, 47808}
+        )
 
-  ## Network boundary
+  | Option | Meaning |
+  | --- | --- |
+  | `local_ip` | Your address in the network of the device. Required |
+  | `destination` | The address and port of the device. Required |
+  | `local_port` | From 1 to 65,535. Default 47,809 |
+  | `timeout` | From 1 to 60,000 ms. Default 5,000 |
+  | `peer_receive` | What the device can receive. The default is 50 bytes without splitting, which every device can |
+  | `discovery` | Allows finding devices; see `Wotex.BACnet.DiscoveryOptions` |
 
-  Startup occurs only after an explicit `Wotex.BACnet.connect/1` call. The
-  consumer still owns routing policy, interface availability, credentials, and
-  supervision of the calling workflow. Upstream BACstack cannot bind a loopback
-  interface; `local_ip: :none` is an explicit isolated-fixture option and is
-  never selected as a default.
+  Each session has its own socket, so two sessions need different local ports. Requests are never sent twice.
+  `Wotex.BACnet.disconnect/1` stops everything.
+
+  BACstack cannot use the address `127.0.0.1`. For tests on one computer, use `local_ip: :none`, which listens on all
+  addresses. Do not use that in production.
   """
   @behaviour Wotex.BACnet.Client
   alias Wotex.BACnet.{BACstack, Error, IngressTransport, StackOwner}

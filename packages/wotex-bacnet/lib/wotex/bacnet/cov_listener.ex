@@ -1,18 +1,11 @@
 defmodule Wotex.BACnet.COVListener do
   @moduledoc """
-  Owns SDK registration and acknowledgement for one native COV subscription.
+  Receives the reports of one subscription and confirms them.
 
-  The listener registers asynchronously with the verified wrapper and monitors
-  both its COV owner and client. Registration has an absolute deadline. Once
-  registered, it decodes matching reports, checks owner queue capacity,
-  acknowledges confirmed notifications, and forwards the validated report to
-  `Wotex.BACnet.COVOwner`.
+  It gives them to `Wotex.BACnet.COVOwner`, if that has room. A confirmation tells the device that the report
+  arrived, not that your application used it.
 
-  The SDK wrapper supplies source and subscription correlation before this
-  boundary. Termination unregisters the listener; owner cleanup can terminate
-  a listener blocked in an SDK acknowledgement. The listener never owns or
-  stops a borrowed client, and its acknowledgement alone does not establish
-  that a consumer processed the value.
+  This is a separate process because sending a confirmation can block. The owner can then still stop it.
   """
 
   use GenServer

@@ -1,15 +1,9 @@
 defmodule Wotex.BACnet.COVCache do
   @moduledoc """
-  Bounded duplicate history for confirmed COV report delivery.
+  Remembers recent reports, so that you do not get one twice.
 
-  `Wotex.BACnet.COVOwner` supplies a source, invoke-ID, and report-digest key
-  together with monotonic time. Expired entries are removed before lookup. A
-  repeat within the window is reported without extending its expiry; adding a
-  new key evicts the oldest retained entry when the 1024-entry cache is full.
-
-  This pure helper assumes cache state produced by its own transitions. It
-  suppresses duplicate delivery, while acknowledgement remains the listener's
-  responsibility. It is not durable replay protection across sessions.
+  A device repeats a report if it did not receive the confirmation. The last 1,024 reports are kept for a limited
+  time. A repeat does not make that time longer.
 
   ## Examples
 
@@ -17,7 +11,6 @@ defmodule Wotex.BACnet.COVCache do
       iex> {true, ^cache} = Wotex.BACnet.COVCache.touch(cache, :report, 120, 50)
       iex> Wotex.BACnet.COVCache.touch(cache, :report, 150, 50)
       {false, [{:report, 200}]}
-
   """
 
   @doc false

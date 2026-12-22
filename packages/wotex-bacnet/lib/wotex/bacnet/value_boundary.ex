@@ -1,16 +1,9 @@
 defmodule Wotex.BACnet.ValueBoundary do
   @moduledoc """
-  Bounds the structure and retained bytes of native BACnet values.
+  Limits the size of a BACnet value.
 
-  Traversal admits at most eight nesting levels, 4096 counted nodes, 1024
-  members per collection, and 65,536 binary bytes in aggregate. It understands
-  SDK tag and Encoding wrappers and the original bytes in
-  `Wotex.BACnet.CharacterString`. Unsupported terms or exhausted limits return
-  `:value_limit` without retaining the submitted value.
-
-  The traversal is a resource check, not BACnet type validation. Callers also
-  use `Wotex.BACnet.Value` to validate the semantic tag and payload before a
-  value crosses a request, response, or Runtime boundary.
+  The maximum is eight levels, 4,096 values, 1,024 in one list and 65,536 bytes in total. A larger one gives
+  `:value_limit`. The type is checked by `Wotex.BACnet.Value`.
   """
 
   alias BACnet.Protocol.ApplicationTags.Encoding

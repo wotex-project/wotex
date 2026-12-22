@@ -1,21 +1,18 @@
 defmodule Wotex.BACnet.Error do
   @moduledoc """
-  Represents a bounded, credential-free BACnet failure.
+  An error from this package.
 
-  Each `t:t/0` contains a stable code, an optional field, bounded diagnostic
-  details, a retry classification, and an effect classification. The effect is
-  `:none` when the package can establish that no write reached the peer and may
-  be `:unknown` when transport failure prevents that conclusion. Consumers can
-  therefore make policy decisions without parsing exception text or adapter
-  messages.
+  | Field | Meaning |
+  | --- | --- |
+  | `code` | What went wrong |
+  | `field` | Which input was wrong, if known |
+  | `class` | The kind of error, for `Wotex.Runtime` |
+  | `effect` | `:unknown` if a write may have worked, otherwise `:none` |
 
-  `new/3` classifies the error but does not redact or bound caller-supplied
-  details. Custom clients must uphold that contract. Unknown-effect mutations
-  force `class: :permanent` and `retryable: false`; the library never schedules
-  a retry. Runtime retains code and class in its cause, while dropping native
-  details, effect, and retryable fields. Diagnostic details are
-  descriptive data, not authorization or proof of device state. Credential
-  material and raw unbounded peer responses must never be stored in this value.
+  With `effect: :unknown`, read the value before you write again. Such an error is always `:permanent`, so that
+  nothing repeats it automatically. `Wotex.Runtime` keeps only the code and class.
+
+  If you create an error with `new/3`, do not put passwords or long texts from a device in it.
   """
 
   @classes [:timeout, :unavailable, :rate_limited, :protocol, :permanent]

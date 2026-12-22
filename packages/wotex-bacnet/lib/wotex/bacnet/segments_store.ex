@@ -1,15 +1,9 @@
 defmodule Wotex.BACnet.SegmentsStore do
   @moduledoc """
-  Owned reassembly process adapting BACstack 0.0.1 segment-store responses.
+  Combines long messages that arrive in parts.
 
-  `Wotex.BACnet.StackOwner` starts this process explicitly with the configured
-  APDU timeout, a maximum of 32 segments, and zero APDU retries. Calls, casts,
-  and timer messages delegate to the pinned SDK implementation.
-
-  The adapter adds the cancellation flag omitted by the SDK's two-element
-  error reply so the client can clean up a refused assembly. This narrow
-  compatibility correction does not introduce a global segment store or change
-  ownership of an externally supplied SDK client.
+  It uses the module of BACstack 0.0.1 with at most 32 parts, and corrects one thing: if a message is refused, BACstack
+  does not say that it must be cancelled, and the parts would stay in memory.
   """
 
   use GenServer

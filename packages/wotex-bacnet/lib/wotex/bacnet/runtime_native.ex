@@ -1,18 +1,10 @@
 defmodule Wotex.BACnet.RuntimeNative do
   @moduledoc """
-  Owns the worker that establishes a native session for a Runtime relay.
+  Opens the session for an observed Property.
 
-  The worker first transfers session information to
-  `Wotex.BACnet.RuntimeRelay`, then waits for an explicit subscription handoff.
-  Connect and subscribe share the relay's absolute deadline. The worker stays
-  alive after reporting establishment so the first-party session retains its
-  creating process until cleanup.
-
-  Normal close delegates to the native operation owner or the custom client's
-  unsubscribe and disconnect callbacks. Forced first-party cleanup targets only
-  the owned operation, subscription, and explicitly owned stack resources.
-  Borrowed SDK clients are preserved; arbitrary custom resources cannot be
-  forcefully reclaimed by this helper.
+  This is a separate process, so that `Wotex.BACnet.RuntimeRelay` can react while a connection is made. The session
+  belongs to it, so it runs until the end. If it must be stopped by force, sessions of this package are cleaned up;
+  those of your own client may not be.
   """
 
   alias Wotex.BACnet

@@ -1,18 +1,9 @@
 defmodule Wotex.BACnet.IngressWindow do
   @moduledoc """
-  Accounts for datagrams awaiting consumption in one owned transport generation.
+  Counts the packets that were received but not yet used.
 
-  Eight receipt references cover the complete transport-to-client pipeline.
-  Forwarding a receipt does not release its slot. Only consumption of an
-  outstanding reference in the same generation does so; repeated and unrelated
-  acknowledgments leave capacity unchanged. Filling the window starts a fixed
-  100 millisecond starvation deadline, which consumption clears.
-
-  The transport supplies references and monotonic times explicitly. This value
-  neither receives packets nor starts timers. Its fixed reason counters saturate
-  at the unsigned 64-bit maximum, so malformed traffic cannot grow diagnostic
-  state or introduce peer-controlled keys. Operating-system packet loss is a
-  separate measurement and is never inferred from these counters.
+  There are eight places. Only using a packet frees its place, and only once. When all are full, 100 ms start to run.
+  The counters stop at their highest value and do not start again from zero.
   """
 
   @limit 8

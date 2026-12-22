@@ -1,17 +1,11 @@
 defmodule Wotex.BACnet.Batch do
   @moduledoc """
-  Pure admission and sequential progress tracking for native Property batches.
+  Reads several Properties of one object, one after the other.
 
-  The public `Wotex.BACnet.read_properties/4` helper uses this module to
-  normalize one through 64 distinct Property identifiers for a single object.
-  It preserves caller order for execution and produces a map keyed by normalized
-  Property identifier. This is a sequence of ReadProperty services, not a
-  ReadPropertyMultiple wire request.
+  This is for `Wotex.BACnet.read_properties/4`, with 1 to 64 different Properties. It sends one request for each,
+  not a ReadPropertyMultiple. All share one time limit.
 
-  Each step consumes the same absolute deadline. Returned values pass through
-  `Wotex.BACnet.Value`; a failure reports its zero-based batch index, Property,
-  and completed count without returning partial values. This module holds no
-  process or socket; `Wotex.BACnet.OperationOwner` performs each admitted step.
+  If one fails, you get no values. The error says which one failed and how many had succeeded.
   """
 
   alias Wotex.BACnet.{Address, Error, Value}

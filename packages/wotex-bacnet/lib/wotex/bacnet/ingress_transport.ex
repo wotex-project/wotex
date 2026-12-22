@@ -1,23 +1,16 @@
 defmodule Wotex.BACnet.IngressTransport do
   @moduledoc """
-  Owns BACnet/IP UDP sockets whose receive credits follow client consumption.
+  Receives and sends the UDP packets of one BACnet session.
 
-  The transport implements BACstack's public transport behaviour. It opens
-  passive sockets only through `open/2`; the owning stack attaches its client
-  before receive activity starts. Each active-once socket reserves capacity,
-  and at most eight decoded datagrams can await consumption anywhere between
-  this process, StackOwner and StackClient. No packet creates a worker process.
+  `Wotex.BACnet.IPv4` starts it.
 
-  A full window that remains unconsumed for 100 milliseconds closes this owned
-  stack with `:slow_consumer`. Session watchers receive the terminal reason
-  before shutdown, and system messages permit cleanup of a suspended stack
-  owner. Borrowers can verify the attached live client but cannot attach a
-  replacement or stop the owner's stack through this handshake.
+  ## Notes for maintainers
 
-  Counters describe local admissions and rejections, not guaranteed delivery.
-  The requested OS receive buffer is 262144 bytes; `stats/1` reports each actual
-  socket value. The selected inet API has no portable kernel-drop counter, so
-  that measurement is explicitly `:unavailable`.
+  At most eight packets can wait anywhere between the socket and the client. If all eight wait for 100 ms, the session
+  closes with `:slow_consumer`. This way, a busy network cannot fill the memory. No process is started for a packet.
+
+  `stats/1` counts accepted and refused packets, and shows the real size of the receive buffer; 262,144 bytes are
+  requested. Packets that the operating system dropped are `:unavailable`, because Erlang cannot see them everywhere.
   """
 
   @behaviour BACnet.Stack.TransportBehaviour
