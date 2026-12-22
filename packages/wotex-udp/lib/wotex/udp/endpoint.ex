@@ -1,19 +1,20 @@
 defmodule Wotex.UDP.Endpoint do
   @moduledoc """
-  A validated IPv4 or IPv6 address and UDP port.
+  An IP address and a port, and what it is for.
 
-  Use `bind/3` for a local address, including port `0` when the OS should
-  choose a port. Use `unicast/3`, `broadcast/2`, or `multicast/3` for a remote
-  destination. The kind is part of the value so a caller cannot accidentally
-  send a broadcast or multicast through an ordinary unicast path.
+  | Function | Use |
+  | --- | --- |
+  | `bind/3` | Your own address. Port `0` lets the system choose |
+  | `unicast/3` | One other device |
+  | `broadcast/2` | All devices in an IPv4 network |
+  | `multicast/3` | A group |
 
-  Addresses are numeric tuples. Resolution and interface discovery belong to
-  the consumer. IPv4 groups always require `multicast/3`. Other IPv4
-  destinations ending in `.255` require `broadcast/2`. Consumers check
-  subnet-specific broadcast addresses. IPv4-mapped IPv6 destinations
-  must satisfy the IPv4 unicast rules.
-  IPv6 link-local and link-local multicast addresses require an explicit
-  `scope_id:` interface index. IPv4 addresses reject a scope index.
+  You choose the kind yourself, so that a packet for one device never goes to all of them by accident.
+  Addresses are tuples such as `{192, 0, 2, 10}`; names are not looked up.
+
+  An IPv4 address that ends in `.255` is seen as broadcast. In a network with another mask, the broadcast
+  address can end differently, and you must check that yourself. IPv6 link-local addresses need `scope_id:`,
+  the index of the network interface.
   """
 
   alias Wotex.UDP.Error

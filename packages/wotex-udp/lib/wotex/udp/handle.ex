@@ -1,9 +1,9 @@
 defmodule Wotex.UDP.Handle do
   @moduledoc """
-  Opaque capability for one explicitly started UDP owner epoch.
+  Refers to one open socket.
 
-  Pass this value to `Wotex.UDP` functions without inspecting or persisting
-  its fields. A stopped owner cannot be reactivated by OS descriptor reuse.
+  Give it to the functions of `Wotex.UDP`. Do not store it: after the socket closes, it never works again,
+  also not for a new socket.
   """
 
   @enforce_keys [

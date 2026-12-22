@@ -1,28 +1,37 @@
 defmodule Wotex.UDP.Config do
   @moduledoc """
-  Limits and opt-ins for one caller-owned socket.
+  The settings and limits of one socket.
 
-  `local:` is required and must be an `Endpoint.bind/2` value. Defaults cap
-  datagrams at 1,472 bytes, the kernel receive buffer request at 65,536 bytes,
-  one batch at 32 datagrams, 32 pending calls, 65,536 queued send bytes,
-  and each send or receive deadline at 60,000 ms.
-  The default unicast hop limit is 64 and the multicast hop limit is 1.
-  The operating system may adjust the actual receive buffer size. There is no
-  background datagram delivery queue in this package. Each pending operation
-  publishes its complete request together with its call and send-byte budget.
-  Request payloads stay in the bounded owner queue.
+  Only `local` is required. Create it with `Wotex.UDP.Endpoint.bind/3`.
 
-  Broadcast and multicast start disabled. A consumer must opt in for each
-  socket. Enabling multicast requires `multicast_interface:`: a concrete IPv4
-  interface address or a positive IPv6 interface index. This selects egress;
-  `Wotex.UDP.join/3` separately names each receive membership's interface.
-  Wildcard addresses and index zero cannot select an OS-default route.
+  | Option | Default | Range |
+  | --- | ---: | --- |
+  | `max_datagram_bytes` | 1,472 | 1 to 65,507 |
+  | `receive_buffer_bytes` | 65,536 | 2,048 to 4,194,304, and larger than one packet |
+  | `max_batch_datagrams` | 32 | 1 to 256 |
+  | `max_pending_calls` | 32 | 1 to 256 |
+  | `max_queued_send_bytes` | 65,536 | One packet to 4,194,304 |
+  | `max_timeout_ms` | 60,000 | 1 to 60,000 |
+  | `unicast_hops` | 64 | 1 to 255 |
+  | `multicast_hops` | 1 | 0 to 255 |
 
-  Broadcast and multicast share a sliding one-second limit per socket.
-  `max_group_sends_per_second` defaults to 32 attempts (1 to 256).
-  `max_group_bytes_per_second` defaults to 65,536 payload bytes and must
-  be between `max_datagram_bytes` and 4,194,304 inclusive. Empty datagrams
-  cost one attempt. Reaching either limit leaves unicast available.
+  The operating system can choose another size for the receive buffer. If you do not read in time, it drops
+  packets.
+
+  ## Broadcast and multicast
+
+  Both are off. Turn them on with `broadcast: true` or `multicast: true`. Multicast also needs
+  `multicast_interface`: the IPv4 address or the IPv6 index of the network interface to send from. To
+  receive, join a group with `Wotex.UDP.join/3`.
+
+  They share a limit for each second:
+
+  | Option | Default | Range |
+  | --- | ---: | --- |
+  | `max_group_sends_per_second` | 32 | 1 to 256 |
+  | `max_group_bytes_per_second` | 65,536 | One packet to 4,194,304 |
+
+  Other packets do not count.
   """
 
   alias Wotex.UDP.{Endpoint, Error}

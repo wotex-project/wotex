@@ -1,17 +1,18 @@
 defmodule Wotex.UDP.Error do
   @moduledoc """
-  Classified failures at the datagram boundary.
+  An error from the UDP package.
 
-  Errors contain the failing operation and a stable `kind`. `reason` retains
-  only an operating-system atom when available. No datagram bytes, addresses,
-  or arbitrary exception terms are embedded in an error, so callers can log
-  an error without disclosing an untrusted payload.
+  `kind` says what went wrong and `operation` in which call. `reason` can have the error of the operating
+  system. An error has no addresses or packet contents, so you can log it.
 
-  `:membership_mismatch` means a datagram arrived outside the socket's
-  explicit multicast memberships and was consumed without delivery.
-  `:timeout` means the call's finite deadline expired. `:permission` maps
-  operating-system access denials. `:socket` covers other host failures;
-  callers can inspect its `reason` atom without depending on a particular OS.
+  `Wotex.UDP` explains the errors that you can expect in normal use. Some others:
+
+  | Kind | Meaning |
+  | --- | --- |
+  | `:permission` | The system does not allow it |
+  | `:membership_mismatch` | A packet arrived for a group that you did not join. It was dropped |
+  | `:datagram_too_large` | The packet is over the limit |
+  | `:socket` | Another error of the system; see `reason` |
   """
 
   defexception [:kind, :operation, :reason]

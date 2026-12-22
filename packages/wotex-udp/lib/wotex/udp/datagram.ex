@@ -1,9 +1,8 @@
 defmodule Wotex.UDP.Datagram do
   @moduledoc """
-  One received datagram and its source address.
+  A received packet and the address that it came from.
 
-  `data` is the original binary, not parsed or decoded. The source is a
-  physical network endpoint; callers decide whether to accept or interpret it.
+  `data` has the bytes as they arrived. UDP does not prove who sent a packet, so check it before you trust it.
   """
 
   alias Wotex.UDP.Endpoint

@@ -1,10 +1,8 @@
 defmodule Wotex.UDP.Backend do
   @moduledoc """
-  Socket operations used by the explicit UDP owner.
+  Calls the Erlang socket for `Wotex.UDP.Owner`.
 
-  This module holds the Erlang socket in the owner process. Consumers use
-  `Wotex.UDP`, which checks the owner epoch and normalizes owner loss. The
-  backend performs passive reads only, with finite sizes and deadlines.
+  Use `Wotex.UDP` instead. It also checks that the handle is current and that the owner still runs.
   """
 
   alias Wotex.UDP.{Config, Datagram, Endpoint, Error, GroupRate, Membership}

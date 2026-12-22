@@ -1,17 +1,16 @@
 defmodule Wotex.UDP.Owner do
   @moduledoc """
-  An explicitly started process that owns one UDP socket and one owner epoch.
+  The process that has one socket.
 
-  Atomic publication bounds complete requests and queued send bytes in an
-  owner-owned ETS queue. One coalesced wakeup and a ten-millisecond sweep
-  recover publication without notification; request payloads never enter the
-  mailbox. One asynchronous socket operation runs at a time. The owner
-  monitors callers, cancels abandoned operations and checks original deadlines
-  at dispatch and delivery. Close cancels pending work and releases the socket.
-  Handle retrieval reads immutable process-local metadata without queueing work.
-  A multicast route failure closes the socket and fences all accepted work.
-  Owners are temporary unless a supervisor explicitly overrides that policy.
-  No global registry or unsolicited datagram delivery is used.
+  `Wotex.UDP.open/1` and `Wotex.UDP.child_spec/2` start it. It is not restarted, unless your supervisor says
+  otherwise.
+
+  ## Notes for maintainers
+
+  Requests are in an ETS table and not in the mailbox, so that their number and size stay limited. A message
+  only wakes the process; if one is lost, a check every 10 ms finds the request. One socket operation runs at
+  a time. The process monitors its callers and stops the work of a caller that ends. If a multicast route
+  fails, the socket closes, because later packets could go to the wrong network.
   """
 
   use GenServer, restart: :temporary
