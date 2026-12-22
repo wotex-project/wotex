@@ -1,26 +1,28 @@
 defmodule Wotex.Modbus.RegisterCodec.Host do
   @moduledoc """
-  Explicit, supervised register process-codec owner with one active request.
+  Converts Modbus registers in a separate program.
 
-  Supply a process-codec Plan, startup Context, local consumer `owner`, trusted
-  `{driver_module, driver_config}`, and zero-arity `current_inputs` and `now`
-  callbacks. Start the driver's independently owned actor first. Callbacks must
-  return promptly. There is no default launcher or automatic replacement.
+  Use this if you do not trust the code that converts the values, for example a decoder from a
+  device manufacturer. How well it is shut in depends on your
+  `Wotex.Modbus.RegisterCodec.Driver`.
 
-  `start_link/1` begins asynchronous opening; `await_ready/1` waits for the exact
-  handshake. Pass `{__MODULE__, pid}` to `Wotex.Runtime.Codec.decode/5`. Each
-  exchange revalidates admission and its original deadline. Stop, protocol
-  failure, caller loss and owner loss retire the generation with bounded cleanup.
-  An occupied data slot rejects competing requests before any payload reaches
-  the host mailbox. Readiness and stop reserve one separate slot each.
-  Overlap of the same kind returns `:overloaded` even while paused.
-  Opening and draining still return their own refusals.
-  Each phase has one elapsed cutoff in addition to the supplied clock.
-  Framing, callback time and output admission all consume that budget.
-  A successful decimal must reconstruct the exact requested registers.
-  The Host compares at most eight bytes and never invokes a fallback decoder.
-  A cleanup error means custody was not confirmed. Scripted driver evidence
-  establishes this owner contract, not native operating-system enforcement.
+  1. Start your driver.
+  2. Start this process with the plan, the startup context, the owner, the driver and two
+     functions: `current_inputs` and `now`. They must return quickly.
+  3. Wait with `await_ready/1`.
+  4. Pass `{Wotex.Modbus.RegisterCodec.Host, pid}` to `Wotex.Runtime.Codec.decode/5`.
+
+  One request runs at a time. A second one gets `:overloaded`; its data is not even sent to
+  this process. Waiting until ready and stopping each have their own place.
+
+  The answer is checked by converting it back: that must give the same registers, at most
+  eight bytes. If not, it is an error. Another decoder is never tried.
+
+  The process and program stop after a wrong answer, a timeout or when the caller or owner
+  ends. All steps of a request share one deadline, also your functions and the check of the
+  answer.
+
+  A cleanup error means that the program may still be running.
   """
   @behaviour Wotex.Runtime.Codec.Executor
   use GenServer

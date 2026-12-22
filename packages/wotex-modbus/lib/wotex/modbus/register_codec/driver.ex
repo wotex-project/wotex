@@ -1,22 +1,37 @@
 defmodule Wotex.Modbus.RegisterCodec.Driver do
   @moduledoc """
-  Consumer-owned custody and execution port for a register process codec.
+  Starts and shuts in the separate program that converts registers.
 
-  Start one driver actor per `Wotex.Modbus.RegisterCodec.Host`. Supply the
-  installed artifact, exact loader closure and qualified enforcement explicitly.
-  Profile declarations and scripted drivers do not prove native enforcement.
-  Every callback must return promptly; opening and cleanup complete by messages.
+  There is no default implementation, because the way to limit a program depends on the
+  operating system. Start one driver process for each `Wotex.Modbus.RegisterCodec.Host`.
 
-  Before acquiring resources, `c:open/6` atomically claims an unused actor and
-  monitors both host and consumer owner. Custody must survive forced host death,
-  bound memory and output, deny privileges and reap escaped descendants. Never
-  clean another channel's resources. Loading this behaviour starts nothing.
+  ## What your driver must guarantee
 
-  Send `{:wotex_modbus_codec, channel, event}` to the host. Events are `:opened`,
-  `{:stdout, binary}`, `{:stderr, binary}`, `:exited`, `{:failed, code}` and
-  `{:closed, :confirmed_local | :unconfirmed}`. Opened precedes stdout; confirmed
-  close requires actual resource and descendant release within the one budget.
-  Raw stderr and foreign failure text must never be logged or rendered.
+  - The program cannot use more memory or produce more output than allowed.
+  - It has no other rights.
+  - It is stopped if the host process ends, also if that is killed. This includes programs
+    that it started.
+  - It never touches what belongs to another driver.
+
+  In `c:open/6`, first make sure that this driver is not in use yet and monitor both the host
+  and the owner. Only then start something. All callbacks must return quickly; opening and
+  closing are finished with a message.
+
+  ## Messages to the host
+
+  Send `{:wotex_modbus_codec, channel, event}`:
+
+  | Event | Meaning |
+  | --- | --- |
+  | `:opened` | The program runs. Send this before any output |
+  | `{:stdout, binary}`, `{:stderr, binary}` | Output |
+  | `:exited` | The program ended |
+  | `{:failed, code}` | Something went wrong |
+  | `{:closed, :confirmed_local}` | Everything is stopped and released |
+  | `{:closed, :unconfirmed}` | Not sure |
+
+  Send `:confirmed_local` only if you have checked it. Never log or show the error output of
+  the program; it can contain anything.
   """
 
   alias Wotex.Runtime.Implementation.Plan

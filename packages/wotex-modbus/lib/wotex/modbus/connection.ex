@@ -1,21 +1,22 @@
 defmodule Wotex.Modbus.Connection do
   @moduledoc """
-  Owns one Modbus TCP socket and serializes deadline-bounded exchanges.
+  Keeps one Modbus TCP connection open and sends requests over it.
 
-  `start_link/1` validates an explicit numeric IPv4 or IPv6 host, port, timeout,
-  initial transaction identifier, Unit Identifier, owner, and security mode
-  before opening the socket. `request/3` includes caller queue time in one
-  finite deadline, sends a `Wotex.Modbus.Command`, reads one bounded response,
-  and validates it with `Wotex.Modbus.Codec`.
+  Requests run one after another. The time that a request waits counts towards its deadline.
+  Use an IP address as the host; names are not looked up.
 
-  ## Lifecycle and effects
+  The connection closes when you call `close/1` or when its owner ends. It never connects
+  again by itself.
 
-  The process monitors its explicit owner and closes the socket when that owner
-  exits or `close/1` is called. It is not globally registered and never starts
-  at dependency load. A failed read or unsent rejected request has no write
-  effect. A transmitted write reports an unknown effect when its response does
-  not establish the outcome; a correlated Modbus exception remains explicit.
-  The connection never silently reconnects or retries a write.
+  ## If something goes wrong
+
+  | What happened | Result |
+  | --- | --- |
+  | A read failed, or a request was not sent | Nothing changed on the device |
+  | A write was sent but no good answer came | Unknown. Read the register before you write again |
+  | The device answered with an exception | The exception of the device |
+
+  A write is never repeated automatically.
   """
 
   use GenServer
