@@ -196,6 +196,29 @@ defmodule Wotex.Runtime.FormSelectorTest do
              )
   end
 
+  test "a relative base resolves no Form but keeps later absolute Forms usable" do
+    for base <- ["", "things/1", "//things.example/1", "/things/1"],
+        {forms, expected} <- [
+          {[%{"href" => "temperature"}], :error},
+          {[%{"href" => "temperature"}, %{"href" => "https://things.example/t"}], :ok}
+        ] do
+      {:ok, td} =
+        TDFactory.thing_description()
+        |> Wotex.ThingDescription.to_map()
+        |> Map.put("base", base)
+        |> put_in(["properties", "temperature", "forms"], forms)
+        |> Wotex.ThingDescription.from_map()
+
+      result =
+        FormSelector.select(td, :property, "temperature", :readproperty, [TDFactory.http_profile()])
+
+      case expected do
+        :ok -> assert {:ok, %{resolved_href: "https://things.example/t"}} = result
+        :error -> assert {:error, %Error{code: :compatible_form_not_found}} = result
+      end
+    end
+  end
+
   test "selection bounds profile and Form scans at exact fixed thresholds" do
     max_profiles = Limits.maximum(:binding_profiles)
     max_forms = Limits.maximum(:forms_per_interaction)

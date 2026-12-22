@@ -211,16 +211,14 @@ defmodule Wotex.Runtime.FormSelector do
     URI.Error -> :error
   end
 
+  # A Thing Description may carry a relative base, which resolves nothing.
   defp resolve_relative(base, href) do
-    base_uri = URI.parse(base)
-    merged = URI.merge(base_uri, href)
-    resolved = URI.to_string(merged)
-    scheme = URI.parse(resolved).scheme
-
-    if is_binary(scheme) and scheme != "" do
+    with %URI{scheme: base_scheme} = base_uri when is_binary(base_scheme) <- URI.parse(base),
+         resolved = URI.to_string(URI.merge(base_uri, href)),
+         %URI{scheme: scheme} when is_binary(scheme) and scheme != "" <- URI.parse(resolved) do
       {:ok, resolved, String.downcase(scheme)}
     else
-      :error
+      _ -> :error
     end
   rescue
     URI.Error -> :error
