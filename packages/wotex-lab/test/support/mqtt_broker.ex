@@ -237,7 +237,8 @@ defmodule Wotex.Lab.Test.MqttBroker do
         stderr_to_stdout: true
       )
 
-    String.trim(output)
+    # The first run also downloads the image. The ID is the last line.
+    List.last(String.split(output, "\n", trim: true))
   end
 
   defp mapped_port(container, _, 0),

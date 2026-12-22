@@ -151,11 +151,21 @@ if Code.ensure_loaded?(Axon) do
         config.timeout_ms ->
           Process.exit(pid, :kill)
           receive do: ({:DOWN, ^monitor, :process, ^pid, _} -> :ok)
+          discard(tag)
 
           {:error,
            Error.new(:experiment_timeout, :inference, "model experiment exceeded its deadline",
              details: %{timeout_ms: config.timeout_ms}
            )}
+      end
+    end
+
+    # A result can arrive just before the process is stopped.
+    defp discard(tag) do
+      receive do
+        {^tag, _} -> :ok
+      after
+        0 -> :ok
       end
     end
 

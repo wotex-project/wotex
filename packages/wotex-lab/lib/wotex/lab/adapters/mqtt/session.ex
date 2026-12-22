@@ -73,7 +73,7 @@ if Code.ensure_loaded?(:emqtt) do
 
       state = %{
         owner: init.owner,
-        parent: init.parent,
+        reply: init.reply,
         client: nil,
         filters: init.filters,
         limit: init.limit
@@ -86,11 +86,11 @@ if Code.ensure_loaded?(:emqtt) do
     def handle_continue({:connect, options, qos}, state) do
       with {:ok, client} <- connect(options),
            :ok <- subscribe_filters(client, state.filters, qos) do
-        send(state.parent, {:mqtt_session, self(), :ok})
+        send(state.reply, {state.reply, :ok})
         {:noreply, %{state | client: client}}
       else
         {:error, error} ->
-          send(state.parent, {:mqtt_session, self(), {:error, error}})
+          send(state.reply, {state.reply, {:error, error}})
           {:stop, :normal, state}
       end
     end
@@ -115,9 +115,11 @@ if Code.ensure_loaded?(:emqtt) do
     def terminate(_, _), do: :ok
 
     defp start_session(command, options, config, owner) do
+      reply = :erlang.alias([:reply])
+
       init = %{
         owner: owner,
-        parent: self(),
+        reply: reply,
         options: options,
         filters: Command.filters(command),
         qos: Command.qos(command),
@@ -125,20 +127,37 @@ if Code.ensure_loaded?(:emqtt) do
       }
 
       case GenServer.start_link(__MODULE__, init) do
-        {:ok, session} -> await(session, config.connect_timeout * 2)
-        {:error, _} -> {:error, failure(:mqtt_session_unavailable, :unavailable)}
+        {:ok, session} ->
+          await(session, reply, config.connect_timeout * 2)
+
+        {:error, _} ->
+          :erlang.unalias(reply)
+          {:error, failure(:mqtt_session_unavailable, :unavailable)}
       end
     end
 
-    defp await(session, timeout) do
+    defp await(session, reply, timeout) do
       receive do
-        {:mqtt_session, ^session, :ok} -> {:ok, session}
-        {:mqtt_session, ^session, {:error, error}} -> {:error, error}
+        {^reply, :ok} -> {:ok, session}
+        {^reply, {:error, error}} -> {:error, error}
       after
         timeout ->
           Process.unlink(session)
           Process.exit(session, :kill)
+          discard(reply)
           {:error, failure(:mqtt_subscribe_timeout, :timeout)}
+      end
+    end
+
+    # An answer that arrives at the deadline must not stay in the mailbox of the caller. After
+    # `unalias`, no other one can arrive.
+    defp discard(reply) do
+      :erlang.unalias(reply)
+
+      receive do
+        {^reply, _} -> :ok
+      after
+        0 -> :ok
       end
     end
 
@@ -173,30 +192,31 @@ if Code.ensure_loaded?(:emqtt) do
     end
 
     defp bounded(budget, work) do
-      caller = self()
-      reference = make_ref()
+      reply = :erlang.alias([:reply])
 
       {worker, monitor} =
         spawn_monitor(fn ->
           Process.flag(:trap_exit, true)
-          send(caller, {reference, work.()})
+          send(reply, {reply, work.()})
         end)
 
-      collect(reference, worker, monitor, budget)
+      result = collect(reply, worker, monitor, budget)
+      Process.demonitor(monitor, [:flush])
+      result
     end
 
-    defp collect(reference, worker, monitor, budget) do
+    defp collect(reply, worker, monitor, budget) do
       receive do
-        {^reference, result} ->
-          Process.demonitor(monitor, [:flush])
+        {^reply, result} ->
           result
 
         {:DOWN, ^monitor, :process, ^worker, _} ->
+          :erlang.unalias(reply)
           {:error, failure(:mqtt_connection_lost, :unavailable)}
       after
         budget ->
-          Process.demonitor(monitor, [:flush])
           Process.exit(worker, :kill)
+          discard(reply)
           {:error, failure(:mqtt_timeout, :timeout)}
       end
     end

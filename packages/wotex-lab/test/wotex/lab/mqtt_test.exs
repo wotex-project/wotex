@@ -106,6 +106,8 @@ defmodule Wotex.Lab.MqttTest do
 
     assert {:error, %LabError{code: :mqtt_timeout, class: :timeout}} =
              EmqttClient.read(read_command(href), 200, context, %{connect_timeout: 5_000})
+
+    assert Process.info(self(), :messages) == {:messages, []}
   end
 
   test "credentials build the CONNECT packet and unsupported material never connects" do
