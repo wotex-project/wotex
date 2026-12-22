@@ -44,7 +44,7 @@ defmodule Wotex.Routines.Calendar do
     CalendarPage,
     CalendarRequest,
     ClockBasis,
-    Compiler,
+    DueOccurrence,
     Error,
     Event,
     Limits,
@@ -91,18 +91,7 @@ defmodule Wotex.Routines.Calendar do
           {:ok, Event.t()} | {:error, Error.t()}
   def event(page, occurrence, program, time, profile, limits) do
     with {:ok, page} <- current(page, limits),
-         {:ok, occurrence, _} <- Validation.admit(occurrence, limits, nil),
-         {:ok, program} <- Compiler.to_map(program, profile, limits),
-         {:ok, time} <- Time.to_map(time, limits),
-         true <-
-           occurrence in page.occurrences and
-             ClockBasis.utc_projection(time) == ClockBasis.utc_projection(page.time),
-         :ok <- matches(program, page.request.schedule) do
-      Event.new(Map.put(occurrence["event"], "program_digest", program["ir_digest"]), limits)
-    else
-      false -> Error.refusal(:stale_temporal_projection)
-      error -> error
-    end
+         do: DueOccurrence.event(page, occurrence, program, time, profile, limits)
   end
 
   defp current(%CalendarPage{request: _, time: _, occurrences: _, next_cursor: _} = page, limits)
@@ -253,7 +242,8 @@ defmodule Wotex.Routines.Calendar do
          :ok <- Validation.integer(raw.ordinal, limits, "/ordinal", 1),
          :ok <-
            Validation.choice(raw.resolution, [:unique, :first_fold, :second_fold], "/resolution") do
-      projected(raw, schedule, time, limits)
+      extra = %{"ordinal" => raw.ordinal, "resolution" => Atom.to_string(raw.resolution)}
+      DueOccurrence.project(raw, extra, schedule, time, limits)
     else
       error -> error
     end
@@ -279,38 +269,6 @@ defmodule Wotex.Routines.Calendar do
     end
   end
 
-  defp projected(raw, schedule, time, limits) do
-    due = DateTime.to_unix(raw.starts_at, :millisecond)
-
-    coordinate = %{
-      "ordinal" => raw.ordinal,
-      "due_ms" => due,
-      "nominal" => NaiveDateTime.to_iso8601(raw.nominal),
-      "starts_at" => DateTime.to_iso8601(raw.starts_at),
-      "resolution" => Atom.to_string(raw.resolution),
-      "schedule_digest" => schedule["definition_digest"],
-      "time_zone_basis" => schedule["time_zone_basis"],
-      "producer_basis" => schedule["producer_basis"]
-    }
-
-    with :ok <- Validation.integer(due, limits, "/due_ms"),
-         :ok <- Validation.integer(due + schedule["late_window_ms"], limits, "/window"),
-         {:ok, original} <- Validation.hash(coordinate, limits) do
-      descriptor = %{
-        "kind" => "due",
-        "original" => original,
-        "schedule_id" => schedule["schedule_id"],
-        "schedule_basis" => schedule["definition_digest"],
-        "due_ms" => due,
-        "late_window_ms" => schedule["late_window_ms"],
-        "clock_generation" => ClockBasis.utc_generation(time),
-        "time_zone_basis" => schedule["time_zone_basis"]
-      }
-
-      {:ok, Map.merge(coordinate, %{"original" => original, "event" => descriptor})}
-    end
-  end
-
   defp next_cursor(%{next_cursor: nil}, _, _), do: {:ok, nil}
 
   defp next_cursor(%{next_cursor: %{__struct__: ExBooking.OccurrenceCursor} = cursor}, digest, time)
@@ -324,13 +282,4 @@ defmodule Wotex.Routines.Calendar do
   end
 
   defp next_cursor(_, _, _), do: Error.refusal(:producer_contract_error)
-
-  defp matches(program, schedule) do
-    trigger = program["ir"]["trigger"]
-
-    if trigger["kind"] == "due" and trigger["schedule_id"] == schedule["schedule_id"] and
-         trigger["schedule_basis"] == schedule["definition_digest"],
-       do: :ok,
-       else: Error.refusal(:schedule_program_mismatch)
-  end
 end

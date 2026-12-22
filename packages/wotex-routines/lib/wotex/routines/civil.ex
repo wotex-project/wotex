@@ -65,7 +65,7 @@ defmodule Wotex.Routines.Civil do
     CivilPage,
     CivilRequest,
     ClockBasis,
-    Compiler,
+    DueOccurrence,
     Error,
     Event,
     Limits,
@@ -113,18 +113,7 @@ defmodule Wotex.Routines.Civil do
           {:ok, Event.t()} | {:error, Error.t()}
   def event(page, occurrence, program, time, profile, limits) do
     with {:ok, page} <- current(page, limits),
-         {:ok, occurrence, _} <- Validation.admit(occurrence, limits, nil),
-         {:ok, program} <- Compiler.to_map(program, profile, limits),
-         {:ok, time} <- Time.to_map(time, limits),
-         true <-
-           occurrence in page.occurrences and
-             ClockBasis.utc_projection(time) == ClockBasis.utc_projection(page.time),
-         :ok <- matches(program, page.request.schedule) do
-      Event.new(Map.put(occurrence["event"], "program_digest", program["ir_digest"]), limits)
-    else
-      false -> Error.refusal(:stale_temporal_projection)
-      error -> error
-    end
+         do: DueOccurrence.event(page, occurrence, program, time, profile, limits)
   end
 
   defp current(%CivilPage{request: request, time: time, occurrences: _} = value, limits)
@@ -212,7 +201,8 @@ defmodule Wotex.Routines.Civil do
   defp occurrence(%{__struct__: ExBooking.CivilOccurrence} = raw, request, time, basis, limits)
        when map_size(raw) == 4 do
     with :ok <- coordinates(raw, request) do
-      projected(raw, request.schedule, time, basis, limits)
+      extra = %{"resolution" => resolution_wire(raw.resolution), "database_basis" => basis}
+      DueOccurrence.project(raw, extra, request.schedule, time, limits)
     end
   rescue
     _ -> Error.refusal(:producer_contract_error)
@@ -260,38 +250,6 @@ defmodule Wotex.Routines.Civil do
   defp selected_resolution?({:fold, index}, "both") when index in 3..732, do: true
   defp selected_resolution?(_, _), do: false
 
-  defp projected(raw, schedule, time, database_basis, limits) do
-    due = DateTime.to_unix(raw.starts_at, :millisecond)
-
-    coordinate = %{
-      "due_ms" => due,
-      "nominal" => NaiveDateTime.to_iso8601(raw.nominal),
-      "starts_at" => DateTime.to_iso8601(raw.starts_at),
-      "resolution" => resolution_wire(raw.resolution),
-      "schedule_digest" => schedule["definition_digest"],
-      "time_zone_basis" => schedule["time_zone_basis"],
-      "producer_basis" => schedule["producer_basis"],
-      "database_basis" => database_basis
-    }
-
-    with :ok <- Validation.integer(due, limits, "/due_ms"),
-         :ok <- Validation.integer(due + schedule["late_window_ms"], limits, "/window"),
-         {:ok, original} <- Validation.hash(coordinate, limits) do
-      descriptor = %{
-        "kind" => "due",
-        "original" => original,
-        "schedule_id" => schedule["schedule_id"],
-        "schedule_basis" => schedule["definition_digest"],
-        "due_ms" => due,
-        "late_window_ms" => schedule["late_window_ms"],
-        "clock_generation" => ClockBasis.utc_generation(time),
-        "time_zone_basis" => schedule["time_zone_basis"]
-      }
-
-      {:ok, Map.merge(coordinate, %{"original" => original, "event" => descriptor})}
-    end
-  end
-
   defp resolution_wire({:fold, index}), do: ["fold", index]
   defp resolution_wire(value), do: Atom.to_string(value)
 
@@ -326,13 +284,4 @@ defmodule Wotex.Routines.Civil do
   defp fold_position("first_fold"), do: 1
   defp fold_position("second_fold"), do: 2
   defp fold_position(["fold", index]), do: index
-
-  defp matches(program, schedule) do
-    trigger = program["ir"]["trigger"]
-
-    if trigger["kind"] == "due" and trigger["schedule_id"] == schedule["schedule_id"] and
-         trigger["schedule_basis"] == schedule["definition_digest"],
-       do: :ok,
-       else: Error.refusal(:schedule_program_mismatch)
-  end
 end
