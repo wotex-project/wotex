@@ -1,17 +1,10 @@
 defmodule Wotex.Thread.OpenThread.StreamOwner do
   @moduledoc """
-  Admits validated State reports for one native subscription.
+  Decides whether a subscriber has room for the next state report.
 
-  The connection starts this process only after the host has registered the
-  subscription. For each report it checks the final receiver's mailbox against
-  the subscription's `max_queue_length` and returns the report's opaque token
-  with the admission result. The connection remains the only sender of public
-  deliveries, rechecks capacity before delivering, and acknowledges native
-  credit only after admission. While this process is suspended, the report
-  stays unacknowledged, so the native host stops transmitting for the stream.
-
-  The owner monitors its connection and exits when that connection exits.
-  Loading this module starts no process.
+  There is one process for each subscription. It compares the mailbox of the receiver with `max_queue_length`.
+  The connection sends the report and tells the program that it was delivered. While the receiver has no room, the
+  program waits.
   """
 
   use GenServer

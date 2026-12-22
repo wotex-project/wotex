@@ -1,18 +1,11 @@
 defmodule Wotex.Thread.OpenThread.Frame do
   @moduledoc """
-  Decodes and validates messages from the pinned OpenThread bridge.
+  Reads the messages of the OpenThread program.
 
-  JSON input is limited to less than 128 KiB, eight nesting levels, 1024 members
-  per container and a 4096-node normalization budget. Duplicate object keys and
-  malformed JSON fail before a result is interpreted. The ready handshake must
-  name the exact SDK revision and protocol version.
+  A message is JSON of less than 128 KiB, with at most eight levels. The first one must have the exact version of
+  OpenThread and of the protocol. Unknown errors are refused and never become new atoms.
 
-  Response validation checks version, request identity, exact envelope fields
-  and the operation-specific result shape. Known strings map through a fixed
-  atom table; unknown native error codes are rejected rather than creating
-  atoms. Dataset bytes and state snapshots pass through their typed validators.
-  This parser does not own a Port or establish that an uncorrelated response
-  belongs to a live request; the connection supplies that context.
+  `Wotex.Thread.OpenThread.Connection` checks whether an answer belongs to an open request.
   """
 
   alias Wotex.Thread.{Error, JoinerIdentity, State}

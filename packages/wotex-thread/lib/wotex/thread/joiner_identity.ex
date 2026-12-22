@@ -1,17 +1,15 @@
 defmodule Wotex.Thread.JoinerIdentity do
   @moduledoc """
-  Identifies one Thread joiner by an EUI-64 or a bounded discerner.
+  Says which device may join.
 
-  `new/1` accepts an exact eight-byte `:eui64` value, or a `:discerner`
-  map with `:length` in 1..64 and a nonnegative integer `:value` smaller
-  than two raised to that length. Unknown fields, wildcards, hexadecimal
-  text in place of EUI-64 bytes and out-of-range values return
-  `:invalid_joiner_identity` errors.
+  Use one of these:
 
-  `Wotex.Thread.JoinerAdmission` uses this value to select a commissioner
-  admission. `Wotex.Thread.JoinerConfig` accepts only the discerner variant.
-  Construction performs no discovery or admission; a well-formed identifier
-  does not establish that a peer exists or possesses the required credential.
+  | Field | Value |
+  | --- | --- |
+  | `eui64` | The address of the device as 8 bytes, not as text |
+  | `discerner` | A number (`value`) with its size in bits (`length`, 1 to 64) |
+
+  You cannot allow every device with a wildcard.
 
   ## Examples
 

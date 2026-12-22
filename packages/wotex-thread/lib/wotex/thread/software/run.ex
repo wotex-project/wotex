@@ -1,23 +1,15 @@
 defmodule Wotex.Thread.Software.Run do
   @moduledoc """
-  Runs the Thread software acceptance lanes against a verified fixture workspace.
+  Runs the tests for `mix wotex.thread.software.run`.
 
-  The runner requires Linux and an already completed `Wotex.Thread.Software.Build`
-  workspace; it never builds. It first executes the sanitizer native test
-  executables, then two ExUnit lanes through the owned command guardian: the
-  complete suite with the normal host and `--include interop --include software
-  --exclude hardware --seed 0`, and the software and native-contract tests with
-  the sanitizer host. Each lane sets `WOTEX_REQUIRE_SOFTWARE=1`, so missing
-  fixture configuration fails instead of skipping.
+  1. The native tests, with checks for memory errors.
+  2. All Elixir tests except those for hardware, with the normal program.
+  3. The software tests again, with checks for memory errors.
 
-  `test/software/acceptance.json` names every required case per lane. A lane
-  passes only when its command exits zero, every required case passed exactly
-  once and no recorded case failed, skipped or was invalid. After the lanes the
-  runner counts and kills any surviving process whose executable lies inside the
-  workspace; a survivor fails the run. The bounded `software-run/result.json`
-  binds source, manifest, corpus, toolchain, commands, case outcomes, log digests
-  and cleanup counts. A run directory is terminal: another run requires a fresh
-  software workspace.
+  `test/software/acceptance.json` lists the tests that must run. The run fails if one of them fails, is skipped
+  or is missing, or if a program is still running at the end. Those programs are stopped.
+
+  `software-run/result.json` has the results, versions and hashes. For another run you need a new build folder.
   """
 
   alias Wotex.Thread.Native.{Command, Source}

@@ -1,16 +1,9 @@
 defmodule Wotex.Thread.OpenThread.CommissioningValue do
   @moduledoc """
-  Checks the scalar credential fields used by Thread commissioning values.
+  Checks the codes and texts that are used when a device joins.
 
-  PSKd admission accepts 6..32 ASCII uppercase letters or digits, excluding
-  I, O, Q and Z as required by the pinned OpenThread profile. Optional text may
-  be absent; present text must be valid UTF-8, fit the caller's byte limit and
-  contain no NUL, ASCII control character or DEL. These checks do not store,
-  log, authenticate or submit credentials.
-
-  Joiner configuration and admission constructors compose these predicates
-  with identity and lifetime validation. A valid PSKd is only well-formed input;
-  it says nothing about a peer's credential or the outcome of commissioning.
+  A code (PSKd) has 6 to 32 capital letters and digits, without I, O, Q and Z. A text must be UTF-8, fit its
+  limit and have no control characters. This says only that the form is right, not that the code is.
 
   ## Examples
 

@@ -1,20 +1,28 @@
 defmodule Wotex.Thread.OpenThread do
   @moduledoc """
-  Owns an explicitly configured Linux OpenThread host process.
+  Runs a Thread node on Linux, and lets you manage its network.
 
-  Build the packaged native host with `mix wotex.thread.native.build --workspace ABS`
-  (the package alias is `mix wotex.native.build`) in an explicit Linux workspace.
-  Supply its absolute executable path and lowercase SHA-256, radio URL,
-  interface, storage path/mode and owner to `connect/1`. A successful connection has acquired its SDK
-  resources and supports non-secret inspection. Closing it releases its
-  owned SDK, radio descendants and interface while preserving durable settings.
+  Build the program first with `mix wotex.thread.native.build`. You also need a Thread radio.
 
-  `start_link/1` supports caller supervision. `session/1` waits for successful
-  SDK acquisition. Loading the library starts nothing. Explicit APIs support
-  Dataset validation/export, enablement, network formation, management updates,
-  commissioner admissions and Joiner attempts, while native State subscriptions
-  deliver bounded, non-secret snapshots. Joiner success is reported only by the
-  final SDK callback and does not promise subsequent Thread attachment.
+  | Option | Meaning |
+  | --- | --- |
+  | `executable` | The absolute path of the program |
+  | `executable_sha256` | Its SHA-256 in lowercase. Another program is not started |
+  | `radio_url` | The radio: `spinel+hdlc+uart:///…`, `spinel+hdlc+forkpty:///…` or `spinel+spi:///…` |
+  | `interface` | The name of the network interface, at most 15 characters |
+  | `storage_path` | Where the network settings are saved |
+  | `storage_mode` | `:create_new` or `:open_existing` |
+  | `owner` | The process that the session belongs to |
+  | `timeout` | From 1 to 60,000 ms. Default 5,000 |
+  | `allow_network_creation` | Needed to create a network. Default false |
+
+  All but the last two are required. `connect/1` waits until the node is ready. To use a supervisor, add
+  `child_spec/1` and get the session with `session/1`. It is not restarted automatically.
+
+  When the session closes or its owner ends, the node and its interface stop. The saved settings stay.
+
+  If joining succeeds, the device has the settings of the network. It may still need time to connect; follow
+  the state with `Wotex.Thread.subscribe/2`.
   """
 
   @behaviour Wotex.Thread.Client

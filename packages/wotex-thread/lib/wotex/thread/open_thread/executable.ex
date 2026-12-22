@@ -1,11 +1,8 @@
 defmodule Wotex.Thread.OpenThread.Executable do
   @moduledoc """
-  Admits one immutable OpenThread host by its explicit SHA-256 identity.
+  Checks the SHA-256 of the OpenThread program before it starts.
 
-  Verification is bounded by the caller's existing monotonic deadline. It
-  accepts only a nonempty executable regular file, hashes through an open file
-  descriptor, and checks the file identity before and after reading as well as
-  against the final path. It starts no process and retains no open descriptor.
+  The file must be a normal, executable file. It is also checked that nobody replaced it while it was read.
   """
 
   alias Wotex.Thread.Error

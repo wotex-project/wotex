@@ -1,23 +1,16 @@
 defmodule Wotex.Thread.Software.Build do
   @moduledoc """
-  Builds the manifest-bound Linux software fixtures for the Thread profile.
+  Builds the programs for `mix wotex.thread.software.build`.
 
-  One disposable workspace receives a normal and an AddressSanitizer/
-  UndefinedBehaviorSanitizer native host through `Wotex.Thread.Native.Build`,
-  the pinned OpenThread simulation RCP, a read-only POSIX daemon, and
-  sanitizer-instrumented native test executables. The native parser, output,
-  flow, storage and management-owner tests plus the contract driver link only first-party
-  headers; the Dataset seed and Spinel
-  test link the manifest-bound patched SDK tree. An uninstrumented
-  `wotex-thread-flow-host` adds a test-only State callback source to the
-  production host for process-flow cases. Every command runs through the
-  owned build guardian with separate arguments and an explicit environment.
+  The folder gets:
 
-  The source checkout must contain `test/native`; package consumers do not
-  receive these fixtures. A completed workspace is reused only after its own
-  manifest and both native manifests verify. Building starts no fixture and
-  does not establish software acceptance; `Wotex.Thread.Software.Run` owns
-  execution.
+  - the OpenThread program, normal and with checks for memory errors;
+  - a simulated radio;
+  - an `ot-daemon` to read from;
+  - the native tests;
+  - `wotex-thread-flow-host`, which can also create state reports for tests.
+
+  A finished folder is used again only if all files are still the same.
   """
 
   alias Wotex.Thread.Native.{Bootstrap, Build, Command, Source, Workspace}

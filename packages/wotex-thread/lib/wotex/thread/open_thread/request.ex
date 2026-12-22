@@ -1,17 +1,9 @@
 defmodule Wotex.Thread.OpenThread.Request do
   @moduledoc """
-  Maps the admitted Thread operation set to native bridge commands.
+  Turns a request into a command for the OpenThread program.
 
-  Exact request shapes select inspection, Dataset operations, enablement,
-  network formation, management updates and commissioner admissions. Dataset
-  and joiner helpers revalidate their values before parameters are produced.
-  Unsupported operations and extra fields return a structured error before
-  native submission; arbitrary daemon command text is never accepted.
-
-  The connection uses the mutation classification to distinguish an unsent
-  failure from an uncertain effect after submission. Admission replies also
-  must echo the requested identity and lifetime. This module performs no I/O,
-  allocates no request identity and owns neither deadlines nor retry policy.
+  Only known requests with exactly the right fields are accepted. It also says whether a request changes
+  something. The connection needs that to know if a failed request has an unknown effect.
   """
 
   alias Wotex.Thread.{Error, JoinerAdmission, JoinerConfig, JoinerIdentity}

@@ -1,22 +1,12 @@
 defmodule Wotex.Thread.Transport do
   @moduledoc """
-  Executes Wotex Runtime requests through a scoped Thread management session.
+  Lets a ConsumedThing read values from a Thread node.
 
-  The transport validates the Runtime request, execution context and static
-  daemon profile, maps the selected Form through `Wotex.Thread.Mapping`, opens
-  the configured client, performs one read-only command, and closes the exact
-  session. Subscription callbacks return explicit unsupported errors because
-  the profile does not produce application observations or Events.
+  Give it to `Wotex.Runtime`. For each read, it opens a session, reads one value from
+  `Wotex.Thread.Address` and closes the session. Writing, observing and Events are not supported.
 
-  ## Runtime boundary
-
-  An exact controller target is required. Forms must omit `contentType`.
-  Credentials and security-mode configuration are rejected because this adapter
-  defines no credential transport. Runtime Form selection is
-  not authorization, and returned network-management data does not establish
-  canonical application Property truth. The consumer owns socket access,
-  daemon and radio lifecycle, deadlines, authorization, supervision, and
-  interpretation of the result.
+  The settings must name the node (`target`), and it must be the one in the Form. Forms may not have a
+  `contentType`. Passwords are refused, because the daemon has none; access to its socket decides who can read.
   """
   @behaviour Wotex.Runtime.Transport
   alias Wotex.Runtime.{Context, ExecutionContext, Request, Result}

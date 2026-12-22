@@ -1,22 +1,16 @@
 defmodule Wotex.Thread.OpenThread.ReportLedger do
   @moduledoc """
-  Tracks validated native reports until delivery admission or stream retirement.
+  Counts the state reports that were received but not yet delivered.
 
-  The native host transmits a report only while it holds session frame and byte
-  credit. This immutable ledger is the BEAM side of that contract: it admits
-  exactly the next report sequence for a live stream, bounds outstanding reports
-  to 64 frames, 1048576 encoded bytes and `min(16, queue_limit)` per stream, and
-  records each report's exact encoded length including its newline.
+  The program sends a report only while it has room: at most 64 reports and 1 MiB together, and 16 for each
+  subscription, or its queue limit if that is lower. When reports are delivered, the program is told and may
+  send more. So a slow receiver slows down the program instead of filling the memory.
 
-  A report counts toward the cumulative acknowledgement only after its stream
-  owner admits delivery with the matching token, or after an exact retirement
-  barrier discards that stream's validated reports. `advance/1` proposes the
-  contiguous acknowledged prefix and the ledger to install once the
-  `report_ack` frame has been written. A retired stream is deleted immediately,
-  so a later report or second barrier for it is an invalid channel.
+  ## Notes for maintainers
 
-  Callers supply stream identities and consumption tokens. The module reads no
-  clock or random source and starts no process.
+  Reports must arrive in order. `advance/1` returns the number to confirm and the new state. Use that state only
+  after the confirmation was written. When a subscription ends, its reports are dropped. A later report for it is
+  an error of the program.
   """
 
   @maximum_sequence 0xFFFFFFFFFFFFFFFE

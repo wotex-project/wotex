@@ -2,12 +2,17 @@ defmodule Mix.Tasks.Wotex.Thread.Native.Build do
   @shortdoc "Builds the pinned first-party Thread native host"
 
   @moduledoc """
-  Builds or verifies the Thread native host in an explicit disposable workspace.
+  Builds the program that runs a Thread node on Linux.
 
-  Invoke `mix wotex.thread.native.build --workspace ABSOLUTE_PATH`, or use the
-  package alias `mix wotex.native.build --workspace ABSOLUTE_PATH`. An optional
-  `--sanitizers` enables address and undefined-behavior instrumentation.
-  No build or download occurs while loading the library.
+      mix wotex.thread.native.build --workspace /absolute/path
+
+  | Option | Meaning |
+  | --- | --- |
+  | `--workspace` | An empty folder, or one with a finished build, which is then only checked. Required |
+  | `--sanitizers` | Also find memory errors. Slower, for testing |
+
+  The task downloads the OpenThread source and compiles it. Give the path and SHA-256 of the program to
+  `Wotex.Thread.OpenThread`. In this package you can also use `mix wotex.native.build`.
   """
 
   use Mix.Task

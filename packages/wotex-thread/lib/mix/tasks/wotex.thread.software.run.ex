@@ -2,12 +2,13 @@ defmodule Mix.Tasks.Wotex.Thread.Software.Run do
   @shortdoc "Runs the Thread software acceptance lanes"
 
   @moduledoc """
-  Runs the Thread software acceptance lanes against a verified fixture workspace.
+  Runs the tests with a simulated Thread network.
 
-  Invoke `mix wotex.thread.software.run --workspace ABSOLUTE_PATH`, or use the
-  package alias `mix wotex.software.run --workspace ABSOLUTE_PATH`, after
-  `mix wotex.software.build` completed that workspace. The task requires Linux,
-  never builds, and writes `software-run/result.json` on success or failure.
+      mix wotex.thread.software.run --workspace /absolute/path
+
+  First build the folder with `mix wotex.thread.software.build`. It needs Linux. The result is in
+  `software-run/result.json` in that folder, also if a test fails. In this package you can also use
+  `mix wotex.software.run`.
   """
 
   use Mix.Task

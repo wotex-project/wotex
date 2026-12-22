@@ -1,13 +1,10 @@
 defmodule Wotex.Thread.Native.Workspace do
   @moduledoc """
-  Owns an explicit disposable directory for a native or software fixture build.
+  Keeps track of a build folder.
 
-  A build may start only in an empty, absolute, non-symlink directory. An
-  existing nonempty directory is read-only until its completed manifest,
-  identity and regular-file artifact hashes have all been verified. An
-  interrupted build cannot be reused or silently repaired. Native builds write
-  `native-manifest.json` with schema `wotex.native-build`; software fixture
-  builds write `software-manifest.json` with schema `wotex.software-build`.
+  A build starts only in an empty folder with an absolute path that is not a link. When it is finished, a
+  manifest lists every file with its hash: `native-manifest.json` or `software-manifest.json`. Later the folder
+  is used again only if all of them are still the same. A build that was interrupted cannot continue.
   """
 
   alias Wotex.Thread.Native.Source

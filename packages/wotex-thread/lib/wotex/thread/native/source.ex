@@ -1,11 +1,9 @@
 defmodule Wotex.Thread.Native.Source do
   @moduledoc """
-  Validates pinned native source archives and applies exact SDK fixes.
+  Unpacks the source archives and applies the fixes of this package.
 
-  This explicit build helper performs no work during dependency loading. It
-  accepts only regular files and directories under the named archive root,
-  verifies both sides of each reviewed source change before writing, and
-  requires an explicit absolute extraction destination.
+  An archive with links, or with files outside its own folder, is refused. A fix is applied only if the file is
+  exactly as expected before and after it.
   """
 
   @archive_files 100_000

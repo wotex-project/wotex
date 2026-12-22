@@ -1,23 +1,13 @@
 defmodule Wotex.Thread.Native.Command do
   @moduledoc """
-  Runs one explicit build command through the owned POSIX process guardian.
+  Runs one build step with a time limit.
 
-  `run/2` accepts an absolute guardian executable and a validated recipe step.
-  Executable, arguments, environment and working directory remain separate
-  values. The child environment contains only explicit recipe values; inherited
-  variables are cleared before spawn. The guardian owns the child process group,
-  enforces time/output limits even while the BEAM caller is suspended, and closes descendants on owner EOF.
-  The caller's exit closes its Port; a successful child cannot leave background
-  members of the owned group running. The caller reserves a separate 500 ms
-  for guardian startup and final status delivery; the native command and cleanup
-  deadlines keep their explicit recipe limits. A nil status records unverified
-  native completion when the caller's total wait expires.
+  A small C program starts the step in its own process group. It stops the whole group when the time or output
+  limit is reached, or when Elixir ends. A step cannot leave processes behind, unless it leaves the group on
+  purpose.
 
-  Returned output is bounded build evidence, not a Thread result or diagnostic
-  payload. This boundary covers ordinary compiler/build descendants that remain
-  in their owned process group. It does not contain deliberate process-group
-  escapes. Guardian compilation and workspace/tool digest verification belong
-  to the explicit build owner and precede this function.
+  The step gets only the environment variables in its recipe. The exit status is `nil` if there was no answer
+  in time; then it is not known whether the step finished. Starting and stopping may take 500 ms extra.
   """
 
   @fields ~w(id executable args cwd env timeout_ms output_bytes cleanup_ms)a

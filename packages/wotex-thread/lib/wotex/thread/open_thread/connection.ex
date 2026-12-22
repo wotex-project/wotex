@@ -1,25 +1,18 @@
 defmodule Wotex.Thread.OpenThread.Connection do
   @moduledoc """
-  Owns one explicitly started OpenThread bridge process and its request queue.
+  The process that talks to the OpenThread program.
 
-  The GenServer monitors the supplied owner, validates the native ready frame,
-  sends one `flow_open` frame with a fresh random 128-bit session generation
-  before `open`, and returns an opaque handle for one acquired generation. The
-  generation is an identity token, never a credential. Calls
-  have finite admission deadlines and correlated replies. Ordinary work uses
-  at most 63 pending slots, reserving the 64th for a stop operation that can
-  precede queued work and cancel an outstanding commissioning operation.
+  Use `Wotex.Thread.OpenThread` to start it.
 
-  An owner or submitted caller dying, a submitted deadline expiring, or a broken
-  native channel closes the generation instead of replaying uncertain work.
-  Submitted mutations report an unknown effect when completion is lost; queued
-  work has not been sent. Closing waits for bounded native teardown, and the
-  host retains responsibility for its SDK, interface, settings and radio children.
-  Status inspection redacts configuration and pending request contents.
+  ## Notes for maintainers
 
-  Consumers configure `Wotex.Thread.OpenThread` or its child specification.
-  This connection is a per-session implementation component, with no global
-  registry, automatic reconnection or dependency-load startup.
+  Each session has a random number, so that a handle of an earlier session does not work. It is not a secret.
+  Of the 64 places for requests, one is kept for stopping: a stop can always be sent, and goes before the
+  waiting requests.
+
+  The session closes when its owner or a caller with a sent request ends, when a sent request takes too long, or
+  when the program returns something wrong. A change that was already sent then has `effect: :unknown`; a waiting
+  one was not sent. Nothing is sent again and there is no automatic reconnect.
   """
 
   use GenServer

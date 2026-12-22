@@ -1,20 +1,18 @@
 defmodule Wotex.Thread.Error do
   @moduledoc """
-  Represents a bounded, credential-free Thread failure.
+  An error from this package.
 
-  A `t:t/0` contains a stable code, an optional field, bounded diagnostic
-  details, a Runtime failure class, a retry classification, and an effect
-  classification. The daemon profile is read-only. Native SDK mutations report
-  `effect: :unknown` when completion is lost after submission; uncertain effect
-  is always permanent and non-retryable.
+  | Field | Meaning |
+  | --- | --- |
+  | `code` | What went wrong |
+  | `field` | Which input was wrong, if known |
+  | `class` | The kind of error, for `Wotex.Runtime` |
+  | `effect` | `:unknown` if a change may have worked, otherwise `:none` |
 
-  `new/3` stores library-supplied fields without sanitizing arbitrary input.
-  It is shared by Operational Dataset parsing, request validation, Form
-  mapping, Runtime transport, and client adapters. Consumers can branch on
-  structured fields instead of parsing socket or daemon text. Diagnostic
-  details must not contain Thread network keys, raw dataset bytes, credentials,
-  opaque socket state, or unbounded external output. A retry classification is
-  information for consumer policy, not permission to retry automatically.
+  With `effect: :unknown`, check the state of the network before you try again. `retryable` is then always
+  false.
+
+  An error has no keys and no text from the node. If you create one with `new/3`, keep it that way.
   """
 
   @enforce_keys [:code]

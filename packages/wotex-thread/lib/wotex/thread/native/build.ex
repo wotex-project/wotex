@@ -1,11 +1,9 @@
 defmodule Wotex.Thread.Native.Build do
   @moduledoc """
-  Builds the pinned Linux OpenThread host in an explicit disposable workspace.
+  Builds the OpenThread program for `mix wotex.thread.native.build`.
 
-  Source transfer, extraction, reviewed SDK fixes, process supervision and
-  artifact verification are owned by this Mix-invoked builder. An incomplete
-  build is retained for diagnosis and cannot be reused. Build completion does
-  not establish native service or software-network acceptance.
+  It downloads the source, checks it, applies the fixes of this package and compiles it. If a build fails, its
+  folder stays so that you can look at it, but you need a new folder for the next one.
   """
 
   alias Wotex.Thread.Native.{Bootstrap, Command, Source, Workspace}

@@ -1,21 +1,12 @@
 defmodule Wotex.Thread.Client do
   @moduledoc """
-  Defines the client port for one explicitly configured Thread management session.
+  Connects this package to something that manages a Thread node.
 
-  A client validates its options in `c:connect/1`, performs one bounded request
-  in `c:request/3`, and releases its handle in `c:disconnect/1`. The opaque
-  handle returned by `c:connect/1` is stored in `Wotex.Thread.Session` and is
-  validated according to the selected first-party adapter at public boundaries.
+  `Wotex.Thread.Daemon` and `Wotex.Thread.OpenThread` are included. Implement this for another one, or for
+  your tests.
 
-  ## Consumer responsibility
-
-  The consumer chooses the implementation and owns daemon startup, radio and
-  interface selection, credentials, trust policy, authorization, and
-  supervision. Client failures are normalized as `Wotex.Thread.Error`; raw
-  daemon responses, key material, socket state, and unbounded output must not
-  enter public errors. The daemon request profile remains read-only; the native
-  SDK profile admits separately validated management commands. Neither profile
-  silently retries mutations.
+  Finish within the time that you get. Return a `Wotex.Thread.Error`, without network keys or the text that
+  the node returned. Do not repeat a change yourself: the first one may have worked.
   """
 
   @doc "Opens a client handle using explicit configuration. No simulator fallback is allowed."

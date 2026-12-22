@@ -1,12 +1,15 @@
 defmodule Wotex.Thread.Subscription do
   @moduledoc """
-  Identifies one native State subscription of an owned OpenThread session.
+  Refers to a subscription to the state of a node.
 
-  The handle names the session owner process, an opaque reference and the
-  native stream generation. It carries no receiver, configuration or network
-  data, and inspection shows only the generation. Deliveries arrive as
-  `{:wotex_thread, reference, {:ok, %Wotex.Thread.State{}, %{changed_flags: flags}}}`
-  or one terminal `{:wotex_thread, reference, {:error, %Wotex.Thread.Error{}}}`.
+  You get it from `Wotex.Thread.subscribe/2`. Messages have its `reference`:
+
+  | Message | Meaning |
+  | --- | --- |
+  | `{:wotex_thread, reference, {:ok, %Wotex.Thread.State{}, %{changed_flags: flags}}}` | The new state |
+  | `{:wotex_thread, reference, {:error, %Wotex.Thread.Error{}}}` | The subscription has ended |
+
+  Stop it with `Wotex.Thread.unsubscribe/2`.
   """
 
   @derive {Inspect, only: [:generation]}

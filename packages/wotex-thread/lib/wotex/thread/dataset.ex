@@ -1,19 +1,22 @@
 defmodule Wotex.Thread.Dataset do
   @moduledoc """
-  Preserves a bounded OpenThread Operational Dataset as ordered Type-Length-Value
-  (TLV) entries.
+  The settings of a Thread network, such as its name, channel and key.
 
-  `decode/1` parses at most 254 bytes, rejects duplicate types and truncated
-  values, and validates known field widths and network-name text. Unknown types
-  and their raw values remain in order. `encode/1` emits the retained bytes only
-  after revalidating the complete value. Because an Operational Dataset may
-  contain network credentials, the struct's inspection representation exposes
-  only its type list; `encode/1` is the explicit credential-bearing boundary.
+  OpenThread calls this an Operational Dataset.
 
-  `complete?/2` checks the presence of the fields required for an active or
-  pending dataset and the placement of pending-only fields. It does not perform
-  the OpenThread Software Development Kit's full semantic validation, install a
-  dataset, or assert that a network can be formed.
+  | Function | Use |
+  | --- | --- |
+  | `decode/1` | Read the bytes, at most 254 |
+  | `encode/1` | Get the bytes back, in the same order |
+  | `complete?/2` | Check that all fields for an active or pending dataset are there |
+
+  > #### Contains the network key {: .warning}
+  >
+  > With the bytes, anyone can join the network. Inspecting a dataset shows only the types of its fields, but
+  > `encode/1` returns everything.
+
+  Fields that this package does not know are kept. OpenThread can still refuse a dataset that is complete
+  here.
   """
   alias Wotex.Thread.Error
   @derive {Inspect, only: [:types]}

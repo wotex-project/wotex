@@ -1,18 +1,15 @@
 defmodule Wotex.Thread.JoinerAdmission do
   @moduledoc """
-  Defines a finite commissioner admission for one Thread joiner identity.
+  Lets one device join the network for a limited time.
 
-  `new/1` requires an `:identity` accepted by `Wotex.Thread.JoinerIdentity`
-  and a `:pskd` of 6..32 uppercase ASCII letters or digits, excluding I, O,
-  Q and Z. The optional `:lifetime` is an integer from 1 through 3600 seconds
-  and defaults to 60. Extra fields and invalid values return
-  `:invalid_joiner_admission` errors.
+  | Field | Meaning |
+  | --- | --- |
+  | `identity` | Which device; see `Wotex.Thread.JoinerIdentity` |
+  | `pskd` | The code of the device, often printed on it: 6 to 32 capital letters and digits, without I, O, Q and Z |
+  | `lifetime` | How long, from 1 to 3,600 seconds. Default 60 |
 
-  Construction validates a value without installing it or starting an expiry
-  timer. Pass the value to `Wotex.Thread.add_joiner/3` with an owned active
-  commissioner session to install the admission. `Inspect` omits the PSKd,
-  but the struct and its encoded request still contain the credential; the
-  caller owns their storage and lifetime.
+  Start a commissioner first and then give this to `Wotex.Thread.add_joiner/3`. The time starts then.
+  Inspecting the value does not show the code, but the value does contain it.
 
   ## Examples
 

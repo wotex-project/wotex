@@ -1,21 +1,14 @@
 defmodule Wotex.Thread.Daemon do
   @moduledoc """
-  Reads bounded management values from an existing `ot-daemon` Unix socket.
+  Reads values from an `ot-daemon` that already runs.
 
-  `Wotex.Thread.Daemon` implements `Wotex.Thread.Client` for the four operations
-  admitted by `Wotex.Thread.Address`. `connect/1` validates a caller-supplied
-  socket path and timeout. `request/3` sends one fixed command, parses its
-  optional echo and `Done` terminator, and returns a typed state, version,
-  network name, or 16-bit Routing Locator (RLOC16) value. Responses are limited
-  to 8192 bytes.
+      {:ok, session} =
+        Wotex.Thread.connect(client: Wotex.Thread.Daemon, socket_path: "/run/openthread-wpan0.sock")
 
-  ## Ownership
+      {:ok, name} = Wotex.Thread.send(session, %{type: :network_name})
 
-  The adapter never starts OpenThread, discovers a socket, or changes an
-  Operational Dataset. The session is bound to its creating process; use from a
-  different owner fails. Remote `Error` output, malformed or additional lines,
-  invalid UTF-8, connection closure, and timeout return structured errors
-  without retaining daemon text.
+  It reads the four values in `Wotex.Thread.Address` and cannot change anything. Your user needs access to
+  the socket. Only the process that connected can use the session. An answer has at most 8,192 bytes.
   """
   @behaviour Wotex.Thread.Client
   alias Wotex.Thread.{Address, Error}

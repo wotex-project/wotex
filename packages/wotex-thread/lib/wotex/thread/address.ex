@@ -1,18 +1,15 @@
 defmodule Wotex.Thread.Address do
   @moduledoc """
-  Validates the package's read-only OpenThread management request set.
+  Checks a request for one value.
 
-  `validate_message/1` accepts a one-field map selecting `:state`, `:version`,
-  `:network_name`, or `:rloc16`. Extra fields, state-changing commands, and
-  application-level operations return `Wotex.Thread.Error`. The narrow shape
-  prevents an arbitrary daemon command from crossing the client boundary.
+  | `type` | Value |
+  | --- | --- |
+  | `:state` | The role of the node |
+  | `:version` | The version of OpenThread |
+  | `:network_name` | The name of the network |
+  | `:rloc16` | The short address of the node |
 
-  This module validates operation identity only. It does not select a Unix
-  socket, query a daemon, authorize access, or assert that a node is attached to
-  a Thread network. The accepted operations are consumed by
-  `Wotex.Thread.Daemon` and may be produced by `Wotex.Thread.Mapping`. Dataset
-  installation, commissioning, joiner workflows, and application Property or
-  Action semantics remain outside this read-only profile.
+  Nothing else is accepted, so you cannot send another command to the daemon by accident.
   """
   alias Wotex.Thread.Error
 

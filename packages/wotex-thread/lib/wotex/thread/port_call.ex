@@ -1,10 +1,8 @@
 defmodule Wotex.Thread.PortCall do
   @moduledoc """
-  Normalizes calls to a Thread client port.
+  Calls a `Wotex.Thread.Client` and turns every failure into a `Wotex.Thread.Error`.
 
-  This internal boundary converts client callback failures, invalid return
-  values, exceptions, exits, and throws into `Wotex.Thread.Error` values so
-  callers do not depend on client-specific failure shapes.
+  This includes exceptions, exits and answers of the wrong form.
   """
 
   alias Wotex.Thread.Error

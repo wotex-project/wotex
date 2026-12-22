@@ -1,20 +1,12 @@
 defmodule Wotex.Thread.State do
   @moduledoc """
-  Represents a non-secret OpenThread state snapshot.
+  The state of a Thread node at one moment.
 
-  A snapshot records the device role, network name, Routing Locator (RLOC16),
-  IPv6 and Thread enablement, and the owning session generation. It contains no
-  Operational Dataset or credentials. `new/1` validates a supplied snapshot;
-  it performs no SDK call and does not establish attachment or reachability.
+  It has the role, the name of the network, the short address (RLOC16), and whether IPv6 and Thread are on. It has
+  no keys.
 
-  Validation accepts the defined OpenThread roles, a network name of at most
-  16 bytes, an optional 16-bit locator, boolean enablement fields, and a
-  non-negative session generation. The invariants require Thread enablement to
-  imply IPv6 enablement and reserve the `:disabled` role for disabled Thread.
-
-  Session adapters construct snapshots after querying their owned stack. The
-  generation allows callers to relate a value to that session lifetime; it is
-  not a globally persistent network revision or an authorization credential.
+  The session number says from which session it came. The state can change right after you read it; follow it with
+  `Wotex.Thread.subscribe/2`.
   """
 
   alias Wotex.Thread.Error

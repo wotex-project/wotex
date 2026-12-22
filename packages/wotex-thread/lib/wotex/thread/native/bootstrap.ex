@@ -1,17 +1,11 @@
 defmodule Wotex.Thread.Native.Bootstrap do
   @moduledoc """
-  Compiles the build guardian through an explicit trusted C compiler.
+  Compiles the small program that guards the other build steps.
 
-  The guardian cannot supervise its own initial compilation. This bootstrap
-  therefore opens the selected compiler directly, clears inherited environment,
-  and bounds the caller's wait to 20 seconds and captured output to 1 MiB.
-  Every later build command uses `Wotex.Thread.Native.Command` and its process group
-  owner. A failed bootstrap closes its direct Port; descendant cleanup is
-  explicitly unverified and cannot be reported as guardian lifecycle evidence.
+  `Wotex.Thread.Native.Command` runs every step under that guard, but the guard itself must be compiled first.
+  This step has 20 seconds and 1 MiB of output. If it fails, a process that the compiler started could remain.
 
-  `compile/4` requires absolute compiler, source, output and working-directory
-  paths. It uses a separate argument vector, fixed C11 warning flags and only
-  system tool directories in PATH. It runs only during an explicit native build.
+  The compiler gets only the environment and system folders that it needs.
   """
 
   @typedoc "Bounded compiler output; direct bootstrap descendant cleanup is always unverified."

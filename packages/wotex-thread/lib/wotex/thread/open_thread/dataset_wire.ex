@@ -1,18 +1,11 @@
 defmodule Wotex.Thread.OpenThread.DatasetWire do
   @moduledoc """
-  Converts validated Operational Datasets to the native bridge's byte envelope.
+  Converts a `Wotex.Thread.Dataset` to and from the messages of the OpenThread program.
 
-  Outbound conversion revalidates `Wotex.Thread.Dataset` values before producing
-  canonical base64. Inbound conversion requires the exact envelope fields,
-  canonical encoding and at most 254 decoded bytes, then parses the Dataset
-  again. Active and pending selectors are explicit; this layer does not infer
-  SDK semantic validity from the presence of fields.
+  The dataset is checked in both directions. If an update adds fields, the combined dataset is checked again, for
+  example for a field that is there twice.
 
-  Management updates append bounded extra TLVs in order and reparse the merged
-  Dataset, which catches duplicate types, invalid widths and oversized values.
-  The envelope intentionally contains credentials when the Dataset does.
-  Consumers must keep it out of logs and diagnostics. No SDK call or filesystem
-  access occurs in this conversion layer.
+  The messages can contain the network key. Never log them.
   """
 
   alias Wotex.Thread.{Dataset, Error}

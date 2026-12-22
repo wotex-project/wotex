@@ -1,19 +1,9 @@
 defmodule Wotex.Thread.OpenThread.Config do
   @moduledoc """
-  Admits explicit configuration for an owned native OpenThread session.
+  Checks the options of `Wotex.Thread.OpenThread`.
 
-  Configuration requires an absolute executable path and its lowercase SHA-256,
-  an absolute storage path, a supported Spinel radio URL, an interface name, a
-  storage mode and a local owner PID.
-  Unknown or duplicate options fail. Paths and URLs are limited to 4096 bytes,
-  interface names to 15 bytes, and timeout to 1..60,000 milliseconds. Network
-  creation is disabled unless explicitly permitted.
-
-  Admission is pure: it checks syntax and field relationships without opening
-  files, probing a radio or checking whether an owner is alive. The connection
-  and native host perform resource acquisition and ownership checks afterward.
-  Inspection omits paths, radio configuration and the owner PID. Callers normally
-  supply these options through `Wotex.Thread.OpenThread`.
+  That page lists them. An unknown or repeated option is an error. Only the form is checked here; the files, the
+  radio and the owner are checked when the node starts. Inspecting the value does not show paths or the radio.
   """
 
   alias Wotex.Thread.Error

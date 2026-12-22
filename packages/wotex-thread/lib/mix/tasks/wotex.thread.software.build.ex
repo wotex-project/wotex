@@ -2,13 +2,13 @@ defmodule Mix.Tasks.Wotex.Thread.Software.Build do
   @shortdoc "Builds the manifest-bound Thread software fixtures"
 
   @moduledoc """
-  Builds or verifies the Thread software fixtures in an explicit disposable workspace.
+  Builds everything for testing with a simulated Thread network.
 
-  Invoke `mix wotex.thread.software.build --workspace ABSOLUTE_PATH`, or use the
-  package alias `mix wotex.software.build --workspace ABSOLUTE_PATH`. The
-  task requires Linux and the repository test sources. It builds normal and
-  sanitizer native hosts, the pinned simulation RCP and native test executables.
-  No build, download or fixture starts while loading the library.
+      mix wotex.thread.software.build --workspace /absolute/path
+
+  It needs Linux and the source of this repository, because the test programs are not in the Hex package.
+  The folder must be empty or have a finished build. Then run `mix wotex.thread.software.run`. In this package
+  you can also use `mix wotex.software.build`.
   """
 
   use Mix.Task
