@@ -155,10 +155,10 @@ defmodule WotexContinuum.Validation do
   @spec version_requirement(term(), String.t()) ::
           {:ok, String.t()} | {:error, Error.t()}
   def version_requirement(value, path) do
-    # Elixir still reads a bare `!`, but prints a warning for each one. Other
+    # Elixir still reads `!=` and `!`, but prints a warning for each one. Other
     # systems send these values, so they must not be able to fill the log.
     with {:ok, value} <- string(value, path, max: 256),
-         false <- Regex.match?(~r/!(?!=)/, value),
+         false <- String.contains?(value, "!"),
          {:ok, _} <- Version.parse_requirement(value) do
       {:ok, value}
     else

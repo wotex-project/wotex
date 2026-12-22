@@ -176,13 +176,14 @@ defmodule WotexContinuum.ValidationTest do
              Error.from_core(Wotex.Error.new(:invalid_input, :parse, "input"))
   end
 
-  test "a bare exclamation mark is refused, since Elixir prints a warning for each" do
-    for value <- ["!1.0.0", "! 1.0.0", ">= 1.0.0 and !1.2.0", "~> 1.0!"] do
+  test "`!=` and `!` are refused, since Elixir prints a warning for each" do
+    for value <- ["!= 1.0.0", "!1.0.0", ">= 1.0.0 and != 1.2.0", "~> 1.0!"] do
       assert {:error, %Error{code: :invalid_version_requirement, path: "/v"}} =
                Validation.version_requirement(value, "/v")
     end
 
-    assert {:ok, ">= 1.0.0 and != 1.2.0"} =
-             Validation.version_requirement(">= 1.0.0 and != 1.2.0", "/v")
+    for value <- ["~> 1.2", "== 1.0.0", ">= 1.0.0 and < 2.0.0 or > 3.0.0"] do
+      assert Validation.version_requirement(value, "/v") == {:ok, value}
+    end
   end
 end

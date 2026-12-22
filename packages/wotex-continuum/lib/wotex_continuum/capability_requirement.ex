@@ -2,7 +2,8 @@ defmodule WotexContinuum.CapabilityRequirement do
   @moduledoc """
   A capability that you need, with the versions that are good enough.
 
-  The versions are written as in `mix.exs`, for example `"~> 1.2"`. See
+  The versions are written as in `mix.exs`, for example `"~> 1.2"`. `!=` is not
+  accepted. See
   `WotexContinuum.Compatibility` for comparing them.
   """
 
