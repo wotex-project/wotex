@@ -72,20 +72,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode (every fourth cell filled)</td>
-    <td style="white-space: nowrap; text-align: right">450.34</td>
-    <td style="white-space: nowrap; text-align: right">2.22 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.06%</td>
-    <td style="white-space: nowrap; text-align: right">2.18 ms</td>
-    <td style="white-space: nowrap; text-align: right">2.74 ms</td>
+    <td style="white-space: nowrap; text-align: right">617.18</td>
+    <td style="white-space: nowrap; text-align: right">1.62 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;11.48%</td>
+    <td style="white-space: nowrap; text-align: right">1.57 ms</td>
+    <td style="white-space: nowrap; text-align: right">2.34 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode (every cell observed)</td>
-    <td style="white-space: nowrap; text-align: right">401.07</td>
-    <td style="white-space: nowrap; text-align: right">2.49 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.60%</td>
-    <td style="white-space: nowrap; text-align: right">2.46 ms</td>
-    <td style="white-space: nowrap; text-align: right">3.03 ms</td>
+    <td style="white-space: nowrap; text-align: right">593.50</td>
+    <td style="white-space: nowrap; text-align: right">1.68 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.40%</td>
+    <td style="white-space: nowrap; text-align: right">1.64 ms</td>
+    <td style="white-space: nowrap; text-align: right">2.31 ms</td>
   </tr>
 
 </table>
@@ -100,14 +100,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode (every fourth cell filled)</td>
-    <td style="white-space: nowrap;text-align: right">450.34</td>
+    <td style="white-space: nowrap;text-align: right">617.18</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode (every cell observed)</td>
-    <td style="white-space: nowrap; text-align: right">401.07</td>
-    <td style="white-space: nowrap; text-align: right">1.12x</td>
+    <td style="white-space: nowrap; text-align: right">593.50</td>
+    <td style="white-space: nowrap; text-align: right">1.04x</td>
   </tr>
 
 </table>
@@ -124,13 +124,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">encode (every fourth cell filled)</td>
-    <td style="white-space: nowrap">9.75 MB</td>
+    <td style="white-space: nowrap">4.23 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">encode (every cell observed)</td>
-    <td style="white-space: nowrap">11.49 MB</td>
-    <td>1.18x</td>
+    <td style="white-space: nowrap">4.27 MB</td>
+    <td>1.01x</td>
   </tr>
 </table>
 
@@ -152,20 +152,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode (every fourth cell filled)</td>
-    <td style="white-space: nowrap; text-align: right">6.18 K</td>
-    <td style="white-space: nowrap; text-align: right">161.89 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.40%</td>
-    <td style="white-space: nowrap; text-align: right">159.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">245.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">8.19 K</td>
+    <td style="white-space: nowrap; text-align: right">122.17 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.27%</td>
+    <td style="white-space: nowrap; text-align: right">119.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">210.49 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode (every cell observed)</td>
-    <td style="white-space: nowrap; text-align: right">5.11 K</td>
-    <td style="white-space: nowrap; text-align: right">195.51 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;26.01%</td>
-    <td style="white-space: nowrap; text-align: right">178.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">365.80 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">7.61 K</td>
+    <td style="white-space: nowrap; text-align: right">131.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;11.88%</td>
+    <td style="white-space: nowrap; text-align: right">128.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">218.01 &micro;s</td>
   </tr>
 
 </table>
@@ -180,14 +180,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode (every fourth cell filled)</td>
-    <td style="white-space: nowrap;text-align: right">6.18 K</td>
+    <td style="white-space: nowrap;text-align: right">8.19 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode (every cell observed)</td>
-    <td style="white-space: nowrap; text-align: right">5.11 K</td>
-    <td style="white-space: nowrap; text-align: right">1.21x</td>
+    <td style="white-space: nowrap; text-align: right">7.61 K</td>
+    <td style="white-space: nowrap; text-align: right">1.08x</td>
   </tr>
 
 </table>
@@ -204,13 +204,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">encode (every fourth cell filled)</td>
-    <td style="white-space: nowrap">702.70 KB</td>
+    <td style="white-space: nowrap">350.13 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">encode (every cell observed)</td>
-    <td style="white-space: nowrap">812.98 KB</td>
-    <td>1.16x</td>
+    <td style="white-space: nowrap">352.23 KB</td>
+    <td>1.01x</td>
   </tr>
 </table>
 
@@ -232,20 +232,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode (every fourth cell filled)</td>
-    <td style="white-space: nowrap; text-align: right">29.34</td>
-    <td style="white-space: nowrap; text-align: right">34.08 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.75%</td>
-    <td style="white-space: nowrap; text-align: right">33.10 ms</td>
-    <td style="white-space: nowrap; text-align: right">48.67 ms</td>
+    <td style="white-space: nowrap; text-align: right">39.53</td>
+    <td style="white-space: nowrap; text-align: right">25.30 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.55%</td>
+    <td style="white-space: nowrap; text-align: right">24.53 ms</td>
+    <td style="white-space: nowrap; text-align: right">35.26 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode (every cell observed)</td>
-    <td style="white-space: nowrap; text-align: right">25.60</td>
-    <td style="white-space: nowrap; text-align: right">39.06 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.99%</td>
-    <td style="white-space: nowrap; text-align: right">37.77 ms</td>
-    <td style="white-space: nowrap; text-align: right">50.67 ms</td>
+    <td style="white-space: nowrap; text-align: right">37.55</td>
+    <td style="white-space: nowrap; text-align: right">26.63 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;9.50%</td>
+    <td style="white-space: nowrap; text-align: right">25.74 ms</td>
+    <td style="white-space: nowrap; text-align: right">35.98 ms</td>
   </tr>
 
 </table>
@@ -260,14 +260,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode (every fourth cell filled)</td>
-    <td style="white-space: nowrap;text-align: right">29.34</td>
+    <td style="white-space: nowrap;text-align: right">39.53</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode (every cell observed)</td>
-    <td style="white-space: nowrap; text-align: right">25.60</td>
-    <td style="white-space: nowrap; text-align: right">1.15x</td>
+    <td style="white-space: nowrap; text-align: right">37.55</td>
+    <td style="white-space: nowrap; text-align: right">1.05x</td>
   </tr>
 
 </table>
@@ -284,12 +284,12 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">encode (every fourth cell filled)</td>
-    <td style="white-space: nowrap">151.61 MB</td>
+    <td style="white-space: nowrap">63.28 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">encode (every cell observed)</td>
-    <td style="white-space: nowrap">179.36 MB</td>
-    <td>1.18x</td>
+    <td style="white-space: nowrap">63.84 MB</td>
+    <td>1.01x</td>
   </tr>
 </table>

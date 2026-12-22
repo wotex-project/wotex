@@ -91,7 +91,7 @@ defmodule Wotex.Nx.Observation do
   end
 
   defp build(opts) do
-    observation = %{
+    observation = %__MODULE__{
       id: Keyword.get(opts, :id),
       thing_id: Keyword.get(opts, :thing_id),
       affordance_type: Keyword.get(opts, :affordance_type),
@@ -105,16 +105,21 @@ defmodule Wotex.Nx.Observation do
     }
 
     with :ok <- required_value(opts),
-         :ok <- non_empty(observation.id, :id),
+         :ok <- fields(observation) do
+      {:ok, observation}
+    end
+  end
+
+  defp fields(observation) do
+    with :ok <- non_empty(observation.id, :id),
          :ok <- non_empty(observation.thing_id, :thing_id),
          :ok <- valid_type(observation.affordance_type),
          :ok <- non_empty(observation.affordance_name, :affordance_name),
          :ok <- valid_time(observation.observed_at),
          :ok <- optional_string(observation.unit, :unit),
          :ok <- valid_quality(observation.quality),
-         :ok <- optional_string(observation.source, :source),
-         :ok <- valid_metadata(observation.metadata) do
-      {:ok, struct!(__MODULE__, observation)}
+         :ok <- optional_string(observation.source, :source) do
+      valid_metadata(observation.metadata)
     end
   end
 
@@ -125,12 +130,9 @@ defmodule Wotex.Nx.Observation do
   @doc false
   @spec valid?(term()) :: boolean()
   def valid?(%__MODULE__{} = observation) do
-    options =
-      observation
-      |> Map.from_struct()
-      |> Map.to_list()
-
-    new(options) == {:ok, observation}
+    # A forged struct can lack a field or carry another one.
+    map_size(observation) == length(@enforce_keys) + 1 and
+      Enum.all?(@enforce_keys, &is_map_key(observation, &1)) and fields(observation) == :ok
   end
 
   def valid?(_), do: false

@@ -71,20 +71,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode :prediction</td>
-    <td style="white-space: nowrap; text-align: right">74.76 K</td>
-    <td style="white-space: nowrap; text-align: right">13.38 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;19.18%</td>
-    <td style="white-space: nowrap; text-align: right">12.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">21.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">85.62 K</td>
+    <td style="white-space: nowrap; text-align: right">11.68 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;22.75%</td>
+    <td style="white-space: nowrap; text-align: right">11 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">21.17 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode :observation</td>
-    <td style="white-space: nowrap; text-align: right">67.01 K</td>
-    <td style="white-space: nowrap; text-align: right">14.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;18.29%</td>
-    <td style="white-space: nowrap; text-align: right">14.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">23.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">82.35 K</td>
+    <td style="white-space: nowrap; text-align: right">12.14 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;41.15%</td>
+    <td style="white-space: nowrap; text-align: right">11.25 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">20.58 &micro;s</td>
   </tr>
 
 </table>
@@ -99,14 +99,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode :prediction</td>
-    <td style="white-space: nowrap;text-align: right">74.76 K</td>
+    <td style="white-space: nowrap;text-align: right">85.62 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode :observation</td>
-    <td style="white-space: nowrap; text-align: right">67.01 K</td>
-    <td style="white-space: nowrap; text-align: right">1.12x</td>
+    <td style="white-space: nowrap; text-align: right">82.35 K</td>
+    <td style="white-space: nowrap; text-align: right">1.04x</td>
   </tr>
 
 </table>
@@ -123,13 +123,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">decode :prediction</td>
-    <td style="white-space: nowrap">33.13 KB</td>
+    <td style="white-space: nowrap">27.74 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">decode :observation</td>
-    <td style="white-space: nowrap">36.05 KB</td>
-    <td>1.09x</td>
+    <td style="white-space: nowrap">28.66 KB</td>
+    <td>1.03x</td>
   </tr>
 </table>
 
@@ -151,20 +151,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode :prediction</td>
-    <td style="white-space: nowrap; text-align: right">24.23 K</td>
-    <td style="white-space: nowrap; text-align: right">41.27 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.73%</td>
-    <td style="white-space: nowrap; text-align: right">40.88 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">54.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">25.17 K</td>
+    <td style="white-space: nowrap; text-align: right">39.74 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.02%</td>
+    <td style="white-space: nowrap; text-align: right">38.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">52.13 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode :observation</td>
-    <td style="white-space: nowrap; text-align: right">24.07 K</td>
-    <td style="white-space: nowrap; text-align: right">41.54 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.98%</td>
-    <td style="white-space: nowrap; text-align: right">41.04 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">55.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">24.73 K</td>
+    <td style="white-space: nowrap; text-align: right">40.43 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;9.36%</td>
+    <td style="white-space: nowrap; text-align: right">39.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">50.68 &micro;s</td>
   </tr>
 
 </table>
@@ -179,14 +179,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode :prediction</td>
-    <td style="white-space: nowrap;text-align: right">24.23 K</td>
+    <td style="white-space: nowrap;text-align: right">25.17 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode :observation</td>
-    <td style="white-space: nowrap; text-align: right">24.07 K</td>
-    <td style="white-space: nowrap; text-align: right">1.01x</td>
+    <td style="white-space: nowrap; text-align: right">24.73 K</td>
+    <td style="white-space: nowrap; text-align: right">1.02x</td>
   </tr>
 
 </table>
@@ -203,13 +203,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">decode :prediction</td>
-    <td style="white-space: nowrap">192.51 KB</td>
+    <td style="white-space: nowrap">133.88 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">decode :observation</td>
-    <td style="white-space: nowrap">195.42 KB</td>
-    <td>1.02x</td>
+    <td style="white-space: nowrap">134.80 KB</td>
+    <td>1.01x</td>
   </tr>
 </table>
 
@@ -231,20 +231,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode :prediction</td>
-    <td style="white-space: nowrap; text-align: right">135.46 K</td>
-    <td style="white-space: nowrap; text-align: right">7.38 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;74.22%</td>
-    <td style="white-space: nowrap; text-align: right">6.46 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">20.92 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">154.53 K</td>
+    <td style="white-space: nowrap; text-align: right">6.47 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;80.45%</td>
+    <td style="white-space: nowrap; text-align: right">5.88 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">21.50 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode :observation</td>
-    <td style="white-space: nowrap; text-align: right">132.22 K</td>
-    <td style="white-space: nowrap; text-align: right">7.56 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;71.11%</td>
-    <td style="white-space: nowrap; text-align: right">6.75 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">19.17 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">142.60 K</td>
+    <td style="white-space: nowrap; text-align: right">7.01 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;86.56%</td>
+    <td style="white-space: nowrap; text-align: right">6.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">20.67 &micro;s</td>
   </tr>
 
 </table>
@@ -259,14 +259,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode :prediction</td>
-    <td style="white-space: nowrap;text-align: right">135.46 K</td>
+    <td style="white-space: nowrap;text-align: right">154.53 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode :observation</td>
-    <td style="white-space: nowrap; text-align: right">132.22 K</td>
-    <td style="white-space: nowrap; text-align: right">1.02x</td>
+    <td style="white-space: nowrap; text-align: right">142.60 K</td>
+    <td style="white-space: nowrap; text-align: right">1.08x</td>
   </tr>
 
 </table>
@@ -283,12 +283,12 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">decode :prediction</td>
-    <td style="white-space: nowrap">14.07 KB</td>
+    <td style="white-space: nowrap">13.34 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">decode :observation</td>
-    <td style="white-space: nowrap">17.09 KB</td>
-    <td>1.21x</td>
+    <td style="white-space: nowrap">14.25 KB</td>
+    <td>1.07x</td>
   </tr>
 </table>

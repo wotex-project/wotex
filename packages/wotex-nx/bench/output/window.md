@@ -71,29 +71,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">Observation.new (every reading)</td>
-    <td style="white-space: nowrap; text-align: right">1101.45</td>
-    <td style="white-space: nowrap; text-align: right">0.91 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;12.84%</td>
-    <td style="white-space: nowrap; text-align: right">0.89 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.41 ms</td>
+    <td style="white-space: nowrap; text-align: right">1844.24</td>
+    <td style="white-space: nowrap; text-align: right">0.54 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;11.45%</td>
+    <td style="white-space: nowrap; text-align: right">0.53 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.83 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :latest</td>
-    <td style="white-space: nowrap; text-align: right">333.57</td>
-    <td style="white-space: nowrap; text-align: right">3.00 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.51%</td>
-    <td style="white-space: nowrap; text-align: right">3.00 ms</td>
-    <td style="white-space: nowrap; text-align: right">3.53 ms</td>
+    <td style="white-space: nowrap; text-align: right">771.46</td>
+    <td style="white-space: nowrap; text-align: right">1.30 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2.04%</td>
+    <td style="white-space: nowrap; text-align: right">1.29 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.36 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :nearest</td>
-    <td style="white-space: nowrap; text-align: right">325.87</td>
-    <td style="white-space: nowrap; text-align: right">3.07 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.52%</td>
-    <td style="white-space: nowrap; text-align: right">3.06 ms</td>
-    <td style="white-space: nowrap; text-align: right">3.58 ms</td>
+    <td style="white-space: nowrap; text-align: right">745.35</td>
+    <td style="white-space: nowrap; text-align: right">1.34 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2.66%</td>
+    <td style="white-space: nowrap; text-align: right">1.34 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.42 ms</td>
   </tr>
 
 </table>
@@ -108,20 +108,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">Observation.new (every reading)</td>
-    <td style="white-space: nowrap;text-align: right">1101.45</td>
+    <td style="white-space: nowrap;text-align: right">1844.24</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :latest</td>
-    <td style="white-space: nowrap; text-align: right">333.57</td>
-    <td style="white-space: nowrap; text-align: right">3.3x</td>
+    <td style="white-space: nowrap; text-align: right">771.46</td>
+    <td style="white-space: nowrap; text-align: right">2.39x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :nearest</td>
-    <td style="white-space: nowrap; text-align: right">325.87</td>
-    <td style="white-space: nowrap; text-align: right">3.38x</td>
+    <td style="white-space: nowrap; text-align: right">745.35</td>
+    <td style="white-space: nowrap; text-align: right">2.47x</td>
   </tr>
 
 </table>
@@ -138,18 +138,18 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">Observation.new (every reading)</td>
-    <td style="white-space: nowrap">5.45 MB</td>
+    <td style="white-space: nowrap">1.14 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">resample :latest</td>
-    <td style="white-space: nowrap">15.13 MB</td>
-    <td>2.78x</td>
+    <td style="white-space: nowrap">1.41 MB</td>
+    <td>1.23x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">resample :nearest</td>
-    <td style="white-space: nowrap">15.56 MB</td>
-    <td>2.86x</td>
+    <td style="white-space: nowrap">1.85 MB</td>
+    <td>1.62x</td>
   </tr>
 </table>
 
@@ -171,29 +171,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">Observation.new (every reading)</td>
-    <td style="white-space: nowrap; text-align: right">16.49 K</td>
-    <td style="white-space: nowrap; text-align: right">60.64 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;32.36%</td>
-    <td style="white-space: nowrap; text-align: right">54.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">132 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">33.27 K</td>
+    <td style="white-space: nowrap; text-align: right">30.05 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.66%</td>
+    <td style="white-space: nowrap; text-align: right">29.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">34.25 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :latest</td>
-    <td style="white-space: nowrap; text-align: right">5.11 K</td>
-    <td style="white-space: nowrap; text-align: right">195.83 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.77%</td>
-    <td style="white-space: nowrap; text-align: right">192.94 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">249.05 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">12.80 K</td>
+    <td style="white-space: nowrap; text-align: right">78.10 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.32%</td>
+    <td style="white-space: nowrap; text-align: right">77.88 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">87.58 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :nearest</td>
-    <td style="white-space: nowrap; text-align: right">5.09 K</td>
-    <td style="white-space: nowrap; text-align: right">196.35 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.91%</td>
-    <td style="white-space: nowrap; text-align: right">195.08 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">250.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">12.21 K</td>
+    <td style="white-space: nowrap; text-align: right">81.88 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.31%</td>
+    <td style="white-space: nowrap; text-align: right">81.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">95.06 &micro;s</td>
   </tr>
 
 </table>
@@ -208,20 +208,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">Observation.new (every reading)</td>
-    <td style="white-space: nowrap;text-align: right">16.49 K</td>
+    <td style="white-space: nowrap;text-align: right">33.27 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :latest</td>
-    <td style="white-space: nowrap; text-align: right">5.11 K</td>
-    <td style="white-space: nowrap; text-align: right">3.23x</td>
+    <td style="white-space: nowrap; text-align: right">12.80 K</td>
+    <td style="white-space: nowrap; text-align: right">2.6x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :nearest</td>
-    <td style="white-space: nowrap; text-align: right">5.09 K</td>
-    <td style="white-space: nowrap; text-align: right">3.24x</td>
+    <td style="white-space: nowrap; text-align: right">12.21 K</td>
+    <td style="white-space: nowrap; text-align: right">2.72x</td>
   </tr>
 
 </table>
@@ -238,18 +238,18 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">Observation.new (every reading)</td>
-    <td style="white-space: nowrap">348.44 KB</td>
+    <td style="white-space: nowrap">73 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">resample :latest</td>
-    <td style="white-space: nowrap">990.68 KB</td>
-    <td>2.84x</td>
+    <td style="white-space: nowrap">115.93 KB</td>
+    <td>1.59x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">resample :nearest</td>
-    <td style="white-space: nowrap">1020.35 KB</td>
-    <td>2.93x</td>
+    <td style="white-space: nowrap">143.62 KB</td>
+    <td>1.97x</td>
   </tr>
 </table>
 
@@ -271,29 +271,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">Observation.new (every reading)</td>
-    <td style="white-space: nowrap; text-align: right">66.37</td>
-    <td style="white-space: nowrap; text-align: right">15.07 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;11.58%</td>
-    <td style="white-space: nowrap; text-align: right">14.50 ms</td>
-    <td style="white-space: nowrap; text-align: right">22.92 ms</td>
+    <td style="white-space: nowrap; text-align: right">112.82</td>
+    <td style="white-space: nowrap; text-align: right">8.86 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;11.15%</td>
+    <td style="white-space: nowrap; text-align: right">8.68 ms</td>
+    <td style="white-space: nowrap; text-align: right">12.66 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :latest</td>
-    <td style="white-space: nowrap; text-align: right">20.30</td>
-    <td style="white-space: nowrap; text-align: right">49.27 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.75%</td>
-    <td style="white-space: nowrap; text-align: right">48.73 ms</td>
-    <td style="white-space: nowrap; text-align: right">58.07 ms</td>
+    <td style="white-space: nowrap; text-align: right">47.24</td>
+    <td style="white-space: nowrap; text-align: right">21.17 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.63%</td>
+    <td style="white-space: nowrap; text-align: right">20.87 ms</td>
+    <td style="white-space: nowrap; text-align: right">28.00 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :nearest</td>
-    <td style="white-space: nowrap; text-align: right">19.77</td>
-    <td style="white-space: nowrap; text-align: right">50.57 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.25%</td>
-    <td style="white-space: nowrap; text-align: right">49.83 ms</td>
-    <td style="white-space: nowrap; text-align: right">59.43 ms</td>
+    <td style="white-space: nowrap; text-align: right">42.89</td>
+    <td style="white-space: nowrap; text-align: right">23.31 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.33%</td>
+    <td style="white-space: nowrap; text-align: right">23.08 ms</td>
+    <td style="white-space: nowrap; text-align: right">32.41 ms</td>
   </tr>
 
 </table>
@@ -308,20 +308,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">Observation.new (every reading)</td>
-    <td style="white-space: nowrap;text-align: right">66.37</td>
+    <td style="white-space: nowrap;text-align: right">112.82</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :latest</td>
-    <td style="white-space: nowrap; text-align: right">20.30</td>
-    <td style="white-space: nowrap; text-align: right">3.27x</td>
+    <td style="white-space: nowrap; text-align: right">47.24</td>
+    <td style="white-space: nowrap; text-align: right">2.39x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">resample :nearest</td>
-    <td style="white-space: nowrap; text-align: right">19.77</td>
-    <td style="white-space: nowrap; text-align: right">3.36x</td>
+    <td style="white-space: nowrap; text-align: right">42.89</td>
+    <td style="white-space: nowrap; text-align: right">2.63x</td>
   </tr>
 
 </table>
@@ -338,17 +338,17 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">Observation.new (every reading)</td>
-    <td style="white-space: nowrap">87.25 MB</td>
+    <td style="white-space: nowrap">18.25 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">resample :latest</td>
-    <td style="white-space: nowrap">242.33 MB</td>
-    <td>2.78x</td>
+    <td style="white-space: nowrap">22.82 MB</td>
+    <td>1.25x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">resample :nearest</td>
-    <td style="white-space: nowrap">249.33 MB</td>
-    <td>2.86x</td>
+    <td style="white-space: nowrap">29.82 MB</td>
+    <td>1.63x</td>
   </tr>
 </table>

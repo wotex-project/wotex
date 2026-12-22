@@ -30,6 +30,43 @@ defmodule Wotex.Nx.ObservationFeatureSchemaTest do
     refute Observation.valid?(%{observation | observed_at: :invalid})
   end
 
+  test "a forged observation is invalid for each missing, additional or changed field" do
+    {:ok, observation} =
+      Observation.new(
+        id: "observation-1",
+        thing_id: "urn:example:thing:1",
+        affordance_type: :property,
+        affordance_name: "temperature",
+        observed_at: 1,
+        value: nil
+      )
+
+    assert Observation.valid?(observation)
+
+    for field <- Map.keys(Map.from_struct(observation)) do
+      missing = Map.delete(observation, field)
+      refute Observation.valid?(missing)
+      refute Observation.valid?(Map.put(missing, :other, 1))
+    end
+
+    refute Observation.valid?(Map.put(observation, :other, 1))
+    refute Observation.valid?(Map.from_struct(observation))
+
+    for {field, value} <- [
+          id: "",
+          thing_id: nil,
+          affordance_type: :action,
+          affordance_name: 1,
+          observed_at: 1.0,
+          unit: "",
+          quality: :unknown,
+          source: 1,
+          metadata: []
+        ] do
+      refute Observation.valid?(Map.put(observation, field, value))
+    end
+  end
+
   test "observation validates every governed field" do
     valid = [
       id: "o",

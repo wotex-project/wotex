@@ -123,26 +123,24 @@ defmodule Wotex.Nx.DataSchemaValidator do
   defp constant(_, _), do: :ok
 
   defp bounds(value, schema) when is_number(value) do
-    checks = [
-      {:minimum, Map.get(schema, "minimum"), &>=/2},
-      {:maximum, Map.get(schema, "maximum"), &<=/2},
-      {:exclusive_minimum, Map.get(schema, "exclusiveMinimum"), &>/2},
-      {:exclusive_maximum, Map.get(schema, "exclusiveMaximum"), &</2}
-    ]
-
-    case Enum.find(checks, fn {_, bound, compare} ->
-           is_number(bound) and not compare.(value, bound)
-         end) do
-      nil ->
-        :ok
-
-      {name, _, _} ->
-        {:error,
-         Error.new(:data_schema_bound_mismatch, :encoding, "value violates a DataSchema bound", %{
-           bound: name
-         })}
+    with :ok <- bound(value, schema["minimum"], &>=/2, :minimum),
+         :ok <- bound(value, schema["maximum"], &<=/2, :maximum),
+         :ok <- bound(value, schema["exclusiveMinimum"], &>/2, :exclusive_minimum) do
+      bound(value, schema["exclusiveMaximum"], &</2, :exclusive_maximum)
     end
   end
 
   defp bounds(_, _), do: :ok
+
+  defp bound(value, bound, compare, name) when is_number(bound) do
+    if compare.(value, bound),
+      do: :ok,
+      else:
+        {:error,
+         Error.new(:data_schema_bound_mismatch, :encoding, "value violates a DataSchema bound", %{
+           bound: name
+         })}
+  end
+
+  defp bound(_, _, _, _), do: :ok
 end
