@@ -1,28 +1,25 @@
 defmodule Wotex.CoAP do
   @moduledoc """
-  Executes bounded Constrained Application Protocol exchanges over UDP, DTLS,
-  or an explicitly selected native OSCORE session.
+  Talks to CoAP devices over UDP, DTLS or OSCORE.
 
-  `Wotex.CoAP` is the package facade for connection lifecycle and native
-  request construction. `connect/1` starts one caller-scoped
-  `Wotex.CoAP.Connection`; `message/1` validates a request map;
-  `send/2` performs a correlated exchange; and `disconnect/1` closes the exact
-  socket owner. GET, POST, PUT, and DELETE helpers assemble complete bodies.
-  `discover/2` returns bounded CoRE links. `subscribe/2` establishes an owned
-  Observe relationship, and `unsubscribe/2` cancels its exact generation.
-  The session serializes requests and applies a finite timeout.
+  Open a session with `connect/1` and close it with `disconnect/1`. In between:
 
-  ## Execution boundary
+    * `get/3`, `post/4`, `put/4` and `delete/3` make one request
+    * `subscribe/2` and `unsubscribe/2` follow changes to a resource
+    * `discover/2` lists the resources a device offers
 
-  Loading the module performs no network operation. The consumer supplies a
-  numeric IPv4 or IPv6 destination and owns routing, authorization,
-  supervision, and credential policy. Explicit `coaps` sessions use Datagram
-  Transport Layer Security (DTLS) 1.2 with validated PSK or PKI values from
-  `Wotex.CoAP.Security`. Explicit `coap` sessions with an OSCORE credential and
-  verified `native_backend` use the pinned native owner for unary exchanges.
-  Multicast and extended tokens remain unsupported. The separate compatibility
-  `receive/2` callback is unsupported because `send/2` returns its correlated
-  response directly.
+  A session belongs to the process that opened it and handles one request at a time.
+  Each call has a timeout that covers retransmission and large bodies.
+
+  The device address must be numeric. For an encrypted connection, pass a
+  `Wotex.CoAP.Security` value; OSCORE also needs the native program described in
+  `Wotex.CoAP.NativeBackend`. Your application decides which devices may be reached.
+
+  `profile/0` and `profile/1` describe the same features to Wotex Runtime, which uses
+  them through `Wotex.CoAP.Transport`. Loading the package opens no connection.
+
+  Multicast and extended tokens are not supported. `receive/2` always returns an error,
+  because each request returns its own reply.
   """
 
   import Kernel, except: [send: 2]
@@ -43,7 +40,7 @@ defmodule Wotex.CoAP do
   @spec profile() :: Wotex.Runtime.BindingProfile.t()
   def profile, do: runtime_profile(:coap, [:readproperty, :writeproperty, :invokeaction])
 
-  @doc "Selects an admitted UDP, DTLS, or OSCORE Runtime profile without acquisition."
+  @doc "Returns a Runtime profile: `:udp`, `:udp_observe`, `:dtls` or `:oscore`."
   @spec profile(term()) :: {:ok, Wotex.Runtime.BindingProfile.t()} | {:error, Error.t()}
   def profile(:udp), do: {:ok, profile()}
 
@@ -111,7 +108,7 @@ defmodule Wotex.CoAP do
       discovery_capable: true
     }
 
-  @doc "Explicitly opens an owned UDP, DTLS, or native OSCORE session."
+  @doc "Opens a UDP, DTLS or OSCORE session that belongs to the calling process."
   @spec connect(keyword()) :: {:ok, session()} | {:error, term()}
   def connect(opts) do
     case connection_adapter(opts) do
@@ -130,7 +127,7 @@ defmodule Wotex.CoAP do
     end
   end
 
-  @doc "Performs a synchronous exchange from a legacy-shaped method/path/payload map."
+  @doc "Sends a request described by a map and returns its reply."
   @spec send(session(), map()) :: {:ok, Message.t()} | {:error, Error.t()}
   def send(session, input), do: send(session, input, [])
 
@@ -154,24 +151,24 @@ defmodule Wotex.CoAP do
     end
   end
 
-  @doc "Gets a complete binary representation using explicit native request options."
+  @doc "Reads a resource. Options are `:confirmable`, `:content_format` and `:accept`."
   @spec get(session(), binary(), keyword()) :: {:ok, Message.t()} | {:error, Error.t()}
   def get(session, path, options \\ []), do: method(session, :get, path, <<>>, options)
 
-  @doc "Posts an explicit binary body and returns the complete response."
+  @doc "Sends a body with POST and returns the reply. Takes the options of `get/3`."
   @spec post(session(), binary(), binary(), keyword()) :: {:ok, Message.t()} | {:error, Error.t()}
   def post(session, path, payload, options \\ []),
     do: method(session, :post, path, payload, options)
 
-  @doc "Puts an explicit binary body and returns the complete response."
+  @doc "Sends a body with PUT and returns the reply. Takes the options of `get/3`."
   @spec put(session(), binary(), binary(), keyword()) :: {:ok, Message.t()} | {:error, Error.t()}
   def put(session, path, payload, options \\ []), do: method(session, :put, path, payload, options)
 
-  @doc "Deletes a resource with an empty request body and explicit native options."
+  @doc "Deletes a resource and returns the reply. Takes the options of `get/3`."
   @spec delete(session(), binary(), keyword()) :: {:ok, Message.t()} | {:error, Error.t()}
   def delete(session, path, options \\ []), do: method(session, :delete, path, <<>>, options)
 
-  @doc "Discovers bounded raw links with GET/Accept 40 under one complete-body deadline."
+  @doc "Lists the links in `/.well-known/core`, optionally filtered with `:query`."
   @spec discover(session(), map()) :: {:ok, [Wotex.CoAP.LinkFormat.link()]} | {:error, Error.t()}
   def discover(session, input) do
     with :ok <- session(session),
@@ -180,7 +177,7 @@ defmodule Wotex.CoAP do
          do: discovery_links(reply)
   end
 
-  @doc "Builds an immutable request with an explicit method and optional raw payload."
+  @doc "Checks a request map and builds its message without sending it."
   @spec message(term()) :: {:ok, Message.t()} | {:error, Error.t()}
   def message(%{method: method, path: path} = input) when is_binary(path) do
     with true <-
@@ -220,7 +217,7 @@ defmodule Wotex.CoAP do
 
   def message(_), do: {:error, Error.new(:invalid_request)}
 
-  @doc "Closes the owned socket idempotently."
+  @doc "Closes a session. Closing it again is not an error."
   @spec disconnect(session()) :: :ok | {:error, Error.t()}
   def disconnect(value) do
     with :ok <- session(value) do
@@ -231,11 +228,11 @@ defmodule Wotex.CoAP do
     end
   end
 
-  @doc "Compatibility receive is unsupported because send returns the correlated response."
+  @doc "Always returns `:not_supported`, because `send/2` returns the reply."
   @spec receive(term(), term()) :: {:error, Error.t()}
   def receive(_, _), do: {:error, Error.new(:not_supported)}
 
-  @doc "Performs a live discovery-resource GET as a health probe."
+  @doc "Checks that the device answers by reading `/.well-known/core`."
   @spec health_check(session()) :: {:ok, :healthy} | {:error, Error.t()}
   def health_check(conn) do
     case send(conn, %{method: :get, path: "/.well-known/core"}) do
@@ -245,7 +242,21 @@ defmodule Wotex.CoAP do
     end
   end
 
-  @doc "Establishes one dedicated native observation after validating its initial representation."
+  @doc """
+  Follows a resource and sends its current value and later changes to a process.
+
+  Pass a path, or a map with `:path` and any of these:
+
+    * `:receiver` - the process to send to; defaults to the caller
+    * `:renew` - whether to renew when a value expires; defaults to `true`
+    * `:max_queue_length` - stop when the receiver has this many messages waiting;
+      defaults to 1000
+    * `:confirmable`, `:accept` and `:observation_kind` - OSCORE sessions only
+
+  Messages are `{:wotex_coap, reference, {:ok, message, metadata}}`, or
+  `{:wotex_coap, reference, {:error, error}}` when the subscription ends. The session
+  cannot make other requests meanwhile.
+  """
   @spec subscribe(session(), binary() | map()) ::
           {:ok, Wotex.CoAP.Subscription.t()} | {:error, Error.t()}
   def subscribe(session, path) when is_binary(path),
@@ -294,7 +305,7 @@ defmodule Wotex.CoAP do
 
   def subscribe(_, _), do: {:error, Error.new(:invalid_observation_options)}
 
-  @doc "Cancels the exact original subscription and releases its dedicated session."
+  @doc "Cancels a subscription and closes the session it used."
   @spec unsubscribe(session(), Wotex.CoAP.Subscription.t()) :: :ok | {:error, Error.t()}
   def unsubscribe(session, handle) do
     with :ok <- session(session) do
