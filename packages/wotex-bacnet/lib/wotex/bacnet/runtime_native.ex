@@ -38,16 +38,14 @@ defmodule Wotex.BACnet.RuntimeNative do
     do: OperationOwner.close(owner, deadline)
 
   def close(%Session{} = session, subscription, deadline) do
-    try do
-      if subscription do
-        timeout = max(min(deadline - now(), session.timeout), 1)
-        BACnet.unsubscribe(%{session | timeout: timeout}, subscription)
-      else
-        :ok
-      end
-    after
-      BACnet.disconnect(session)
+    if subscription do
+      timeout = max(min(deadline - now(), session.timeout), 1)
+      BACnet.unsubscribe(%{session | timeout: timeout}, subscription)
+    else
+      :ok
     end
+  after
+    BACnet.disconnect(session)
   end
 
   @doc false

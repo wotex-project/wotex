@@ -166,12 +166,10 @@ defmodule Wotex.Modbus.RegisterCodec.Host.Configuration do
   defp clock?(value) when is_integer(value), do: true
 
   defp clock?(%DateTime{} = value) do
-    try do
-      DateTime.to_unix(value, :millisecond)
-      true
-    rescue
-      _ -> false
-    end
+    DateTime.to_unix(value, :millisecond)
+    true
+  rescue
+    _ -> false
   end
 
   defp clock?(_), do: false
@@ -218,17 +216,15 @@ defmodule Wotex.Modbus.RegisterCodec.Host.Configuration do
   @doc false
   @spec invoke((-> term())) :: term()
   def invoke(callback) do
-    try do
-      case callback.() do
-        {:error, code} when code in @failures -> failure(code)
-        {:error, _} -> failure(:codec_unavailable)
-        result -> result
-      end
-    rescue
-      _ -> failure(:codec_unavailable)
-    catch
-      _, _ -> failure(:codec_unavailable)
+    case callback.() do
+      {:error, code} when code in @failures -> failure(code)
+      {:error, _} -> failure(:codec_unavailable)
+      result -> result
     end
+  rescue
+    _ -> failure(:codec_unavailable)
+  catch
+    _, _ -> failure(:codec_unavailable)
   end
 
   defp failure(code), do: {:error, Error.new(code, :admission, %{})}

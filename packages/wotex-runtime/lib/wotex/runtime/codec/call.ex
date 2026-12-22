@@ -86,12 +86,10 @@ defmodule Wotex.Runtime.Codec.Call do
   defp context?(_), do: false
 
   defp deadline?(%DateTime{} = value) do
-    try do
-      DateTime.to_unix(value, :millisecond)
-      true
-    rescue
-      _ -> false
-    end
+    DateTime.to_unix(value, :millisecond)
+    true
+  rescue
+    _ -> false
   end
 
   defp deadline?(value), do: is_nil(value) or is_integer(value)

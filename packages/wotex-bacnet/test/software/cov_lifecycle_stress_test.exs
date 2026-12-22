@@ -84,7 +84,7 @@ defmodule Wotex.BACnet.COVLifecycleStressTest do
     local_after = await_idle(session, 0)
     peer_after = CStackPeer.await(&(&1["active_subscribers"] == 0 and &1["active_invoke_ids"] == 0))
     CStackPeer.close(session, resources)
-    assert Enum.count(resources.processes ++ held_processes, &Process.alive?/1) == 0
+    refute Enum.any?(resources.processes ++ held_processes, &Process.alive?/1)
 
     result = %{
       case: "WBA-ST03",

@@ -102,92 +102,90 @@ defmodule Wotex.Modbus.SoftwareFixture do
   end
 
   defp build(context, manifest_path) do
-    try do
-      source_identity = SoftwareManifest.source(context.root)
-      compiler = executable(System.get_env("CC", "cc"))
-      docker = executable("docker")
-      curl = executable("curl")
-      source = Path.join(context.root, "test/interop/native/command.c")
+    source_identity = SoftwareManifest.source(context.root)
+    compiler = executable(System.get_env("CC", "cc"))
+    docker = executable("docker")
+    curl = executable("curl")
+    source = Path.join(context.root, "test/interop/native/command.c")
 
-      case SoftwareCommand.bootstrap(compiler, source, context.guardian) do
-        {:ok, log, 0} -> File.write!(Path.join(context.workspace, "compiler.log"), log)
-        _ -> fail(:compiler_bootstrap_failed_cleanup_unverified)
-      end
-
-      compiler_info = %{
-        "name" => Path.basename(compiler),
-        "sha256" => SoftwareManifest.digest(compiler),
-        "version" => capture(context, compiler, ["--version"])
-      }
-
-      SoftwareManifest.write(Path.join(context.workspace, "compiler.json"), compiler_info)
-      archive = download(context, curl, source_identity)
-      build_context = Path.join(context.workspace, "context")
-      File.mkdir!(build_context)
-      File.write!(Path.join(build_context, "source.tar.gz"), archive)
-
-      for name <- ["server.c", "Dockerfile"] do
-        File.cp!(
-          Path.join([context.root, "test/interop/libmodbus", name]),
-          Path.join(build_context, name)
-        )
-      end
-
-      image_file = Path.join(context.workspace, "image.id")
-
-      log =
-        capture(
-          context,
-          docker,
-          ["build", "--progress=plain", "--iidfile", image_file, build_context],
-          timeout: 600_000
-        )
-
-      File.write!(Path.join(context.workspace, "build.log"), log)
-      image_id = File.read!(image_file) |> String.trim()
-      unless Regex.match?(~r/\Asha256:[a-f0-9]{64}\z/, image_id), do: fail(:invalid_image_id)
-      [image] = Jason.decode!(capture(context, docker, ["image", "inspect", image_id]))
-      unless image["Id"] == image_id and image["Os"] == "linux", do: fail(:image_identity_mismatch)
-      native = native_info(context, docker, image_id)
-      SoftwareManifest.write(Path.join(context.workspace, "native-toolchain.json"), native)
-
-      manifest = %{
-        "schema" => "wotex.modbus.native-peer@1",
-        "status" => "ready",
-        "source_url" => source_identity["url"],
-        "source_commit" => source_identity["revision"],
-        "source_archive_sha256" => source_identity["sha256"],
-        "inputs" => SoftwareManifest.inputs(context.root),
-        "image_id" => image_id,
-        "operating_system" => image["Os"],
-        "architecture" => image["Architecture"],
-        "compiler" => compiler_info,
-        "native" => native,
-        "configure_options" => ["--prefix=/opt/libmodbus", "--disable-shared", "--enable-static"],
-        "compiler_options" => [
-          "-O1",
-          "-g",
-          "-fsanitize=address,undefined",
-          "-fno-omit-frame-pointer"
-        ],
-        "linker_options" => ["-fsanitize=address,undefined"],
-        "sanitizers" => ["address", "undefined", "leak"],
-        "files" => file_hashes(context.workspace)
-      }
-
-      SoftwareManifest.write(manifest_path, manifest)
-      :ok
-    rescue
-      error ->
-        SoftwareManifest.write(Path.join(context.workspace, "build-result.json"), %{
-          "schema" => "wotex.modbus.build@1",
-          "status" => "failed",
-          "failure" => failure_code(error),
-          "cleanup" => "unverified"
-        })
-
-        reraise error, __STACKTRACE__
+    case SoftwareCommand.bootstrap(compiler, source, context.guardian) do
+      {:ok, log, 0} -> File.write!(Path.join(context.workspace, "compiler.log"), log)
+      _ -> fail(:compiler_bootstrap_failed_cleanup_unverified)
     end
+
+    compiler_info = %{
+      "name" => Path.basename(compiler),
+      "sha256" => SoftwareManifest.digest(compiler),
+      "version" => capture(context, compiler, ["--version"])
+    }
+
+    SoftwareManifest.write(Path.join(context.workspace, "compiler.json"), compiler_info)
+    archive = download(context, curl, source_identity)
+    build_context = Path.join(context.workspace, "context")
+    File.mkdir!(build_context)
+    File.write!(Path.join(build_context, "source.tar.gz"), archive)
+
+    for name <- ["server.c", "Dockerfile"] do
+      File.cp!(
+        Path.join([context.root, "test/interop/libmodbus", name]),
+        Path.join(build_context, name)
+      )
+    end
+
+    image_file = Path.join(context.workspace, "image.id")
+
+    log =
+      capture(
+        context,
+        docker,
+        ["build", "--progress=plain", "--iidfile", image_file, build_context],
+        timeout: 600_000
+      )
+
+    File.write!(Path.join(context.workspace, "build.log"), log)
+    image_id = File.read!(image_file) |> String.trim()
+    unless Regex.match?(~r/\Asha256:[a-f0-9]{64}\z/, image_id), do: fail(:invalid_image_id)
+    [image] = Jason.decode!(capture(context, docker, ["image", "inspect", image_id]))
+    unless image["Id"] == image_id and image["Os"] == "linux", do: fail(:image_identity_mismatch)
+    native = native_info(context, docker, image_id)
+    SoftwareManifest.write(Path.join(context.workspace, "native-toolchain.json"), native)
+
+    manifest = %{
+      "schema" => "wotex.modbus.native-peer@1",
+      "status" => "ready",
+      "source_url" => source_identity["url"],
+      "source_commit" => source_identity["revision"],
+      "source_archive_sha256" => source_identity["sha256"],
+      "inputs" => SoftwareManifest.inputs(context.root),
+      "image_id" => image_id,
+      "operating_system" => image["Os"],
+      "architecture" => image["Architecture"],
+      "compiler" => compiler_info,
+      "native" => native,
+      "configure_options" => ["--prefix=/opt/libmodbus", "--disable-shared", "--enable-static"],
+      "compiler_options" => [
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer"
+      ],
+      "linker_options" => ["-fsanitize=address,undefined"],
+      "sanitizers" => ["address", "undefined", "leak"],
+      "files" => file_hashes(context.workspace)
+    }
+
+    SoftwareManifest.write(manifest_path, manifest)
+    :ok
+  rescue
+    error ->
+      SoftwareManifest.write(Path.join(context.workspace, "build-result.json"), %{
+        "schema" => "wotex.modbus.build@1",
+        "status" => "failed",
+        "failure" => failure_code(error),
+        "cleanup" => "unverified"
+      })
+
+      reraise error, __STACKTRACE__
   end
 
   defp download(context, curl, source_identity) do

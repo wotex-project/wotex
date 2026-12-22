@@ -291,30 +291,28 @@ defmodule Wotex.Matter.Native do
   end
 
   defp oneshot_operation(pid, generation, admission, message, deadline) do
-    try do
-      remaining = deadline - System.monotonic_time(:millisecond)
+    remaining = deadline - System.monotonic_time(:millisecond)
 
-      result =
-        if remaining > 0,
-          do: Connection.request(pid, generation, admission, message, remaining, deadline),
-          else: {:error, Error.new(:timeout)}
+    result =
+      if remaining > 0,
+        do: Connection.request(pid, generation, admission, message, remaining, deadline),
+        else: {:error, Error.new(:timeout)}
 
-      remaining = deadline - System.monotonic_time(:millisecond)
+    remaining = deadline - System.monotonic_time(:millisecond)
 
-      closed =
-        if remaining > 0,
-          do: Connection.disconnect(pid, generation, admission, min(remaining, 1_000)),
-          else: Connection.invalidate(pid, generation, admission)
+    closed =
+      if remaining > 0,
+        do: Connection.disconnect(pid, generation, admission, min(remaining, 1_000)),
+        else: Connection.invalidate(pid, generation, admission)
 
-      cond do
-        not match?({:ok, _}, result) -> result
-        System.monotonic_time(:millisecond) > deadline -> oneshot_failure(:timeout, message)
-        match?({:error, _}, closed) -> oneshot_close_failure(closed, message)
-        true -> result
-      end
-    after
-      Connection.invalidate(pid, generation, admission)
+    cond do
+      not match?({:ok, _}, result) -> result
+      System.monotonic_time(:millisecond) > deadline -> oneshot_failure(:timeout, message)
+      match?({:error, _}, closed) -> oneshot_close_failure(closed, message)
+      true -> result
     end
+  after
+    Connection.invalidate(pid, generation, admission)
   end
 
   defp oneshot_failure(code, message) do

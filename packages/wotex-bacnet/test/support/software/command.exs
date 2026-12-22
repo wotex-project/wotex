@@ -104,14 +104,12 @@ defmodule Wotex.BACnet.SoftwareCommand do
   @spec observe(port(), non_neg_integer(), pos_integer(), binary()) ::
           {:ok, binary(), non_neg_integer()} | {:error, atom(), :unverified, binary()}
   def observe(port, timeout, limit, initial) do
+    poll(port, timeout, limit, initial)
+  after
     try do
-      poll(port, timeout, limit, initial)
-    after
-      try do
-        Port.close(port)
-      rescue
-        ArgumentError -> :ok
-      end
+      Port.close(port)
+    rescue
+      ArgumentError -> :ok
     end
   end
 

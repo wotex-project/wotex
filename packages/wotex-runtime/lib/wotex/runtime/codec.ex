@@ -51,22 +51,20 @@ defmodule Wotex.Runtime.Codec do
   end
 
   defp execute({module, config}, input, metadata, call) when is_atom(module) do
-    try do
-      case module.decode(input, metadata, call, config) do
-        {:ok, %Result{} = result} ->
-          {:ok, result}
+    case module.decode(input, metadata, call, config) do
+      {:ok, %Result{} = result} ->
+        {:ok, result}
 
-        {:error, %Error{} = error} ->
-          refusal(error, call)
+      {:error, %Error{} = error} ->
+        refusal(error, call)
 
-        _ ->
-          failure(:protocol_fault, :decode)
-      end
-    rescue
-      _ -> failure(:codec_unavailable, :decode)
-    catch
-      _, _ -> failure(:codec_unavailable, :decode)
+      _ ->
+        failure(:protocol_fault, :decode)
     end
+  rescue
+    _ -> failure(:codec_unavailable, :decode)
+  catch
+    _, _ -> failure(:codec_unavailable, :decode)
   end
 
   defp execute(_, _, _, _), do: failure(:protocol_fault, :admission)

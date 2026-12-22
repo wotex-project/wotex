@@ -34,11 +34,9 @@ defmodule Wotex.CoAP.RuntimeNative do
   def close(nil, _, _), do: :ok
 
   def close(session, subscription, deadline) do
-    try do
-      cancel(session, subscription, deadline - now())
-    after
-      abort(session)
-    end
+    cancel(session, subscription, deadline - now())
+  after
+    abort(session)
   end
 
   defp cancel(session, nil, _), do: CoAP.disconnect(session)

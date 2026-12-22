@@ -103,8 +103,8 @@ defmodule Wotex.Profiles.Reader do
            :ok <- Grammar.key(value["field"], path <> "/field"),
            true <- value["operator"] in ~w(eq one_of),
            :ok <- Grammar.unique_scalars(value["values"], 32, @fingerprint, path <> "/values"),
-           true <- length(value["values"]) >= 1,
-           true <- value["operator"] != "eq" or length(value["values"]) == 1 do
+           true <- value["values"] != [],
+           true <- value["operator"] != "eq" or match?([_], value["values"]) do
         :ok
       else
         false -> Error.refusal(:invalid_input, path)

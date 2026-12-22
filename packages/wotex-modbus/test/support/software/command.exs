@@ -95,20 +95,18 @@ defmodule Wotex.Modbus.SoftwareCommand do
 
   @spec await(port(), non_neg_integer(), pos_integer(), binary()) :: result()
   def await(port, timeout, limit \\ @limit, initial \\ "") do
+    collect(
+      port,
+      [initial],
+      byte_size(initial),
+      limit,
+      System.monotonic_time(:millisecond) + timeout
+    )
+  after
     try do
-      collect(
-        port,
-        [initial],
-        byte_size(initial),
-        limit,
-        System.monotonic_time(:millisecond) + timeout
-      )
-    after
-      try do
-        Port.close(port)
-      rescue
-        ArgumentError -> :ok
-      end
+      Port.close(port)
+    rescue
+      ArgumentError -> :ok
     end
   end
 

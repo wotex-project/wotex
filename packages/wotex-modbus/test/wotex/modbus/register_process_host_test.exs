@@ -618,7 +618,7 @@ defmodule Wotex.Modbus.RegisterProcessHostTest do
 
       results = Task.yield_many(tasks, 1_000)
       {:messages, messages} = Process.info(f.host, :messages)
-      assert Enum.count(messages, &match?({:"$gen_call", _, _}, &1)) == 0
+      refute Enum.any?(messages, &match?({:"$gen_call", _, _}, &1))
 
       for {_, response} <- results do
         assert {:ok, {code, {:error, %Error{code: code, phase: :admission}}}} = response

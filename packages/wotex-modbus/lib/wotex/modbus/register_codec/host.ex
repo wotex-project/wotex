@@ -83,11 +83,9 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
   end
 
   defp request(pid, message) when is_pid(pid) and node(pid) == node() do
-    try do
-      GenServer.call(pid, message, :infinity)
-    catch
-      :exit, _ -> failure(:codec_unavailable)
-    end
+    GenServer.call(pid, message, :infinity)
+  catch
+    :exit, _ -> failure(:codec_unavailable)
   end
 
   defp request(_, _), do: failure(:invalid_configuration)

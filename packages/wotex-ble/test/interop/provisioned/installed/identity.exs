@@ -54,7 +54,7 @@ defmodule Wotex.BLE.Check.Provisioned.Identity do
     apps = Enum.sort(File.ls!(@root))
     ~w(bluez_consumer decimal ex_json_schema jason telemetry wotex wotex_ble wotex_runtime) = apps
     modules = Path.wildcard(@root <> "*/ebin/*.beam")
-    true = length(modules) > 0
+    true = modules != []
 
     records =
       for file <- Enum.sort(modules) do

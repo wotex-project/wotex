@@ -314,7 +314,7 @@ defmodule Wotex.BLE.SoftwareFixtureTest do
     assert {:ok, %{reused: true, manifest: ^manifest}} =
              Build.run(context.workspace, context.checkout, Docker)
 
-    assert Enum.count(Docker.calls() -- calls, &match?({:docker, "build"}, &1)) == 0
+    refute Enum.any?(Docker.calls() -- calls, &match?({:docker, "build"}, &1))
     assert {:ok, ^manifest} = Build.verified(context.workspace, context.checkout, Docker)
 
     File.write!(Path.join(context.workspace, "rootfs.raw"), "changed")

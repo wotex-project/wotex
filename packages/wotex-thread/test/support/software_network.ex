@@ -373,11 +373,9 @@ defmodule Wotex.Thread.SoftwareNetwork do
   end
 
   defp close_port(port) do
-    try do
-      Port.close(port)
-    rescue
-      ArgumentError -> :ok
-    end
+    Port.close(port)
+  rescue
+    ArgumentError -> :ok
   end
 
   defp cleared_environment do

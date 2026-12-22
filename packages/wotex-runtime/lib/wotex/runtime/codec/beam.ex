@@ -26,13 +26,11 @@ defmodule Wotex.Runtime.Codec.Beam do
   @impl Wotex.Runtime.Codec.Executor
   @spec decode(term(), term(), term(), term()) :: {:ok, Result.t()} | {:error, Error.t()}
   def decode(input, metadata, call, config) do
-    try do
-      admitted_decode(input, metadata, call, config)
-    rescue
-      _ -> failure(:codec_unavailable)
-    catch
-      _, _ -> failure(:codec_unavailable)
-    end
+    admitted_decode(input, metadata, call, config)
+  rescue
+    _ -> failure(:codec_unavailable)
+  catch
+    _, _ -> failure(:codec_unavailable)
   end
 
   defp admitted_decode(input, metadata, call, config) do
@@ -136,28 +134,24 @@ defmodule Wotex.Runtime.Codec.Beam do
   defp elapsed(_, _), do: failure(:enforcement_unavailable)
 
   defp clock?(%DateTime{} = value) do
-    try do
-      DateTime.to_unix(value, :millisecond)
-      true
-    rescue
-      _ -> false
-    end
+    DateTime.to_unix(value, :millisecond)
+    true
+  rescue
+    _ -> false
   end
 
   defp clock?(value), do: is_integer(value)
 
   defp invoke(decoder, input, metadata, configuration) do
-    try do
-      case decoder.decode(input, metadata, configuration) do
-        {:ok, node} -> {:ok, node}
-        {:error, code} when code in @refusals -> failure(code)
-        _ -> failure(:protocol_fault)
-      end
-    rescue
-      _ -> failure(:codec_unavailable)
-    catch
-      _, _ -> failure(:codec_unavailable)
+    case decoder.decode(input, metadata, configuration) do
+      {:ok, node} -> {:ok, node}
+      {:error, code} when code in @refusals -> failure(code)
+      _ -> failure(:protocol_fault)
     end
+  rescue
+    _ -> failure(:codec_unavailable)
+  catch
+    _, _ -> failure(:codec_unavailable)
   end
 
   defp failure(code), do: {:error, Error.new(code, :decode, %{})}

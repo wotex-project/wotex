@@ -161,7 +161,7 @@ defmodule ProposalModelArchiveConsumerTest do
       )
 
     receipt = search(mutated, "state(fresh, 0)", "state(P:Phase, N:Nat)", "N:Nat > 1 = true")
-    assert length(receipt.solutions) >= 1
+    assert receipt.solutions != []
     assert receipt.model_digest != original.model_digest
     frame = frame(c, program)
 
@@ -279,7 +279,7 @@ defmodule ProposalModelArchiveConsumerTest do
     counter_query = %{query | pattern: "state(completed, N:Nat, S:Nat, H:Bool, ack, true)"}
     options = Keyword.put(options, :deadline_ms, System.monotonic_time(:millisecond) + 2000)
     assert {:ok, counter} = ExMaude.Verification.SearchRun.run(mutant, counter_query, options)
-    assert length(counter.solutions) >= 1
+    assert counter.solutions != []
     assert counter.model_digest != model.data["model_digest"]
     check_acknowledgement(c, program, model, receipt, counter)
   end

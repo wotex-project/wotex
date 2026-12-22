@@ -144,100 +144,98 @@ defmodule Wotex.BACnet.SoftwareFixture do
   end
 
   defp build(context, manifest_path) do
-    try do
-      compiler = executable(System.get_env("CC", "cc"))
-      docker = executable("docker")
-      curl = executable("curl")
-      source = Path.join(context.root, "test/interop/native/command.c")
+    compiler = executable(System.get_env("CC", "cc"))
+    docker = executable("docker")
+    curl = executable("curl")
+    source = Path.join(context.root, "test/interop/native/command.c")
 
-      case SoftwareCommand.bootstrap(compiler, source, context.guardian) do
-        {:ok, log, 0} -> File.write!(Path.join(context.workspace, "compiler.log"), log)
-        _ -> fail(:compiler_bootstrap_failed_cleanup_unverified)
-      end
-
-      compiler_info = %{
-        "name" => Path.basename(compiler),
-        "sha256" => SoftwareManifest.digest(compiler),
-        "version" => capture(context, compiler, ["--version"])
-      }
-
-      SoftwareManifest.write(Path.join(context.workspace, "compiler.json"), compiler_info)
-      package = download_package(context, curl)
-      archive = download(context, curl)
-      build_context = Path.join(context.workspace, "context")
-      File.mkdir!(build_context)
-      File.write!(Path.join(build_context, "source.tar.gz"), archive)
-
-      for name <- @fixture_files do
-        File.cp!(
-          Path.join([context.root, "test/interop/cstack", name]),
-          Path.join(build_context, name)
-        )
-      end
-
-      image_file = Path.join(context.workspace, "image.id")
-
-      log =
-        capture(
-          context,
-          docker,
-          [
-            "build",
-            "--progress=plain",
-            "--iidfile",
-            image_file,
-            "--file",
-            Path.join(build_context, "Dockerfile.software"),
-            build_context
-          ],
-          timeout: 600_000
-        )
-
-      File.write!(Path.join(context.workspace, "build.log"), log)
-      image_id = File.read!(image_file) |> String.trim()
-      unless Regex.match?(~r/\Asha256:[a-f0-9]{64}\z/, image_id), do: fail(:invalid_image_id)
-      [image] = Jason.decode!(capture(context, docker, ["image", "inspect", image_id]))
-      unless image["Id"] == image_id and image["Os"] == "linux", do: fail(:image_identity_mismatch)
-      native = native_info(context, docker, image_id)
-      SoftwareManifest.write(Path.join(context.workspace, "native-toolchain.json"), native)
-
-      unless SoftwareManifest.identity(context.root) == context.source,
-        do: fail(:source_changed_during_build)
-
-      manifest = %{
-        "schema" => "wotex.bacnet.native-peer@1",
-        "status" => "ready",
-        "source_url" => SoftwareManifest.source_url(context.sources),
-        "source_commit" => SoftwareManifest.pin(context.sources),
-        "source_archive_sha256" => SoftwareManifest.archive_sha(context.sources),
-        "source_inventory_sha256" => context.sources.sha256,
-        "runtime_dependency" => package,
-        "inputs" => context.inputs,
-        "build_source" => context.source,
-        "image_id" => image_id,
-        "operating_system" => image["Os"],
-        "architecture" => image["Architecture"],
-        "compiler" => compiler_info,
-        "native" => native,
-        "container_base" => @base,
-        "build_options" => @build_options,
-        "native_cases" => ["WBA-CP01-control-boundaries", "WBA-CP10-property-boundaries"],
-        "files" => file_hashes(context.workspace)
-      }
-
-      SoftwareManifest.write(manifest_path, manifest)
-      :ok
-    rescue
-      error ->
-        SoftwareManifest.write(Path.join(context.workspace, "build-result.json"), %{
-          "schema" => "wotex.bacnet.build@1",
-          "status" => "failed",
-          "failure" => failure_code(error),
-          "cleanup" => "unverified"
-        })
-
-        reraise error, __STACKTRACE__
+    case SoftwareCommand.bootstrap(compiler, source, context.guardian) do
+      {:ok, log, 0} -> File.write!(Path.join(context.workspace, "compiler.log"), log)
+      _ -> fail(:compiler_bootstrap_failed_cleanup_unverified)
     end
+
+    compiler_info = %{
+      "name" => Path.basename(compiler),
+      "sha256" => SoftwareManifest.digest(compiler),
+      "version" => capture(context, compiler, ["--version"])
+    }
+
+    SoftwareManifest.write(Path.join(context.workspace, "compiler.json"), compiler_info)
+    package = download_package(context, curl)
+    archive = download(context, curl)
+    build_context = Path.join(context.workspace, "context")
+    File.mkdir!(build_context)
+    File.write!(Path.join(build_context, "source.tar.gz"), archive)
+
+    for name <- @fixture_files do
+      File.cp!(
+        Path.join([context.root, "test/interop/cstack", name]),
+        Path.join(build_context, name)
+      )
+    end
+
+    image_file = Path.join(context.workspace, "image.id")
+
+    log =
+      capture(
+        context,
+        docker,
+        [
+          "build",
+          "--progress=plain",
+          "--iidfile",
+          image_file,
+          "--file",
+          Path.join(build_context, "Dockerfile.software"),
+          build_context
+        ],
+        timeout: 600_000
+      )
+
+    File.write!(Path.join(context.workspace, "build.log"), log)
+    image_id = File.read!(image_file) |> String.trim()
+    unless Regex.match?(~r/\Asha256:[a-f0-9]{64}\z/, image_id), do: fail(:invalid_image_id)
+    [image] = Jason.decode!(capture(context, docker, ["image", "inspect", image_id]))
+    unless image["Id"] == image_id and image["Os"] == "linux", do: fail(:image_identity_mismatch)
+    native = native_info(context, docker, image_id)
+    SoftwareManifest.write(Path.join(context.workspace, "native-toolchain.json"), native)
+
+    unless SoftwareManifest.identity(context.root) == context.source,
+      do: fail(:source_changed_during_build)
+
+    manifest = %{
+      "schema" => "wotex.bacnet.native-peer@1",
+      "status" => "ready",
+      "source_url" => SoftwareManifest.source_url(context.sources),
+      "source_commit" => SoftwareManifest.pin(context.sources),
+      "source_archive_sha256" => SoftwareManifest.archive_sha(context.sources),
+      "source_inventory_sha256" => context.sources.sha256,
+      "runtime_dependency" => package,
+      "inputs" => context.inputs,
+      "build_source" => context.source,
+      "image_id" => image_id,
+      "operating_system" => image["Os"],
+      "architecture" => image["Architecture"],
+      "compiler" => compiler_info,
+      "native" => native,
+      "container_base" => @base,
+      "build_options" => @build_options,
+      "native_cases" => ["WBA-CP01-control-boundaries", "WBA-CP10-property-boundaries"],
+      "files" => file_hashes(context.workspace)
+    }
+
+    SoftwareManifest.write(manifest_path, manifest)
+    :ok
+  rescue
+    error ->
+      SoftwareManifest.write(Path.join(context.workspace, "build-result.json"), %{
+        "schema" => "wotex.bacnet.build@1",
+        "status" => "failed",
+        "failure" => failure_code(error),
+        "cleanup" => "unverified"
+      })
+
+      reraise error, __STACKTRACE__
   end
 
   defp download_package(context, curl) do

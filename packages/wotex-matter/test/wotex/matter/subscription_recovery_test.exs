@@ -31,7 +31,7 @@ defmodule Wotex.Matter.SubscriptionRecoveryTest do
     subscribe = Enum.find(frames, &(&1["operation"] == "subscribe"))
     assert subscribe["parameters"]["resubscribe"] == false
     assert Enum.count(frames, &(&1["operation"] == "close")) == expected["calls"]["shutdown"]
-    assert Enum.count(frames, &(&1["operation"] in ["write", "invoke"])) == 0
+    refute Enum.any?(frames, &(&1["operation"] in ["write", "invoke"]))
     assert expected["terminal_count"] == 1
     assert expected["terminal_code"] == "session_lost"
     assert expected["active_subscriptions"] == 0
@@ -90,7 +90,7 @@ defmodule Wotex.Matter.SubscriptionRecoveryTest do
     unsubscribe = Enum.find(frames, &(&1["operation"] == "unsubscribe"))
     assert subscribe["parameters"]["resubscribe"] == true
     assert unsubscribe["parameters"]["generation"] == 2
-    assert Enum.count(frames, &(&1["operation"] in ["write", "invoke"])) == 0
+    refute Enum.any?(frames, &(&1["operation"] in ["write", "invoke"]))
   end
 
   test "WMA-V08 a report buffered before a completed recovery is discarded, not flushed" do
@@ -116,7 +116,7 @@ defmodule Wotex.Matter.SubscriptionRecoveryTest do
     refute_receive {:wotex_matter, ^reference, _}, 50
     assert :ok = Matter.unsubscribe(session, subscription)
     assert :ok = Matter.disconnect(session)
-    assert Enum.count(audit_frames(audit), &(&1["event"] == "report_ack")) >= 1
+    assert Enum.any?(audit_frames(audit), &(&1["event"] == "report_ack"))
   end
 
   test "WMA-V08 recovery accepts at most five attempts then retires" do

@@ -136,50 +136,46 @@ defmodule Wotex.Runtime.Codec.Beam.Execution do
   end
 
   defp start(supervisor, custodian, token, work) do
-    try do
-      task =
-        Task.Supervisor.async_nolink(
-          supervisor,
-          fn -> invoke(custodian, token, work) end,
-          shutdown: :brutal_kill
-        )
+    task =
+      Task.Supervisor.async_nolink(
+        supervisor,
+        fn -> invoke(custodian, token, work) end,
+        shutdown: :brutal_kill
+      )
 
-      send(custodian, {token, :started, task.pid})
+    send(custodian, {token, :started, task.pid})
 
-      returned =
-        case Task.yield(task, :infinity) do
-          {:ok, value} -> value
-          _ -> failure(:codec_unavailable)
-        end
+    returned =
+      case Task.yield(task, :infinity) do
+        {:ok, value} -> value
+        _ -> failure(:codec_unavailable)
+      end
 
-      send(custodian, {token, :returned, returned})
-    rescue
-      RuntimeError -> send(custodian, {token, :refused, :overloaded})
-      _ -> send(custodian, {token, :refused, :codec_unavailable})
-    catch
-      _, _ -> send(custodian, {token, :refused, :codec_unavailable})
-    end
+    send(custodian, {token, :returned, returned})
+  rescue
+    RuntimeError -> send(custodian, {token, :refused, :overloaded})
+    _ -> send(custodian, {token, :refused, :codec_unavailable})
+  catch
+    _, _ -> send(custodian, {token, :refused, :codec_unavailable})
   end
 
   defp invoke(custodian, token, work) do
-    try do
-      Process.link(custodian)
-      monitor = Process.monitor(custodian)
-      send(custodian, {token, :attach, self()})
+    Process.link(custodian)
+    monitor = Process.monitor(custodian)
+    send(custodian, {token, :attach, self()})
 
-      receive do
-        {^token, :go} ->
-          Process.demonitor(monitor, [:flush])
-          work.()
+    receive do
+      {^token, :go} ->
+        Process.demonitor(monitor, [:flush])
+        work.()
 
-        {:DOWN, ^monitor, :process, ^custodian, _} ->
-          failure(:codec_unavailable)
-      end
-    rescue
-      _ -> failure(:codec_unavailable)
-    catch
-      _, _ -> failure(:codec_unavailable)
+      {:DOWN, ^monitor, :process, ^custodian, _} ->
+        failure(:codec_unavailable)
     end
+  rescue
+    _ -> failure(:codec_unavailable)
+  catch
+    _, _ -> failure(:codec_unavailable)
   end
 
   defp loop(state) do

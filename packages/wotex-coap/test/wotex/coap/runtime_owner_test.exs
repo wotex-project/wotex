@@ -8,7 +8,8 @@ defmodule Wotex.CoAP.RuntimeOwnerTest do
   @receive_timeout 1_000
 
   test "WCO-C03 WCO-I05 native establishment owns its socket across the subscription handshake" do
-    options = options(System.monotonic_time(:millisecond) + 100)
+    # Opening the socket shares this deadline, so leave room for a busy scheduler.
+    options = options(System.monotonic_time(:millisecond) + 500)
     generation = make_ref()
     {worker, monitor} = RuntimeNative.start(self(), generation, options)
     assert_receive {:runtime_session, ^generation, ^worker, session}, @receive_timeout

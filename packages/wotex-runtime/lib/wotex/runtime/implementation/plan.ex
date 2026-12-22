@@ -161,13 +161,11 @@ defmodule Wotex.Runtime.Implementation.Plan do
   end
 
   defp validate_schema(validator, config, schema) when is_function(validator, 2) do
-    try do
-      if validator.(config, schema) == :ok, do: :ok, else: {:error, :invalid_configuration}
-    rescue
-      _ -> {:error, :invalid_configuration}
-    catch
-      _, _ -> {:error, :invalid_configuration}
-    end
+    if validator.(config, schema) == :ok, do: :ok, else: {:error, :invalid_configuration}
+  rescue
+    _ -> {:error, :invalid_configuration}
+  catch
+    _, _ -> {:error, :invalid_configuration}
   end
 
   defp validate_schema(_, _, _), do: {:error, :invalid_configuration}
