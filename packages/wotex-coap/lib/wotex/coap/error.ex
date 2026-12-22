@@ -1,22 +1,21 @@
 defmodule Wotex.CoAP.Error do
   @moduledoc """
-  Represents a bounded, credential-free CoAP failure.
+  An error from this package.
 
-  A `t:t/0` contains a stable code, an optional field, bounded details, a retry
-  classification, and an effect classification. The effect is `:none` when the
-  package can establish that no state-changing request reached the peer and may
-  be `:unknown` when a transport or acknowledgment failure prevents that
-  conclusion.
+  | Field | Use |
+  | --- | --- |
+  | `code` | Decide what to do |
+  | `field` | Which value was wrong, if any |
+  | `details` | Extra information, limited in size |
+  | `retryable`, `class` | Whether it can be tried again, and why it failed |
+  | `effect` | `:none`: nothing changed on the device. `:unknown`: it may have changed |
 
-  `class` is the finite retry category retained by Wotex Runtime. An uncertain
-  mutation is always permanent and non-retryable, including when a consumer
-  declares the operation idempotent. This value never schedules a retry.
+  If a write or Action may have reached the device, the effect is `:unknown` and the error is
+  permanent, also if you said that the operation can be repeated safely. Read the current
+  value before you decide.
 
-  `new/3` is the common constructor for message validation, codecs, blockwise
-  transfer, Form mapping, connection handling, and Runtime adaptation. It lets
-  consumers branch on structured data instead of parsing exceptions or socket
-  errors. Diagnostic details must remain bounded and must not retain
-  credentials, payloads, opaque socket state, or raw untrusted output.
+  Errors contain no keys, payloads or raw data from a device, so you can log them. If you make
+  one with `new/3`, keep it that way.
   """
 
   @enforce_keys [:code]

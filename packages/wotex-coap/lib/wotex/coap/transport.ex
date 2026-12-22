@@ -1,29 +1,29 @@
 defmodule Wotex.CoAP.Transport do
   @moduledoc """
-  Executes Wotex Runtime requests through an explicitly scoped CoAP socket.
+  Connects `Wotex.Runtime` to CoAP devices.
 
-  The transport validates the Runtime request and execution context, maps the
-  selected Form through `Wotex.CoAP.Mapping`, spends one finite deadline across
-  connection setup and exchange, decodes the reply, and closes the exact socket
-  owner. Property observations and Event subscriptions use an explicitly owned
-  relay process. The relay validates complete native reports and
-  retains the exact subscription generation until cancellation or cleanup.
+  Use this module as the transport of a Consumed Thing. For each request it chooses the CoAP
+  message from the Form, opens a connection, waits for the answer and closes the connection.
+  One deadline covers all of it. A subscription keeps its connection open in its own process
+  until you stop it.
 
-  ## Runtime boundary
+  ## Security
 
-  UDP routes reject credentials. DTLS and OSCORE routes require one validated
-  `Wotex.CoAP.Security` value: unary calls accept either an immediate credential
-  or the `:security` transport option, while subscriptions require the configured
-  option and a nil immediate credential. OSCORE additionally requires the
-  verified `:native_backend` selection. Supplying both credential sources fails
-  before acquisition. Scoped sessions close before the callback returns.
-  Persistent native security custody is explicit configured state; handles
-  contain no secret.
-  Runtime Form selection does not authorize network access, and a
-  successful CoAP response does not establish canonical Property truth or a
-  physical Action effect. The consumer owns routing, authorization,
-  supervision, security-layer selection, and any policy for interpreting
-  returned protocol metadata.
+  | Connection | What it needs |
+  | --- | --- |
+  | UDP | Nothing. A credential is refused |
+  | DTLS | A `Wotex.CoAP.Security` value |
+  | OSCORE | A `Wotex.CoAP.Security` value and the `:native_backend` option |
+
+  Give the security value either as the credential of the call or as the `:security` option of
+  the transport, not both. A subscription accepts only the option. A handle never contains a
+  key.
+
+  ## What an answer means
+
+  A successful answer says that the device processed the request. It does not prove that a
+  Property has that value now or that an Action had an effect. Decide yourself which devices
+  may be called; a matching Form is not permission.
   """
 
   @behaviour Wotex.Runtime.Transport

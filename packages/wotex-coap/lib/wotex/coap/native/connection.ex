@@ -1,31 +1,37 @@
 defmodule Wotex.CoAP.Native.Connection do
   @moduledoc """
-  Owns the verified native executable during OSCORE session startup and closure.
+  Runs the separate program that does OSCORE, and passes requests to it.
 
-  `start/1` validates the exact native selection and OSCORE connection values
-  before creating a process. The owner launches that executable directly with
-  `--custody ABS_DIRECTORY`, accepts only the pinned ready identity, sends one
-  bounded `open` command and requires its exact response identity. The process
-  retains neither the credential nor its encoded command after startup.
+  You do not call this yourself. `Wotex.CoAP` starts it when a session uses OSCORE.
 
-  The process monitors both its configured owner and the caller that created
-  it. It owns one generation-bound admission table and consumes its separate
-  close-control capability, so a full ordinary reservation set cannot prevent
-  cleanup. Admitted request commands run in FIFO order with queue time charged
-  to the original deadline. Caller death or an active deadline closes the
-  generation, while queued expiry prevents native submission. Native writes
-  use `Port.command/3` with `:nosuspend`. Malformed, oversized, truncated,
-  duplicate or otherwise unsolicited frames close the generation. Local cleanup
-  signals the exact Port process and remains within a 1,000 ms cleanup budget.
-  An explicit outbound payload is uploaded through correlated begin/chunk/end
-  commands under the call deadline before request submission. Unary responses
-  may carry an inline payload or one correlated, bounded body event stream.
-  The root API selects this owner for explicit OSCORE unary sessions and applies
-  discovery's smaller response-body limit before streamed-body allocation.
-  Dedicated native observations open report credit, validate inline or streamed
-  reports before delivery, serialize cumulative acknowledgments and cancel the
-  exact subscription without retaining credentials. Non-secret process markers
-  bind Runtime relays to the exact route and subscription generation.
+  `start/1` checks the settings, starts the program with `--custody ABS_DIRECTORY` and waits
+  until it says which version it is. Then it sends one `open` command with the keys. After
+  that, this process no longer has the keys.
+
+  ## Requests
+
+  Requests run one after another. Waiting counts towards the deadline of the caller. A request
+  whose time is up while it waits is never sent. A large payload is sent in parts first. An
+  answer can also come in parts, up to the limit of the session; for discovery that limit is
+  lower.
+
+  ## Observations
+
+  Each report is checked before the subscriber gets it. The program may send a new one only
+  after earlier ones were confirmed, so a slow subscriber cannot fill the memory. Stopping
+  ends exactly that observation.
+
+  ## When it stops
+
+  The process and program stop if:
+
+  - the owner or the process that started it ends;
+  - the caller of the running request ends, or its deadline passes;
+  - the program sends something wrong, too long or unexpected.
+
+  A late answer could otherwise be taken for the answer to another request. Closing always has
+  its own place, so it also works when all other places are taken. The program gets at most
+  1,000 ms to end. Writing to it never blocks this process.
   """
 
   use GenServer
