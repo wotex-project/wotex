@@ -1,27 +1,21 @@
 # Wotex Profiles
 
-Wotex Profiles reads bounded external profiles and consumer-supplied semantic
-descriptors, with deterministic identities and exact rational unit coordinates.
+Describe a device model as data, so that supporting a new sensor does not need new
+code.
 
-Wotex Profiles is a passive library in the WoTEx family. Consumers own profile
-data, installed protocol bindings, trust, device qualification and effects.
-Reading a document does not enroll a Thing or authorize an interaction.
+A profile says what a raw value means: "register 4 is the `sample` Property, its
+unit is this, and -1 means that there is no reading". This package checks the
+profile and uses it to turn raw values into typed, exact ones. You supply the
+profiles and the code that talks to the device.
 
-`Proposal.new/2` and `Proposal.to_map/2` revalidate complete interpretation maps
-and native values. `Proposal.identity/0` identifies that inert representation
-contract; consumers separately select producer artifacts and qualify semantics.
-`Compiler.references/3` returns its exact reachable closure, allowing a consumer
-to compare selected custody records without implementing another closure walker.
+Reading or matching a profile does not prove that a device is genuine, calibrated
+or allowed to be used.
 
 ## Installation
 
 Wotex Profiles 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through Elixir
 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
 in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
-The library declares OTP's `:crypto` application for profile identities.
-Reading and compiling profiles works without installing Wotex Routines.
-
-Add it to your dependencies:
 
 ```elixir
 def deps do
@@ -31,89 +25,119 @@ def deps do
 end
 ```
 
-## Reading a descriptor
+## The parts
 
-Supply all eight limits explicitly. `Definition.parse/2` returns a checked
-value or a fixed `Wotex.Profiles.Error` with a safe pointer. It retains the
-original-byte digest separately from its annotation-free semantic digest.
+| Part | Says |
+| --- | --- |
+| Definition | What a value means: its type, quantity and unit |
+| Binding | How a protocol addresses a value, such as a register number |
+| Profile | Which values a device model has, and how each maps to the two above |
+| Capture | What you read from the actual device to identify its model |
+
+The package names none of these for you. Quantities and device models belong to
+your application.
+
+## Interpret a value
+
+This example uses the files in
+[`priv/vectors`](https://github.com/wotex-project/wotex/tree/main/packages/wotex-profiles/priv/vectors):
 
 ```elixir
-limits = %{
-  "max_bytes" => 65_536, "max_depth" => 16, "max_nodes" => 4096,
-  "max_channels" => 64, "max_definitions" => 64, "max_bindings" => 8,
-  "max_dependencies" => 128, "max_numeric_digits" => 64
+read = fn name ->
+  path = Application.app_dir(:wotex_profiles, "priv/vectors/#{name}.json")
+  path |> File.read!() |> JSON.decode!()
+end
+
+limits = read.("limits")
+
+closure = %{
+  "definitions" => [read.("industrial-definition")],
+  "bindings" => [read.("installed-binding")],
+  "contracts" => read.("installed-contracts")
 }
 
-{:ok, descriptor} = Wotex.Profiles.Definition.parse(original_bytes, limits)
-{:ok, reference} = Wotex.Profiles.Definition.reference(descriptor, limits)
+{:ok, projection} =
+  Wotex.Profiles.Compiler.compile(
+    read.("compiler-profile"),
+    closure,
+    read.("capture"),
+    limits
+  )
+
+report = %{
+  "channel_id" => "sample",
+  "profile_sha256" => projection.data["profile_sha256"],
+  "binding" => projection.data["binding"],
+  "capture_epoch" => projection.data["capture_epoch"],
+  "source_ref" => "line-1",
+  "source_epoch" => String.duplicate("e", 32),
+  "sequence" => nil,
+  "source_time" => nil,
+  "receipt_time" => %{"epoch" => String.duplicate("f", 32), "monotonic_us" => "1"},
+  "continuity" => "baseline",
+  "quality" => "usable",
+  "quality_reason" => nil,
+  "value" => %{"type" => "sint", "value" => "25"}
+}
+
+{:ok, proposal} = Wotex.Profiles.Interpreter.project(projection, report, limits)
+%{"type" => "sint", "value" => "25"} = proposal["normalized_value"]
 ```
 
-`Profile.new/2`, `Definition.new/2` and `Unit.new/2` also accept native values
-and revalidate them. Native reconstruction recomputes semantic identity and
-clears raw identity; it cannot prove custody of original bytes. References
-never fetch a URL or select executable code. JSON numeric thresholds that
-would round during normalization refuse `numeric_limit`.
+`compile/4` checks that the device in the capture matches the profile. Use
+`Wotex.Profiles.Compiler.check/3` to check a profile without a device.
 
-The reader supports the closed mechanical DataSchema subset in
-[the external-profile contract](../../docs/packages/wotex-profiles/specs/WPF.01-external-profile-language.md).
-`Unit.convert/4` supplies exact rational conversion between matching quantity
-URI/dimension pairs and refuses repeating fractions or arithmetic overflow.
-`Binding.digest/2` and `Binding.new/2` prepare and verify explicit installed
-selector/raw-value registrations. Digest verification does not qualify a decoder
-or device, and a reference never loads its implementation.
-`Compiler.check/3` validates a selected installed closure; `compile/4` also
-matches explicit capture. `Interpreter.project/3` revalidates its retained
-projection and maps a supplied decoded report into an inert proposal. Raw
-domain, sentinel, exact conversion and target-domain checks stay distinct.
-Invalid quality remains null; retained/replayed data never acquires source time
-from receipt time. `Artifacts.current/0` and `Contract.export/4` expose installed
-mechanics with explicit consumer selections. `Draft.finalize/2` derives exact
-local-reference identities; `Validation.check/3` invokes the same compiler and
-optional capture checker. Reports establish compatibility only, never admission.
-The catalogue records current evidence.
+If the raw value is one of the profile's `invalid_values`, `normalized_value` is
+`%{"type" => "null"}` and `quality` is `"invalid"`. If the device sent no timestamp, `source_time` stays `nil`; the package does
+not fill it in from the time you received the value.
 
-## Offline authoring CLI
+## Exact numbers
 
-Use an explicit exported contract and candidate; no source collection or provider
-is discovered. Paths and private input stay in caller custody.
+`Wotex.Profiles.Unit.convert/4` converts between units of the same quantity without
+rounding. If the exact answer needs repeating decimals, or more digits than your
+limits allow, you get an error instead of an approximation.
+
+## Identities
+
+Every definition, binding and profile has a SHA-256 identity, calculated from its
+meaning. Changing a note leaves it the same; changing a register number does not.
+A reference is only a name with this hash. The package never downloads one or uses
+it to choose code.
+
+`Definition.parse/2` and `Profile.parse/2` also record a hash of the original bytes.
+Values built from maps with `new/2` have no original bytes, so that hash is `nil`.
+
+## Check profiles in CI
 
 ```console
 mix wotex.profiles.finalize --contract contract.json --candidate draft.json --output bundle.json
 mix wotex.profiles.validate --contract contract.json --candidate bundle.json
 ```
 
-Both commands emit canonical JSON. Exit 0 indicates successful finalization or
-mechanical compatibility, 1 an invalid candidate, and 2 API/contract/resource/I/O
-failure. The finalized file is derived data; retain original drafts and current
-review/admission basis separately.
+`finalize` fills in the hashes of a draft, and `validate` checks the result. Create
+`contract.json` with `Wotex.Profiles.Contract.export/4`; it lists the bindings and
+limits that your application supports. Keep the draft as your source file.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | The profile is compatible |
+| 1 | The profile is not valid |
+| 2 | The command could not run: bad arguments, contract or file access |
 
 ## Development
 
-The [completion contract](../../docs/packages/wotex-profiles/plans/wotex-profiles-completion.md)
-and the specification catalogue
-(`docs/packages/wotex-profiles/specs/catalogue.yaml`) define the package's
-obligations. Local execution tracking is not part of the published
-contract.
-
-Run commands from the repository root; the
-[contributing guide](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md)
-describes the workflow and validation tiers.
+Run commands from the repository root:
 
 ```console
-mix pkg wotex-profiles test test/wotex/profiles_test.exs  # one test file
-mix check.fast --package wotex-profiles                   # compile, format, Credo, tests
-mix pkg wotex-profiles check --no-retry                   # full gate
+mix pkg wotex-profiles test test/wotex/profiles_test.exs
+mix check.fast --package wotex-profiles
+mix pkg wotex-profiles check --no-retry
 ```
 
-The full gate is the same as `WOTEX_PATH_DEPS=1 mix check --no-retry` inside
-`packages/wotex-profiles`. It compiles with warnings as errors, checks the lock and
-unused dependencies, formatting, `mix deps.audit` and `mix hex.audit`,
-Credo, Doctor, `mix docs --warnings-as-errors` (in the `docs` environment),
-tests with the 95% coverage floor (`mix coveralls`), Dialyzer, the boundary
-scan (`elixir bin/check_boundary.exs`) and `git diff --check`, then runs the
-archive check (`bin/check_archive.exs`) and the application-free check
-(`bin/check_application_free.exs`). This package has no native build,
-software profile or container lane.
+The [profile language](../../docs/packages/wotex-profiles/specs/WPF.01-external-profile-language.md)
+specification defines every field, and the
+[completion contract](../../docs/packages/wotex-profiles/plans/wotex-profiles-completion.md)
+lists the package's obligations.
 
 ## License
 
