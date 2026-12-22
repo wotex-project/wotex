@@ -1,19 +1,34 @@
 # Wotex Thread usage rules
 
-These rules describe the completed WTH.01–WTH.07 contract. The package
-catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-thread/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Use `Wotex.Thread.Daemon` only for bounded, read-only inspection of an
-  existing `ot-daemon`; the consumer starts, configures and supervises it.
-- Start `Wotex.Thread.OpenThread` only with explicit native executable, radio,
-  interface, settings-store, platform and owner configuration.
-- Treat Operational Datasets as secret-bearing values. Inspection redacts key
-  material; validate active and pending datasets through the SDK and export
-  bytes only to an authorized boundary.
-- Keep state inspection, enablement, network formation, management updates,
-  commissioner state and finite joiner admissions as separate operations.
-  Acceptance is not activation or proof that a joiner attached.
-- Supervise State subscriptions, preserve generation and changed-flags metadata
-  and close them through the native retirement barrier.
-- Thread management is not a generic application protocol and does not provide
-  arbitrary Property writes to devices on a Thread network.
+## Choosing a client
+
+- Use `Wotex.Thread.Daemon` to look at a network. You start, configure and supervise
+  `ot-daemon` yourself.
+- Use `Wotex.Thread.OpenThread` to manage a network. Pass its program, radio, interface,
+  storage and owner yourself.
+- Do not use this package to control lights or read sensors. Thread only connects them.
+
+## Datasets
+
+- Treat an Operational Dataset as a password. Export its bytes only to someone who may
+  join the network.
+- Validate a dataset with `validate_dataset/4` before you use it.
+
+## Changing a network
+
+- Form a network, update a dataset and admit devices only when someone asked for it, each
+  as its own step.
+- Do not treat an accepted update as active, or an admitted device as connected. Check
+  the state.
+- Do not repeat a failed change automatically. After `effect: :unknown`, read the state
+  first.
+- Admit one device by its identity, for a short time.
+
+## Following the state
+
+- Supervise the receiving process. An error message ends the subscription.
+- Close it with `unsubscribe/2`, and wait for the result.

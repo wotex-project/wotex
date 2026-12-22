@@ -29,6 +29,31 @@ defmodule Wotex.Thread.DaemonTest do
     Task.await(task)
   end
 
+  test "the README example reads the state" do
+    {path, task} =
+      peer(fn socket ->
+        assert {:ok, "state\n"} = :gen_tcp.recv(socket, 0, 1000)
+        :ok = :gen_tcp.send(socket, "leader\nDone\n")
+        assert {:error, :closed} = :gen_tcp.recv(socket, 0, 1000)
+      end)
+
+    readme = File.read!(Path.expand("../../../README.md", __DIR__))
+
+    [example] =
+      ~r/```elixir\n(.*?)```/s
+      |> Regex.scan(readme, capture: :all_but_first)
+      |> List.flatten()
+      |> Enum.filter(&(&1 =~ "Wotex.Thread.Daemon"))
+
+    {_, binding} =
+      example
+      |> String.replace("/run/openthread-wpan0.sock", path)
+      |> Code.eval_string()
+
+    assert binding[:role] == "leader"
+    Task.await(task)
+  end
+
   test "a short deadline closes the socket even if the send budget expires" do
     {path, task} =
       peer(fn socket ->

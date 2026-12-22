@@ -494,6 +494,7 @@ outside the current accepted profile.
 [implemented profile](packages/wotex-thread/specs/WTH.03-implemented-profile.md) ·
 [native backend](packages/wotex-thread/specs/WTH.07-native-backend.md) ·
 [security](packages/wotex-thread/security.md) ·
+[builds and test lanes](packages/wotex-thread/test-lanes.md) ·
 [evidence](packages/wotex-thread/provenance/executable-evidence.md) ·
 [completion plan](packages/wotex-thread/plans/software-implementation.md)
 

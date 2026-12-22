@@ -45,8 +45,41 @@ defmodule Wotex.Thread.StateSubscriptionTest do
     %{directory: directory, options: options}
   end
 
+  # Everything after the read-only daemon example, which daemon_test.exs runs.
+  defp readme_examples do
+    readme = Path.expand("../../../README.md", __DIR__)
+
+    ~r/```elixir\n(.*?)```/s
+    |> Regex.scan(File.read!(readme), capture: :all_but_first)
+    |> List.flatten()
+    |> Enum.reject(&(&1 =~ "def deps" or &1 =~ "Wotex.Thread.Daemon"))
+    |> Enum.join("\n")
+  end
+
   defp digest(path),
     do: :crypto.hash(:sha256, File.read!(path)) |> Base.encode16(case: :lower)
+
+  test "the README examples manage a network, admit a device and follow the state", context do
+    mode(context, "stream", 2)
+    options = context.options
+
+    code =
+      readme_examples()
+      |> String.replace("/var/lib/example-thread", options[:storage_path])
+      |> String.replace(~r/^receive/m, "role = receive")
+
+    {_, binding} =
+      Code.eval_string(code,
+        host: %{path: options[:executable], sha256: options[:executable_sha256]},
+        dataset_bytes: <<250, 1, 0>>
+      )
+
+    # The scripted peer reports its state before forming the network.
+    assert binding[:role] in [:disabled, :leader]
+
+    assert Enum.map(requests(context), & &1["operation"]) ==
+             ~w(open form_network commissioner_start add_joiner subscribe_state unsubscribe close)
+  end
 
   test "WTH-S06 WTH-C05 the initial snapshot follows registration and credit returns after delivery",
        context do

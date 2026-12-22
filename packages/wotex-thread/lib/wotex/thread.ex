@@ -1,31 +1,36 @@
 defmodule Wotex.Thread do
   @moduledoc """
-  Executes bounded Thread management operations through an explicit client.
+  Inspects and manages Thread networks.
 
-  `Wotex.Thread` is the package facade for connection lifecycle and both
-  the read-only daemon operations and explicit native SDK management APIs.
-  `connect/1` returns a `Wotex.Thread.Session`, `send/2` performs one request,
-  and `disconnect/1` releases the selected client handle.
-  `with_connection/2` provides deterministic cleanup around the same API.
+  Open a session with `connect/1` and close it with `disconnect/1`, or let
+  `with_connection/2` do both. `Wotex.Thread.Daemon` reads from a running `ot-daemon`.
+  `Wotex.Thread.OpenThread` runs its own Thread node on Linux and can change the network.
 
-  ## Execution boundary
+  | To | Call |
+  | --- | --- |
+  | Read one value from either client | `send/2` |
+  | Read the complete state | `inspect_state/2` |
+  | Create a network | `form_network/3` |
+  | Update its settings | `management_active_set/3`, `management_pending_set/3` |
+  | Let devices join | `commissioner_start/2`, `add_joiner/3` |
+  | Join another network | `joiner_start/3` |
+  | Follow the state | `subscribe/2`, `unsubscribe/2` |
 
-  The consumer selects a `Wotex.Thread.Client`, supplies credentials and radio
-  configuration, and owns authorization, routing and supervision.
-  `Wotex.Thread.Daemon` connects to a consumer-owned daemon;
-  `Wotex.Thread.OpenThread` explicitly acquires and cleans up its SDK resources. Loading this
-  module starts no process and changes no Operational Dataset. Native Dataset
-  updates, network formation and commissioner operations require explicit calls. Thread provides
-  network management; application Property, Action, and Event operations remain
-  with their protocol bindings. Unsupported receive, probe, and subscription
-  operations return explicit failures.
+  Everything except `send/2` needs `Wotex.Thread.OpenThread`.
+
+  An accepted change is not always active yet, and an admitted device has not joined yet.
+  Changes are never repeated. If one fails with `effect: :unknown`, check the state before
+  you try again.
+
+  Each request emits `[:wotex, :thread, :request, :stop]` with its duration and status,
+  without values or credentials. Loading the package starts nothing.
   """
 
   import Kernel, except: [send: 2]
   alias Wotex.Thread.{Dataset, Error, OpenThread, PortCall, Session, State, Subscription}
   @operations [:state, :version, :network_name, :rloc16]
 
-  @doc "Reports the operations implemented by this library's validated client boundary."
+  @doc "Lists the operations and limits of this package."
   @spec capabilities() :: %{
           operations: [:state | :version | :network_name | :rloc16, ...],
           transport: :explicit_client,
@@ -54,14 +59,14 @@ defmodule Wotex.Thread do
       discovery_capable: false
     }
 
-  @doc "Returns the read-only daemon Runtime binding profile without opening a backend."
+  @doc "Returns the Runtime profile, which reads from `ot-daemon`."
   @spec profile() :: Wotex.Runtime.BindingProfile.t()
   def profile do
     {:ok, profile} = profile(:daemon)
     profile
   end
 
-  @doc "Selects an implemented Runtime profile without inspecting the environment."
+  @doc "Returns the named Runtime profile, or an error if there is none."
   @spec profile(term()) :: {:ok, Wotex.Runtime.BindingProfile.t()} | {:error, Error.t()}
   def profile(:daemon) do
     Wotex.Runtime.BindingProfile.new(
@@ -74,7 +79,7 @@ defmodule Wotex.Thread do
 
   def profile(_), do: {:error, Error.new(:unsupported_profile)}
 
-  @doc "Opens the supplied client module; absent transport fails explicitly."
+  @doc "Opens a session with the module in `:client`. The other options belong to that client."
   @spec connect(term()) :: {:ok, Session.t()} | {:error, Error.t()}
   def connect(opts) when is_list(opts) do
     if unique_options?(opts, %{}, 0), do: open(opts), else: {:error, Error.new(:invalid_options)}
@@ -82,7 +87,7 @@ defmodule Wotex.Thread do
 
   def connect(_), do: {:error, Error.new(:invalid_options)}
 
-  @doc "Validates and executes one operation without implicit retry."
+  @doc "Sends one request. It is never repeated."
   @spec send(Session.t(), map()) :: {:ok, term()} | {:error, Error.t()}
   def send(%Session{} = session, %{type: type} = message) when type in @operations do
     with :ok <- Session.validate(session), :ok <- validate(message) do
@@ -105,7 +110,7 @@ defmodule Wotex.Thread do
 
   def send(_, _), do: {:error, Error.new(:invalid_message)}
 
-  @doc "Releases the explicit handle; the client owns idempotent transport cleanup."
+  @doc "Closes the session."
   @spec disconnect(Session.t()) :: :ok | {:error, Error.t()}
   def disconnect(%Session{} = session) do
     with :ok <- Session.validate(session) do
@@ -119,7 +124,7 @@ defmodule Wotex.Thread do
 
   def disconnect(_), do: {:error, Error.new(:invalid_session)}
 
-  @doc "Reads the owned SDK's typed, non-secret state with an optional finite timeout."
+  @doc "Reads the complete state, without keys."
   @spec inspect_state(term(), term()) :: {:ok, State.t()} | {:error, Error.t()}
   def inspect_state(session, options) do
     entered = System.monotonic_time(:millisecond)
@@ -135,7 +140,7 @@ defmodule Wotex.Thread do
     end
   end
 
-  @doc "Validates a Dataset through the owned SDK without changing network or stored state."
+  @doc "Checks a dataset with OpenThread. Nothing is changed or stored."
   @spec validate_dataset(term(), term(), term(), term()) :: :ok | {:error, Error.t()}
   def validate_dataset(session, dataset, kind, timeout) do
     message = %{type: :validate_dataset, dataset: dataset, kind: kind}
@@ -146,66 +151,66 @@ defmodule Wotex.Thread do
     end
   end
 
-  @doc "Explicitly exports the active or pending Dataset, including its credential bytes."
+  @doc "Returns the active or pending dataset, including the network keys."
   @spec get_dataset(term(), term(), term()) :: {:ok, Dataset.t()} | {:error, Error.t()}
   def get_dataset(session, kind, timeout),
     do: native_request(session, %{type: :get_dataset, kind: kind}, timeout)
 
-  @doc "Sets explicit IPv6 and Thread enable states on the owned SDK instance."
+  @doc "Turns IPv6 and Thread on or off."
   @spec set_enabled(term(), term(), term()) :: {:ok, State.t()} | {:error, Error.t()}
   def set_enabled(session, state, timeout),
     do: native_request(session, %{type: :set_enabled, state: state}, timeout)
 
-  @doc "Forms an explicitly authorized new network and waits for the observed leader role."
+  @doc "Creates a network and waits until this node leads it."
   @spec form_network(term(), term(), term()) :: {:ok, State.t()} | {:error, Error.t()}
   def form_network(session, dataset, timeout),
     do: native_request(session, %{type: :form_network, dataset: dataset}, timeout)
 
-  @doc "Submits an Active Dataset update and waits for acceptance, without asserting effectiveness."
+  @doc "Asks the network to change its active dataset. Accepted does not mean in use yet."
   @spec management_active_set(term(), term(), term()) ::
           {:ok, %{accepted: true, effective: :not_verified}} | {:error, Error.t()}
   def management_active_set(session, update, timeout),
     do: native_request(session, %{type: :management_active_set, update: update}, timeout)
 
-  @doc "Submits a Pending Dataset update and waits for acceptance, without asserting activation."
+  @doc "Asks the network to change its dataset later, after the delay in the dataset."
   @spec management_pending_set(term(), term(), term()) ::
           {:ok, %{accepted: true, effective: :not_verified}} | {:error, Error.t()}
   def management_pending_set(session, update, timeout),
     do: native_request(session, %{type: :management_pending_set, update: update}, timeout)
 
-  @doc "Starts the owned commissioner and waits for its active state callback."
+  @doc "Becomes the commissioner, which lets devices join."
   @spec commissioner_start(term(), term()) :: {:ok, %{state: :active}} | {:error, Error.t()}
   def commissioner_start(session, options),
     do: native_options_request(session, %{type: :commissioner_start}, options)
 
-  @doc "Stops the owned commissioner and clears its finite admission records."
+  @doc "Stops being the commissioner. Devices that were allowed to join no longer are."
   @spec commissioner_stop(term(), term()) :: {:ok, %{state: :disabled}} | {:error, Error.t()}
   def commissioner_stop(session, options),
     do: native_options_request(session, %{type: :commissioner_stop}, options)
 
-  @doc "Installs a typed, finite joiner admission in the owned active commissioner."
+  @doc "Allows one device to join for a limited time. It has not joined yet."
   @spec add_joiner(term(), term(), term()) ::
           {:ok, %{identity: map(), lifetime_s: 1..3600}} | {:error, Error.t()}
   def add_joiner(session, admission, timeout),
     do: native_request(session, %{type: :add_joiner, admission: admission}, timeout)
 
-  @doc "Removes exactly the specified typed joiner identity from the owned commissioner."
+  @doc "No longer allows the device to join."
   @spec remove_joiner(term(), term(), term()) :: :ok | {:error, Error.t()}
   def remove_joiner(session, identity, timeout),
     do: native_ack(session, %{type: :remove_joiner, identity: identity}, timeout)
 
-  @doc "Starts one owned Joiner attempt and waits for its final completion callback."
+  @doc "Joins another network and waits for the result. Thread is not turned on."
   @spec joiner_start(term(), term(), term()) ::
           {:ok, %{joined: true}} | {:error, Error.t()}
   def joiner_start(session, config, timeout),
     do: native_request(session, %{type: :joiner_start, config: config}, timeout)
 
-  @doc "Stops the owned Joiner attempt without enabling Thread or retrying it."
+  @doc "Cancels joining."
   @spec joiner_stop(term(), term()) :: :ok | {:error, Error.t()}
   def joiner_stop(session, options),
     do: native_options_ack(session, %{type: :joiner_stop}, options)
 
-  @doc "Runs work with guaranteed handle cleanup when the function returns or raises."
+  @doc "Opens a session, runs the function and closes the session, even if the function raises."
   @spec with_connection(keyword(), (Session.t() -> term())) :: term()
   def with_connection(opts, fun) when is_function(fun, 1) do
     with {:ok, session} <- connect(opts) do
@@ -219,11 +224,11 @@ defmodule Wotex.Thread do
 
   def with_connection(_, _), do: {:error, Error.new(:invalid_callback)}
 
-  @doc "Unsolicited receive requires a separately graduated subscription transport."
+  @doc "Always returns an error. Use `subscribe/2` to follow the state."
   @spec receive(term(), term()) :: {:error, Error.t()}
   def receive(_, _), do: {:error, Error.new(:not_supported)}
 
-  @doc "No fabricated liveness result is returned without a protocol probe."
+  @doc "Always returns an error. Read a value to check that the client works."
   @spec health_check(term()) :: {:error, Error.t()}
   def health_check(_), do: {:error, Error.new(:probe_required)}
 
