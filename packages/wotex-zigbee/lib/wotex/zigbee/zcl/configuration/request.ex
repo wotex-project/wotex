@@ -1,11 +1,9 @@
 defmodule Wotex.Zigbee.ZCL.Configuration.Request do
   @moduledoc """
-  Inert, bounded context for one explicit ZCL write or reporting request.
+  A request to write attributes or set up reporting.
 
-  Build this value through `Wotex.Zigbee.ZCL.Configuration`. Put its `payload`
-  in a `Wotex.Zigbee.DataRequest` after consumer authorization. Retain the
-  complete value to interpret later responses. Construction performs no I/O,
-  retry, reporting change or binding operation.
+  Make it with `Wotex.Zigbee.ZCL.Configuration` and send its `payload` in a `Wotex.Zigbee.DataRequest`. Keep the complete value:
+  you need it to read the answer.
   """
 
   @enforce_keys [:command, :sequence, :direction, :manufacturer, :records, :payload]

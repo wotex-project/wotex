@@ -1,17 +1,16 @@
 defmodule Wotex.Zigbee.Freshness.Policy do
   @moduledoc """
-  Explicit consumer expectations for one attribute report or Poll Control Check-in.
+  Says how often you expect to hear from a device.
 
-  A policy selects a raw IEEE peer and remote/local AF endpoints. Report
-  policies also select cluster, attribute, type, ZCL direction and optional
-  manufacturer code. These are consumer-adopted semantics, not device
-  authentication or permission to configure reporting.
+  It is about one attribute or the Poll Control check-in of one device.
 
-  `expected_interval_ms` is an integer from 1 ms to 365 days, or an explicit
-  `:disabled` expectation. Reports also admit `:on_change`, which has no
-  periodic deadline. `grace_ms` is 0 through 365 days, and must be zero for
-  nonperiodic expectations. No interval is inferred from a device label, a
-  successful configuration response or an observed Check-in.
+  | Field | Meaning |
+  | --- | --- |
+  | `expected_interval_ms` | From 1 ms to 365 days, or `:disabled`. An attribute can also have `:on_change` |
+  | `grace_ms` | How much later is still fine, up to 365 days. Zero for `:disabled` and `:on_change` |
+
+  With `:on_change`, a value never becomes too old, so you cannot see that the device is gone. The interval is not taken from
+  the device; look it up or set it with reporting.
   """
 
   alias Wotex.Zigbee.Error

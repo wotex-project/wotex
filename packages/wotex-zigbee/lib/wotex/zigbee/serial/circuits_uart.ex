@@ -1,28 +1,15 @@
 defmodule Wotex.Zigbee.Serial.CircuitsUART do
   @moduledoc """
-  Identity-checked serial adapter backed by `Circuits.UART`.
+  Connects to a Zigbee USB stick with `Circuits.UART`.
 
-  Configure `Wotex.Zigbee.Config` with this module as `:serial`, the USB serial
-  number as `:device_id`, and `vendor_id` and `product_id` in
-  `:serial_options`. The adapter enumerates ports and requires exactly one
-  match. On macOS, a single `/dev/cu.*` and `/dev/tty.*` pair for the same
-  device selects the callout port; any other duplicate is ambiguous. It checks
-  the identity again after opening, so a disappearing port cannot silently
-  turn into a different coordinator during startup. Ports without a serial
-  number are refused.
+  In `Wotex.Zigbee.Config`, set `:serial` to this module, `:device_id` to the USB serial number, and `vendor_id` and
+  `product_id` in `:serial_options`.
 
-  Each open starts a private process and UART owner. `Circuits.UART` opens the
-  selected port exclusively. Received bytes and disconnects are forwarded to
-  the coordinator owner through the `Wotex.Zigbee.SerialPort` messages. The
-  process monitors the local owner and closes the UART if that owner exits.
-  A supplied UART module must start a private, linked, local worker. Failed
-  driver calls never substitute diagnostics for a bounded result. Nothing
-  is started when the package is loaded. USB reconnect requires a new explicit
-  `Wotex.Zigbee.Owner` startup and a fresh version negotiation.
+  The stick is found by these numbers and not by its port, because the port can change. There must be exactly one. It is
+  checked again after opening. A stick without a serial number is refused. On macOS, one stick has two ports; the `/dev/cu.*`
+  port is used.
 
-  `Circuits.UART` supports macOS and Linux, including supported Nerves targets.
-  A target still needs the serial device, driver and permissions configured by
-  its consumer. This adapter does not qualify any coordinator firmware.
+  If you unplug it, start a new `Wotex.Zigbee.Owner`. On Linux and Nerves, your user needs access to the port.
   """
 
   @behaviour Wotex.Zigbee.SerialPort

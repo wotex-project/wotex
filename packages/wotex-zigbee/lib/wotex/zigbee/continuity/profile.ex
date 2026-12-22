@@ -1,16 +1,11 @@
 defmodule Wotex.Zigbee.Continuity.Profile do
   @moduledoc """
-  Public, inert identity for the offline CC26x2 continuity profile.
+  Says with which coordinator and settings a saved network belongs.
 
-  Pin the exact hardware model and revision in `:chip_revision`, the installed
-  image and the consumer's security policy using raw 32-byte SHA-256 digests.
-  The policy must require install codes, unique peer link keys and no insecure
-  fallback. Include the active network-key sequence, never the key or a counter.
+  Give the SHA-256, as 32 bytes, of the chip revision, the firmware and your security rules, and the number of the active
+  network key. Never put the key itself in it. The rules must require install codes and a different key for each device.
 
-  The profile describes a commissioned coordinator. It does not grant custody,
-  qualify any particular firmware or identify an atomic snapshot. A replacement
-  may have a different serial device identity. Firmware, chip revision and
-  security policy must still match.
+  You can restore the network on another USB stick, but its chip, firmware and rules must be the same.
   """
 
   alias Wotex.Zigbee.{Error, Firmware}

@@ -1,12 +1,11 @@
 defmodule Wotex.Zigbee.ZCL.Value do
   @moduledoc """
-  Inert values for the finite ZCL revision 8 scalar and short-string profile.
+  A value of an attribute, with its type.
 
-  Boolean, uint8/16/32, int8/16 and short octet/character strings retain their
-  exact type, non-value and wire bytes. Character strings remain encoded
-  bytes; the consumer supplies descriptor and manufacturer interpretation.
-  A numeric full-range definition requires explicit `full_range` policy.
-  These values grant no authority to write or configure an attribute.
+  Supported are Boolean, unsigned numbers of 8, 16 and 32 bits, signed numbers of 8 and 16 bits, and short texts and bytes.
+
+  One number of each type means "no value", such as 255 for 8 bits. Some attributes use the complete range; say so with
+  `full_range`. Texts stay bytes, because devices do not always use UTF-8.
   """
 
   import Bitwise

@@ -1,13 +1,15 @@
 defmodule Wotex.Zigbee.PermitJoin.Result do
   @moduledoc """
-  Fresh metadata and NCP admission for one explicit permit-join request.
+  The answer of the coordinator when you open or close the network for new devices.
 
-  `:ncp_admitted` and `:ncp_rejected` preserve the SRSP status separately from
-  actual joining state. `:unconfirmed` retains available network readings and
-  a bounded issue. Credential handles, private material and callback text are
-  absent. Management responses and local change indications remain in the
-  owner's event queue because they cannot be correlated to this request by
-  the adopted legacy MT fields. Check that queue and its drop count separately.
+  | Status | Meaning |
+  | --- | --- |
+  | `:ncp_admitted` | The coordinator accepted it |
+  | `:ncp_rejected` | It refused |
+  | `:unconfirmed` | Not known; the reason is included |
+
+  Accepted does not mean that a device has joined. New devices are in the events of the coordinator. Those do not say which
+  request they belong to. Also check whether events were dropped.
   """
 
   alias Wotex.Zigbee.{Error, PermitJoin, Reply}

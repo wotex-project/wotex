@@ -1,17 +1,18 @@
 defmodule Wotex.Zigbee.ZCL.PollControl do
   @moduledoc """
-  Inert finite Poll Control commands and source-checked check-in observations.
+  Reads and writes Poll Control commands, for devices that sleep.
 
-  This profile pins ZCL document 07-5123 revision 8, section 3.16, cluster
-  `0x0020`. It admits Check-in, Check-in Response, Fast Poll Stop, Set Long
-  Poll Interval, Set Short Poll Interval and their Default Responses. It
-  neither configures bindings nor sends, polls or changes a device on load.
-  Manufacturer extensions and other commands are outside this finite profile.
+  A sleeping device wakes up now and then and sends a check-in. In your answer, you can ask it to stay awake (fast poll), so
+  that you can send it something.
 
-  Interval arguments are integer quarterseconds. The receiver owns its
-  optional limits and interval relationships; consumers qualify battery
-  policy and authorize every command. A response requesting fast polling or
-  a successful Default Response establishes neither wakefulness nor delivery.
+  | Command | From |
+  | --- | --- |
+  | Check-in | The device |
+  | Check-in Response, Fast Poll Stop | You |
+  | Set Long Poll Interval, Set Short Poll Interval | You |
+
+  Intervals are in quarters of a second. A shorter one uses more battery. A device can refuse it. If it accepts, that does not
+  prove that it is awake. This follows ZCL document 07-5123 revision 8, section 3.16, cluster `0x0020`.
   """
 
   alias Wotex.Zigbee.{Error, Event, Routes}

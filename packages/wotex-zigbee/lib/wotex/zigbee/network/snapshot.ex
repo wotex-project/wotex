@@ -1,19 +1,17 @@
 defmodule Wotex.Zigbee.Network.Snapshot do
   @moduledoc """
-  Separate bounded device and network readings from one coordinator owner epoch.
+  The state of the coordinator and its network.
 
-  `:observed` means both exact replies were obtained in order within the
-  workflow deadline. `:partial` retains available readings and a bounded
-  issue. `:matching` consistency compares reported short address and device
-  state only; `:changed` preserves their disagreement. A pair of sequential
-  readings is not an atomic network image, credential/counter continuity or
-  proof that the coordinator is authenticated, commissioned or reachable.
+  It comes from two questions to the coordinator, one after the other.
 
-  Every reading preserves its complete payload and owner observation time.
-  Unknown capability/state bits, uninitialized addresses and associated-route
-  duplicates remain visible. Host epoch/time fencing supplies observation
-  context rather than radio authentication. No status is invented for the
-  network-info reply, which has none in the exact SDK layout.
+  | Field | Value | Meaning |
+  | --- | --- | --- |
+  | Status | `:observed` | Both were answered |
+  | | `:partial` | One was not; the reason is included |
+  | Consistency | `:matching` | The address and state are the same in both |
+  | | `:changed` | They differ, because something changed in between |
+
+  Unknown bits and unusual addresses are kept as they were received.
   """
 
   alias Wotex.Zigbee.{Error, Network}
