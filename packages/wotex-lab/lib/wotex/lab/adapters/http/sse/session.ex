@@ -21,28 +21,55 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     def open(request_options, owner, parser_options, timeout) when is_pid(owner) do
       parent = self()
       session = spawn_link(fn -> connect(parent, owner, request_options, parser_options) end)
+      monitor = Process.monitor(session)
 
-      receive do
-        {:sse_handshake, ^session, {:ok, status, headers}} -> {:ok, session, status, headers}
-        {:sse_handshake, ^session, {:error, reason}} -> {:error, reason}
-      after
-        timeout ->
-          Process.unlink(session)
-          Process.exit(session, :kill)
-          {:error, :timeout}
-      end
+      result =
+        receive do
+          {:sse_handshake, ^session, {:ok, status, headers}} -> {:ok, session, status, headers}
+          {:sse_handshake, ^session, {:error, reason}} -> {:error, reason}
+          {:DOWN, ^monitor, :process, ^session, _} -> {:error, :connect_failed}
+        after
+          timeout -> give_up(session, monitor)
+        end
+
+      Process.demonitor(monitor, [:flush])
+      result
     end
 
-    @doc "Cancels the response and ends the session normally."
+    # The answer can arrive just before the session is stopped. It must not stay in the
+    # mailbox of the caller.
+    defp give_up(session, monitor) do
+      Process.unlink(session)
+      Process.exit(session, :kill)
+
+      receive do
+        {:DOWN, ^monitor, :process, ^session, _} -> :ok
+      end
+
+      receive do
+        {:sse_handshake, ^session, _} -> :ok
+      after
+        0 -> :ok
+      end
+
+      {:error, :timeout}
+    end
+
+    @doc "Stops receiving and ends the session. A session that has ended already is no error."
     @spec close(pid()) :: :ok
     def close(session) when is_pid(session) do
+      monitor = Process.monitor(session)
       send(session, {:close, self()})
 
       receive do
         {:closed, ^session} -> :ok
+        {:DOWN, ^monitor, :process, ^session, _} -> :ok
       after
         1_000 -> :ok
       end
+
+      Process.demonitor(monitor, [:flush])
+      :ok
     end
 
     defp connect(parent, owner, request_options, parser_options) do
@@ -84,6 +111,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
           case Req.parse_message(response, message) do
             {:ok, chunks} -> handle_chunks(chunks, response, owner, parser)
             :unknown -> loop(response, owner, parser)
+            {:error, _} -> exit({:shutdown, :stream_failed})
           end
       end
     end

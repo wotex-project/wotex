@@ -95,6 +95,18 @@ defmodule Wotex.Lab.HttpTest do
              ConsumedThing.invoke_action(consumed, "setTarget", 24, context)
   end
 
+  test "repeated response fields are joined and cookies are left out", %{server: server} do
+    uri = "http://127.0.0.1:#{server.port}/properties/repeated"
+    {:ok, request} = request("GET", uri, [])
+
+    assert {:ok, response} = ReqClient.request(request, nil, %{})
+    fields = HTTPResponse.headers(response)
+    assert {_, vary} = List.keyfind(fields, "vary", 0)
+    assert String.ends_with?(vary, "accept, origin")
+    refute List.keymember?(fields, "set-cookie", 0)
+    assert HTTPResponse.body(response) == "21.5"
+  end
+
   test "oversized, slow, redirected, mistyped and unauthorized exchanges fail with classes", %{
     consumed: consumed,
     td: td,

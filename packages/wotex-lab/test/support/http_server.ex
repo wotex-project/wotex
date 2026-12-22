@@ -96,6 +96,14 @@ defmodule Wotex.Lab.Test.HttpServer do
     json(conn, 200, "21.5")
   end
 
+  get "/properties/repeated" do
+    fields = [{"vary", "accept"}, {"vary", "origin"}, {"set-cookie", "a=1"}, {"set-cookie", "b=2"}]
+
+    conn
+    |> prepend_resp_headers(fields)
+    |> json(200, "21.5")
+  end
+
   get "/properties/large" do
     json(conn, 200, Jason.encode!(String.duplicate("x", 4_096)))
   end

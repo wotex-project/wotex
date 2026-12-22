@@ -8,6 +8,8 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     This is a `Wotex.Binding.HTTP.Client`. It does not follow redirects or try again, and stops reading when an answer is too
     large. For events, it uses `Wotex.Lab.Adapters.HTTP.SSE.Session`.
 
+    Cookies in an answer are ignored. A field that is sent more than once is joined with commas.
+
     ## Passwords
 
     A credential is `nil`, `{:bearer, token}`, `{:basic, user, password}`, or a map from the name of a security scheme to one
@@ -76,7 +78,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
 
     defp finite_response({:ok, %Req.Response{status: status, headers: headers, body: body}})
          when is_binary(body) do
-      with {:ok, fields} <- Headers.new(flatten(headers), :response) do
+      with {:ok, fields} <- response_fields(headers) do
         Response.new(status, fields, body)
       end
     end
@@ -116,11 +118,20 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
 
     defp open_session(options, owner, parser, handshake_timeout) do
       with {:ok, session, status, response_headers} <-
-             Session.open(options, owner, parser, handshake_timeout),
-           {:ok, fields} <- Headers.new(response_headers, :response),
-           {:ok, response} <- Response.new(status, fields, "") do
-        {:ok, session, response}
+             Session.open(options, owner, parser, handshake_timeout) do
+        case handshake_response(status, response_headers) do
+          {:ok, response} ->
+            {:ok, session, response}
+
+          {:error, _} = error ->
+            :ok = Session.close(session)
+            error
+        end
       end
+    end
+
+    defp handshake_response(status, headers) do
+      with {:ok, fields} <- response_fields(headers), do: Response.new(status, fields, "")
     end
 
     @impl Wotex.Binding.HTTP.Client
@@ -194,8 +205,15 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
 
     defp connection(%{finch: name}, _, _), do: [finch: [name: name]]
 
-    defp flatten(headers) when is_map(headers),
-      do: Enum.flat_map(headers, fn {name, values} -> Enum.map(List.wrap(values), &{name, &1}) end)
+    # Cookies are never used here, and `Headers` refuses them. A field that a server sends more
+    # than once means the same as one field with commas (RFC 9110, section 5.3).
+    defp response_fields(headers) do
+      headers
+      |> Enum.reject(fn {name, _} -> name == "set-cookie" end)
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+      |> Enum.map(fn {name, values} -> {name, Enum.join(List.flatten(values), ", ")} end)
+      |> Headers.new(:response)
+    end
 
     defp normalize_config(config) when is_map(config) or is_list(config) do
       config = Map.new(config)
