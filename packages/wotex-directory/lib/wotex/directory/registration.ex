@@ -101,7 +101,7 @@ defmodule Wotex.Directory.Registration do
   def for_storage(%__MODULE__{} = registration), do: %{registration | retrieved: nil}
 
   @spec expired?(t(), DateTime.t()) :: boolean()
-  @doc "Reports whether absolute expiry is at or before the supplied time."
+  @doc "Says whether the entry has expired at this time."
   def expired?(%__MODULE__{expires: nil}, %DateTime{}), do: false
 
   def expired?(%__MODULE__{expires: %DateTime{} = expires}, %DateTime{} = now) do

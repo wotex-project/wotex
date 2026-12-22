@@ -41,7 +41,7 @@ defmodule Wotex.Directory.Cursor do
     end
   end
 
-  @doc "Decodes an opaque cursor into its revision binding and last identifier."
+  @doc "Reads a cursor: the revision and the last ID."
   @spec decode(term()) :: {:ok, t()} | {:error, Error.t()}
   def decode(cursor) when is_binary(cursor) do
     with [@prefix, revision_segment, identifier_segment] <- String.split(cursor, "."),
@@ -60,7 +60,7 @@ defmodule Wotex.Directory.Cursor do
 
   def decode(_), do: invalid()
 
-  @doc "Reports whether a term is a decodable opaque cursor."
+  @doc "Says whether something is a cursor that can be read."
   @spec valid?(term()) :: boolean()
   def valid?(cursor), do: match?({:ok, _decoded}, decode(cursor))
 

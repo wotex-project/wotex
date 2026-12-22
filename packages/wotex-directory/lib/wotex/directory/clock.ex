@@ -9,6 +9,6 @@ defmodule Wotex.Directory.Clock do
   does not work, return the error; do not quietly use another clock.
   """
 
-  @doc "Returns the consumer-owned current instant used by directory decisions."
+  @doc "Returns the current time. The Directory uses it for all decisions."
   @callback now(state :: term()) :: {:ok, DateTime.t()} | {:error, term()}
 end

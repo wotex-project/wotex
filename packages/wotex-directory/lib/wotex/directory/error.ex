@@ -86,7 +86,7 @@ defmodule Wotex.Directory.Error do
     }
   end
 
-  @doc "Returns the deterministic message for a stable error code."
+  @doc "Returns the message for an error code."
   @spec message_for(code()) :: String.t()
   def message_for(:invalid_service), do: "directory service configuration is invalid"
   def message_for(:invalid_context), do: "directory request context is invalid"

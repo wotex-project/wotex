@@ -82,7 +82,7 @@ defmodule Wotex.Directory.Entry do
   def valid?(_), do: false
 
   @spec active?(t(), DateTime.t()) :: boolean()
-  @doc "Reports whether an entry is active at the supplied time."
+  @doc "Says whether an entry is active at this time."
   def active?(%__MODULE__{state: :expired}, %DateTime{}), do: false
 
   def active?(%__MODULE__{state: :active, registration: registration}, %DateTime{} = now) do

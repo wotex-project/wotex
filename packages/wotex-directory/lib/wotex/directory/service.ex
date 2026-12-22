@@ -61,7 +61,7 @@ defmodule Wotex.Directory.Service do
         }
 
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
-  @doc "Builds validated, immutable directory configuration from explicit ports."
+  @doc "Checks the options and makes the configuration of a Directory."
   def new(options) when is_list(options) do
     with :ok <- validate_option_keys(options),
          {:ok, repository} <- fetch_port(options, :repository, @repository_callbacks),

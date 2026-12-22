@@ -24,7 +24,7 @@ defmodule Wotex.Directory.Context do
         }
 
   @spec new(term(), keyword()) :: {:ok, t()} | {:error, Error.t()}
-  @doc "Builds a request context with opaque authorization and repository values."
+  @doc "Makes the context of a request: who asks, and what your ports need to know."
   def new(principal, options \\ [])
 
   def new(nil, _), do: {:error, Error.new(:invalid_context, :validation, :service)}
