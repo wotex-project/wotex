@@ -105,7 +105,10 @@ defmodule Wotex.Lab.Check.Package do
 
     IO.write(output)
     status == 0 || abort("production metadata check failed")
-    IO.puts("inspected candidate retained at #{source}")
+
+    if "--keep" in System.argv(),
+      do: IO.puts("inspected candidate retained at #{source}"),
+      else: File.rm_rf!(work)
   end
 
   defp abort(message) do

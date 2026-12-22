@@ -12,6 +12,7 @@ defmodule WotexLabWorkbench.Observability.HostedAccess do
   use GenServer
 
   alias Wotex.Lab.{Error, Options}
+  alias WotexLabWorkbench.FileIdentity
   alias WotexLabWorkbench.Observability.DurableReader
 
   @schema "wotex-lab-hosted-tenants/v1"
@@ -42,7 +43,7 @@ defmodule WotexLabWorkbench.Observability.HostedAccess do
          {:ok, bytes} <- File.read(path),
          true <- byte_size(bytes) == before.size,
          {:ok, after_stat} <- File.lstat(path),
-         true <- stable?(before, after_stat),
+         true <- FileIdentity.unchanged?(before, after_stat),
          {:ok, document} <- Jason.decode(bytes),
          {:ok, tenants} <- admit(document, reserved_tokens) do
       {:ok, tenants}
@@ -323,12 +324,6 @@ defmodule WotexLabWorkbench.Observability.HostedAccess do
 
   defp token?(value),
     do: is_binary(value) and byte_size(value) in 43..128 and Regex.match?(@token, value)
-
-  defp stable?(left, right),
-    do:
-      left.type == right.type and left.size == right.size and left.inode == right.inode and
-        left.major_device == right.major_device and left.minor_device == right.minor_device and
-        left.mode == right.mode and left.mtime == right.mtime and left.ctime == right.ctime
 
   defp denied,
     do: invalid(:hosted_unauthorized, "hosted tenant credential is not admitted")

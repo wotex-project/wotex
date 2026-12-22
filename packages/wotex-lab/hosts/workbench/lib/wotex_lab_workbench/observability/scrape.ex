@@ -23,7 +23,7 @@ defmodule WotexLabWorkbench.Observability.Scrape do
 
   alias Wotex.Lab.{Error, Options}
   alias Wotex.Lab.Metrics.Exposition
-  alias WotexLabWorkbench.Observability.OperatorTransport
+  alias WotexLabWorkbench.Observability.{OperatorListener, OperatorTransport}
 
   @promex WotexLabWorkbench.Observability.PromEx
   @token ~r/\A[A-Za-z0-9_-]{43,128}\z/
@@ -64,50 +64,7 @@ defmodule WotexLabWorkbench.Observability.Scrape do
   @doc "Starts the bounded listener for its transport; port 0 explicitly requests an ephemeral port."
   @spec start_link(keyword()) :: Supervisor.on_start() | {:error, Error.t()}
   def start_link(opts) do
-    with :ok <- validate(opts) do
-      transport = Keyword.get(opts, :transport, :local)
-
-      {socket, bandit} =
-        transport
-        |> OperatorTransport.bandit_options(
-          backlog: 8,
-          send_timeout: 2_000,
-          send_timeout_close: true
-        )
-        |> Keyword.pop!(:transport_options)
-
-      Bandit.start_link(
-        bandit ++
-          [
-            plug: {__MODULE__, {Keyword.fetch!(opts, :token_digest), transport}},
-            port: Keyword.fetch!(opts, :port),
-            startup_log: false,
-            thousand_island_options: [
-              supervisor_options: [name: __MODULE__],
-              num_acceptors: 1,
-              num_connections: 8,
-              max_connections_retry_count: 0,
-              read_timeout: 2_000,
-              shutdown_timeout: 2_000,
-              transport_options: socket
-            ],
-            http_options: [
-              compress: false,
-              log_exceptions_with_status_codes: [],
-              log_protocol_errors: false,
-              log_client_closures: false
-            ],
-            http_1_options: [
-              max_requests: 1,
-              max_request_line_length: 1_024,
-              max_header_length: 2_048,
-              max_header_count: 16
-            ],
-            http_2_options: [enabled: false],
-            websocket_options: [enabled: false]
-          ]
-      )
-    end
+    with :ok <- validate(opts), do: OperatorListener.start_link(__MODULE__, opts)
   end
 
   @impl Plug

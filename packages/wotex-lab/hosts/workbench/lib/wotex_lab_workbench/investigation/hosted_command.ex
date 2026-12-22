@@ -10,6 +10,7 @@ defmodule WotexLabWorkbench.Investigation.HostedCommand do
   """
 
   alias Wotex.Lab.{Error, Options}
+  alias WotexLabWorkbench.FileIdentity
 
   @digest ~r/\Asha256:[0-9a-f]{64}\z/
   @max_request_bytes 32 * 1_024
@@ -171,7 +172,7 @@ defmodule WotexLabWorkbench.Investigation.HostedCommand do
          {:ok, actual} <- file_digest(path),
          true <- actual == digest,
          {:ok, after_stat} <- File.lstat(path),
-         true <- stable?(before, after_stat) do
+         true <- FileIdentity.unchanged?(before, after_stat) do
       {:ok, %{path: path, digest: digest}}
     else
       _ -> invalid(:invalid_hosted_worker, "hosted investigation artifact is invalid")
@@ -207,7 +208,7 @@ defmodule WotexLabWorkbench.Investigation.HostedCommand do
          {:ok, before} <- File.lstat(path),
          true <- before.type == :directory and Bitwise.band(before.mode, 0o077) == 0,
          {:ok, after_stat} <- File.lstat(path),
-         true <- stable?(before, after_stat) do
+         true <- FileIdentity.unchanged?(before, after_stat) do
       {:ok, path}
     else
       _ -> invalid(:invalid_hosted_worker, "hosted work root is invalid")
@@ -289,12 +290,6 @@ defmodule WotexLabWorkbench.Investigation.HostedCommand do
   end
 
   defp loopback_url?(_, _), do: false
-
-  defp stable?(left, right),
-    do:
-      left.type == right.type and left.size == right.size and left.inode == right.inode and
-        left.major_device == right.major_device and left.minor_device == right.minor_device and
-        left.mode == right.mode and left.mtime == right.mtime and left.ctime == right.ctime
 
   defp executable_mode?(mode), do: Bitwise.band(mode, 0o111) != 0
 

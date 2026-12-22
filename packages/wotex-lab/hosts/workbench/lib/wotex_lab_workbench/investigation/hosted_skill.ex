@@ -11,7 +11,7 @@ defmodule WotexLabWorkbench.Investigation.HostedSkill do
   @behaviour Beamlens.Skill
 
   alias Wotex.Lab.Metrics.{Catalogue, Query}
-  alias WotexLabWorkbench.Investigation.ContextStore
+  alias WotexLabWorkbench.Investigation.{CatalogueSummary, ContextStore}
 
   @app :wotex_lab_workbench
   @max_response_bytes 4 * 1_024
@@ -88,23 +88,10 @@ defmodule WotexLabWorkbench.Investigation.HostedSkill do
   end
 
   defp metric_catalogue(group) do
-    group = normalize_string(group, "all")
-
-    metrics =
-      Catalogue.metrics()
-      |> Enum.filter(&(group == "all" or Atom.to_string(&1.group) == group))
-      |> Enum.map(fn metric ->
-        %{
-          id: Atom.to_string(metric.id),
-          group: Atom.to_string(metric.group),
-          type: Atom.to_string(metric.type),
-          unit: Atom.to_string(metric.unit),
-          dimensions: Enum.map(metric.dimensions, &Atom.to_string/1),
-          description: metric.description
-        }
-      end)
-
-    charge(%{catalogue_version: Catalogue.version(), metrics: metrics, count: length(metrics)})
+    group
+    |> normalize_string("all")
+    |> CatalogueSummary.describe()
+    |> charge()
   end
 
   defp metric_query(metric, aggregation) do
