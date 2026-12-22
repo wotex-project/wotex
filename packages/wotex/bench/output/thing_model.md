@@ -67,11 +67,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap; text-align: right">30.89 K</td>
-    <td style="white-space: nowrap; text-align: right">32.37 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;12.69%</td>
-    <td style="white-space: nowrap; text-align: right">30.88 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">44.17 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">31.70 K</td>
+    <td style="white-space: nowrap; text-align: right">31.55 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;24.45%</td>
+    <td style="white-space: nowrap; text-align: right">29.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">56.33 &micro;s</td>
   </tr>
 
 </table>
@@ -86,7 +86,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap;text-align: right">30.89 K</td>
+    <td style="white-space: nowrap;text-align: right">31.70 K</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -104,7 +104,7 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap">52.66 KB</td>
+    <td style="white-space: nowrap">50.36 KB</td>
     <td>&nbsp;</td>
   </tr>
 </table>
@@ -127,11 +127,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap; text-align: right">2.54 K</td>
-    <td style="white-space: nowrap; text-align: right">394.11 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.63%</td>
-    <td style="white-space: nowrap; text-align: right">392.04 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">474.02 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.66 K</td>
+    <td style="white-space: nowrap; text-align: right">375.87 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;20.45%</td>
+    <td style="white-space: nowrap; text-align: right">351.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">700.47 &micro;s</td>
   </tr>
 
 </table>
@@ -146,7 +146,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap;text-align: right">2.54 K</td>
+    <td style="white-space: nowrap;text-align: right">2.66 K</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -164,7 +164,7 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap">561.56 KB</td>
+    <td style="white-space: nowrap">535.38 KB</td>
     <td>&nbsp;</td>
   </tr>
 </table>
@@ -187,11 +187,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap; text-align: right">272.51</td>
-    <td style="white-space: nowrap; text-align: right">3.67 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.70%</td>
-    <td style="white-space: nowrap; text-align: right">3.66 ms</td>
-    <td style="white-space: nowrap; text-align: right">3.95 ms</td>
+    <td style="white-space: nowrap; text-align: right">301.57</td>
+    <td style="white-space: nowrap; text-align: right">3.32 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.24%</td>
+    <td style="white-space: nowrap; text-align: right">3.21 ms</td>
+    <td style="white-space: nowrap; text-align: right">5.07 ms</td>
   </tr>
 
 </table>
@@ -206,7 +206,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap;text-align: right">272.51</td>
+    <td style="white-space: nowrap;text-align: right">301.57</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -224,7 +224,7 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap">5.26 MB</td>
+    <td style="white-space: nowrap">5.01 MB</td>
     <td>&nbsp;</td>
   </tr>
 </table>

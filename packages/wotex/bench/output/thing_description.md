@@ -67,39 +67,39 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">parse without validation</td>
-    <td style="white-space: nowrap; text-align: right">117.99 K</td>
-    <td style="white-space: nowrap; text-align: right">8.48 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;26.42%</td>
-    <td style="white-space: nowrap; text-align: right">8.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">17.75 &micro;s</td>
+    <td style="white-space: nowrap">encode canonical</td>
+    <td style="white-space: nowrap; text-align: right">226.84 K</td>
+    <td style="white-space: nowrap; text-align: right">4.41 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;218.07%</td>
+    <td style="white-space: nowrap; text-align: right">3.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">24.38 &micro;s</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">encode canonical</td>
-    <td style="white-space: nowrap; text-align: right">115.87 K</td>
-    <td style="white-space: nowrap; text-align: right">8.63 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;21.13%</td>
-    <td style="white-space: nowrap; text-align: right">8.29 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">17.58 &micro;s</td>
+    <td style="white-space: nowrap">parse without validation</td>
+    <td style="white-space: nowrap; text-align: right">212.25 K</td>
+    <td style="white-space: nowrap; text-align: right">4.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;125.46%</td>
+    <td style="white-space: nowrap; text-align: right">4.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">6.96 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate</td>
-    <td style="white-space: nowrap; text-align: right">34.26 K</td>
-    <td style="white-space: nowrap; text-align: right">29.19 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;16.44%</td>
-    <td style="white-space: nowrap; text-align: right">28.04 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">42.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">31.29 K</td>
+    <td style="white-space: nowrap; text-align: right">31.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;20.89%</td>
+    <td style="white-space: nowrap; text-align: right">29.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">55.67 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap; text-align: right">26.43 K</td>
-    <td style="white-space: nowrap; text-align: right">37.84 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;11.88%</td>
-    <td style="white-space: nowrap; text-align: right">36.46 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">51.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">27.85 K</td>
+    <td style="white-space: nowrap; text-align: right">35.90 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;24.80%</td>
+    <td style="white-space: nowrap; text-align: right">34.17 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">69.16 &micro;s</td>
   </tr>
 
 </table>
@@ -113,27 +113,27 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">parse without validation</td>
-    <td style="white-space: nowrap;text-align: right">117.99 K</td>
+    <td style="white-space: nowrap">encode canonical</td>
+    <td style="white-space: nowrap;text-align: right">226.84 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">encode canonical</td>
-    <td style="white-space: nowrap; text-align: right">115.87 K</td>
-    <td style="white-space: nowrap; text-align: right">1.02x</td>
+    <td style="white-space: nowrap">parse without validation</td>
+    <td style="white-space: nowrap; text-align: right">212.25 K</td>
+    <td style="white-space: nowrap; text-align: right">1.07x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate</td>
-    <td style="white-space: nowrap; text-align: right">34.26 K</td>
-    <td style="white-space: nowrap; text-align: right">3.44x</td>
+    <td style="white-space: nowrap; text-align: right">31.29 K</td>
+    <td style="white-space: nowrap; text-align: right">7.25x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap; text-align: right">26.43 K</td>
-    <td style="white-space: nowrap; text-align: right">4.46x</td>
+    <td style="white-space: nowrap; text-align: right">27.85 K</td>
+    <td style="white-space: nowrap; text-align: right">8.14x</td>
   </tr>
 
 </table>
@@ -149,24 +149,24 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">parse without validation</td>
-    <td style="white-space: nowrap">14.38 KB</td>
+    <td style="white-space: nowrap">encode canonical</td>
+    <td style="white-space: nowrap">12.95 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">encode canonical</td>
-    <td style="white-space: nowrap">20.60 KB</td>
-    <td>1.43x</td>
+    <td style="white-space: nowrap">parse without validation</td>
+    <td style="white-space: nowrap">10.86 KB</td>
+    <td>0.84x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">validate</td>
     <td style="white-space: nowrap">67.42 KB</td>
-    <td>4.69x</td>
+    <td>5.21x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap">82.66 KB</td>
-    <td>5.75x</td>
+    <td style="white-space: nowrap">78.20 KB</td>
+    <td>6.04x</td>
   </tr>
 </table>
 
@@ -188,38 +188,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode canonical</td>
-    <td style="white-space: nowrap; text-align: right">6.25 K</td>
-    <td style="white-space: nowrap; text-align: right">160.08 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.62%</td>
-    <td style="white-space: nowrap; text-align: right">158.58 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">196.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">18.19 K</td>
+    <td style="white-space: nowrap; text-align: right">54.99 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;9.69%</td>
+    <td style="white-space: nowrap; text-align: right">54.08 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">76.52 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse without validation</td>
-    <td style="white-space: nowrap; text-align: right">6.11 K</td>
-    <td style="white-space: nowrap; text-align: right">163.78 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.61%</td>
-    <td style="white-space: nowrap; text-align: right">160.96 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">239.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">12.38 K</td>
+    <td style="white-space: nowrap; text-align: right">80.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.06%</td>
+    <td style="white-space: nowrap; text-align: right">77.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">128.58 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate</td>
-    <td style="white-space: nowrap; text-align: right">3.23 K</td>
-    <td style="white-space: nowrap; text-align: right">309.46 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.19%</td>
-    <td style="white-space: nowrap; text-align: right">305 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">385.45 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">3.21 K</td>
+    <td style="white-space: nowrap; text-align: right">311.91 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;10.65%</td>
+    <td style="white-space: nowrap; text-align: right">305.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">459.21 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap; text-align: right">2.15 K</td>
-    <td style="white-space: nowrap; text-align: right">464.23 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.37%</td>
-    <td style="white-space: nowrap; text-align: right">459.54 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">541.47 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.48 K</td>
+    <td style="white-space: nowrap; text-align: right">403.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;15.33%</td>
+    <td style="white-space: nowrap; text-align: right">381.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">660.67 &micro;s</td>
   </tr>
 
 </table>
@@ -234,26 +234,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode canonical</td>
-    <td style="white-space: nowrap;text-align: right">6.25 K</td>
+    <td style="white-space: nowrap;text-align: right">18.19 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse without validation</td>
-    <td style="white-space: nowrap; text-align: right">6.11 K</td>
-    <td style="white-space: nowrap; text-align: right">1.02x</td>
+    <td style="white-space: nowrap; text-align: right">12.38 K</td>
+    <td style="white-space: nowrap; text-align: right">1.47x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate</td>
-    <td style="white-space: nowrap; text-align: right">3.23 K</td>
-    <td style="white-space: nowrap; text-align: right">1.93x</td>
+    <td style="white-space: nowrap; text-align: right">3.21 K</td>
+    <td style="white-space: nowrap; text-align: right">5.67x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap; text-align: right">2.15 K</td>
-    <td style="white-space: nowrap; text-align: right">2.9x</td>
+    <td style="white-space: nowrap; text-align: right">2.48 K</td>
+    <td style="white-space: nowrap; text-align: right">7.35x</td>
   </tr>
 
 </table>
@@ -270,23 +270,23 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">encode canonical</td>
-    <td style="white-space: nowrap">356.45 KB</td>
+    <td style="white-space: nowrap">217.48 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">parse without validation</td>
-    <td style="white-space: nowrap">258.88 KB</td>
-    <td>0.73x</td>
+    <td style="white-space: nowrap">189.73 KB</td>
+    <td>0.87x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">validate</td>
     <td style="white-space: nowrap">711.98 KB</td>
-    <td>2.0x</td>
+    <td>3.27x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap">973.70 KB</td>
-    <td>2.73x</td>
+    <td style="white-space: nowrap">906.16 KB</td>
+    <td>4.17x</td>
   </tr>
 </table>
 
@@ -308,38 +308,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode canonical</td>
-    <td style="white-space: nowrap; text-align: right">621.06</td>
-    <td style="white-space: nowrap; text-align: right">1.61 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.64%</td>
-    <td style="white-space: nowrap; text-align: right">1.60 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.75 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.56 K</td>
+    <td style="white-space: nowrap; text-align: right">0.64 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.18%</td>
+    <td style="white-space: nowrap; text-align: right">0.62 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.91 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse without validation</td>
-    <td style="white-space: nowrap; text-align: right">603.83</td>
-    <td style="white-space: nowrap; text-align: right">1.66 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.75%</td>
-    <td style="white-space: nowrap; text-align: right">1.61 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.99 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.04 K</td>
+    <td style="white-space: nowrap; text-align: right">0.96 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;15.98%</td>
+    <td style="white-space: nowrap; text-align: right">0.89 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.39 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate</td>
-    <td style="white-space: nowrap; text-align: right">351.79</td>
-    <td style="white-space: nowrap; text-align: right">2.84 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;22.18%</td>
-    <td style="white-space: nowrap; text-align: right">2.51 ms</td>
-    <td style="white-space: nowrap; text-align: right">4.25 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.39 K</td>
+    <td style="white-space: nowrap; text-align: right">2.59 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.27%</td>
+    <td style="white-space: nowrap; text-align: right">2.55 ms</td>
+    <td style="white-space: nowrap; text-align: right">3.22 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap; text-align: right">244.94</td>
-    <td style="white-space: nowrap; text-align: right">4.08 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.56%</td>
-    <td style="white-space: nowrap; text-align: right">4.08 ms</td>
-    <td style="white-space: nowrap; text-align: right">4.37 ms</td>
+    <td style="white-space: nowrap; text-align: right">0.27 K</td>
+    <td style="white-space: nowrap; text-align: right">3.65 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.08%</td>
+    <td style="white-space: nowrap; text-align: right">3.50 ms</td>
+    <td style="white-space: nowrap; text-align: right">5.58 ms</td>
   </tr>
 
 </table>
@@ -354,26 +354,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode canonical</td>
-    <td style="white-space: nowrap;text-align: right">621.06</td>
+    <td style="white-space: nowrap;text-align: right">1.56 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse without validation</td>
-    <td style="white-space: nowrap; text-align: right">603.83</td>
-    <td style="white-space: nowrap; text-align: right">1.03x</td>
+    <td style="white-space: nowrap; text-align: right">1.04 K</td>
+    <td style="white-space: nowrap; text-align: right">1.49x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">validate</td>
-    <td style="white-space: nowrap; text-align: right">351.79</td>
-    <td style="white-space: nowrap; text-align: right">1.77x</td>
+    <td style="white-space: nowrap; text-align: right">0.39 K</td>
+    <td style="white-space: nowrap; text-align: right">4.02x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap; text-align: right">244.94</td>
-    <td style="white-space: nowrap; text-align: right">2.54x</td>
+    <td style="white-space: nowrap; text-align: right">0.27 K</td>
+    <td style="white-space: nowrap; text-align: right">5.67x</td>
   </tr>
 
 </table>
@@ -390,22 +390,22 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">encode canonical</td>
-    <td style="white-space: nowrap">3.40 MB</td>
+    <td style="white-space: nowrap">2.08 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">parse without validation</td>
-    <td style="white-space: nowrap">2.48 MB</td>
-    <td>0.73x</td>
+    <td style="white-space: nowrap">1.82 MB</td>
+    <td>0.88x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">validate</td>
     <td style="white-space: nowrap">6.56 MB</td>
-    <td>1.93x</td>
+    <td>3.16x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">parse and validate</td>
-    <td style="white-space: nowrap">9.05 MB</td>
-    <td>2.66x</td>
+    <td style="white-space: nowrap">8.39 MB</td>
+    <td>4.04x</td>
   </tr>
 </table>

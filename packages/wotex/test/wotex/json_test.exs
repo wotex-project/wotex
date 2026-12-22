@@ -84,6 +84,49 @@ defmodule Wotex.JSONTest do
     assert Jason.decode!(encoded) == value
   end
 
+  test "canonical strings and keys match the JSON encoder for every escape boundary" do
+    codepoints =
+      Enum.concat([0..0x2FF, 0x2000..0x20FF, 0xD7F0..0xD7FF, 0xE000..0xE00F, 0xFFF0..0x1000F])
+
+    for codepoint <- codepoints,
+        text <- [<<codepoint::utf8>>, <<"a", codepoint::utf8, "b">>] do
+      quoted = Jason.encode!(text)
+      assert JSON.encode(text) == {:ok, quoted}
+      assert JSON.encode(%{text => [text]}) == {:ok, "{" <> quoted <> ":[" <> quoted <> "]}"}
+    end
+  end
+
+  test "canonical objects sort keys by bytes across the small and large map layouts" do
+    for count <- [0, 1, 2, 32, 33, 200] do
+      keys = for index <- 1..count//1, do: "k#{index}"
+      members = Enum.map_join(Enum.sort(keys), ",", &~s("#{&1}":-1))
+      assert JSON.encode(Map.new(keys, &{&1, -1})) == {:ok, "{" <> members <> "}"}
+    end
+  end
+
+  test "every failure reports its escaped location inside nested members and items" do
+    nest = fn value -> %{"a/b" => [0, %{"m~n" => value}]} end
+    path = "/a~1b/1/m~0n"
+
+    for {value, options, code, location} <- [
+          {self(), [], :invalid_json_value, path},
+          {[1 | 2], [], :invalid_json_value, path},
+          {<<255>>, [], :invalid_string, path},
+          {%{7 => 1}, [], :non_string_key, path},
+          {[], [max_depth: 3], :depth_limit_exceeded, path},
+          {1, [max_nodes: 4], :node_limit_exceeded, path},
+          {[1, 2, 3], [max_collection_size: 2], :collection_limit_exceeded, path},
+          {"12345", [max_string_bytes: 4], :string_limit_exceeded, path},
+          {"12345", [max_bytes: 10], :byte_limit_exceeded, path}
+        ] do
+      assert {:error, %Error{code: ^code, path: ^location}} = JSON.validate(nest.(value), options)
+    end
+
+    source = ~s({"a/b":[0,{"m~n":{"k":1,"k":2}}]})
+    assert {:error, %Error{code: :duplicate_member, path: path}} = JSON.decode(source)
+    assert path == "/a~1b/1/m~0n/k"
+  end
+
   test "escapes JSON Pointer path segments" do
     assert JSON.pointer_segment("a~/b") == "a~0~1b"
   end

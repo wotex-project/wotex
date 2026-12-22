@@ -109,7 +109,7 @@ defmodule Wotex.JSON do
   end
 
   defp initial_state(%Limits{} = limits) do
-    %{limits: limits, depth: 0, nodes: 0, bytes: 0, path: "/"}
+    %{limits: limits, depth: 0, nodes: 0, bytes: 0, path: []}
   end
 
   defp preflight(json, %Limits{} = limits) do
@@ -218,7 +218,7 @@ defmodule Wotex.JSON do
           :duplicate_member,
           :parse,
           "JSON object member is duplicated",
-          join(parent.path, key)
+          pointer([key | parent.path])
         )}}
     else
       case normalize(child, child_state(parent, acc_state, key)) do
@@ -267,7 +267,8 @@ defmodule Wotex.JSON do
   end
 
   defp walk(_, %{path: path}) do
-    {:error, Error.new(:invalid_json_value, :value, "Value cannot be represented in JSON", path)}
+    {:error,
+     Error.new(:invalid_json_value, :value, "Value cannot be represented in JSON", pointer(path))}
   end
 
   defp walk_list([], acc_state, _, _), do: {:ok, acc_state}
@@ -281,7 +282,12 @@ defmodule Wotex.JSON do
 
   defp walk_list(_, _, parent, _) do
     {:error,
-     Error.new(:invalid_json_value, :value, "JSON arrays must be proper lists", parent.path)}
+     Error.new(
+       :invalid_json_value,
+       :value,
+       "JSON arrays must be proper lists",
+       pointer(parent.path)
+     )}
   end
 
   defp walk_member({key, child}, {:ok, acc_state}, parent) when is_binary(key) do
@@ -297,9 +303,13 @@ defmodule Wotex.JSON do
   defp walk_member({key, _}, _, parent) do
     {:halt,
      {:error,
-      Error.new(:non_string_key, :value, "JSON object keys must be strings", parent.path, %{
-        key: inspect(key, limit: 10, printable_limit: 40)
-      })}}
+      Error.new(
+        :non_string_key,
+        :value,
+        "JSON object keys must be strings",
+        pointer(parent.path),
+        %{key: inspect(key, limit: 10, printable_limit: 40)}
+      )}}
   end
 
   defp check_collection(size, %{limits: %{max_collection_size: max}, path: path})
@@ -309,7 +319,7 @@ defmodule Wotex.JSON do
        :collection_limit_exceeded,
        :value,
        "JSON container exceeds the configured member limit",
-       path,
+       pointer(path),
        %{max_collection_size: max}
      )}
   end
@@ -325,7 +335,7 @@ defmodule Wotex.JSON do
          :byte_limit_exceeded,
          :value,
          "JSON string payload exceeds the configured byte limit",
-         path,
+         pointer(path),
          %{
            max_bytes: max_bytes
          }
@@ -339,7 +349,12 @@ defmodule Wotex.JSON do
     cond do
       not String.valid?(value) ->
         {:error,
-         Error.new(:invalid_string, :value, "JSON strings must contain valid UTF-8", state.path)}
+         Error.new(
+           :invalid_string,
+           :value,
+           "JSON strings must contain valid UTF-8",
+           pointer(state.path)
+         )}
 
       byte_size(value) > state.limits.max_string_bytes ->
         {:error, string_limit(state.path, state.limits.max_string_bytes)}
@@ -350,9 +365,13 @@ defmodule Wotex.JSON do
   end
 
   defp node_limit(path, max_nodes) do
-    Error.new(:node_limit_exceeded, :value, "JSON value exceeds the configured node limit", path, %{
-      max_nodes: max_nodes
-    })
+    Error.new(
+      :node_limit_exceeded,
+      :value,
+      "JSON value exceeds the configured node limit",
+      pointer(path),
+      %{max_nodes: max_nodes}
+    )
   end
 
   defp depth_limit(path, max_depth) do
@@ -360,7 +379,7 @@ defmodule Wotex.JSON do
       :depth_limit_exceeded,
       :value,
       "JSON value exceeds the configured nesting depth",
-      path,
+      pointer(path),
       %{
         max_depth: max_depth
       }
@@ -372,7 +391,7 @@ defmodule Wotex.JSON do
       :string_limit_exceeded,
       :value,
       "JSON string exceeds the configured byte limit",
-      path,
+      pointer(path),
       %{
         max_string_bytes: max_string_bytes
       }
@@ -380,27 +399,42 @@ defmodule Wotex.JSON do
   end
 
   defp encode_value(value) when is_map(value) do
-    encoded_entries =
-      value
-      |> Enum.sort_by(fn {key, _} -> key end)
-      |> Enum.map(fn {key, child} ->
-        [Jason.encode_to_iodata!(key), ?:, encode_value(child)]
-      end)
-
-    [?{, Enum.intersperse(encoded_entries, ?,), ?}]
+    members = List.keysort(Map.to_list(value), 0)
+    [?{, encode_members(members), ?}]
   end
 
-  defp encode_value(value) when is_list(value) do
-    encoded_entries = Enum.map(value, &encode_value/1)
-
-    [?[, Enum.intersperse(encoded_entries, ?,), ?]]
-  end
-
+  defp encode_value(value) when is_list(value), do: [?[, encode_items(value), ?]]
+  defp encode_value(value) when is_binary(value), do: encode_string(value)
+  defp encode_value(value) when is_integer(value), do: Integer.to_string(value)
   defp encode_value(value), do: Jason.encode_to_iodata!(value)
 
-  defp child_state(parent, acc_state, segment) do
-    %{acc_state | depth: parent.depth + 1, path: join(parent.path, segment)}
+  defp encode_members([]), do: []
+  defp encode_members([member]), do: encode_member(member)
+  defp encode_members([member | rest]), do: [encode_member(member), ?, | encode_members(rest)]
+
+  defp encode_member({key, child}), do: [encode_string(key), ?: | encode_value(child)]
+
+  defp encode_items([]), do: []
+  defp encode_items([item]), do: encode_value(item)
+  defp encode_items([item | rest]), do: [encode_value(item), ?, | encode_items(rest)]
+
+  # Validation has already established UTF-8, so a string without a quote,
+  # backslash or control character is its own JSON text.
+  defp encode_string(value) do
+    if verbatim?(value), do: [?", value, ?"], else: Jason.encode_to_iodata!(value)
   end
+
+  defp verbatim?(<<byte, rest::binary>>) when byte >= 0x20 and byte != ?" and byte != ?\\,
+    do: verbatim?(rest)
+
+  defp verbatim?(rest), do: rest == <<>>
+
+  defp child_state(parent, acc_state, segment) do
+    %{acc_state | depth: parent.depth + 1, path: [segment | parent.path]}
+  end
+
+  # Segments stay unescaped and innermost first; only a failure needs their text.
+  defp pointer(segments), do: List.foldr(segments, "/", &join(&2, &1))
 
   defp join("/", segment), do: "/" <> pointer_segment(to_string(segment))
   defp join(path, segment), do: path <> "/" <> pointer_segment(to_string(segment))

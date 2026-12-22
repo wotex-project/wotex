@@ -67,21 +67,21 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap; text-align: right">122.11 K</td>
-    <td style="white-space: nowrap; text-align: right">8.19 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;29.07%</td>
-    <td style="white-space: nowrap; text-align: right">7.83 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">18 &micro;s</td>
+    <td style="white-space: nowrap">encode with sorted keys</td>
+    <td style="white-space: nowrap; text-align: right">280.95 K</td>
+    <td style="white-space: nowrap; text-align: right">3.56 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;168.80%</td>
+    <td style="white-space: nowrap; text-align: right">3.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">6.33 &micro;s</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">encode with sorted keys</td>
-    <td style="white-space: nowrap; text-align: right">118.94 K</td>
-    <td style="white-space: nowrap; text-align: right">8.41 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;21.64%</td>
-    <td style="white-space: nowrap; text-align: right">8.04 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">17.46 &micro;s</td>
+    <td style="white-space: nowrap">decode with default limits</td>
+    <td style="white-space: nowrap; text-align: right">211.44 K</td>
+    <td style="white-space: nowrap; text-align: right">4.73 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;106.77%</td>
+    <td style="white-space: nowrap; text-align: right">4.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">8.21 &micro;s</td>
   </tr>
 
 </table>
@@ -95,15 +95,15 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap;text-align: right">122.11 K</td>
+    <td style="white-space: nowrap">encode with sorted keys</td>
+    <td style="white-space: nowrap;text-align: right">280.95 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">encode with sorted keys</td>
-    <td style="white-space: nowrap; text-align: right">118.94 K</td>
-    <td style="white-space: nowrap; text-align: right">1.03x</td>
+    <td style="white-space: nowrap">decode with default limits</td>
+    <td style="white-space: nowrap; text-align: right">211.44 K</td>
+    <td style="white-space: nowrap; text-align: right">1.33x</td>
   </tr>
 
 </table>
@@ -119,14 +119,14 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap">14.25 KB</td>
+    <td style="white-space: nowrap">encode with sorted keys</td>
+    <td style="white-space: nowrap">12.88 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">encode with sorted keys</td>
-    <td style="white-space: nowrap">20.60 KB</td>
-    <td>1.45x</td>
+    <td style="white-space: nowrap">decode with default limits</td>
+    <td style="white-space: nowrap">10.73 KB</td>
+    <td>0.83x</td>
   </tr>
 </table>
 
@@ -148,20 +148,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode with sorted keys</td>
-    <td style="white-space: nowrap; text-align: right">6.40 K</td>
-    <td style="white-space: nowrap; text-align: right">156.22 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;7.73%</td>
-    <td style="white-space: nowrap; text-align: right">153.96 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">198.53 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">17.56 K</td>
+    <td style="white-space: nowrap; text-align: right">56.93 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;19.40%</td>
+    <td style="white-space: nowrap; text-align: right">54.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">97.55 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap; text-align: right">6.20 K</td>
-    <td style="white-space: nowrap; text-align: right">161.28 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;9.58%</td>
-    <td style="white-space: nowrap; text-align: right">158.04 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">229.00 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">12.39 K</td>
+    <td style="white-space: nowrap; text-align: right">80.71 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;18.69%</td>
+    <td style="white-space: nowrap; text-align: right">75.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">143.98 &micro;s</td>
   </tr>
 
 </table>
@@ -176,14 +176,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode with sorted keys</td>
-    <td style="white-space: nowrap;text-align: right">6.40 K</td>
+    <td style="white-space: nowrap;text-align: right">17.56 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap; text-align: right">6.20 K</td>
-    <td style="white-space: nowrap; text-align: right">1.03x</td>
+    <td style="white-space: nowrap; text-align: right">12.39 K</td>
+    <td style="white-space: nowrap; text-align: right">1.42x</td>
   </tr>
 
 </table>
@@ -200,13 +200,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">encode with sorted keys</td>
-    <td style="white-space: nowrap">356.26 KB</td>
+    <td style="white-space: nowrap">217.47 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap">258.77 KB</td>
-    <td>0.73x</td>
+    <td style="white-space: nowrap">189.66 KB</td>
+    <td>0.87x</td>
   </tr>
 </table>
 
@@ -228,20 +228,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">encode with sorted keys</td>
-    <td style="white-space: nowrap; text-align: right">625.87</td>
-    <td style="white-space: nowrap; text-align: right">1.60 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.72%</td>
-    <td style="white-space: nowrap; text-align: right">1.59 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.83 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.49 K</td>
+    <td style="white-space: nowrap; text-align: right">669.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.58%</td>
+    <td style="white-space: nowrap; text-align: right">639.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">911.44 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap; text-align: right">623.82</td>
-    <td style="white-space: nowrap; text-align: right">1.60 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.32%</td>
-    <td style="white-space: nowrap; text-align: right">1.58 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.82 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.10 K</td>
+    <td style="white-space: nowrap; text-align: right">911.98 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;14.52%</td>
+    <td style="white-space: nowrap; text-align: right">871.10 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1213.39 &micro;s</td>
   </tr>
 
 </table>
@@ -256,14 +256,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">encode with sorted keys</td>
-    <td style="white-space: nowrap;text-align: right">625.87</td>
+    <td style="white-space: nowrap;text-align: right">1.49 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap; text-align: right">623.82</td>
-    <td style="white-space: nowrap; text-align: right">1.0x</td>
+    <td style="white-space: nowrap; text-align: right">1.10 K</td>
+    <td style="white-space: nowrap; text-align: right">1.36x</td>
   </tr>
 
 </table>
@@ -280,12 +280,12 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">encode with sorted keys</td>
-    <td style="white-space: nowrap">3.40 MB</td>
+    <td style="white-space: nowrap">2.08 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap">2.48 MB</td>
-    <td>0.73x</td>
+    <td style="white-space: nowrap">1.82 MB</td>
+    <td>0.88x</td>
   </tr>
 </table>
