@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.13.10. Its explicit cohort contains all twenty-one registered packages, each
+0.13.11. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 

@@ -1,7 +1,14 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.10. Contract: accepted. Implementation status:
+Specification version: 0.13.11. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.13.11 makes wide tables reachable from the keyboard. While an
+article table scrolls sideways, it takes one tab stop with a visible
+focus outline and scrolls with the arrow keys. A table that fits takes
+none. Recheck when the page or table changes size, but keep the tab stop
+until a focused table loses focus. With scripting disabled, browsers
+decide whether a scrolling table accepts focus.
 
 Version 0.13.10 extends the publication pixel rule from Copy buttons
 to every visible box with a four-pixel radius. Chromium can round these

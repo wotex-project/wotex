@@ -240,10 +240,19 @@ defmodule WotexLabWorkbench.Documentation.BrowserFixture do
 
     blocks = [
       code("elixir", "def read do\n  \"#{long_name}\"\nend"),
-      code("mermaid", "flowchart LR\n  A[Input] --> B[#{long_name}]")
+      code("mermaid", "flowchart LR\n  A[Input] --> B[#{long_name}]"),
+      # Cell padding alone makes this wider than a 320-pixel page.
+      table([Enum.map(1..12, &"Run #{&1}"), Enum.map(1..12, &"#{&1} passed")]),
+      table([["Port", "State"], ["1", "ready"]])
     ]
 
     Map.update!(guide, "ast", &(&1 ++ blocks))
+  end
+
+  defp table([header | rows]) do
+    head = node("tr", Enum.map(header, &node("th", [&1])))
+    body = for row <- rows, do: node("tr", Enum.map(row, &node("td", [&1])))
+    node("table", [node("thead", [head]), node("tbody", body)])
   end
 
   defp code(language, text) do

@@ -1005,6 +1005,69 @@ defmodule WotexLabWorkbenchWeb.E2E.DocumentationTest do
     end
   end
 
+  test "a table accepts keyboard focus only while its columns scroll", ctx do
+    for {kind, origin} <- ctx.origins do
+      command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 800}})
+
+      conn =
+        ctx.conn
+        |> visit(origin <> "/docs/start/examples/")
+        |> assert_has("article table[tabindex='0']", count: 1)
+
+      assert value(conn, """
+             Array.from(document.querySelectorAll('article table'), table =>
+               [table.scrollWidth > table.clientWidth, table.getAttribute('tabindex')])
+             """) == [[true, "0"], [false, nil]]
+
+      BrowserAccessibility.audit(conn, {kind, :wide_table})
+
+      # Reach the table from the control before it, as a keyboard reader would.
+      value(conn, """
+      Array.from(document.querySelectorAll('article button'))
+        .filter(button => button.getClientRects().length).at(-1).focus()
+      """)
+
+      key(conn, "Tab")
+      assert_focus(conn, "article table[tabindex='0']")
+
+      assert value(conn, """
+             (() => {
+               const {outlineStyle, outlineWidth} = getComputedStyle(document.activeElement)
+               return [outlineStyle, outlineWidth]
+             })()
+             """) == ["solid", "2px"]
+
+      # WebKit scrolls only while a key is down, so an instant press moves nothing.
+      command(conn.page_id, :keyboard_press, %{key: "ArrowRight", delay: 200})
+
+      assert value(conn, """
+             new Promise(resolve => {
+               const table = document.activeElement
+               const deadline = performance.now() + 3000
+               const check = () => {
+                 if (table.scrollLeft > 0 || performance.now() > deadline) {
+                   resolve(table.scrollLeft > 0)
+                 } else {
+                   requestAnimationFrame(check)
+                 }
+               }
+               check()
+             })
+             """)
+
+      # Widening the page must not take focus away from the reader.
+      command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 1280, height: 800}})
+      settle(conn)
+      assert_focus(conn, "article table[tabindex='0']")
+      key(conn, "Tab")
+      assert_has(conn, "article table[tabindex]", count: 0)
+
+      command(conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 800}})
+      assert_has(conn, "article table[tabindex='0']", count: 1)
+      assert_clean_browser()
+    end
+  end
+
   test "search keeps the active title and edits in view at a 320 by 225 viewport", ctx do
     count = Sessions.count()
     command(ctx.conn.page_id, :set_viewport_size, %{viewport_size: %{width: 320, height: 225}})

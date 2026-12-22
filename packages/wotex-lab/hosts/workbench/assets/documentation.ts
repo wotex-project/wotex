@@ -1,4 +1,5 @@
 import { mountResultOptions } from "$lib/documentation-search.ts"
+import { mountTables } from "$lib/documentation-table.ts"
 
 const catalogueStatus = (query: string, count: number) => {
   if (!query) {
@@ -269,6 +270,7 @@ const mountReader = () => {
   const abort = new AbortController()
   mountReaderFocus(root, abort.signal)
   mountResultOptions(root, abort.signal)
+  mountTables(root, abort.signal)
   let catalogueSource: HTMLElement | null = null
 
   const theme = () => {

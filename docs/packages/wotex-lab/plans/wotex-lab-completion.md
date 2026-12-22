@@ -1,7 +1,11 @@
 # Wotex Lab completion contract
 
-Plan version: 1.44.33. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.44.34. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
+
+Version 1.44.34 adds keyboard access to wide tables to WLB-C14. Check
+the tab stop, outline and scrolling in both readers at 320 pixels, and
+that a table that fits takes no tab stop.
 
 Version 1.44.33 compares every visible rounded box in the WLB-C14
 publication checks. Allow one RGB level only at matching four-pixel
