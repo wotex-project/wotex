@@ -66,7 +66,7 @@ defmodule Wotex.Streams.WebRTC do
           required(<<_::40, _::_*8>>) =>
             reference_map() | nonempty_list(<<_::32, _::_*8>> | reference_map())
         }
-  @typedoc "Consumer callbacks for current observations and exact local release."
+  @typedoc "Your functions for the state of the connection and for freeing a buffer."
   @type ports :: %{
           observe: (pid(), String.t() -> {:ok, map(), integer()} | :error),
           release: (String.t(), Wotex.Streams.Binding.context() -> :ok | :error)

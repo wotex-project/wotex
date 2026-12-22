@@ -21,7 +21,7 @@ defmodule Wotex.Streams do
 
   @version Mix.Project.config()[:version]
 
-  @typedoc "A closed map with a code string and a redacted path of field names and indexes."
+  @typedoc "An error, with a code and the path to the wrong field."
   @type error :: %{optional(<<_::32>>) => String.t() | [String.t() | non_neg_integer()]}
 
   @doc "The package version."

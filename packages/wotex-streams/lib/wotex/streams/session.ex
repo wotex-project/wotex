@@ -38,7 +38,7 @@ defmodule Wotex.Streams.Session do
 
   @type reply :: :ok | {:ok, map()} | {:error, Wotex.Streams.error()}
 
-  @doc "Returns a temporary child specification for one explicitly configured session."
+  @doc "Returns a child specification for one session. It is not restarted."
   @spec child_spec(term()) :: Supervisor.child_spec()
   def child_spec(options) do
     %{
@@ -74,7 +74,7 @@ defmodule Wotex.Streams.Session do
   @spec control(term(), term()) :: reply()
   def control(pid, original), do: submit(pid, :control, original)
 
-  @doc "Offers an incoming frame against finite stream and session credit."
+  @doc "Gives an incoming frame to the session, if there is room."
   @spec ingest(term(), term()) :: reply()
   def ingest(pid, frame), do: submit(pid, :receive, frame)
 
@@ -82,7 +82,7 @@ defmodule Wotex.Streams.Session do
   @spec send_frame(term(), term()) :: reply()
   def send_frame(pid, frame), do: submit(pid, :send, frame)
 
-  @doc "Releases the exact delivery token once the receiver has freed its buffer."
+  @doc "Says that the receiver is done with a frame, so that its room is free again."
   @spec release(term(), term()) :: reply()
   def release(pid, token), do: submit(pid, :release, token)
 

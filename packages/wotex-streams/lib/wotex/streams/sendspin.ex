@@ -65,7 +65,9 @@ defmodule Wotex.Streams.Sendspin do
           required(<<_::40, _::_*8>>) =>
             reference_map() | nonempty_list(<<_::32, _::_*8>> | reference_map())
         }
-  @typedoc "Current peer evidence, player clock projection and local release."
+  @typedoc """
+  Your functions for the state of the other side, the clock of the player, and freeing a buffer.
+  """
   @type ports :: %{
           observe: (pid(), String.t() -> {:ok, map(), integer()} | :error),
           project: (pid(), String.t(), non_neg_integer() ->
@@ -73,7 +75,7 @@ defmodule Wotex.Streams.Sendspin do
           release: (String.t(), Wotex.Streams.Binding.context() -> :ok | :error)
         }
 
-  @doc "Returns the registration for comparison with an independently retained pin."
+  @doc "Returns the registration, to compare it with the one that you saved."
   @spec registration() :: registration()
   def registration, do: @registration
 

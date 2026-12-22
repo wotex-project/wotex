@@ -7,7 +7,7 @@ defmodule Wotex.Streams.Descriptor do
 
   alias Wotex.Streams.Schema
 
-  @doc "Returns a validated descriptor without opening or resolving its custody reference."
+  @doc "Checks a descriptor. The stream is not opened."
   @spec new(term(), term()) :: {:ok, map()} | {:error, Wotex.Streams.error()}
   def new(value, limits), do: Schema.validate("descriptor", value, limits)
 end

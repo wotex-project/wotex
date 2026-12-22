@@ -7,7 +7,7 @@ defmodule Wotex.Streams.Status do
   """
   alias Wotex.Streams.{Descriptor, Schema}
 
-  @doc "Returns the supplied snapshot after checking its structure and descriptor basis."
+  @doc "Checks a status and that it belongs to the descriptor."
   @spec new(term(), term(), term()) :: {:ok, map()} | {:error, Wotex.Streams.error()}
   def new(value, descriptor, limits) do
     with {:ok, d} <- Descriptor.new(descriptor, limits),

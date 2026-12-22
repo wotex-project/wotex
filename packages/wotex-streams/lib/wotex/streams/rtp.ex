@@ -55,7 +55,7 @@ defmodule Wotex.Streams.RTP do
   @rate @rules["timing_contract"]["rate"]
   @maximum @rules["resource_contract"]["max_payload_bytes"]
 
-  @typedoc "A versioned reference with a scheme-qualified identifier and SHA-256 digest."
+  @typedoc "A reference with a version, an ID with its scheme, and a SHA-256."
   @type reference_map :: %{required(<<_::16, _::_*8>>) => <<_::40, _::_*8>>}
   @typedoc "Closed registration containing exact references and nonempty sets."
   @type registration :: %{
@@ -63,7 +63,7 @@ defmodule Wotex.Streams.RTP do
             reference_map() | nonempty_list(<<_::32, _::_*8>> | reference_map())
         }
 
-  @doc "Returns exact public references for comparison with the consumer's pinned registration."
+  @doc "Returns the registration, to compare it with the one that you saved."
   @spec registration() :: registration()
   def registration, do: @registration
 

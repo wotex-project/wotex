@@ -29,7 +29,7 @@ defmodule Wotex.Streams.Binding do
   @callback send_frame(term(), map(), context()) :: {:ok, non_neg_integer()} | failure()
   @doc "Returns an original-correlated result for one admitted transition."
   @callback control(term(), map(), context()) :: {:ok, map()} | failure()
-  @doc "Reports current delivery and remote tail evidence."
+  @doc "Returns how much was delivered and what the other side still has."
   @callback status(term(), context()) :: {:ok, map()} | failure()
   @doc "Releases local resources and returns the correlated close result."
   @callback close(term(), context()) :: {:ok, map()} | failure()
