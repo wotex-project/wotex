@@ -1,19 +1,12 @@
 defmodule WotexContinuum.Manifest do
   @moduledoc """
-  Immutable composition manifest for one continuum artifact.
+  Says what an artifact is, what it needs and where it can run.
 
-  A manifest binds an artifact digest to schema requirements, supported
-  deployment modes, declared capabilities, and extension data. Construction
-  checks capability uniqueness and mode consistency; compatibility evaluation
-  compares the embedded requirements with consumer declarations.
+  It combines a `WotexContinuum.Artifact` with its requirements, capabilities and the places where it
+  can run. `compatible_with?/3` compares the requirements with what you have, and returns
+  everything that does not fit.
 
-  The manifest describes composition. It does not load code, grant capability,
-  choose a provider, or start supervision.
-
-  `compatible_with?/3` delegates the declared requirement comparison to
-  `WotexContinuum.Compatibility` and returns its complete mismatch set.
-  Serialization retains extensions but never turns their keys into atoms, which
-  keeps a received manifest within the data boundary.
+  Reading a manifest does not load or start anything.
   """
 
   @behaviour WotexContinuum.Value

@@ -1,19 +1,11 @@
 defmodule WotexContinuum.Compatibility do
   @moduledoc """
-  Pure schema and capability requirements for continuum composition.
+  Checks whether versions and capabilities fit what you need.
 
-  The evaluator compares one schema version and a set of declared capabilities
-  against the complete requirement set. It returns every mismatch in stable
-  order so consumers can explain why composition failed instead of hiding
-  detail behind a boolean.
+  `evaluate/3` returns *everything* that does not fit, always in the same order, so you can show a
+  complete explanation. What to do about it is your decision.
 
-  Compatibility proves declared version relationships only. It does not prove
-  conformance, trust, availability, or permission.
-
-  Requirements are normalized during construction and evaluated by
-  `evaluate/3` against an explicit schema version and capability collection.
-  The stable mismatch values are suitable for evidence and user interfaces;
-  consumers, rather than this module, decide whether a mismatch blocks work.
+  It compares what others say about themselves. It does not test anything.
   """
 
   @behaviour WotexContinuum.Value

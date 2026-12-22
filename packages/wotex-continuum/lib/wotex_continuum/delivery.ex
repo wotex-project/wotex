@@ -1,24 +1,14 @@
 defmodule WotexContinuum.Delivery do
   @moduledoc """
-  A data-only snapshot of delivery progress for another continuum value.
+  Says how far a message is on its way.
 
-  Delivery binds an item to source, destination, attempt, status, timestamps,
-  and optional failure. Cross-field validation prevents impossible
-  combinations such as acknowledgement without an acknowledgement time.
+  It has the message, sender, receiver, attempt, status and times. A confirmed delivery needs the time
+  of the confirmation, which cannot be before the time of sending. A failed one needs a
+  `WotexContinuum.Failure`.
 
-  The value does not enqueue, transmit, retry, or acknowledge anything.
-
-  `from_map/1` validates identifiers, endpoints, attempt and optional sequence,
-  normalized timestamps, status-specific failure data, and extension terms. An
-  acknowledged delivery requires an acknowledgment time; a failed delivery
-  requires `WotexContinuum.Failure`; other states exclude contradictory fields.
-  The acknowledgment time cannot precede emission. `to_map/1` preserves these
-  facts in the common continuum envelope.
-
-  Each value is a snapshot for one item and attempt. A later observation may be
-  represented by another value, but this module owns no mutable delivery log or
-  retry counter. Status describes reported progress and is not proof of a
-  downstream application effect.
+  The status is `:pending`, `:in_flight`, `:delivered`, `:acknowledged`, `:failed` or `:unknown`. Make a
+  new value for each change. Sending, trying again and storing are up to you. Delivered does
+  not mean that the receiver did something with it.
   """
 
   @behaviour WotexContinuum.Value

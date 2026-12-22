@@ -1,25 +1,11 @@
 defmodule WotexContinuum.Capability do
   @moduledoc """
-  A mechanical declaration of operations available in deployment modes.
+  Says what an artifact can do, where it can run and what it needs from the network.
 
-  A capability names its versioned operation set, supported modes, network
-  requirement, and degradation behavior. Manifests use these declarations for
-  deterministic compatibility checks before composition.
+  It has a name and version, the operations, the places where it can run and what happens when the
+  network is gone. `WotexContinuum.Compatibility` compares this with what you need.
 
-  Declaration is descriptive, not authoritative: it grants no permission and
-  invokes no operation.
-
-  `from_map/1` validates the capability identifier and semantic version, a
-  unique operation list, which may be empty, supported deployment modes, required network class,
-  degradation behavior, and namespaced extensions. `to_map/1` emits the common
-  continuum envelope with deterministic string representations of enumerated
-  values.
-
-  Compatibility compares these declarations with explicit requirements. It
-  does not inspect a module, start a provider, test an operation, or infer
-  authorization. The consumer remains responsible for establishing that a
-  concrete implementation matches the declaration and for enforcing its
-  network and degradation policy.
+  It is a statement of the author. Test yourself whether it is true.
   """
 
   @behaviour WotexContinuum.Value

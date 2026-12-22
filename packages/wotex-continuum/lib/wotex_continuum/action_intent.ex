@@ -1,19 +1,12 @@
 defmodule WotexContinuum.ActionIntent do
   @moduledoc """
-  A portable, data-only request to invoke a Thing Action.
+  Asks to invoke an Action, in a message that can wait in a queue.
 
-  The value binds the Action name and input to a Thing, idempotency key,
-  execution scope, request time, optional requester, and evidence references.
-  It is suitable for durable queues and disconnected transfer because all
-  authority-relevant context travels with the request.
+  It has the Thing and Action, the input, who asks, when, where it must run and references to
+  evidence. The receiver has everything that it needs to decide, also without a connection.
 
-  Construction validates the envelope; it does not authorize, schedule, dedupe,
-  or dispatch the Action. Those decisions remain with the consumer.
-
-  `from_map/1` admits either the public struct or its string-keyed wire form,
-  while `to_map/1` emits the versioned representation used by
-  `WotexContinuum.Codec`. The idempotency key identifies a request but does not
-  itself provide exactly-once execution.
+  The receiver must check whether the Action is allowed. The idempotency key helps to recognise the
+  same message twice; you must store the keys yourself to prevent doing it twice.
   """
 
   @behaviour WotexContinuum.Value

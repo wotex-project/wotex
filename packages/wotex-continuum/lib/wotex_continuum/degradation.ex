@@ -1,18 +1,11 @@
 defmodule WotexContinuum.Degradation do
   @moduledoc """
-  A typed report that a subject is reduced or unavailable.
+  Says that something works only partly, or not at all.
 
-  The report names affected capabilities, reason codes, onset time,
-  recoverability, optional evidence, and the declared degradation level. It can
-  cross disconnected boundaries without requiring a shared process or log.
+  It names what is affected, why, since when and whether it can recover. The level `:none` cannot
+  have affected parts or reasons; the other levels must have both.
 
-  The value reports consumer-supplied state; it does not monitor health or
-  change runtime behavior itself.
-
-  Cross-field validation prevents a `:none` report from carrying affected
-  capabilities or reasons and requires reduced or unavailable reports to name
-  both. `to_map/1` preserves the admitted evidence and extensions for transport
-  without promoting the report to a health authority.
+  You decide when to send this. The package does not watch anything.
   """
 
   @behaviour WotexContinuum.Value

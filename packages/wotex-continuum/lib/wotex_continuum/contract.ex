@@ -1,18 +1,10 @@
 defmodule WotexContinuum.Contract do
   @moduledoc """
-  Shared envelope validation for typed continuum values.
+  Checks the `kind` and `schema_version` that every message has.
 
-  Value constructors use `envelope/2` to supply absent kind and schema-version
-  fields, then `normalize/3` to admit only declared atom or string keys. An
-  explicit wrong kind, duplicate key spelling, malformed semantic version, or
-  version unequal to the current contract returns `WotexContinuum.Error`.
-  Existing envelope fields are preserved for validation rather than silently
-  replaced.
-
-  This implementation helper validates wire identity. The owning value module
-  validates its payload and cross-field relationships. `base/1` constructs the
-  current envelope for serialization; it does not register a kind, authorize an
-  interaction, or migrate an older schema.
+  This is an internal helper of the message modules. If one of them is missing in a map that you
+  made yourself, it is filled in. If one is wrong, it is an error and never corrected. Older versions
+  are not converted.
 
   ## Examples
 

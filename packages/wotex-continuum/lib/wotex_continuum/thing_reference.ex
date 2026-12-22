@@ -1,21 +1,11 @@
 defmodule WotexContinuum.ThingReference do
   @moduledoc """
-  Cross-checks a continuum value's Thing reference against a validated Thing
-  Description from the Wotex core.
+  Checks that a message is about the Thing in a Thing Description.
 
-  The helper delegates Thing Description meaning to the core and performs no
-  resolution, authorization, or interaction.
+  `validate/2` compares the `thing_id` of the message with the `id` of a `Wotex.ThingDescription`. It
+  returns an error if they differ or one is missing.
 
-  `validate/2` first validates the supplied `Wotex.ThingDescription`, requires
-  its identifier, and compares that identifier exactly with the continuum
-  value's `thing_id`. A missing reference, invalid Thing Description, or
-  mismatch returns a structured `WotexContinuum.Error` at the relevant path.
-
-  Equality confirms only that two explicit references agree. The function does
-  not retrieve the Thing Description, establish that it is current, verify an
-  external signature, or grant authority over the described Thing. The Wotex
-  core continues to own Thing Description parsing and semantics; continuum
-  values retain only their project-defined reference.
+  It does not check whether the Thing Description is the newest one or who made it.
   """
 
   alias WotexContinuum.Error

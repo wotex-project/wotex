@@ -1,19 +1,12 @@
 defmodule WotexContinuum.Mode do
   @moduledoc """
-  Deployment placement paired with observed upstream connectivity.
+  Says where something runs and whether it has a connection.
 
-  Placement and connectivity are separate because connected on-premises or
-  hybrid systems can become intermittent, while air-gapped placement must
-  remain disconnected. The explicit value lets other contracts describe
-  degradation and lifecycle without consulting global configuration.
+  These are separate, because a system in your own building can lose its connection for a while.
+  `deployments/0` and `connectivity_states/0` list the choices. An `:air_gapped` system must be
+  `:disconnected`.
 
-  Mode reports where execution occurs; it does not select a provider or
-  establish a network connection.
-
-  Construction admits only the enumerations returned by `deployments/0` and
-  `connectivity_states/0`. It additionally requires `:air_gapped` deployment to
-  be `:disconnected`, preventing a contradictory placement claim from entering
-  another continuum value.
+  You report the connection; the package does not test it.
   """
 
   @behaviour WotexContinuum.Value

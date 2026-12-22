@@ -1,30 +1,19 @@
 defmodule WotexContinuum.Limits do
   @moduledoc """
-  Explicit resource limits for continuum JSON admission.
+  How large a JSON message may be.
 
-  Limits are values, so a consumer chooses policy without ambient
-  configuration. `WotexContinuum.Codec.decode/2` hands them to
-  `Wotex.JSON.decode/2`, which checks byte size and UTF-8 validity first,
-  bounds nesting depth and string size with a lexical scan before
-  allocation-heavy decoding, copies decoded strings away from the source
-  binary, and then rejects duplicate object members and oversized collections,
-  node counts, and depth. Continuum semantic validation runs on the decoded map
-  afterwards.
+  | Option | Default | Limits |
+  | --- | ---: | --- |
+  | `:max_bytes` | 1,048,576 | The JSON text |
+  | `:max_depth` | 32 | Lists and objects inside each other |
+  | `:max_nodes` | 100,000 | Values, including lists and objects |
+  | `:max_string_bytes` | 262,144 | One text or key |
+  | `:max_collection_size` | 10,000 | Members of one list or object |
 
-  | Option | Default | Bounds |
-  | --- | --- | --- |
-  | `:max_bytes` | 1,048,576 | JSON source bytes |
-  | `:max_depth` | 32 | nested containers, decoded or native |
-  | `:max_nodes` | 100,000 | JSON values including containers |
-  | `:max_string_bytes` | 262,144 | one string value or object key |
-  | `:max_collection_size` | 10,000 | members of one object or array |
+  They are checked before most of the memory is used.
 
-  `max_depth/0` is the single nesting bound. It applies to decoded source and,
-  measured from the validated value, to native JSON values supplied to a
-  constructor. Byte, node, collection, and string options govern encoded-source
-  admission only; module-specific native constructors do not accept limit
-  options. A consumer that accepts a native term applies any additional size or
-  collection policy before construction.
+  If you create a message from a map instead of JSON, only the depth is limited. Check the size
+  yourself if the map comes from someone else.
   """
 
   alias WotexContinuum.{Error, Validation}

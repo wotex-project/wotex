@@ -1,18 +1,11 @@
 defmodule WotexContinuum.ExitReceipt do
   @moduledoc """
-  Evidence that an export or removal operation was attempted.
+  Says how an export or removal of data went.
 
-  The receipt records operation, status, request and completion times, exported
-  artifacts, residual descriptions, failures, and evidence. Its cross-field
-  rules distinguish completed, partial, failed, and in-progress outcomes
-  without claiming more than the consumer observed.
+  It has the status, the times, the exported files, what is left and what failed. A completed removal
+  cannot have anything left; a partial one must say what is left.
 
-  Constructing a receipt performs no export or removal.
-
-  Validation relates operation, status, completion time, residuals, artifacts,
-  and failure details. In particular, a completed removal cannot report
-  residual state, whereas a partial outcome must. The versioned map returned by
-  `to_map/1` is evidence supplied by the caller, not proof of deletion.
+  The sender says this. It does not prove that data is gone.
   """
 
   @behaviour WotexContinuum.Value

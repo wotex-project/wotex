@@ -1,20 +1,18 @@
 defmodule WotexContinuum.ActionResult do
   @moduledoc """
-  A portable report about a previously requested Thing Action.
+  Says how an Action went.
 
-  Status determines which output, failure, and timestamp combinations are
-  valid. Successful, failed, and cancelled results must be terminal and
-  internally consistent, while accepted or running results remain incomplete.
-  The execution scope and evidence references preserve where the report came
-  from without making it canonical state.
+  | Status | Needs |
+  | --- | --- |
+  | `:accepted`, `:running` | No output, failure or end time yet |
+  | `:succeeded` | An output and an end time. If the Action has no output, use `null` |
+  | `:failed` | A `WotexContinuum.Failure` and an end time |
+  | `:cancelled` | An end time |
+  | `:unknown` | Nobody knows. No output, failure or end time |
 
-  This value reports an outcome; it never performs the Action or changes Thing
-  state.
+  Other combinations are refused, and so is an end before the start.
 
-  Construction also checks temporal order and distinguishes an absent output
-  from an explicit JSON `null`. Use `from_map/1` at an admission boundary and
-  `to_map/1` for the versioned wire representation; do not infer authorization
-  or canonical state from either conversion.
+  The sender says this. If it matters, read the state of the Thing yourself.
   """
 
   @behaviour WotexContinuum.Value

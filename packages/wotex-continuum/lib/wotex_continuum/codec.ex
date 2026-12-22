@@ -1,20 +1,14 @@
 defmodule WotexContinuum.Codec do
   @moduledoc """
-  Bounded JSON codec for registered continuum values.
+  Reads and writes messages as JSON.
 
-  Decoding delegates source admission to `Wotex.JSON.decode/2`, which bounds
-  bytes, UTF-8 validity, nesting depth, string size, node count, and collection
-  size, copies strings out of the source binary, and rejects duplicate object
-  members. Continuum validation then constructs the registered value from the
-  decoded map. Core admission failures are returned as
-  `WotexContinuum.Error` values with continuum error codes.
+  | Function | Use |
+  | --- | --- |
+  | `encode/2` | Write a message. Choose the canonical form if you need a digest |
+  | `decode/2` | Read a message. It must have a known `kind` and `schema_version` |
 
-  `encode/2` accepts registered continuum values and can select canonical JSON
-  for digest-bearing workflows. `decode/2` requires a top-level object with an
-  explicit registered kind and schema version. Module-specific constructors
-  may supply those envelope defaults for native map input, while encoded input
-  must carry the complete wire identity. Member names never cause module
-  loading or construction of new atoms.
+  Limits for size, depth and number of values are checked first; see `WotexContinuum.Limits`. A key
+  that occurs twice is an error. Names in a message never create atoms or load a module.
   """
 
   alias WotexContinuum.{CanonicalJSON, Error, Limits, Validation}

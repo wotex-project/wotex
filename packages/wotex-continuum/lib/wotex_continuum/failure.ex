@@ -1,22 +1,10 @@
 defmodule WotexContinuum.Failure do
   @moduledoc """
-  Portable failure details embedded in results, deliveries, and receipts.
+  Says what went wrong, as part of another message.
 
-  A stable string code, readable message, and JSON-compatible details carry an
-  observed failure across boundaries without serializing exceptions, stack
-  traces, or consumer-specific modules.
-
-  `from_map/1` bounds the code to 256 bytes, the message to 4096 bytes, and
-  validates details as a JSON-compatible value. It accepts an existing struct
-  only by converting and revalidating it. `to_map/1` returns the portable
-  string-keyed representation.
-
-  The code is the matching interface; prose may become more precise in a
-  compatible release. Details obey the JSON nesting limit; consumers exclude
-  credentials, opaque process state and unbounded external output. A failure
-  value records an observation. It does not select retry policy, assign
-  authority, or prove whether an external effect occurred unless the enclosing
-  contract states that classification explicitly.
+  Use `code` in your code; the text can change. A code has at most 256 bytes and a message at most
+  4,096. Do not put passwords, stack traces or long output in the details, because the message is
+  sent to others.
   """
 
   alias WotexContinuum.{Error, Validation}

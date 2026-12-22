@@ -1,22 +1,13 @@
 defmodule WotexContinuum.CanonicalJSON do
   @moduledoc """
-  Deterministic JSON encoder for continuum wire values.
+  Writes JSON so that the same value always gives the same bytes.
 
-  Object keys are ordered by UTF-8 bytes, list order is preserved, and no
-  insignificant whitespace is emitted. The form is project-defined and does
-  not claim RFC 8785 conformance.
+  Use this to calculate a digest. Keys are sorted by their UTF-8 bytes and there are no spaces.
+  This is **not** the standard form of RFC 8785, so do not compare digests with tools that use that.
 
-  `encode/1` accepts JSON null, booleans, finite numbers, valid UTF-8 strings,
-  proper lists, and maps with string keys. It traverses nested values with
-  structured paths and returns `WotexContinuum.Error` for unsupported terms,
-  invalid numbers, invalid text, or non-string object keys. Invalid key bytes
-  are rejected at the containing object's safe path before sorting. Structs are
-  not silently converted to objects.
-
-  The output provides stable package-local bytes for wire vectors and digests.
-  It does not normalize Unicode, reinterpret numeric values, or promise
-  byte-equivalence with another canonicalization scheme. Callers must first
-  serialize a typed continuum value with its owning `to_map/1` function.
+  Texts and numbers are not changed: two ways to write the same accented letter stay different.
+  First turn a message into a map with its `to_map/1`; structs are refused. Errors say where in the
+  value the problem is.
   """
 
   alias WotexContinuum.Error

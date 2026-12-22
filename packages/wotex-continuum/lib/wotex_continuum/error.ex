@@ -1,15 +1,12 @@
 defmodule WotexContinuum.Error do
   @moduledoc """
-  Typed validation, codec, or lifecycle error.
+  An error from this package.
 
-  `code` names the stable failure, `phase` names the stage that produced it,
-  and `details` carries structured context. `path` is an RFC 6901 JSON Pointer
-  string rooted at `"/"`, such as `"/extensions/urn:example:payload/0"`, so a
-  consumer can address the exact wire location without parsing a message. It is
-  `nil` when no wire location applies, for example a keyword-option failure.
+  Use `code` and `phase` in your code. `path` says where the problem is, as a JSON Pointer such as
+  `"/extensions/urn:example:payload/0"`. It is `nil` if there is no such place, for example for a
+  wrong option.
 
-  Match on `code`, `phase`, and `path`. Messages may improve in compatible
-  releases and are not a matching interface.
+  The text of `message` can change in a new version.
   """
 
   alias Wotex.JSON

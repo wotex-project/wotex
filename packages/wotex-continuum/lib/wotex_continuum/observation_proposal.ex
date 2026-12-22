@@ -1,19 +1,12 @@
 defmodule WotexContinuum.ObservationProposal do
   @moduledoc """
-  Proposed Property observation or Event data from continuum execution.
+  A value of a Property or Event, sent for you to accept or refuse.
 
-  The proposal binds a Thing affordance value to caller-owned observation time,
-  execution scope, sequence, quality, evidence, and extensions. It is
-  designed for transfer and later admission when a consumer must reconcile
-  disconnected observations.
+  It has the Thing and name, the value, the time, the place where it was measured, and optionally a
+  sequence number, quality and evidence. A system that was offline can send these later.
 
-  A proposal is not canonical Thing state and does not emit a W3C Event.
-  Consumers validate authority, ordering, and policy before admission.
-
-  `from_map/1` validates the affordance kind, caller-supplied timestamp,
-  optional non-negative sequence, quality object, and nested evidence before
-  constructing the value. `to_map/1` produces a versioned, JSON-compatible form
-  for later reconciliation or durable transfer.
+  It is a proposal because an old value can arrive after a new one, or from someone who may not send
+  it. Check that before you store it as the current value.
   """
 
   @behaviour WotexContinuum.Value

@@ -1,22 +1,12 @@
 defmodule WotexContinuum.Lifecycle do
   @moduledoc """
-  Pure lifecycle state and transition validation for a continuum subject.
+  Keeps track of the state of something that is installed, such as ready or stopped.
 
-  The explicit transition graph prevents impossible state changes, while
-  generation and normalized change time make updates deterministic and
-  replayable. A transition returns a new value only; it never starts, drains,
-  stops, or removes the represented runtime.
+  `transition/4` returns a new value, or an error if that step is not possible. The time cannot go
+  back and the generation goes up by one, so you can check a series of changes later. After
+  "removed", nothing is possible. From "stopped", it can be ready again or be removed.
 
-  `from_map/1` validates subject identity, state, generation, UTC timestamp,
-  optional reason, and extensions. `transition/4` admits only an edge in the
-  documented graph, requires non-decreasing time, increments the generation,
-  and returns a new value. Removed is terminal; stopped subjects may return to
-  ready or be removed.
-
-  The lifecycle is reported state, not a supervisor or command channel.
-  Consumers perform the actual deployment action and decide when an observed
-  transition may be recorded. Replay can verify the explicit graph and
-  generation sequence without consulting a clock or mutable registry.
+  This only describes the state. Start or stop the software yourself, and then record it.
   """
 
   @behaviour WotexContinuum.Value

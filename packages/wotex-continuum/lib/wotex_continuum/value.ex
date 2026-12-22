@@ -1,20 +1,12 @@
 defmodule WotexContinuum.Value do
   @moduledoc """
-  Contract shared by every value accepted by `WotexContinuum`.
+  What every message module can do.
 
-  Implementations expose a stable wire kind, validate untrusted maps into inert
-  structs, and project accepted structs back to string-keyed wire maps. The
-  behaviour exists so codecs and registries can handle the complete continuum
-  vocabulary without granting any value execution, persistence, or policy
-  authority.
+  `from_map/1` checks a map and returns a struct. `to_map/1` turns it back into a map for JSON.
+  `new/1` is the same as `from_map/1`, except in `WotexContinuum.Limits`, where it takes options.
 
-  Consumers normally call `WotexContinuum.from_map/1` and
-  `WotexContinuum.to_map/1`. Calling a value module directly is useful when the
-  expected kind is already known and should not be selected from input.
-
-  `from_map/1` is the documented entry for map-shaped wire input. Value modules
-  also expose `new/1` as an alias of `from_map/1`; `new/1` carries keyword
-  configuration only in `WotexContinuum.Limits`.
+  Use `WotexContinuum.from_map/1` if you do not know the kind. If you expect one kind, use the module of
+  that kind, so that the sender cannot choose another.
   """
 
   @doc """
