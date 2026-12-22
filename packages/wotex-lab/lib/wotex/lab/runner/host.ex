@@ -1,13 +1,9 @@
 defmodule Wotex.Lab.Runner.Host do
   @moduledoc """
-  Explicit host configuration for a run: trusted component modules keyed by
-  capability, the owning `Wotex.Lab` instance, a caller clock, an optional
-  seed override, budgets and an optional observer pid.
+  Your side of a run: components, Lab, clock and limits.
 
-  `new/1` validates that every module implements both `Wotex.Lab.Plugin` and
-  `Wotex.Lab.Component`, that capability ids are unique across modules, that
-  the instance is a live pid and that the budgets are admissible. It opens no
-  connection and starts no child; `available?/2` only inspects capabilities.
+  Each component must implement `Wotex.Lab.Plugin` and `Wotex.Lab.Component`, and no two may have the same capability. You
+  can also give another seed and a process that gets the events. Nothing is started here.
   """
 
   alias Wotex.Lab.{Component, Error, Options, Plugin}

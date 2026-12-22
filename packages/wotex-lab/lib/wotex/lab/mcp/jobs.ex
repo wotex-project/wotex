@@ -1,22 +1,22 @@
 defmodule Wotex.Lab.MCP.Jobs do
   @moduledoc """
-  Host-owned, bounded benchmark jobs for MCP sessions.
+  Runs benchmarks for MCP clients.
 
-  A host explicitly starts this process and passes it to
-  `Wotex.Lab.MCP.Server.new/1` as `:jobs`. Each session receives a random key, so
-  a job identifier is useful only inside the session that started it. The
-  process owns every worker: a job survives the transport process that
-  admitted it, which lets a Streamable HTTP session poll from later requests.
+  Start it yourself and give it to `Wotex.Lab.MCP.Server.new/1` as `:jobs`. A client can only choose a benchmark from a list
+  and the number of measurements. With `:workloads` you can supply your own list.
 
-  Workloads come from a closed catalogue of zero-arity operations over packaged
-  fixtures, measured with `Wotex.Lab.Benchmark`. A trusted host may replace the
-  catalogue through `:workloads`; tool arguments select an identifier and a
-  sample count, never code. Limits bound the work: one running job per session,
-  at most eight admitted jobs per session, four retained terminal results, a
-  10-second job deadline, 200 samples and 65,536 result bytes by default.
-  Cancelling a running job kills its worker; a finished job keeps its terminal
-  status. A session idle for 15 minutes, or closed explicitly, loses its jobs.
-  Results are informational benchmark records, never correctness evidence.
+  | Option | Limit | Default | Maximum |
+  | --- | --- | ---: | ---: |
+  | `max_running` | Running jobs in a session | 1 | 4 |
+  | `max_jobs` | Jobs in a session | 8 | 128 |
+  | `max_retained` | Saved results | 4 | 32 |
+  | `deadline_ms` | Time for a job | 10,000 | 60,000 |
+  | `max_samples` | Measurements | 200 | 10,000 |
+  | `max_result_bytes` | Size of a result | 65,536 | 1 MiB |
+  | `idle_ms` | A session without use | 15 minutes | 1 hour |
+
+  A client starts a job and asks for the result later, also with another HTTP request. It cannot see the jobs of another
+  session. When a session ends, its jobs are removed.
   """
 
   use GenServer
@@ -59,7 +59,7 @@ defmodule Wotex.Lab.MCP.Jobs do
     with {:ok, config} <- configure(opts), do: GenServer.start_link(__MODULE__, config)
   end
 
-  @doc "The identifiers of the admitted workloads."
+  @doc "Lists the benchmarks that a client can choose."
   @spec workloads(pid()) :: [String.t()] | {:error, Error.t()}
   def workloads(jobs), do: call(jobs, :workloads)
 

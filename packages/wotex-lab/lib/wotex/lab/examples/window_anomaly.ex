@@ -1,14 +1,10 @@
 defmodule Wotex.Lab.Examples.WindowAnomaly do
   @moduledoc """
-  Windowed anomaly, persistence prediction and observation decoding over a
-  synthetic thermal stream, using only public `Wotex.Nx` APIs.
+  An example that looks for unusual values in a series of temperatures.
 
-  The lane resamples simulator samples into a caller-defined window, encodes
-  them with an explicit fill policy, scores the last observed row against the
-  mask-weighted mean of the window with a small `defn`, and decodes the score
-  as an inert anomaly, the last value as a persistence prediction for the next
-  step, and the same value as an observation. Nothing here is a trained model;
-  the numbers are inspectable baselines with recorded provenance.
+  It puts simulated values in a window, fills the gaps and compares the last value with the mean. It returns the score, a
+  prediction that the next value is the same, and the value as an observation. There is no trained model. Use it as the
+  simplest result that a model must beat.
   """
 
   import Nx.Defn

@@ -1,19 +1,8 @@
 defmodule Wotex.Lab.Adapters.Nx.UnitConverter do
   @moduledoc """
-  Reference temperature conversion for the exact unit strings `K` and `Cel`.
+  Converts temperatures between kelvin (`K`) and degrees Celsius (`Cel`).
 
-  These two conversions are explicit Lab policy. There is no general unit
-  inference. The WoTEx encoder revalidates the returned value against its schema.
-
-  The adapter subtracts 273.15 for kelvin-to-degree-Celsius conversion and adds
-  273.15 for the inverse conversion. It accepts only numeric values, the exact
-  unit pairs, a `Wotex.DataSchema`, and empty reference configuration. Every
-  other input returns `{:error, :unsupported_conversion}`.
-
-  This narrow implementation supports the deterministic thermal examples in
-  Lab. Applications that admit further units, references, or conversion
-  uncertainty should supply their own `Wotex.Nx.UnitConverter` implementation
-  and record that policy with the experiment.
+  Anything else gives `{:error, :unsupported_conversion}`. For other units, write your own `Wotex.Nx.UnitConverter`.
   """
 
   @behaviour Wotex.Nx.UnitConverter

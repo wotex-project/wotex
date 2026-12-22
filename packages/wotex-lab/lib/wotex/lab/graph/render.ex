@@ -1,16 +1,9 @@
 defmodule Wotex.Lab.Graph.Render do
   @moduledoc """
-  Renders a generated graph into its accepted representations.
+  Writes the graph in different formats.
 
-  Every renderer is a pure function from the graph map to a binary: JSON
-  through `Wotex.JSON` (canonical, sorted keys), JSON-LD 1.1 with an explicit
-  `@context`, RDF 1.1 Turtle, a JSON Lines documentation index, `llms.txt`,
-  and a small deterministic YAML emitter for the AsyncAPI document. The YAML
-  emitter writes only block mappings, block sequences and JSON-quoted
-  scalars, which is the subset the Lab needs and the subset the check script
-  parses back. `check_turtle/1` is a token-level check of a Turtle document:
-  it verifies prefixes, IRIs, literals and statement terminators without
-  claiming to be an RDF parser.
+  These are JSON, JSON-LD 1.1, Turtle, an index with one JSON object on each line, `llms.txt` and simple YAML. The same graph
+  always gives the same text. `check_turtle/1` finds simple mistakes in Turtle, but is not a complete parser.
   """
 
   @lab_iri "urn:wotex:lab:graph:"
@@ -40,7 +33,7 @@ defmodule Wotex.Lab.Graph.Render do
     }
   end
 
-  @doc "The JSON-LD 1.1 form of the graph with an explicit `@context`."
+  @doc "Returns the graph as JSON-LD 1.1. The context is included."
   @spec jsonld(map()) :: map()
   def jsonld(graph) do
     nodes =
@@ -182,7 +175,7 @@ defmodule Wotex.Lab.Graph.Render do
     end
   end
 
-  @doc "Encodes JSON-compatible data as deterministic block YAML."
+  @doc "Writes data as YAML. The same data always gives the same text."
   @spec yaml(term()) :: binary()
   def yaml(value), do: yaml(value, 0) <> "\n"
 

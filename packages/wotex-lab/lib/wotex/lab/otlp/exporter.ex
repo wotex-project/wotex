@@ -1,33 +1,23 @@
 defmodule Wotex.Lab.Otlp.Exporter do
   @moduledoc """
-  An explicitly started, bounded OTLP exporter for Lab telemetry spans.
+  Sends the traces and logs of a Lab to OpenTelemetry.
 
-  A host starts the exporter with an `:id`, a `:sink` function and optional
-  budgets; loading the Lab starts nothing. While alive it attaches one
-  telemetry handler to the closing events of `Wotex.Lab.Otlp.Events.events/0`
-  and detaches it when it stops. The handler runs in the emitting process: it
-  copies only the event, the native duration, the closed projection inputs and
-  the current time to the exporter, or counts a drop when the exporter's
-  mailbox already holds `:max_buffer` messages. It never blocks the emitter.
+  | Option | Meaning | Default | Range |
+  | --- | --- | ---: | --- |
+  | `id` | A name. Required | | |
+  | `sink` | Your function that sends. Required | | |
+  | `signals` | `:traces`, `:logs` or both | both | |
+  | `service_instance` | The name of this Lab in OpenTelemetry | `wotex-lab` | |
+  | `interval_ms` | How often to send | 5,000 | 100 to 60,000 |
+  | `max_buffer` | Waiting records of each kind | 512 | 1 to 4,096 |
+  | `max_batch` | Records in one message | 256 | 1 to 1,024 |
+  | `deadline_ms` | Time to send | 5,000 | 100 to 60,000 |
 
-  The exporter projects events through `Wotex.Lab.Otlp.Events`, with random
-  trace and span identifiers, into two buffers of at most `:max_buffer`
-  records each (512 by default, ceiling 4,096); records beyond that are counted
-  as dropped. Every `:interval_ms` (5,000) and on `flush/2` it encodes at most
-  `:max_batch` records (256, ceiling 1,024) of one signal with
-  `Wotex.Lab.Otlp.Encoder` and calls `sink.(signal, %{body: body, headers:
-  headers})` in one monitored process; only one export is in flight. The sink
-  returns `{:ok, %{status: status, body: body}}` or `{:error, error}`. A 2xx
-  status with a well-formed `partial_success` counts accepted and rejected
-  records; another status, a malformed response, a sink error, a crash or the
-  `:deadline_ms` (5,000) marks the batch failed. Failed batches are not retried
-  and nothing is persisted, so export is lossy and makes no exactly-once
-  claim. `stats/1` reports buffered, exported, rejected, failed and dropped
-  counts by signal and the last error code without server text.
+  The sink gets the signal and `%{body: body, headers: headers}`. It returns `{:ok, %{status: status, body: body}}` or
+  `{:error, error}`. Use `Wotex.Lab.Otlp.GreptimeSink` for GreptimeDB.
 
-  `:signals` selects `:traces`, `:logs` or both. `:service_instance` becomes
-  the `service.instance.id` resource attribute beside `service.name` =
-  `wotex_lab`; it must be a Lab identifier.
+  Records can be lost: if the buffer is full, or if sending fails, because it is not tried again. It never slows down the Lab.
+  `stats/1` counts what was sent and lost, and `flush/2` sends at once.
   """
 
   use GenServer

@@ -1,48 +1,37 @@
 defmodule Wotex.Lab.Metrics.History do
   @moduledoc """
-  A bounded, explicitly lossy per-instance snapshot store in ETS.
+  Keeps the last metrics of a Lab in memory.
 
-  Capacity is explicit positive configuration: `:max_snapshots` (120, hard
-  ceiling 10,000) and `:max_bytes` (8 MiB of encoded snapshot bytes, hard
-  ceiling 64 MiB). `put/2` serializes atomic admission through the owning
-  process; hosts must bound their writer concurrency (the reference scraper
-  has one writer). A synchronous call alone does not bound arbitrary callers.
-  The oldest snapshots are evicted to make room, a
-  snapshot larger than the whole byte budget is dropped, and every eviction,
-  drop and rejection is counted in `stats/1`. A gap in a source's sequence and
-  a change of its reset identity are flagged on the stored row so reads can
-  show them. Nothing here is durable: the table dies with the process and the
-  store never claims to be a system of record.
+  | Option | Meaning | Default | Maximum |
+  | --- | --- | ---: | ---: |
+  | `max_snapshots` | Number of snapshots | 120 | 10,000 |
+  | `max_bytes` | Their size | 8 MiB | 64 MiB |
+  | `max_queries` | Questions at the same time | 32 | 128 |
+  | `instance` | The ID of the Lab. Needed to ask questions | | |
+  | `instance_slot` | The number of the Lab | 0 | |
 
-  `:instance_slot` (default 0) binds snapshot admission. Querying additionally
-  requires an explicit `:instance` identifier; an unbound store is storage-only.
-  Hosts must construct session scope from their authenticated context, never
-  caller text. These bindings are not credentials or a hostile-BEAM boundary.
-  Query descriptors and snapshots are revalidated; a struct is not admission.
-  Matched metric types, finite labels and histogram buckets must agree with
-  the catalogue. Wall-clock rollback is counted and affected queries refused.
+  When it is full, the oldest snapshot is removed. After a restart, it is empty. For longer, use
+  `Wotex.Lab.Metrics.GreptimeBridge`.
 
-  `query/2` answers a `Wotex.Lab.Metrics.Query` against the stored snapshots
-  in the calling process, after admitting the estimated work and the session
-  concurrency limit. Monitored leases also enforce `:max_queries` (32, ceiling
-  128) across all sessions, disappear on caller death and retain no idle session
-  keys. Indexed query buckets avoid rescanning every series for every point;
-  deadline checks interrupt work and release the lease. This is a cooperative
-  query deadline over bounded data, not process/OS containment.
-  It supports only what ETS can answer honestly: `last`,
-  `sum`, `min`, `max` and `avg` of gauges, `last`, `sum`, `increase` and `rate`
-  of counters with reset awareness, and `histogram_quantile` and `increase`
-  from histogram bucket counts. Anything else returns `unsupported_query`; ETS
-  does not pretend to implement PromQL. Responses carry the source, interval,
-  unit, freshness, loss and reset markers, the query digest and an empty
-  evidence list, and keep missing, stale, dropped and zero apart: a missing
-  point is absent, a stale sample is a `:stale` marker, loss is reported from
-  the counters and `0` is a value.
+  ## Questions
 
-  `freeze/2` performs the same admitted query while the owner serializes writes
-  and returns the exact history watermark used. It exists for immutable
-  diagnostic dataset construction; it does not make history durable or feed a
-  model by itself.
+  `query/2` answers a `Wotex.Lab.Metrics.Query`:
+
+  | Type | Aggregations |
+  | --- | --- |
+  | gauge | `last`, `sum`, `min`, `max`, `avg` |
+  | counter | `last`, `sum`, `increase`, `rate` |
+  | histogram | `increase`, `histogram_quantile` |
+
+  Others give `unsupported_query`. A reset of a counter is taken into account.
+
+  A missing value is left out, an old one is marked `:stale`, and `0` really means zero. Gaps, resets and lost snapshots are in
+  the answer. If the clock went back in the period, you get an error.
+
+  A question runs in your process and stops when its time is over. `freeze/2` does the same while nothing is added, for
+  `Wotex.Lab.Metrics.Dataset`.
+
+  One process should write. Take the ID of the Lab from the login of the user, never from the question.
   """
 
   use GenServer
@@ -68,7 +57,7 @@ defmodule Wotex.Lab.Metrics.History do
     }
   end
 
-  @doc "Starts bounded history; bind `:instance` explicitly to enable queries."
+  @doc "Starts the history. To ask questions, `:instance` is required."
   @spec start_link(keyword()) :: GenServer.on_start() | {:error, Error.t()}
   def start_link(opts) do
     with :ok <- validate(opts) do
@@ -84,7 +73,7 @@ defmodule Wotex.Lab.Metrics.History do
           {:ok, %{sequence: pos_integer(), evicted: non_neg_integer()}} | {:error, Error.t()}
   def put(history, snapshot), do: GenServer.call(history, {:put, snapshot})
 
-  @doc "Every stored snapshot in admission order with gap, reset and clock-rollback flags."
+  @doc "Returns all snapshots from old to new, and marks gaps, resets and clock changes."
   @spec snapshots(GenServer.server()) :: [
           %{snapshot: Snapshot.t(), gap: boolean(), reset: boolean(), clock_rollback: boolean()}
         ]
@@ -110,7 +99,7 @@ defmodule Wotex.Lab.Metrics.History do
     }
   end
 
-  @doc "Answers an admitted query from the stored snapshots, or explains why it cannot."
+  @doc "Answers a query, or says why that is not possible."
   @spec query(GenServer.server(), Query.t()) :: {:ok, map()} | {:error, Error.t()}
   def query(history, descriptor) do
     Telemetry.span(:metrics, :query, %{profile: :ets}, fn ->
@@ -135,7 +124,7 @@ defmodule Wotex.Lab.Metrics.History do
       {:error, error(:history_unavailable, "history is unavailable")}
   end
 
-  @doc "Atomically answers an admitted query and returns its exact history watermark."
+  @doc "Answers a query and says up to which snapshot. Nothing can be added in between."
   @spec freeze(GenServer.server(), Query.t()) ::
           {:ok, %{response: map(), watermark: map()}} | {:error, Error.t()}
   def freeze(history, descriptor) do

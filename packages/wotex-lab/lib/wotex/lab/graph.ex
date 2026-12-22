@@ -1,32 +1,21 @@
 defmodule Wotex.Lab.Graph do
   @moduledoc """
-  The generator for the versioned JSON source and evidence graph of WLB.06–07.
+  Makes a map of the Lab: specifications, tests, notebooks, packages and how they belong together.
 
-  `generate/1` joins the Lab specification catalogue (decoded by the caller),
-  the completion plan, the upstream package catalogues recorded in the
-  historical provenance source baseline and current source content cohort, the cookbook catalogue, the
-  fixture manifests and the Lab scenario, adapter and seam descriptors into
-  one graph of nodes and edges. Lab evidence is a separately namespaced overlay
-  that indexes exact completion nodes without changing their status or claiming
-  closure for another package. Upstream statuses are copied verbatim with
-  their revision, digests and observation date; axes absent upstream stay
-  `not_reported`. Every input file is digested and every Lab or upstream
-  source node carries a revision-specific source URL. Nothing is fetched from
-  the network at any time.
+  | Function | Use |
+  | --- | --- |
+  | `generate/1` | Make the graph |
+  | `render/2` | Get it as JSON, JSON-LD, Turtle, OpenAPI, AsyncAPI or `llms.txt` |
+  | `write/2` | Save all of these |
+  | `answer/2` | Answer one of `questions/0`, such as who is responsible for connecting again |
 
-  Generation rejects unresolved identifiers, paths and callbacks, duplicate
-  identifiers, undeclared ownership changes between an adapter and its seam,
-  and cycles in required scenario steps, each with a typed `Wotex.Lab.Error`.
-  `render/2` and `write/2` produce the accepted representations, and
-  `answer/2` resolves the WLB.07 ownership questions from the graph nodes.
+  It reads files in the repository and nothing from the network. Each file has a digest, and each item a link to the exact
+  version. The status of other packages is copied without changes; if one is not known, it is `not_reported`.
 
-  Catalogue paths that start with `docs/` name the package documentation tree
-  located by `Wotex.Lab.Documentation` (`docs/packages/wotex-lab/` in the
-  repository, or `docs/` beside `mix.exs` in a copied source tree); document
-  nodes keep that `docs/<kind>/` form so specification and document
-  identifiers agree in both layouts. Lab source URLs name the repository
-  paths at the given revision: `packages/wotex-lab/…` for package files and
-  `docs/packages/wotex-lab/…` for documentation.
+  A name that does not exist, a double name or a scenario that waits for itself is an error.
+
+  You need the source of the Lab, because its documentation is not in the Hex package. In the graph, those files start with
+  `docs/`.
   """
 
   alias Wotex.JSON
@@ -97,18 +86,15 @@ defmodule Wotex.Lab.Graph do
   def questions, do: Enum.map(Descriptors.questions(), & &1.id)
 
   @doc """
-  Generates the graph.
+  Makes the graph.
 
-  Options: `:catalogue` (required, the decoded `docs/specs/catalogue.yaml`),
-  `:revision` (required, the 40-hex Lab source revision the source URLs name),
-  `:root` (required, the Lab source checkout with its documentation tree:
-  the catalogue's executable evidence names test sources that a package
-  archive does not ship, so an unpacked archive is refused with
-  `:unresolved_path`, and the compiled application directory has no
-  documentation at all), `:generated_at` (a
-  `DateTime`), and
-  descriptor overrides `:scenarios`, `:adapters`, `:seams`, `:cookbooks` for
-  hosts that add their own.
+  | Option | Meaning |
+  | --- | --- |
+  | `:catalogue` | The contents of `docs/specs/catalogue.yaml`. Required |
+  | `:revision` | The Git version, of 40 characters, for the links. Required |
+  | `:root` | The folder with the source of the Lab. Required. An unpacked Hex package gives `:unresolved_path`, because it has no tests |
+  | `:generated_at` | A `DateTime` |
+  | `:scenarios`, `:adapters`, `:seams`, `:cookbooks` | Your own lists, if you add something |
   """
   @spec generate(keyword()) :: {:ok, map()} | {:error, Error.t()}
   def generate(opts) when is_list(opts) do

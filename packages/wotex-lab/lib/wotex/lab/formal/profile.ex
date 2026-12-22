@@ -7,29 +7,22 @@
 if Code.ensure_loaded?(ExMaude.Pool) do
   defmodule Wotex.Lab.Formal.Profile do
     @moduledoc """
-    The explicit, optional ex_maude verification profile for `thermal-control-v1`.
+    Lets Maude search for a way to break a rule of the temperature control.
 
-    `new/1` admits a profile: a catalogued model whose file matches its manifest
-    digest, an explicitly supplied Maude executable whose SHA-256 the caller
-    pins, an explicit pool name and bounded limits with hard ceilings. Missing
-    or unverifiable binaries give `:unsupported`, never an empty success.
-    `child_spec/1` returns the published `ExMaude.Pool.child_spec/1` for the
-    caller's own supervisor; the profile starts nothing by itself and never
-    downloads a binary.
+    You need the optional ExMaude package and the Maude program.
 
-    `verify/5` runs one bounded search through the closed serializer: the
-    model is loaded into the checked-out worker, the property's search runs
-    under the depth, solution, deadline and output ceilings, a solution is
-    expanded with `show path` into an ordered counterexample, and a bounded
-    no-solution answer is `:inconclusive` unless the exhaustion attempt (an
-    unbounded-depth search that terminates within the remaining deadline)
-    establishes `:complete_search`. A timeout stops the worker so the pool
-    replaces it. Because a closed port does not end a Maude process that is
-    busy inside a search, the profile records the operating-system process ids
-    behind the worker before each command and sends `SIGKILL` to any that
-    survive a stopped worker; `stop/4` does the same for its pool worker. Results
-    are `Wotex.Lab.Formal.Result` values and never an authorization token: the
-    profile has no access to any Thing or policy.
+    1. `new/1` checks the settings: the model, the path and SHA-256 of Maude, the name of a pool, and the limits. If Maude is
+       missing or different, the answer is `:unsupported`.
+    2. Add `child_spec/1` to your supervisor. It starts the pool.
+    3. `verify/5` checks one rule and returns a `Wotex.Lab.Formal.Result`.
+
+    If it finds a problem, you get the steps that lead to it. If it finds none within the depth, it searches once more without a
+    limit for the depth. Only if that finishes in time does the result say that the rule holds.
+
+    A Maude process that is busy does not stop when its port closes. So after a timeout, the process is killed. `stop/4` does
+    the same.
+
+    A good result is about the model. It gives no permission to do an Action.
     """
 
     alias Wotex.Lab.{Error, Telemetry}
@@ -112,10 +105,10 @@ if Code.ensure_loaded?(ExMaude.Pool) do
     end
 
     @doc """
-    Verifies one property of one model variant from an abstract initial state.
+    Checks one rule, starting from one state of the model.
 
-    Options: `:max_depth`, `:max_solutions`, `:deadline_ms` (each bounded by the
-    profile limits) and `:exhaustion` (`true` by default).
+    The options are `:max_depth`, `:max_solutions` and `:deadline_ms`, at most those of the profile. With
+    `exhaustion: false`, it does not search again without a limit for the depth.
     """
     @spec verify(t(), Model.variant(), Serializer.property(), Abstraction.t(), keyword()) ::
             {:ok, Result.t()} | {:error, Error.t()}
@@ -251,16 +244,13 @@ if Code.ensure_loaded?(ExMaude.Pool) do
     defp reap(other), do: {other, 0}
 
     @doc """
-    Removes the named pool through its owner and waits for the selected worker.
+    Stops the pool, and Maude if it is still busy.
 
-    Supply the exact pool PID and a synchronous removal callback returning
-    `:ok`, such as `fn -> Wotex.Lab.stop_child(lab, :sessions, pool) end`.
-    The optional `:grace_ms` (0 to 5,000, default 200) bounds the wait
-    for the worker after removal. The owner bounds its own callback.
+    Give the pid of the pool and a function that removes it, such as
+    `fn -> Wotex.Lab.stop_child(lab, :sessions, pool) end`. `:grace_ms` is how long to wait for the worker: 0 to 5,000,
+    default 200.
 
-    Success counts additional engine signals sent after the worker exited.
-    An invalid pool or options leave the callback untouched. Failed removal
-    or a worker still alive at the deadline returns a cleanup error.
+    The result says how many extra signals were needed. If the worker is still there after the time, you get an error.
     """
     @spec stop(t(), pid(), (-> :ok | {:error, term()}), keyword()) ::
             %{reaped: non_neg_integer()} | {:error, Error.t()}

@@ -1,19 +1,14 @@
 defmodule Mix.Tasks.Wotex.Lab.Scenarios do
-  @shortdoc "Prints the admitted Lab scenario descriptors as JSON"
+  @shortdoc "Lists the scenarios of the Lab as JSON"
 
   @moduledoc """
-  Prints the admitted scenario descriptors as JSON on standard output.
+  Prints the scenarios of the Lab as JSON.
 
       mix wotex.lab.scenarios
       mix wotex.lab.scenarios smart-room
 
-  Without an argument the task prints `{"scenarios": [...]}`, the same document
-  the MCP `wotex-lab://scenarios` resource and the Workbench control API
-  return. With one scenario identifier it prints that descriptor alone. Both
-  read `Wotex.Lab.Scenario.admitted/0`. The task compiles the project, reads
-  inert data and starts no Lab process, network client or engine. An unknown or
-  malformed identifier, or any other argument shape, raises a `Mix.Error`
-  naming the stable error code.
+  The first prints all of them as `{"scenarios": [...]}` and the second only one. MCP clients and the Workbench get the
+  same data. An unknown name is an error. The task starts no Lab.
   """
 
   use Mix.Task

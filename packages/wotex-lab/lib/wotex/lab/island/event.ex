@@ -1,5 +1,7 @@
 defmodule Wotex.Lab.Island.Event do
-  @moduledoc "Validates one browser event against its Wotex Lab island descriptor."
+  @moduledoc """
+  Checks an event from the browser before you use it.
+  """
 
   alias Wotex.Lab.Island.{CanonicalJSON, Component}
 

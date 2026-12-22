@@ -1,10 +1,8 @@
 defmodule Wotex.Lab.Docs.Catalogue do
   @moduledoc """
-  Validates the closed source cohort for the generated Wotex documentation.
+  Checks the list of packages for the documentation website.
 
-  Membership is explicit. Filesystem discovery cannot add a package, and local
-  task state is rejected even when a caller tries to place it inside a declared
-  documentation root.
+  A package is on the website only if it is in the list. A folder with local notes is always refused.
   """
 
   @schema "wotex-documentation-cohort/v1"
@@ -34,7 +32,7 @@ defmodule Wotex.Lab.Docs.Catalogue do
   @spec default_path() :: Path.t()
   def default_path, do: Application.app_dir(:wotex_lab, "priv/documentation/cohort.json")
 
-  @doc "Reads and validates a cohort file without resolving a network source."
+  @doc "Reads the list of packages from a file and checks it."
   @spec load(Path.t()) :: {:ok, t()} | {:error, term()}
   def load(path \\ default_path()) do
     with {:ok, bytes} <- File.read(path),
@@ -44,7 +42,7 @@ defmodule Wotex.Lab.Docs.Catalogue do
     end
   end
 
-  @doc "Validates the closed cohort schema and exact membership."
+  @doc "Checks the list: its form and whether all packages are there."
   @spec validate(term()) :: :ok | {:error, term()}
   def validate(%{"schema_version" => @schema, "sources" => sources} = catalogue)
       when is_list(sources) do
@@ -77,7 +75,7 @@ defmodule Wotex.Lab.Docs.Catalogue do
     end
   end
 
-  @doc "Returns one admitted source by exact ID."
+  @doc "Returns the package with this ID."
   @spec fetch(t(), String.t()) :: {:ok, map()} | :error
   def fetch(%{"sources" => sources}, id) when id in @source_ids do
     case Enum.find(sources, &(&1["id"] == id)) do

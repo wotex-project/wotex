@@ -1,18 +1,20 @@
 defmodule Wotex.Lab.Island.CanonicalJSON do
-  @moduledoc "Canonical compact I-JSON bytes used by the Lab island protocol."
+  @moduledoc """
+  Writes the JSON for the Svelte parts of a page, always in the same form.
+  """
 
   @max_depth 16
   @max_string_bytes 8 * 1_024
   @max_safe_integer 9_007_199_254_740_991
   @secret ~r/(?:^|_)(?:authorization|cookie|credential|password|secret|socket|token)(?:_|$)/i
 
-  @doc "Validates an I-JSON value and returns canonical UTF-8 bytes."
+  @doc "Checks a value and writes it as JSON with sorted keys."
   @spec encode(term()) :: {:ok, binary()} | {:error, term()}
   def encode(value) do
     with :ok <- validate(value, 0), do: {:ok, IO.iodata_to_binary(canonical(value))}
   end
 
-  @doc "Returns the lowercase hexadecimal SHA-256 digest of canonical bytes."
+  @doc "Returns the SHA-256 of the JSON, in hexadecimal."
   @spec digest(term()) :: {:ok, String.t()} | {:error, term()}
   def digest(value) do
     with {:ok, bytes} <- encode(value),

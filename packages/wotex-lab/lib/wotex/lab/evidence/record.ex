@@ -1,23 +1,15 @@
 defmodule Wotex.Lab.Evidence.Record do
   @moduledoc """
-  A schema-versioned run record: the unit of Lab evidence.
+  A report of one run, that others can check.
 
-  Every record names the scenario, revision and attempt it belongs to, the
-  source-tree and lock digests it ran against, the exact dependency versions
-  with their archive digests, fixture digests, seed, toolchain, budgets,
-  input references, assertions, outcomes, durations and cleanup result. A
-  dependency without archive evidence carries `archive: :missing`; the record
-  never synthesizes an archive digest from a source checkout, and a
-  dependency that omits the field entirely is rejected so the absence is
-  always stated rather than implied.
+  It has the scenario, the versions and digests of everything that was used, the seed and limits, and the checks with their
+  results. If a dependency was not from a published archive, it must say `archive: :missing`. Leaving that out is an error.
 
-  Public evidence carries no secrets, callbacks or executable paths: every
-  value is scanned, functions, pids, ports and references are refused, and
-  binaries that look like filesystem paths or credential material are refused
-  as well. `to_map/1` produces a JSON-compatible map with string keys and
-  `encode/1` produces canonical bytes whose SHA-256 is `digest/1`, so two
-  records with the same content have the same digest. `from_map/1` reads a
-  record back with the same validation.
+  Reports can be made public, so everything in it is checked. Functions, pids, file paths and values that look like a password
+  are refused.
+
+  `to_map/1` gives JSON, `encode/1` the bytes and `digest/1` their SHA-256. The same contents give the same digest.
+  `from_map/1` reads and checks a report.
   """
 
   alias Wotex.JSON
@@ -195,7 +187,7 @@ defmodule Wotex.Lab.Evidence.Record do
     end
   end
 
-  @doc "The SHA-256 of the canonical encoding, as `sha256:<hex>`."
+  @doc "The SHA-256 of the report, as `sha256:<hex>`."
   @spec digest(t()) :: {:ok, String.t()} | {:error, Error.t()}
   def digest(%__MODULE__{} = record) do
     with {:ok, bytes} <- encode(record) do

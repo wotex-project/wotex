@@ -3,24 +3,18 @@
 if Code.ensure_loaded?(Wotex.Directory.Repository) and Code.ensure_loaded?(Exqlite.Sqlite3) do
   defmodule Wotex.Lab.Adapters.Directory.SqliteRepository do
     @moduledoc """
-    Instance-owned SQLite implementation of `Wotex.Directory.Repository`.
+    Stores a Directory in an SQLite file.
 
-    Mutations use Exqlite transactions and conditional SQL. One `GenServer` owns
-    the connection and answers every callback, so the callbacks are serialized;
-    SQLite supplies
-    the atomicity, and the process supplies the ordering.
+    `start_link/1` creates the folder and tables if needed. Give the pid of the process to the Directory as the repository
+    state.
 
-    ## Instance data directory
+    | Option | Meaning |
+    | --- | --- |
+    | `path` | The folder. You always choose it yourself |
+    | `database` | The file name. Default `directory.sqlite3` |
+    | `retain` | `false` deletes the file when the process stops normally. Default true |
 
-    The consumer names the directory explicitly with `:path`; nothing is derived
-    from application configuration and loading Lab installs no schema. The file
-    is `directory.sqlite3` under that directory unless `:database` names another
-    plain file name. `start_link/1` creates the directory and the schema, so
-    there is no migration step. `retain: false` removes the database file and its
-    write-ahead siblings during orderly owner shutdown; the default keeps them, which
-    is what the reopen path needs.
-
-    ## Schema
+    ## Tables
 
         CREATE TABLE entries (
           identifier TEXT PRIMARY KEY NOT NULL COLLATE BINARY,
@@ -35,32 +29,17 @@ if Code.ensure_loaded?(Wotex.Directory.Repository) and Code.ensure_loaded?(Exqli
           revision INTEGER NOT NULL
         )
 
-    `identifier` is the primary key, so `insert/3` is an atomic conditional
-    create that reports the unique-constraint failure as `:already_exists`.
-    `version` supports the conditional `UPDATE`/`DELETE` of `replace/4` and
-    `delete/4`: the precondition is part of the `WHERE` clause, and `changes()`
-    separates an applied write from one that changed nothing. `expires_us` is the
-    absolute expiry in microseconds since the epoch, which keeps activity and
-    due selection inside SQL. `document` is the JSON envelope of the
-    Thing Description and its registration information.
+    This is a good example if you write your own repository:
 
-    Ordering is `ORDER BY identifier`. The default `BINARY` collation compares
-    UTF-8 bytes, which is Unicode code point order, so `identifier > ?` is
-    exactly the keyset continuation the listing contract requires.
+    - The primary key makes sure that an ID is added only once.
+    - The version is in the `WHERE` of each change, so the check and the change are one step. `changes()` says whether it
+      worked.
+    - Expiry is a column, so SQL can select on it.
+    - `BINARY` sorts the IDs as the Directory expects. The next page is `identifier > ?`.
+    - The revision is in the database, so it survives a restart. It goes up by one for each change, but not if nothing had
+      expired.
 
-    The collection revision lives in the `collection` table, so it survives a
-    reopen. Every committed mutation advances it once; an expiry batch that
-    selected nothing leaves it alone.
-
-    ## Stored bytes are revalidated
-
-    A read never trusts the stored document. Every row is rebuilt through
-    `Wotex.ThingDescription.from_map/2`, `Wotex.Directory.Registration` and
-    `Wotex.Directory.Entry.new/4`, and the reconstructed registration must
-    re-serialize to the stored value. A row that fails is reported as
-    `{:error, {:corrupt_entry, identifier}}` instead of being handed on.
-
-    The repository state handed to the directory is this process's pid.
+    Each entry is checked again when it is read. A damaged one gives `{:error, {:corrupt_entry, identifier}}`.
     """
 
     @behaviour Wotex.Directory.Repository
@@ -151,11 +130,14 @@ if Code.ensure_loaded?(Wotex.Directory.Repository) and Code.ensure_loaded?(Exqli
     end
 
     @doc """
-    Starts a store over the instance data directory named by `:path`.
+    Opens the database and starts its process.
 
-    `:database` names the file inside that directory, `:retain` decides whether
-    the file survives termination, and `:name` is optional. The directory and the
-    schema are created here, never by loading the library.
+    | Option | Meaning |
+    | --- | --- |
+    | `:path` | The folder. It is created |
+    | `:database` | The file in that folder |
+    | `:retain` | Whether the file stays when the process stops |
+    | `:name` | A name for the process. Optional |
     """
     @spec start_link(keyword()) :: GenServer.on_start() | {:error, term()}
     def start_link(opts \\ []) do

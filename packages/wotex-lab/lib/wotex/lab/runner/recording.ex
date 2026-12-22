@@ -1,14 +1,9 @@
 defmodule Wotex.Lab.Runner.Recording do
   @moduledoc """
-  The recorded input, seed, version and decision stream of one attempt.
+  What happened in a run, so that you can compare it with another one.
 
-  A recording names the attempt, scenario, definition id and revision, the
-  effective seed, the Lab version, the ordered step events (step id, input
-  digest, outcome and value digest) and the terminal outcome. `compare/2`
-  checks a later recording of the same definition against it: equal logical
-  results reproduce, a differing step is a divergence. Scheduling and wall
-  timings are never part of the comparison, and a real network trace is not
-  claimed deterministic merely because its seed repeats.
+  It has the seed, the versions, each step with digests of its input and result, and the end result. `compare/2` says at
+  which step two runs differ. Times are not compared. A run with a real network can differ even with the same seed.
   """
 
   alias Wotex.Lab.Error

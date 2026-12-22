@@ -1,29 +1,16 @@
 if Code.ensure_loaded?(:emqtt) do
   defmodule Wotex.Lab.Adapters.MQTT.Session do
     @moduledoc """
-    Every EMQTT broker connection the Lab MQTT adapter owns.
+    Makes the MQTT connections of the Lab.
 
-    `subscribe/4` starts a process linked to the runtime subscription owner
-    that owns exactly one emqtt connection for that subscription. It connects,
-    subscribes to the command's Topic Filters with the command QoS, and sends
-    each received Application Message to the owner as
-    `{:wotex_transport_frame, %Wotex.Binding.MQTT.Delivery{}}`. A delivery
-    larger than the command's payload bound is dropped instead of forwarded.
-    When the connection is gone the session sends
-    `{:wotex_transport_status, :transport_down}` and exits with a `:shutdown`
-    reason, which the owner reports as `:transport_down`; `close/1`
-    unsubscribes, disconnects and exits normally.
+    A subscription has its own process, linked to `Wotex.Runtime.Subscription`. It sends each message there and drops
+    those that are too large. If the connection ends, it sends `:transport_down` and stops. `close/1` unsubscribes first.
 
-    `publish/4` and `read/4` serve the calling process. They own a bounded,
-    monitored connection instead of a linked session, so a refused broker
-    cannot turn into an exit signal in a caller that never asked for a
-    session, and they always tear the connection down.
+    `publish/4` and `read/4` use a short connection that is monitored, not linked. If the broker refuses it, the caller gets
+    an error and does not crash.
 
-    The credential builds the CONNECT packet only. emqtt runs with
-    `reconnect: false`, so no credential can be reused for an automatic
-    reconnect; reconnecting is a host decision that re-enters runtime
-    credential resolution. No credential reaches the session state, a handle,
-    a log line or an error.
+    The password is used to connect and then forgotten. It is not in the state, a log or an error. There is no automatic
+    reconnect, because that would need it again.
     """
 
     use GenServer
@@ -55,7 +42,7 @@ if Code.ensure_loaded?(:emqtt) do
       end
     end
 
-    @doc "Unsubscribes, disconnects and stops a session; a dead session is already closed."
+    @doc "Unsubscribes and closes the session. Closing it twice is fine."
     @spec close(pid()) :: :ok
     def close(session) when is_pid(session) do
       GenServer.stop(session, :normal, 5_000)
@@ -63,7 +50,7 @@ if Code.ensure_loaded?(:emqtt) do
       :exit, _ -> :ok
     end
 
-    @doc "Publishes one Application Message over a bounded connection owned by this call."
+    @doc "Connects, publishes one message and disconnects."
     @spec publish(Command.t(), keyword(), map(), pos_integer()) :: :ok | {:error, Error.t()}
     def publish(command, connect_credential, config, budget) do
       with {:ok, options} <- options(command, connect_credential, config) do
@@ -71,7 +58,7 @@ if Code.ensure_loaded?(:emqtt) do
       end
     end
 
-    @doc "Reads one retained Application Message over a bounded connection owned by this call."
+    @doc "Connects, waits for a retained message and disconnects."
     @spec read(Command.t(), keyword(), map(), pos_integer()) ::
             {:ok, Delivery.t()} | {:error, Error.t()}
     def read(command, connect_credential, config, budget) do

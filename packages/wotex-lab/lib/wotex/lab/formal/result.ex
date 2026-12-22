@@ -1,16 +1,18 @@
 defmodule Wotex.Lab.Formal.Result do
   @moduledoc """
-  The result of one bounded verification.
+  The result of a search by Maude.
 
-  `status` is one of `:counterexample`, `:verified_in_model`, `:inconclusive`,
-  `:timeout`, `:unsupported` or `:error`. A bounded search with no solution is
-  `:inconclusive` unless `exhaustion.basis` is `:complete_search`, which the
-  profile establishes only when an unbounded-depth search of the declared
-  finite model terminated within the deadline. `verified_in_model` speaks
-  about the recorded model, abstraction and inputs only; it is never an
-  authorization, a physical claim, a probability or a conformance result.
-  Every result carries the digests, engine versions, bounds and explored
-  counts that make it attributable, and `to_map/1` is its evidence form.
+  | Status | Meaning |
+  | --- | --- |
+  | `:counterexample` | The rule can be broken; the steps are included |
+  | `:verified_in_model` | All states were searched and the rule always holds |
+  | `:inconclusive` | Nothing found, but not everything was searched |
+  | `:timeout` | Not finished in time |
+  | `:unsupported` | Maude is missing or not the right version |
+  | `:error` | Something went wrong |
+
+  "Verified" is about the model with these settings, not about a real room. The result has the versions, digests and limits.
+  `to_map/1` gives it as JSON.
   """
 
   @type status ::
@@ -67,7 +69,7 @@ defmodule Wotex.Lab.Formal.Result do
     error: nil
   ]
 
-  @doc "The evidence form of a result, with string keys and plain values."
+  @doc "Returns the result as a map for JSON."
   @spec to_map(t()) :: map()
   def to_map(%__MODULE__{} = result) do
     %{

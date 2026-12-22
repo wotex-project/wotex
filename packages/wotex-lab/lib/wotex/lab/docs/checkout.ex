@@ -1,17 +1,15 @@
 defmodule Wotex.Lab.Docs.Checkout do
   @moduledoc """
-  Opens one detached, source-specific Git checkout for documentation work.
+  Gets one version of a repository, to build its documentation.
 
-  Every source receives its own work directory. A local repository override is
-  a qualification input only; the checked-out revision must still match the
-  immutable catalogue identity exactly.
+  Each has its own folder. You can use a repository on your computer, but its version must be exactly the listed one.
   """
 
   alias Wotex.Lab.Docs.CommandEnvironment
 
   @revision ~r/\A[0-9a-f]{40}\z/
 
-  @doc "Fetches one exact source revision into a detached checkout without configuring remotes."
+  @doc "Gets one version of a repository in a new folder. No remote is added."
   @spec open(map(), Path.t(), keyword()) :: {:ok, Path.t()} | {:error, term()}
   def open(source, destination, opts \\ []) do
     with :ok <- validate_options(opts),

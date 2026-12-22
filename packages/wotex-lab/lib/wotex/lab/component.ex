@@ -1,17 +1,17 @@
 defmodule Wotex.Lab.Component do
   @moduledoc """
-  The execution port a trusted host component implements for the runner.
+  Does the steps of a scenario.
 
-  A component module also implements `Wotex.Lab.Plugin` for identity,
-  capabilities, child specifications and its manifest. `execute/3` runs one
-  typed step: `operation` and `input` come from the scenario definition as
-  data, and `context` carries the attempt id, step id, a derived seed, the
-  remaining budget in milliseconds, the owning instance, the attempt's private
-  work directory, the pids of the children the runner started for this
-  component and the values of the steps this step depends on. A component
-  returns `{:ok, value}` or `{:error, %Wotex.Lab.Error{}}`; anything else is
-  an invalid return that the runner records and treats as a failed step.
-  Raising, throwing or exiting inside `execute/3` never escapes the attempt.
+  You implement this together with `Wotex.Lab.Plugin`. `execute/3` gets the operation and input from the scenario, and a
+  context with:
+
+  - the IDs of the run and step, and a seed for random numbers;
+  - the time that is left, in milliseconds;
+  - the Lab, a private folder and the processes that were started for you;
+  - the results of the steps that this one depends on.
+
+  Return `{:ok, value}` or `{:error, %Wotex.Lab.Error{}}`. Anything else, or an exception, makes the step fail, but not the
+  Lab.
   """
 
   @type context :: %{

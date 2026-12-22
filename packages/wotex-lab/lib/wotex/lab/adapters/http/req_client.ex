@@ -3,25 +3,26 @@
 if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
   defmodule Wotex.Lab.Adapters.HTTP.ReqClient do
     @moduledoc """
-    `Wotex.Binding.HTTP.Client` implemented with `Req` and `Finch`.
+    Connects Wotex to HTTP with Req and Finch.
 
-    Finite requests run with redirects and automatic retries disabled, a receive
-    budget derived from the runtime deadline (or `:receive_timeout`), and a
-    response body collected chunk by chunk that halts once it exceeds the
-    request's `max_response_bytes`. Streams open through
-    `Wotex.Lab.Adapters.HTTP.SSE.Session`, a process linked to the runtime
-    subscription that parses SSE framing and sends frames to it.
+    This is a `Wotex.Binding.HTTP.Client`. It does not follow redirects or try again, and stops reading when an answer is too
+    large. For events, it uses `Wotex.Lab.Adapters.HTTP.SSE.Session`.
 
-    The credential resolved by the runtime is `nil`, `{:bearer, token}`,
-    `{:basic, user, password}`, or a map of security names to those tuples; it
-    becomes an `authorization` field for that one exchange and is never stored.
-    Configuration is closed and non-secret. In addition to finite receive,
-    connect, handshake and line budgets, `:profile` is `:local` or `:hosted`.
-    Hosted requests require an exact `:audience` origin and resolve through
-    `:resolver`; private, link-local, metadata, multicast and mixed public/private
-    answers are refused, and the admitted address is pinned through connect.
-    TLS peer and hostname verification stays enabled. A local TLS fixture may
-    name its CA with `:tls_ca_certfile`.
+    ## Passwords
+
+    A credential is `nil`, `{:bearer, token}`, `{:basic, user, password}`, or a map from the name of a security scheme to one
+    of these. It is used for one request and not stored.
+
+    ## Profiles
+
+    | Profile | Use |
+    | --- | --- |
+    | `:local` | Your own computer. `tls_ca_certfile` can name the certificate authority of a test server |
+    | `:hosted` | The internet |
+
+    With `:hosted`, set `:audience` to the only server that may be used. Its name is looked up once, and an address in a
+    private network is refused, also if a public one is in the same answer. The connection then uses that address, so that a
+    second look-up cannot return another one. Certificates are always checked.
     """
 
     @behaviour Wotex.Binding.HTTP.Client

@@ -1,39 +1,31 @@
 defmodule Wotex.Lab.Metrics.GreptimeBridge do
   @moduledoc """
-  A supervised, instance-owned self-scraper and remote-write exporter.
+  Sends the metrics of a Lab to a database, every few seconds.
 
-  On every `:interval_ms` tick (or `scrape_now/1`) the bridge calls the
-  explicit `:scrape` function, which returns exposition text or an admitted
-  `Wotex.Lab.Metrics.Snapshot`; it never reads PromEx or collector internals.
-  The snapshot is admitted through `Wotex.Lab.Metrics.Exposition`, extended
-  with stale markers for series that vanished since the previous scrape,
-  written to the optional `:history`, and queued for export. Export goes
-  through the `:sink` function `(request, credential) -> result` with the
-  encoded remote-write request (`Wotex.Lab.Metrics.ReqSink.write/3` is the
-  Req-based port); the credential is resolved for each export from the
-  host-supplied `%{reference: term, lookup: (term -> {:ok, credential})}` in
-  the export process and never enters the bridge state, stats or errors.
+  | Option | Meaning | Default |
+  | --- | --- | ---: |
+  | `scrape` | Your function that returns a snapshot, or Prometheus text | |
+  | `sink` | Your function that sends it, such as `Wotex.Lab.Metrics.ReqSink.write/3` with your settings | |
+  | `credential` | `%{reference: term, lookup: function}`. It is looked up each time | |
+  | `interval_ms` | Time between two snapshots | |
+  | `history` | A `Wotex.Lab.Metrics.History` that also gets them | |
+  | `labels` | Extra labels | `[]` |
+  | `queue_limit` | Waiting snapshots, at most 256 | 16 |
+  | `deadline_ms` | Time to send one, at most 60,000 | 5,000 |
+  | `max_attempts` | At most 20 | 5 |
+  | `backoff_ms`, `max_backoff_ms` | Waiting time between two attempts | 200, 5,000 |
 
-  Supplied snapshots are revalidated. A new capture must have a wall timestamp
-  strictly later than the last admitted capture, even after an export is dropped
-  or fails. Equal milliseconds and clock rollback return `:unordered_snapshot`
-  before history/queue admission; timestamps are never fabricated or shifted.
-  This conservative whole-snapshot watermark is local to this bridge lifetime,
-  not persisted receiver state. Retries reuse an already admitted snapshot.
+  `scrape_now/1` does it at once.
 
-  Budgets are explicit: one export in flight, `:queue_limit` queued snapshots
-  (16, ceiling 256) with the oldest unsent snapshot dropped and counted on
-  overload, and a `:deadline_ms` per export (5,000, ceiling 60,000) after
-  which the export process is killed and the write reported as ambiguous.
-  Only transport timeouts, connection failures, HTTP 5xx and a bounded number
-  of 429 replies are retried, with capped exponential backoff and jitter and
-  the same snapshot identity; any other 4xx is rejected once and never
-  retried. Success means the server accepted the request; it is not an
-  exactly-once or lossless claim, and a timeout after sending is reported as
-  ambiguous rather than as loss or success. The export runs in a monitored
-  process so a sink crash, a slow endpoint or a raising scrape function
-  affects nothing but the bridge's own counters, which it emits as
-  `[:wotex, :lab, :metrics, :export, ...]` telemetry for the collector.
+  ## What can be lost
+
+  - If the queue is full, the oldest snapshot is dropped.
+  - A timeout, a lost connection, and the statuses 5xx and 429 are tried again. Another 4xx is not.
+  - After a timeout, it is not known whether the database has the data. That is counted as `ambiguous`.
+  - If the clock goes back, or two snapshots have the same millisecond, the second is refused with `:unordered_snapshot`.
+
+  `stats/1` counts all of these. If a series disappears, the database is told, so that a graph does not keep showing the last
+  value. A sink that crashes or is slow does not stop the bridge.
   """
 
   use GenServer
@@ -78,7 +70,7 @@ defmodule Wotex.Lab.Metrics.GreptimeBridge do
     end
   end
 
-  @doc "Scrapes once now; returns the admission result and the queue depth."
+  @doc "Takes a snapshot now. Returns whether it is in the queue and how many are waiting."
   @spec scrape_now(GenServer.server()) :: {:ok, map()} | {:error, Error.t()}
   def scrape_now(bridge), do: GenServer.call(bridge, :scrape)
 

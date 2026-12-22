@@ -1,14 +1,9 @@
 defmodule Wotex.Lab.Formal.Serializer do
   @moduledoc """
-  The closed serializer from abstract terms and property ids to Maude commands.
+  Makes the commands for Maude.
 
-  Only atoms from the model's finite sorts and bounded natural numbers reach
-  the command text, and every property is a fixed pattern from a table keyed
-  by id. Caller input therefore cannot become command syntax: a string, an
-  unknown atom, a negative or oversized number, or an unknown property id is
-  refused before any command exists. The `such that` conditions are fixed
-  text as well. This serializer is Lab-owned because the published ExMaude
-  IoT and AI encoders describe different models.
+  Each rule is a fixed text, and values can only be known atoms and small numbers. So nobody can add a Maude command through an
+  input.
   """
 
   alias Wotex.Lab.Error
@@ -89,7 +84,7 @@ defmodule Wotex.Lab.Formal.Serializer do
   def term(_),
     do: {:error, Error.new(:invalid_term, :serialize, "abstract room must be a complete map")}
 
-  @doc "Builds a bounded `search` command for a property from an initial term."
+  @doc "Writes the command to search for a broken rule, with its limits."
   @spec search(String.t(), String.t(), property(), keyword()) ::
           {:ok, String.t()} | {:error, Error.t()}
   def search(module, initial, property, opts)

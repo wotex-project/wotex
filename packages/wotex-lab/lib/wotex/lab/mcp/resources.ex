@@ -1,19 +1,9 @@
 defmodule Wotex.Lab.MCP.Resources do
   @moduledoc """
-  Read-only MCP resources: package, spec, seam, scenario, Thing and evidence
-  metadata that already exists in the package or in the explicit Lab instance.
+  What an MCP client can read: packages, specifications, scenarios, Things and test reports.
 
-  URIs use the `wotex-lab://` scheme. Provenance data (the source index and
-  cohort), fixture manifests and models come from `priv`, so they are served
-  from the compiled package without a source tree. The catalogue, the
-  completion plan and the standards review are documentation for people: they
-  are read from the documentation tree `Wotex.Lab.Documentation` locates
-  beside a source checkout and reported as unavailable when the compiled
-  package has none. Design
-  tokens, seam ownership and the admitted scenario descriptors of
-  `Wotex.Lab.Scenario.admitted/0` are Lab data; Things are the
-  reference hosts of the session's instance, described by their own Thing
-  Description. Nothing is fetched from the network and nothing is executed.
+  The addresses start with `wotex-lab://`. Specifications and plans are only there if you have the source of the Lab;
+  otherwise the answer says so. Things are those in the Lab of this session. Nothing comes from the network.
   """
 
   alias Wotex.Lab.{DesignSystem, Documentation, Scenario}

@@ -1,20 +1,19 @@
 defmodule Wotex.Lab.Runner.Budgets do
   @moduledoc """
-  Run budgets with explicit defaults and profile ceilings.
+  The limits of a run.
 
-  Defaults are 60 s wall time, 100 steps, 128 children per role, 1 MiB per
-  ingress value, 1,024 queued deliveries, 100 reconnect attempts and 5 s
-  cleanup. Every value is a positive integer a host may override up to the
-  ceiling; preflight refuses anything else. Wall and cleanup budgets are
-  enforced with monotonic deadlines; observation time supplied by a fixture
-  is a separate coordinate the runner never mixes with them.
+  | Limit | Default | Maximum |
+  | --- | ---: | ---: |
+  | `wall_ms` | 60,000 | 600,000 |
+  | `max_steps` | 100 | 100,000 |
+  | `children_per_role` | 128 | 10,000 |
+  | `ingress_bytes` | 1 MiB | 16 MiB |
+  | `queued_deliveries` | 1,024 | 65,536 |
+  | `reconnect_attempts` | 100 | 10,000 |
+  | `cleanup_ms` | 5,000 | 60,000 |
 
-  `defaults/0` and `ceilings/0` expose the contract as inert maps, while `new/1`
-  merges and validates consumer overrides. This module allocates no resource.
-  The runner applies the wall, step, child, ingress, observer-delivery and
-  cleanup limits at the boundaries it governs; it has no connection of its own,
-  so `reconnect_attempts` reaches components through their step context for
-  the adapters that reconnect.
+  Give `new/1` only what you want to change. The runner does not connect to anything itself, so components must check
+  `reconnect_attempts`.
   """
 
   alias Wotex.Lab.Error

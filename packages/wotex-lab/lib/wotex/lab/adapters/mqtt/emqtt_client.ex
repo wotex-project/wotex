@@ -1,27 +1,24 @@
 if Code.ensure_loaded?(:emqtt) do
   defmodule Wotex.Lab.Adapters.MQTT.EmqttClient do
     @moduledoc """
-    `Wotex.Binding.MQTT.Client` implemented with EMQTT.
+    Connects Wotex to MQTT with EMQTT.
 
-    `Wotex.Lab.Adapters.MQTT.Session` owns every connection. `subscribe/4`
-    starts one linked to the runtime subscription owner, which receives raw
-    deliveries and `:transport_down`; `unsubscribe/4` closes exactly that
-    session. `publish/3` and `read/4` run for the calling process over a
-    bounded connection that is always torn down: `read/4` subscribes, lets a
-    PINGREQ round trip flush the broker's retained delivery for the Topic
-    Filter, and distinguishes `:no_retained_message` from `:mqtt_timeout`.
+    This is a `Wotex.Binding.MQTT.Client`.
 
-    The credential resolved by the runtime is `nil`, `{:password, user,
-    password}`, or a map of security names to those tuples from
-    `Wotex.Lab.Adapters.Runtime.StaticRef`. It becomes the CONNECT packet's
-    User Name and Password for that one connection and is never stored: emqtt
-    runs with `reconnect: false`, so no automatic reconnect can reuse it.
+    | Call | Connection |
+    | --- | --- |
+    | `subscribe/4` | One for each subscription, until `unsubscribe/4` |
+    | `publish/3`, `read/4` | One for each call |
 
-    Configuration is closed, bounded and non-secret. It admits an optional host
-    pin, port, random Client Identifier prefix or explicit stable identifier,
-    finite connect/keepalive/inflight/packet bounds, clean-start and session
-    expiry policy, verified TLS material, and a bounded Last Will. Reconnect is
-    always disabled; a new Runtime subscription must resolve credentials again.
+    Reading a retained message needs a way to know that there is none, because MQTT does not say so. `read/4` subscribes and
+    then sends a ping. If the answer to the ping comes first, the error is `:no_retained_message`. If nothing comes, it is
+    `:mqtt_timeout`.
+
+    A credential is `nil`, `{:password, user, password}`, or a map from the name of a security scheme to one of these. It is
+    used for one connection and not stored. That is why it does not connect again by itself.
+
+    You can set the port, the client ID, time and size limits, clean start, session expiry, TLS and a Last Will. You can also
+    set the only host that may be used.
     """
 
     @behaviour Wotex.Binding.MQTT.Client

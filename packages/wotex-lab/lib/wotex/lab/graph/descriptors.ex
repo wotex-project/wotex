@@ -1,14 +1,10 @@
 defmodule Wotex.Lab.Graph.Descriptors do
   @moduledoc """
-  The Lab-owned descriptors the knowledge graph joins with the catalogues:
-  scenarios with their required steps, the reference adapters and the seam
-  each one implements, the Lab-owned seams that have no upstream owner, and
-  the ownership questions a retrieval evaluation must answer.
+  Facts about the Lab for its graph.
 
-  Everything here is inert data with string identifiers. Scenario `requires`
-  and step `requires` form the dependency graph the generator checks for
-  cycles; adapter `ownership` must equal the ownership recorded for the seam,
-  or the generator rejects the change as undeclared.
+  These are the scenarios and their steps, the adapters with the behaviour that each implements, the parts that belong to the
+  Lab, and the questions that the graph must be able to answer. If the owner of an adapter is not the same as the owner of its
+  behaviour, the graph is refused.
   """
 
   @lab_repository "https://github.com/wotex-project/wotex"
@@ -58,9 +54,7 @@ defmodule Wotex.Lab.Graph.Descriptors do
         }
 
   @doc """
-  The canonical URL of the repository that holds the Lab, used for
-  revision-specific source links. The Lab lives in `packages/wotex-lab/` and
-  its documentation in `docs/packages/wotex-lab/` of that repository.
+  The address of the repository, for links to the source.
   """
   @spec repository() :: String.t()
   def repository, do: @lab_repository

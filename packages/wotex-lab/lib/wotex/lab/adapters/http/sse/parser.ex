@@ -3,15 +3,13 @@
 if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
   defmodule Wotex.Lab.Adapters.HTTP.SSE.Parser do
     @moduledoc """
-    Incremental, bounded Server-Sent Events parser.
+    Reads Server-Sent Events from pieces of a stream.
 
-    Feed it arbitrary byte chunks: it handles UTF-8 sequences split across
-    chunks, `LF`, `CRLF` and `CR` line endings, comment lines, multi-line `data`
-    fields joined with `LF`, `event`, `id` (ignored when it contains a NUL) and
-    `retry` (digits only), and dispatches one `Wotex.Binding.HTTP.SSE.Event` per
-    blank line. A line longer than `max_line_bytes` or a pending event whose data
-    exceeds `max_event_bytes` fails with a typed error instead of growing. It
-    keeps no process state; the session owns the parser state.
+    Give it the bytes as they arrive; they may be cut anywhere, even in the middle of a character. It knows all line endings,
+    comments and events with more than one `data` line. `id` is ignored if it contains a NUL, and `retry` if it is not a
+    number.
+
+    A line over `max_line_bytes` or an event over `max_event_bytes` is an error.
     """
 
     alias Wotex.Binding.HTTP.SSE.Event
@@ -35,7 +33,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
               max_line_bytes: 65_536,
               max_event_bytes: 262_144
 
-    @doc "Builds parser state with explicit line and event byte bounds."
+    @doc "Makes a parser with limits for one line and one event."
     @spec new(keyword()) :: t()
     def new(opts \\ []) do
       %__MODULE__{

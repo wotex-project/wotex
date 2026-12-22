@@ -1,5 +1,7 @@
 defmodule Wotex.Lab.Island.Snapshot do
-  @moduledoc "A bounded full-state envelope for one Wotex Lab island."
+  @moduledoc """
+  The complete state of one Svelte part, with a limit for its size.
+  """
 
   alias Wotex.Lab.Island.{CanonicalJSON, Component, Encoder, Patch}
 
@@ -33,7 +35,7 @@ defmodule Wotex.Lab.Island.Snapshot do
           capabilities: [String.t()]
         }
 
-  @doc "Builds and sizes a full snapshot for one admitted component."
+  @doc "Makes the complete state of one part and checks its size."
   @spec new(String.t(), String.t(), map() | keyword(), keyword()) :: {:ok, t()} | {:error, term()}
   def new(component, instance_id, props, opts \\ []) do
     with :ok <- validate_options(opts),
@@ -64,7 +66,7 @@ defmodule Wotex.Lab.Island.Snapshot do
     end
   end
 
-  @doc "Encodes a snapshot to canonical protocol bytes."
+  @doc "Writes the state for the browser."
   @spec encode(t()) :: {:ok, binary()} | {:error, term()}
   def encode(%__MODULE__{} = snapshot) do
     snapshot
@@ -90,11 +92,9 @@ defmodule Wotex.Lab.Island.Snapshot do
   def encode_inline(_), do: {:error, :invalid_island_snapshot}
 
   @doc """
-  Builds a closed add/remove/replace patch for the immediate next revision.
+  Makes a patch from this state to the next one.
 
-  Operations must transform the validated base payload into exactly the admitted
-  next payload. Invalid paths, unknown operation fields and contradictory next
-  props are rejected before an envelope is returned.
+  It can add, remove and replace. The result of the patch must be exactly the next state; otherwise you get an error.
   """
   @spec patch(t(), map() | keyword(), String.t(), [map()]) :: {:ok, map()} | {:error, term()}
   def patch(%__MODULE__{} = snapshot, next_props, revision, operations) do

@@ -1,11 +1,8 @@
 defmodule Wotex.Lab.DesignSystem do
   @moduledoc """
-  Owns the visual contract used by the Wotex Lab reference hosts.
+  The colours, sizes and other design values of the Lab's web pages.
 
-  The contract contains Wotex semantic tokens, the four admitted Svelte
-  island descriptors, deterministic fixture identities and scoped CSS. It has
-  no Phoenix or browser dependency, reads no files, starts no process and
-  performs no network operation.
+  It also describes the four Svelte parts and has the CSS. It needs no Phoenix or browser.
   """
 
   alias Wotex.Lab.Island.Component
@@ -70,7 +67,7 @@ defmodule Wotex.Lab.DesignSystem do
     "contrast" => Map.merge(@shared, @contrast)
   }
 
-  @typedoc "A reader theme mapped to closed Wotex semantic roles."
+  @typedoc "A theme: a color or size for each role."
   @type tokens :: %{String.t() => %{String.t() => String.t()}}
 
   @doc "Returns the version of the Wotex Lab design contract."
@@ -94,7 +91,7 @@ defmodule Wotex.Lab.DesignSystem do
     }
   end
 
-  @doc "Validates and normalizes a closed map of Wotex semantic token overrides."
+  @doc "Checks your own colors and sizes. An unknown role is an error."
   @spec validate_overrides(map() | keyword()) :: {:ok, map()} | {:error, term()}
   def validate_overrides(overrides) when is_list(overrides) do
     if Keyword.keyword?(overrides),
@@ -116,7 +113,7 @@ defmodule Wotex.Lab.DesignSystem do
 
   def validate_overrides(overrides), do: {:error, {:invalid_design_token_overrides, overrides}}
 
-  @doc "Builds deterministic CSS declarations for validated token overrides."
+  @doc "Writes the CSS for your own colors and sizes."
   @spec override_style(map() | keyword()) :: {:ok, String.t()} | {:error, term()}
   def override_style(overrides) do
     with {:ok, overrides} <- validate_overrides(overrides) do
@@ -127,7 +124,7 @@ defmodule Wotex.Lab.DesignSystem do
     end
   end
 
-  @doc "Returns deterministic CSS scoped to Wotex Lab surfaces."
+  @doc "Returns the CSS of the Lab. It changes only the elements of the Lab."
   @spec stylesheet() :: String.t()
   def stylesheet do
     """

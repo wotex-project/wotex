@@ -1,22 +1,11 @@
 defmodule Wotex.Lab.Plugin do
   @moduledoc """
-  Explicit composition port for trusted, instance-owned reference components.
+  Adds your own part to a Lab.
 
-  Implementations advertise Lab capabilities, not WoT semantics. A host must
-  inspect the manifest and deliberately start returned child specs. Loading a
-  module or receiving a remote scenario never activates a plugin.
+  You implement this with an ID, a list of capabilities, the processes to start and a description. The Lab starts nothing by
+  itself: you start the processes that the plugin returns.
 
-  Implementations provide a stable string ID, a finite capability list,
-  instance-specific child specifications, and JSON-compatible manifest data.
-  The host remains responsible for validating identifier uniqueness,
-  capability ownership, dependency versions, resource limits, cleanup terms,
-  and instance scope before starting any child.
-
-  This behavior is a trusted in-process extension seam. It must not be used to
-  turn scenario strings into modules or child specifications, and inspection
-  should not open connections or mutate host configuration. Network bindings,
-  numerical semantics, and Web of Things affordances remain owned by their
-  respective libraries.
+  A plugin is code that you trust. Never choose one by a name from a scenario or a request.
   """
 
   @doc "Returns a stable string identifier without dynamically creating atoms."
@@ -25,7 +14,7 @@ defmodule Wotex.Lab.Plugin do
   @doc "Lists supported Lab capability IDs."
   @callback capabilities() :: [String.t()]
 
-  @doc "Returns child specs from explicit instance-specific configuration."
+  @doc "Returns the child specifications for one Lab."
   @callback child_specs(keyword()) :: [Supervisor.child_spec()]
 
   @doc "Returns public JSON-compatible identity, dependency and ownership metadata."

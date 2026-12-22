@@ -1,26 +1,18 @@
 defmodule Wotex.Lab.Conformance.Containment do
   @moduledoc """
-  Host containment configuration for an external conformance target.
+  Runs a conformance target that you have reviewed, with limits.
 
-  The external runner owns the request/response protocol; this module wraps
-  its executable in a host sandbox and an explicitly provisioned Rust
-  supervisor. The wrapper applies inherited CPU, open-file and output-file
-  limits, samples process-tree resident memory and process count against
-  ceilings, runs the target in its own process group, enforces a
-  deadline shorter than the runner deadline, and kills the process group on
-  timeout or termination. The host sandbox denies networking and writes
-  outside the caller-owned private temporary directory. On Linux, Bubblewrap
-  mounts a private `/proc` and a minimal `/dev`; device nodes bound from the
-  host are unusable inside its user namespace. The target environment selects the
-  `C.UTF-8` locale, so a BEAM target keeps UTF-8 file name encoding on Linux.
+  The target is another program, tested by `wotex_conformance`. It runs in a sandbox of the operating system, without a
+  network, and can write only in a private temporary folder. A small Rust program stops it, with everything that it
+  started, when its time is over or it uses too much memory or too many processes.
 
-  This profile admits reviewed local targets only. Sampling does not provide
-  kernel-enforced memory/PID limits or proof against unobserved daemonization,
-  and the write policy is not hostile-code read isolation.
+  > #### Not for programs that you do not trust {: .warning}
+  >
+  > Memory and processes are checked regularly, not by the kernel, so a program can go over the limit for a moment. It can
+  > also read files outside its folder. For an unknown program, use `Wotex.Lab.Conformance.KernelContainment`.
 
-  `external_map/5` refuses platforms without an admitted network sandbox. It
-  returns runner configuration separately from a public, path-free evidence
-  descriptor so executable and temporary paths never leak into evidence.
+  `external_map/5` returns the settings for the runner, and a description for your report without paths. It is an error on
+  a system without a supported sandbox. On Linux, the target gets the language `C.UTF-8`, so that file names work.
   """
 
   alias Wotex.Lab.Error
@@ -54,16 +46,13 @@ defmodule Wotex.Lab.Conformance.Containment do
   def profile, do: %{version: @profile_version, defaults: @defaults, ceilings: @ceilings}
 
   @doc """
-  Builds an external-target map and a separate public containment descriptor.
+  Returns the settings for the conformance runner, and a description for your report.
 
-  `executable`, `archive` and `temporary_directory` must be absolute existing
-  paths. `args` must include `{subject_archive}` exactly once. The returned
-  target map is suitable for `Wotex.Conformance.Target.External.from_map/1`.
-  `:launcher` must be `%{executable: absolute_path, digest: "sha256:..."}` for
-  the operator-provisioned `wotex-contained-exec` binary. No compiler, download,
-  interpreter discovery or NIF loading occurs here. Keep that executable in an
-  operator-owned location; digest admission is not protection against a host
-  administrator replacing the file between validation and process startup.
+  All paths must be absolute and exist. `args` must have `{subject_archive}` exactly once. `:launcher` is
+  `%{executable: path, digest: "sha256:..."}` of the `wotex-contained-exec` program, which you build first. Keep that
+  program in a folder that others cannot write to.
+
+  Give the settings to `Wotex.Conformance.Target.External.from_map/1`.
   """
   @spec external_map(Path.t(), [String.t()], Path.t(), Path.t(), keyword()) ::
           {:ok, %{target: map(), evidence: map()}} | {:error, Error.t()}

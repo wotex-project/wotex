@@ -1,17 +1,14 @@
 defmodule Wotex.Lab.Simulators.Thermal do
   @moduledoc """
-  A versioned, deterministic first-order room temperature simulator.
-
-  Every input is explicit: seed, time step, sample count, initial temperature,
-  ambient temperature, coupling coefficient, a heater schedule and a glitch
-  schedule. The model is
+  Simulates the temperature of a room.
 
       T[n+1] = T[n] + k * (ambient - T[n]) + heater[n] + noise[n]
 
-  where `noise[n]` comes from a linear congruential generator seeded by the
-  caller, so the same inputs produce the same samples on every node and OTP
-  release. Samples at glitch indices carry `:bad` quality with an out-of-range
-  value, the way a failing sensor does. All values are synthetic Celsius.
+  You choose the start and outside temperature, how fast heat is lost (`k`), when the heater is on, and the seed. The same
+  input gives the same values on every computer.
+
+  You can also choose moments at which the sensor fails. Those values are far outside the range and have the quality
+  `:bad`. All values are in degrees Celsius.
   """
 
   alias Wotex.Lab.{Error, Options}

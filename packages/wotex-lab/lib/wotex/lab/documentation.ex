@@ -1,15 +1,9 @@
 defmodule Wotex.Lab.Documentation do
   @moduledoc """
-  Locates the documentation tree of a Lab source checkout.
+  Finds the documentation of the Lab, if you have the source.
 
-  Catalogue paths that start with `docs/` name the package documentation
-  tree, not a directory beside `mix.exs`: in the repository it is
-  `docs/packages/wotex-lab/` two levels above the package; a copied source
-  tree, such as a test fixture, may instead carry it as `docs/` beside
-  `mix.exs`. The tree holds specifications, the completion plan, decisions
-  and provenance reviews for people; data that code reads lives in `priv/`. A
-  compiled package or an unpacked archive ships no documentation, so the tree
-  may be absent and callers must say so instead of failing.
+  In the repository it is in `docs/packages/wotex-lab/`. A copy of the source can have it in `docs/`, next to `mix.exs`. The
+  Hex package does not have it; then the functions say so.
   """
 
   @package "wotex-lab"

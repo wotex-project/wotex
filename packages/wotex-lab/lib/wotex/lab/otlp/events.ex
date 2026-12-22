@@ -1,22 +1,12 @@
 defmodule Wotex.Lab.Otlp.Events do
   @moduledoc """
-  Projects closing Lab telemetry spans into closed OTLP span and log records.
+  Turns telemetry events of the Lab into spans and log lines.
 
-  Only `[:wotex, :lab, component, operation, :stop]` and `:exception` events
-  with a catalogued component, operation and integer native `duration` are
-  accepted. Each becomes one internal span named `component.operation` whose
-  end is the observation time and whose start subtracts the duration. Span
-  attributes are drawn only from closed vocabularies: `wotex.lab.component`,
-  `wotex.lab.operation`, `wotex.lab.outcome_class` through
-  `Wotex.Lab.Metrics.Catalogue.outcome_class/1`, `wotex.lab.profile` and, for
-  an exception, `wotex.lab.kind`. The status is OK only for the `ok` outcome
-  class. An exception additionally yields one ERROR log record with the fixed
-  body `wotex.lab span exception` and event name `wotex.lab.span.exception`.
+  Each `:stop` or `:exception` event becomes one span with the name `component.operation`. An exception also gives a log line.
 
-  Thing references, scenario identifiers, attempt numbers and every other
-  metadata value are dropped, so payloads, identifiers and exception reasons
-  cannot reach an exporter. Each span carries caller-supplied random trace and
-  span identifiers; Lab spans are not linked to a parent or propagated trace.
+  Only these attributes are sent: component, operation, class of the result, profile and kind of exception. IDs, values and
+  error texts are left out, so that private data cannot leak. Spans have no parent, so you see separate operations and not a
+  complete trace.
   """
 
   alias Wotex.Lab.Metrics.Catalogue
@@ -26,14 +16,14 @@ defmodule Wotex.Lab.Otlp.Events do
   @components Telemetry.components()
   @operations Telemetry.operations()
 
-  @typedoc "Observation time and identifiers supplied by the exporter."
+  @typedoc "The time and IDs, which the exporter gives."
   @type context :: %{
           end_ns: non_neg_integer(),
           trace_id: <<_::128>>,
           span_id: <<_::64>>
         }
 
-  @doc "The telemetry events the projection accepts."
+  @doc "The telemetry events that are used."
   @spec events() :: [[atom()]]
   def events do
     for component <- @components, operation <- @operations, kind <- [:stop, :exception] do

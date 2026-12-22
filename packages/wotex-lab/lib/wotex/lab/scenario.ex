@@ -1,26 +1,11 @@
 defmodule Wotex.Lab.Scenario do
   @moduledoc """
-  A bounded, serializable experiment descriptor, with no executable authority.
+  Describes an experiment: its ID, title, capabilities, seed and number of steps.
 
-  IDs and capabilities are strings. Deserialization must never create atoms or
-  select modules. An approved host maps capabilities to explicitly supplied code.
+  It is only data. The steps are in `Wotex.Lab.Runner.Definition`, and your own code decides which component has a
+  capability. So a scenario from a file or request cannot run code.
 
-  A descriptor records an identifier, a title, distinct capability IDs, a
-  deterministic seed, and a maximum step count. Construction enforces the
-  closed field set and the bounds defined by the Lab scenario contract.
-  `to_map/1` returns the versioned, string-keyed representation used by
-  frontends and evidence records.
-
-  The value expresses admitted intent only. It contains no callback, process,
-  credential, timeout implementation, or executable step. An execution host
-  must reconstruct and validate boundary input, match requested capabilities
-  to its reviewed configuration, and supply the revision-pinned scenario
-  definition and resource budgets separately.
-
-  `admitted/0` and `fetch_admitted/1` are the single source of the admitted
-  descriptors. The `mix wotex.lab.scenarios` task, the MCP
-  `wotex-lab://scenarios` resource, the optional Workbench control API and the
-  cookbooks all read them, so every frontend presents identical descriptors.
+  `admitted/0` lists the scenarios of the Lab and `fetch_admitted/1` returns one. `to_map/1` gives the JSON form.
   """
 
   alias Wotex.Lab.{Error, Options}
@@ -37,7 +22,7 @@ defmodule Wotex.Lab.Scenario do
   @enforce_keys [:id, :title, :capabilities, :seed, :max_steps]
   defstruct @enforce_keys
 
-  @doc "Accepts ID, title, unique capabilities, an explicit seed and a positive step budget."
+  @doc "Makes a scenario. It needs an ID, title, capabilities, seed and number of steps."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(opts) do
     with :ok <- Options.validate(opts, @enforce_keys) do
@@ -65,15 +50,14 @@ defmodule Wotex.Lab.Scenario do
   end
 
   @doc """
-  Returns the admitted descriptors, one per cookbook row, in catalogue order.
+  Returns all scenarios, in the order of the notebooks.
 
-  Each admitted descriptor uses seed 1 and a step budget equal to its required
-  step count. A host that needs another seed constructs a new descriptor.
+  Each has seed 1 and as many steps as it needs. For another seed, make your own with `new/1`.
   """
   @spec admitted() :: [t()]
   def admitted, do: Enum.map(Descriptors.scenarios(), &admitted_descriptor/1)
 
-  @doc "Returns one admitted descriptor by its exact identifier."
+  @doc "Returns the scenario with this ID."
   @spec fetch_admitted(term()) :: {:ok, t()} | {:error, Error.t()}
   def fetch_admitted(id) when is_binary(id) and byte_size(id) <= 128 do
     case Enum.find(Descriptors.scenarios(), &(&1.id == id)) do

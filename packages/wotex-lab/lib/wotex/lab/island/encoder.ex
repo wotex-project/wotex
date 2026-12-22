@@ -1,9 +1,11 @@
 defmodule Wotex.Lab.Island.Encoder do
-  @moduledoc "Validates browser-visible island props against the Lab's closed descriptors."
+  @moduledoc """
+  Checks the values for a Svelte part before they go to the browser.
+  """
 
   alias Wotex.Lab.Island.{CanonicalJSON, Component}
 
-  @doc "Validates and normalizes props for an admitted Lab island."
+  @doc "Checks the values for one part."
   @spec encode(String.t(), map() | keyword()) :: {:ok, map()} | {:error, term()}
   def encode(component, props) when is_list(props) do
     if Keyword.keyword?(props), do: encode(component, Map.new(props)), else: invalid(component)

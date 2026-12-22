@@ -1,16 +1,12 @@
 defmodule Wotex.Lab.Examples.Thermal do
   @moduledoc """
-  A deterministic observation-to-proposal example using public WoTEx and Nx APIs.
+  A first example: from temperatures to a proposal.
 
-  Two Kelvin observations become Celsius tensors. An explicit Nx function takes
-  their mask-weighted mean and adds one degree, then the decoder returns an
-  inert `setTarget` Action proposal. No Action is invoked, network contacted or
-  model downloaded.
+  Two temperatures in kelvin are converted to a tensor in degrees Celsius. A small Nx function takes the mean and adds one
+  degree. The result is a proposal to set the target temperature. Nothing is really set.
 
-  `run/0` selects `Nx.BinaryBackend` and `Nx.Defn.Evaluator` for the calling
-  process only and restores the caller's default afterwards, so the example
-  works without a native backend. `run/1` accepts explicit `:backend` and
-  `:compiler` options for a profile the caller already started.
+  `run/0` works without a compiled backend and does not change your Nx settings. To use another one, give `:backend` and
+  `:compiler` to `run/1` and start it first.
   """
 
   import Nx.Defn
@@ -23,7 +19,7 @@ defmodule Wotex.Lab.Examples.Thermal do
   @max_rows 2
   @quality_scores %{good: 1.0, uncertain: 0.5, bad: 0.0, missing: 0.0}
 
-  @doc "Runs the checked-in thermal fixture and returns the TD, encoded batch and inert proposal."
+  @doc "Runs the example. You get the Thing Description, the batch and the proposed Action."
   @spec run(keyword()) :: {:ok, map()} | {:error, term()}
   def run(opts \\ []) do
     with :ok <- Options.validate(opts, [:backend, :compiler]),

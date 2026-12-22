@@ -1,16 +1,12 @@
 defmodule Wotex.Lab.Metrics.Dataset do
   @moduledoc """
-  Immutable, content-addressed export of one bounded diagnostic-history query.
+  Saves the result of one query, so that it does not change any more.
 
-  `freeze/3` is deliberately separate from ordinary history reads. The history
-  owner serializes the query with snapshot writes and supplies the exact
-  watermark captured. Every query step becomes one ordered row with an
-  observed/missing mask; reset, gap, stale, eviction and rollback markers stay
-  explicit. The only admitted split state is `unsplit`: a later experiment may
-  split or normalize these rows only while recording a new provenance step.
+  `freeze/3` makes one row for each step and says whether the value was there. Resets, gaps and old values stay visible. The
+  result has a digest.
 
-  A dataset is inert data. Constructing one does not start an experiment,
-  convert it to a tensor, select a training split or mutate the live history.
+  Use this before you train a model with metrics, because the live values keep changing. The rows are not split in training and
+  test data; do that yourself and record it.
   """
 
   alias Wotex.Lab.{Error, Options}
@@ -67,11 +63,11 @@ defmodule Wotex.Lab.Metrics.Dataset do
   ]
   defstruct [{:schema_version, @schema_version} | @enforce_keys]
 
-  @doc "The immutable diagnostic dataset schema version."
+  @doc "The version of the format."
   @spec schema_version() :: String.t()
   def schema_version, do: @schema_version
 
-  @doc "Freezes one admitted history query for the named experiment."
+  @doc "Asks one question and saves the answer for an experiment."
   @spec freeze(GenServer.server(), Query.t(), keyword()) ::
           {:ok, t()} | {:error, Error.t()}
   def freeze(history, descriptor, opts) do

@@ -5,24 +5,18 @@ if Code.ensure_loaded?(Wotex.Runtime.Transport) and
      Code.ensure_loaded?(WotexContinuum.Codec) do
   defmodule Wotex.Lab.SmartRoom.Scenario do
     @moduledoc """
-    The canonical smart-room run: discover, consume, observe, exchange, infer,
-    decide, dispatch, and observe the effect, every step inspectable.
+    The complete example: a model that changes the temperature of a room.
 
-    Things are discovered from an explicit Directory service; each admitted Thing
-    Description identifies a Thing by its own `id`, never by a name-only join.
-    Runtime `ConsumedThing` values are built from caller-supplied binding
-    profiles, transports and credential ports. A temperature observation and, when
-    an energy meter is discovered, a power observation become continuum proposals
-    on the channel and one Nx row: temperature is required, power is a filled
-    feature whose mask row is `0` without a meter. The room rule raises the target
-    by one degree, or lowers it by one when observed power exceeds the budget; a
-    filled power value can never trigger the budget. The `setTarget` proposal for
-    the actuator then becomes a policy decision that is dispatched at most once at
-    the edge. Only the `action_result` travels to the cloud host afterwards: an
-    `action_intent` sent to a host is a request to execute, so the edge never
-    forwards one for an action it has already dispatched. The effect is read from
-    the actuator afterwards. Nothing in this module grants
-    authority: the policy does, once, per decision.
+    1. Find the Things in a Directory, by their ID.
+    2. Read the temperature and, if there is a meter, the power.
+    3. Send them over a Continuum channel and make a row for Nx.
+    4. Raise the target by one degree, or lower it by one if the power is over the limit.
+    5. Ask `Wotex.Lab.SmartRoom.Policy`, and carry it out once.
+    6. Send the result to the cloud and read the effect from the device.
+
+    Without a meter, the power is filled in and marked as missing. It can then never lead to a lower target.
+
+    The cloud gets only the result of the Action. It must not get an intent, because it would carry that out again.
     """
 
     import Nx.Defn

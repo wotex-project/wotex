@@ -3,19 +3,12 @@
 if Code.ensure_loaded?(Wotex.Directory.Repository) do
   defmodule Wotex.Lab.Adapters.Directory.EtsRepository do
     @moduledoc """
-    Instance-owned ETS implementation of `Wotex.Directory.Repository`.
+    Stores a Directory in memory.
 
-    A private `:ordered_set` table is owned by this process and every callback
-    is one `GenServer.call`, so each unit of work is serialized and atomic with
-    respect to every other caller. Identifiers are the table keys; Erlang term
-    order on valid UTF-8 binaries is Unicode code point order, which is exactly
-    the ascending order the keyset listing requires. The collection revision is
-    a mutation counter that advances once per successful insert, replace, delete
-    or entry-changing expiry batch. The store is volatile by design: when the
-    owner stops, the table and its revision are gone. Persistence and reopen
-    belong to the SQLite lane.
+    Everything is lost when the process stops. To keep it, use `Wotex.Lab.Adapters.Directory.SqliteRepository`.
 
-    The repository state handed to the directory is this process's pid.
+    Give the pid of this process to the Directory as the repository state. One process handles all calls in order, so two
+    changes can never mix.
     """
 
     @behaviour Wotex.Directory.Repository

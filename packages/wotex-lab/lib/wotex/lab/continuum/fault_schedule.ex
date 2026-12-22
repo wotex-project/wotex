@@ -1,17 +1,16 @@
 defmodule Wotex.Lab.Continuum.FaultSchedule do
   @moduledoc """
-  A versioned, deterministic fault schedule for the in-memory channel.
+  Says which messages go wrong, so that a test fails the same way every time.
 
-  Faults are keyed by the channel's send sequence so a schedule is a replayable
-  input with an expected outcome rather than a random injector:
+  Messages are numbered in the order in which they are sent.
 
-  * `drop` sequences are never delivered and end as `failed` deliveries;
-  * `duplicate` sequences are delivered twice under the same delivery id;
-  * `hold` maps a sequence to a later sequence; the held item is delivered
-    only after that later item has been sent, which reorders the two.
+  | Fault | Effect |
+  | --- | --- |
+  | `drop` | The message never arrives |
+  | `duplicate` | It arrives twice, with the same delivery ID |
+  | `hold` | It arrives after a later message |
 
-  Disconnection is not scheduled here because it is an explicit host event on
-  the channel (`disconnect/1` and `reconnect/1`).
+  To lose the connection, use `disconnect/1` and `reconnect/1` of `Wotex.Lab.Continuum.Channel`.
   """
 
   alias Wotex.Lab.Error
@@ -46,7 +45,7 @@ defmodule Wotex.Lab.Continuum.FaultSchedule do
     end
   end
 
-  @doc "Returns the schedule version recorded with channel evidence."
+  @doc "Returns the version of the format. It is saved with the results."
   @spec version() :: String.t()
   def version, do: @version
 

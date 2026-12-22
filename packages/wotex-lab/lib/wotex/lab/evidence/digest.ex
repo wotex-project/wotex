@@ -1,13 +1,14 @@
 defmodule Wotex.Lab.Evidence.Digest do
   @moduledoc """
-  Content digests for evidence records, all as `sha256:<hex>`.
+  Calculates the digests in a test report, as `sha256:<hex>`.
 
-  `file/1` digests one file, `tree/2` digests a set of files relative to a
-  root as the sorted list of `path\\0digest\\n` lines so the result depends on
-  content and relative names only, and `toolchain/1` reports the Elixir, OTP,
-  Nx backend and platform strings a record carries. Nothing here reads a
-  source revision: a revision alone cannot identify dirty inputs, so records
-  carry content digests next to it.
+  | Function | Of |
+  | --- | --- |
+  | `file/1` | One file |
+  | `tree/2` | A set of files, with their names |
+  | `toolchain/1` | Gives the versions of Elixir, OTP and the backend, and the platform |
+
+  A Git version is not enough for a report, because files can have changes that are not committed.
   """
 
   @doc "Digests one file's bytes."

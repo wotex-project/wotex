@@ -1,17 +1,13 @@
 defmodule Wotex.Lab.Formal.Output do
   @moduledoc """
-  Parsers for the Maude output the profile relies on.
+  Reads the answers of Maude.
 
-  `search/1` reads a `search` reply into either a solution list with the
-  explored state count or an explicit no-solution report; a reply carrying a
-  `Warning:` line, no recognizable outcome, or unreadable numbers is
-  malformed. `path/1` reads a `show path` reply into ordered steps of state
-  number, rule label and state term. Both refuse output above `max_bytes`.
+  | Function | Reads |
+  | --- | --- |
+  | `search/1` | The solutions of a search, or that there are none |
+  | `path/1` | The steps to a solution |
 
-  Parsing is intentionally narrower than general Maude syntax and never invokes
-  the engine. Missing expected output or a recognized warning produces a typed
-  failure. The parser does not validate every line as a complete Maude
-  transcript; callers retain raw output within their evidence boundary.
+  A warning, or an answer that is not understood, is an error and never "no solution". An answer over `max_bytes` is refused.
   """
 
   alias Wotex.Lab.Error

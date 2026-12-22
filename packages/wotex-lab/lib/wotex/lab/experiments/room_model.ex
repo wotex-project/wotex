@@ -3,23 +3,18 @@
 if Code.ensure_loaded?(Axon) do
   defmodule Wotex.Lab.Experiments.RoomModel do
     @moduledoc """
-    Bounded Axon training and held-out evaluation over the synthetic room stream.
+    Trains a small Axon model on simulated temperatures and tests it.
 
-    The experiment splits by time before making three-sample windows, derives
-    normalization only from the training split, trains a small Axon model, and
-    compares it with persistence on the same held-out targets. Its output is an
-    inert `Wotex.Nx.Prediction`, a serialized parameter artifact, and a manifest;
-    it never dispatches an Action or changes global Nx defaults.
+    It avoids three common mistakes:
 
-    Experiment contract `2.0.0` predicts the next step from the two latest
-    observations, independently of held-out scoring. Parameters use
-    `Nx.serialize/2`, not raw external terms containing backend resources.
-    Restore trusted artifacts with `Nx.deserialize/2` on an explicitly selected
-    backend; this module does not accept arbitrary uploaded parameter bytes.
+    - The data is split by time *before* windows are made, so the model never sees the test data.
+    - Mean and spread come from the training data only.
+    - The result is compared with the simplest prediction: the next value is the same as the last.
 
-    Axon and a compiled backend are optional integration-profile dependencies.
-    The default uses `Nx.BinaryBackend` with `Nx.Defn.Evaluator`. A caller may
-    explicitly select `EXLA.Backend` and `EXLA` after starting that dependency.
+    You get a prediction, the parameters and a description. Version `2.0.0` predicts the next step from the last two values.
+
+    Axon is optional. The default backend is slow but always works; for more speed, start EXLA and choose `EXLA.Backend` and
+    `EXLA`. Save parameters with `Nx.serialize/2`. Only load files that you trust.
     """
 
     alias Wotex.DataSchema
@@ -34,7 +29,7 @@ if Code.ensure_loaded?(Axon) do
     @max_epochs 200
     @max_timeout_ms 60_000
 
-    @typedoc "Result of one explicit model experiment."
+    @typedoc "The result of one experiment."
     @type result :: %{
             manifest: map(),
             metrics: %{model_mae: float(), persistence_mae: float()},
@@ -45,12 +40,17 @@ if Code.ensure_loaded?(Axon) do
           }
 
     @doc """
-    Runs one bounded experiment.
+    Trains and tests the model once.
 
-    Options are `:seed` (11), `:count` (64, maximum 512), `:split_at`
-    (three quarters of the rows), `:epochs` (20, maximum 200), `:timeout_ms`
-    (10 seconds, maximum 60 seconds), `:backend` (`Nx.BinaryBackend`) and
-    `:compiler` (`Nx.Defn.Evaluator`). Options are closed and unique.
+    | Option | Meaning | Default | Maximum |
+    | --- | --- | ---: | ---: |
+    | `:seed` | Start of the random numbers | 11 | |
+    | `:count` | Rows of data | 64 | 512 |
+    | `:split_at` | Rows for training; the rest is for testing | three quarters | |
+    | `:epochs` | How often all rows are used | 20 | 200 |
+    | `:timeout_ms` | Time | 10,000 | 60,000 |
+    | `:backend` | The Nx backend | `Nx.BinaryBackend` | |
+    | `:compiler` | The Nx compiler | `Nx.Defn.Evaluator` | |
     """
     @spec run(keyword()) :: {:ok, result()} | {:error, Error.t()}
     def run(opts \\ []) do

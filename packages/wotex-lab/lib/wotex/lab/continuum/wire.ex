@@ -3,15 +3,16 @@
 if Code.ensure_loaded?(WotexContinuum.Codec) and Code.ensure_loaded?(Wotex.Runtime.Transport) do
   defmodule Wotex.Lab.Continuum.Wire do
     @moduledoc """
-    Conversions between in-memory sibling values and continuum wire values.
+    Converts values of Runtime and Nx to Continuum messages.
 
-    These follow the mapping documented by the continuum package: an Nx
-    observation becomes an `observation_proposal`, an Nx Action proposal becomes
-    an `action_intent`, and a runtime result or error becomes an
-    `action_result`. Integer time coordinates are anchored to an explicit epoch
-    supplied by the host; units and sources travel in `extensions` under
-    absolute lab IRIs. Every conversion is lossy and grants nothing: the host
-    still owns identity, ordering, authority and effects.
+    | From | To |
+    | --- | --- |
+    | An Nx observation | `observation_proposal` |
+    | An Nx Action proposal | `action_intent` |
+    | A Runtime result or error | `action_result` |
+
+    Observations count time from a start that you give. Units and sources are in `extensions`. Some information is lost, so you
+    cannot convert back.
     """
 
     alias Wotex.Nx.{ActionProposal, Observation}
@@ -52,7 +53,7 @@ if Code.ensure_loaded?(WotexContinuum.Codec) and Code.ensure_loaded?(Wotex.Runti
       })
     end
 
-    @doc "Converts an Nx Action proposal to an intent with an explicit idempotency key."
+    @doc "Makes an Action intent from a proposal. You give the idempotency key."
     @spec intent_from_proposal(ActionProposal.t(), ExecutionScope.t(), DateTime.t(), keyword()) ::
             {:ok, ActionIntent.t()} | {:error, WotexContinuum.Error.t()}
     def intent_from_proposal(proposal, %ExecutionScope{} = scope, %DateTime{} = epoch, opts \\ []) do

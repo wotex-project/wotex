@@ -1,17 +1,18 @@
 defmodule Wotex.Lab.Runner.Definition do
   @moduledoc """
-  A revision-pinned scenario definition: typed steps, fixtures, assertions and
-  faults as data.
+  The steps of a scenario, as data.
 
-  A definition names its `id` and `revision`, the fixture digests it relies
-  on (`%{name => "sha256:..."}`), the capabilities it requires, ordered steps
-  (`%{"id", "capability", "operation", "input", "depends_on"}`), assertions
-  over step values (`%{"id", "step", "equals"}` or with `"key"` for a map
-  member), optional faults keyed by step id (`"raise"`, `"throw"`, `"exit"`,
-  `"invalid_return"` or `"hang"`) that the runner injects instead of the
-  component call, and upstream references. Construction validates shapes,
-  unique step ids, known dependencies, acyclic order and input sizes; it
-  executes nothing and creates no atoms from input.
+  | Part | Contents |
+  | --- | --- |
+  | `id`, `revision` | Which version this is |
+  | Fixtures | The files that it needs, with their digests |
+  | Capabilities | What the components must be able to do |
+  | Steps | `"id"`, `"capability"`, `"operation"`, `"input"` and `"depends_on"` |
+  | Checks | The value that a step must have, or one member of it with `"key"` |
+  | Faults | Optional: what must go wrong in a step |
+
+  A fault is `"raise"`, `"throw"`, `"exit"`, `"invalid_return"` or `"hang"`. Steps may not depend on each other in a circle.
+  No code runs when you create a definition.
   """
 
   alias Wotex.Lab.{Error, Options}

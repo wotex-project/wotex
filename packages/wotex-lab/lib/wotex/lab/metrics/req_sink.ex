@@ -1,27 +1,23 @@
 defmodule Wotex.Lab.Metrics.ReqSink do
   @moduledoc """
-  The remote-write HTTP port implemented with the optional `Req` dependency.
+  Sends metrics to a database with Req.
 
-  `write/3` POSTs an encoded request to an admitted destination with the
-  reserved remote-write headers, redirects and automatic retries disabled
-  (retry policy belongs to the bridge), a bounded receive timeout and a
-  response body cut at `:max_response_bytes` (4 KiB) so a server cannot flood
-  the exporter. The `:local` profile permits loopback fixtures. The `:hosted`
-  profile requires HTTPS, an exact `:audience` origin, globally routable DNS
-  answers and a connection pinned to one admitted peer while retaining the
-  original hostname for HTTP authority, SNI and certificate verification.
-  Hosted use cannot select a shared Finch because that would bypass per-write
-  destination pinning. The credential is `nil`, `{:bearer, token}` or
-  `{:basic, user, password}`; it becomes the `authorization` header of that
-  one exchange and is never stored or echoed. A transport failure is
-  classified as `:timeout` or `:unavailable` so the bridge can decide whether
-  it is retryable. When `Req` is not present the sink reports
-  `:client_unavailable` instead of raising. Configuration keys are
-  `:url`, `:profile` (`:local` by default), `:audience`, `:resolver`,
-  `:tls_ca_certfile`, `:receive_timeout` (5,000 ms), `:connect_timeout`
-  (5,000 ms), `:max_response_bytes` and `:finch`. The result carries the status,
-  headers and the response body cut at `:max_response_bytes`; callers treat that
-  body as untrusted server text.
+  | Setting | Meaning | Default |
+  | --- | --- | ---: |
+  | `url` | The address | |
+  | `profile` | `:local` for your own computer, `:hosted` for the internet | `:local` |
+  | `audience` | For `:hosted`: the only server that may be used | |
+  | `resolver` | Your own function to look up names | |
+  | `tls_ca_certfile` | The certificate authority of a test server | |
+  | `receive_timeout`, `connect_timeout` | In ms | 5,000 |
+  | `max_response_bytes` | The rest of the answer is dropped | 4,096 |
+  | `finch` | A shared Finch. Not with `:hosted` | |
+
+  `Wotex.Lab.Network.Destination` explains the two profiles. The credential is `nil`, `{:bearer, token}` or
+  `{:basic, user, password}`. It is used once and not stored.
+
+  `write/3` does not follow redirects or try again; the bridge does that. An error is `:timeout` or `:unavailable`, or
+  `:client_unavailable` if Req is not installed. The text of the answer comes from the server, so do not trust it.
   """
 
   alias Wotex.Lab.Error
@@ -35,7 +31,7 @@ defmodule Wotex.Lab.Metrics.ReqSink do
           {:ok, %{status: pos_integer(), headers: [{String.t(), String.t()}], body: binary()}}
           | {:error, Error.t()}
 
-  @doc "Sends one request body; the result carries the status, headers and bounded body."
+  @doc "Sends one message. Returns the status, the headers and the start of the answer."
   @spec write(%{body: binary(), headers: [{String.t(), String.t()}]}, credential(), map()) ::
           result()
   def write(%{body: body, headers: headers}, credential, config)

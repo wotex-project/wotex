@@ -3,21 +3,13 @@
 if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
   defmodule Wotex.Lab.Adapters.HTTP.SSE.Session do
     @moduledoc """
-    A linked process that owns one streaming HTTP connection for an SSE stream.
+    A process that receives one stream of events.
 
-    `open/4` runs in the runtime subscription process (the owner): it spawns the
-    session linked to the owner, waits for the handshake, and returns the status
-    and headers so the binding can validate them. The session issues the request
-    with `Req` in asynchronous mode, feeds every chunk through the bounded
-    `Wotex.Lab.Adapters.HTTP.SSE.Parser`, and sends each dispatched
-    `Wotex.Binding.HTTP.SSE.Event` to the owner as `{:wotex_transport_frame, event}`.
+    `open/4` starts it, linked to the subscription, and waits for the first answer. After that, each event goes to the
+    subscription.
 
-    The credential is used to build the handshake request only and is not part
-    of the loop state. When the server ends the stream or the parser rejects a
-    line, the session exits with a `:shutdown` reason, which the owner reports as
-    `:transport_down`; `close/1` ends the session normally after cancelling the
-    response. No reconnect happens here: reconnecting is a host decision that
-    re-enters runtime credential resolution.
+    If the server stops or sends something wrong, the process ends, and the subscription reports `:transport_down`. It does not
+    connect again: your supervisor decides that, and then the password is asked for again. The process does not keep it.
     """
 
     alias Wotex.Lab.Adapters.HTTP.SSE.Parser

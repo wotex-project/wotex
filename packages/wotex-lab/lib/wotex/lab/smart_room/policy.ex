@@ -1,15 +1,14 @@
 defmodule Wotex.Lab.SmartRoom.Policy do
   @moduledoc """
-  Decision records that bind a numerical proposal to one authorized dispatch.
+  Decides whether a proposal of a model may be carried out, and makes sure that it happens once.
 
-  A decision binds the proposal digest, Thing and Action, input, principal,
-  observation watermark, simulated state revision and an expiry. `dispatch/3`
-  executes the caller's dispatcher at most once for a decision that is still
-  granted, unexpired, unrevoked and current with respect to the watermark and
-  revision presented at dispatch time. Denied, expired, revoked, stale and
-  conflicting attempts dispatch nothing and are recorded separately from the
-  dispatch acknowledgement and the observed effect. Grants live only in this
-  process: a restart erases them and nothing restores a grant implicitly.
+  A decision is for one proposal, Thing, Action, input and person, and ends after some time. When you dispatch it, these must
+  still be the same: the newest observation that it was based on, and the state of the room. If something changed, or the
+  decision was used, withdrawn or too old, nothing is sent.
+
+  A decision, a confirmation and the real effect are recorded separately, because each can be there without the next.
+
+  Decisions are only in this process. After a restart you must ask again.
   """
 
   use GenServer
@@ -62,7 +61,7 @@ defmodule Wotex.Lab.SmartRoom.Policy do
           {:ok, decision()} | {:error, Error.t()}
   def decide(policy, proposal, opts), do: GenServer.call(policy, {:decide, proposal, Map.new(opts)})
 
-  @doc "Executes `dispatcher` exactly once for a current, granted decision."
+  @doc "Calls `dispatcher` once, if the decision was granted and is still valid."
   @spec dispatch(GenServer.server(), String.t(), keyword(), (-> term())) ::
           {:ok, term()} | {:error, Error.t()}
   def dispatch(policy, decision_id, opts, dispatcher) when is_function(dispatcher, 0),
@@ -76,7 +75,7 @@ defmodule Wotex.Lab.SmartRoom.Policy do
   @spec records(GenServer.server()) :: %{decisions: [decision()], refusals: [map()]}
   def records(policy), do: GenServer.call(policy, :records)
 
-  @doc "Computes the canonical digest of a proposal's binding fields."
+  @doc "Calculates the SHA-256 of a proposal."
   @spec proposal_digest(ActionProposal.t()) :: String.t()
   def proposal_digest(proposal) do
     fields = ActionProposal.to_map(proposal)

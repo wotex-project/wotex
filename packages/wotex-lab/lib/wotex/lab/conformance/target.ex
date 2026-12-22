@@ -1,20 +1,15 @@
 defmodule Wotex.Lab.Conformance.Target do
   @moduledoc """
-  An external conformance target that exposes the core package as a subject.
+  A conformance target for the `wotex` package.
 
-  The target implements the `wotex_conformance` external protocol from its
-  public documentation: it reads one canonical JSON request from standard
-  input, derives one normalized observation by running the declared document
-  through `Wotex.ThingDescription` or `Wotex.ThingModel`, applies the declared
-  projection, writes one JSON response, and exits. It never imports runner
-  internals, never receives expectations, and reports operations it does not
-  implement as `unsupported`.
+  `wotex_conformance` starts it as a separate program. It reads one request as JSON, reads the document with
+  `Wotex.ThingDescription` or `Wotex.ThingModel`, writes what it found and stops. It is not told what the right answer is. An
+  operation that it does not know gives `unsupported`.
 
-  `respond/1` is the pure core so the same derivation is testable in-process;
-  `main/1` is the operating-system entry used through a port by the runner,
-  and `serve/2` is its exchange over any I/O device.
-  This is independent consumer evidence about the core package, not an
-  independent WoT parser.
+  `respond/1` does the work without a separate program, `serve/2` uses any input and output, and `main/1` is the start of the
+  program.
+
+  It tests `wotex` from the outside, but uses its parser. So it is not a second opinion about the W3C rules.
   """
 
   alias Wotex.{JSON, ThingDescription, ThingModel}

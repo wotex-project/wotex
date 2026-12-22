@@ -3,16 +3,11 @@
 if Code.ensure_loaded?(Wotex.Runtime.Transport) do
   defmodule Wotex.Lab.Adapters.Runtime.Loopback do
     @moduledoc """
-    In-BEAM `Wotex.Runtime.Transport` that talks to a simulated Thing host.
+    Connects Wotex to a simulated Thing in the same program, without a network.
 
-    The transport carries real runtime requests to a `Wotex.Lab.Reference.Thing`
-    process, returns the host's immutable results, and delivers host samples and
-    events as raw frames that the owning subscription decodes through
-    `decode_frame/3`. A linked session process makes host death observable as a
-    transport exit. It is a transport reference for exercising the runtime seam;
-    it is not evidence that HTTP or MQTT work.
-
-    Configuration: `%{host: pid}`.
+    Use it to try or test your application. The configuration is `%{host: pid}`, with the pid of a
+    `Wotex.Lab.Reference.Thing`. Requests, subscriptions and errors work as with a real transport. A test with it does not
+    prove that HTTP or MQTT work.
     """
 
     @behaviour Wotex.Runtime.Transport

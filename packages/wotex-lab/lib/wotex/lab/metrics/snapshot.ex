@@ -1,24 +1,19 @@
 defmodule Wotex.Lab.Metrics.Snapshot do
   @moduledoc """
-  The admitted metric snapshot: one bounded, schema-versioned reading of a
-  series set at one point in time.
+  The values of all metrics at one moment.
 
-  The collector produces it from aggregated telemetry and the exposition parser
-  produces the same shape from Prometheus text, so history, queries and
-  the remote-write encoder never care where a snapshot came from. Every series
-  carries a Prometheus name, a `:counter`, `:gauge` or `:histogram` type,
-  sorted unique string labels and one sample: a number (or `:stale`, `:nan`,
-  `:infinity`, `:neg_infinity` as protocol values that never become WoT
-  observations) for counters and gauges, and cumulative `{le, count}` buckets
-  ending in `:infinity` plus `sum` and `count` for histograms.
+  Each series has a name, a type (`:counter`, `:gauge` or `:histogram`), labels and a value. For a histogram, that is the count
+  in each bucket, the sum and the total. `new/1` checks everything and an error says where the problem is.
 
-  `new/1` validates the shape and returns a typed error with a pointer path;
-  `encoded_size/1` is the byte cost history charges against its budget;
-  `stale_markers/2` names the series that disappeared between two snapshots so
-  an exporter can emit stale markers instead of letting a last value linger.
-  Missing, stale, dropped and zero therefore stay distinguishable: a series
-  that is absent is missing, a `:stale` sample is stale, the `counters` map
-  records what was dropped, and `0` is a measured zero.
+  | Situation | How you see it |
+  | --- | --- |
+  | Not measured | The series is not there |
+  | Stopped | The value is `:stale` |
+  | Lost | It is in `counters` |
+  | Zero | The value is `0` |
+
+  `:nan`, `:infinity` and `:neg_infinity` are also possible. `stale_markers/2` finds the series that are gone since an earlier
+  snapshot.
   """
 
   alias Wotex.Lab.Error
@@ -127,7 +122,7 @@ defmodule Wotex.Lab.Metrics.Snapshot do
 
   def number(value), do: value
 
-  @doc "True for a sample value this schema admits."
+  @doc "Says whether this can be the value of a metric."
   @spec value?(term()) :: boolean()
   def value?(value) when is_number(value), do: true
   def value?(value), do: value in @specials

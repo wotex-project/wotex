@@ -1,44 +1,35 @@
 defmodule Wotex.Lab.Conformance.KernelContainment do
   @moduledoc """
-  Kernel-isolated containment for an untrusted external conformance target.
+  Runs a conformance target that you do not trust, in a container.
 
-  This profile runs the target in a disposable OCI container through an
-  operator-provisioned container runtime command line. Linux namespaces and
-  cgroup v2 enforce what the reviewed-local `Wotex.Lab.Conformance.Containment`
-  profile only samples: the memory ceiling (without swap) and process count are
-  hard kernel limits, the network namespace has only loopback, the root
-  filesystem is read-only, the only writable location is a bounded `tmpfs`,
-  the target runs as user `65534:65534` with no capabilities and no privilege
-  escalation, and only the subject archive and the explicitly listed code
-  directories are visible from the host, all read-only.
+  The kernel of Linux enforces the limits:
 
-  The container entrypoint is `/usr/bin/timeout --signal=KILL`, so the target's
-  inner deadline is enforced as PID 1 of a private PID namespace. When that
-  process exits, the kernel terminates every remaining process in the
-  namespace, including detached or daemonized descendants. The inner deadline
-  is three seconds shorter than the runner deadline, leaving room for container
-  start, teardown and exit-status delivery. The default 15-second runner
-  deadline is a fixed budget for stopping a hostile target, not a measured
-  upper bound on honest work: container start and teardown dominate it on a
-  loaded host, and the WLB.06 lane records the observed wall times instead of
-  tightening it. Images are never pulled.
+  - a maximum of memory, without swap, and of processes;
+  - no network except the container itself;
+  - no writing, except in a small temporary folder in memory;
+  - a user without any rights;
+  - of your files, only the archive to test and the folders that you list, read-only.
 
-  `external_map/6` builds the conformance runner configuration, a path-free
-  evidence descriptor and a random container label. `run_map/5` builds the same
-  contained invocation for work that has no subject archive, such as a notebook
-  evaluated from read-only mounts, and accepts `:network`. `:none`, the default,
-  keeps the loopback-only network namespace; `{:internal, name}` instead joins an
-  operator-created network that the caller must have created without egress, and
-  the evidence names that variant so it is never read as `network=none` evidence. It validates files and digests and
-  starts no process. `residue/3` and `release/3` are explicit, bounded runtime
-  calls that count and force-remove any container still carrying that label.
-  The container runtime daemon, its kernel and the pinned image remain trusted
-  infrastructure; kernel exploits and runtime escape are outside this profile.
+  You still have to trust the container program, the kernel and the image. Images are not downloaded; prepare them first.
 
-  The output byte limit is also the target's file-size resource limit. A BEAM
-  target therefore needs `+JMsingle true`, because the default dual-mapped JIT
-  sizes a memory file beyond that limit, and few scheduler threads, because
-  threads count toward the process limit.
+  | Function | Use |
+  | --- | --- |
+  | `external_map/6` | Settings for the conformance runner, and a description for your report |
+  | `run_map/5` | The same for other work, such as a notebook |
+  | `residue/3`, `release/3` | Count and remove containers that are left |
+
+  `run_map/5` has the option `:network`. `:none` is the default. `{:internal, name}` uses a network that you made; make sure
+  that it has no way out. The description says which one was used.
+
+  ## Time
+
+  The target is stopped three seconds before the runner stops, so that there is time to clean up. When it stops, the kernel
+  also stops everything that it started. Most of the default 15 seconds is for starting and stopping the container.
+
+  ## Targets in Elixir or Erlang
+
+  Start them with `+JMsingle true` and few schedulers. Otherwise the compiler of the VM makes a file that is over the limit
+  for files, and its threads count as processes.
   """
 
   alias Wotex.Lab.Error
@@ -101,19 +92,17 @@ defmodule Wotex.Lab.Conformance.KernelContainment do
   end
 
   @doc """
-  Builds an external-target map, a public evidence descriptor and a container label.
+  Returns the settings for the conformance runner, a description for your report, and the label of the container.
 
-  `runtime` is `%{executable: absolute_path, digest: "sha256:...", image: "name@sha256:..."}`.
-  The executable may be a symbolic link to a multi-call runtime binary; its
-  resolved regular file must match `digest`. `command` is the argument vector
-  inside the image: its first element is an absolute path and exactly one
-  element is `{subject_archive}`. `archive` is an absolute regular file mounted
-  read-only at the same path. `mounts` lists at most sixteen absolute host
-  directories mounted read-only at the same paths. `temporary_directory` is a
-  caller-owned private directory used as the runtime command's home.
+  | Argument | Meaning |
+  | --- | --- |
+  | `runtime` | `%{executable: path, digest: "sha256:...", image: "name@sha256:..."}` of the container program. A link is followed first |
+  | `command` | What to run in the image. The first item is an absolute path, and exactly one is `{subject_archive}` |
+  | `archive` | The file to test. The target can only read it |
+  | `mounts` | At most 16 folders that the target can read, with the same paths |
+  | `temporary_directory` | A private folder for the container program |
 
-  The returned target map is suitable for
-  `Wotex.Conformance.Target.External.from_map/1`.
+  Give the settings to `Wotex.Conformance.Target.External.from_map/1`.
   """
   @spec external_map(runtime(), [String.t()], Path.t(), [Path.t()], Path.t(), keyword()) ::
           {:ok, %{target: map(), evidence: map(), label: String.t()}} | {:error, Error.t()}
@@ -134,12 +123,10 @@ defmodule Wotex.Lab.Conformance.KernelContainment do
   end
 
   @doc """
-  Builds a contained invocation for work that carries no subject archive.
+  Returns the settings for other work in a container, such as a notebook.
 
-  `subjects` lists at most sixteen absolute host files and directories, each
-  mounted read-only at the same path; `command` needs no archive placeholder.
-  The returned `:run` map holds the same executable, arguments, environment and
-  bounds as a contained target, and the evidence names the network variant.
+  `subjects` lists at most 16 files and folders that it can read, with the same paths. The result has the program,
+  arguments, environment and limits in `:run`, and a description that says which network is used.
   """
   @spec run_map(runtime(), [String.t()], [Path.t()], Path.t(), keyword()) ::
           {:ok, %{run: map(), evidence: map(), label: String.t()}} | {:error, Error.t()}
@@ -199,11 +186,9 @@ defmodule Wotex.Lab.Conformance.KernelContainment do
   end
 
   @doc """
-  Counts containers that still carry `label`, using the runtime command line.
+  Counts the containers with this label that still exist.
 
-  The call runs one bounded runtime process with the caller's `temporary_directory`
-  as its home and returns `{:error, %Wotex.Lab.Error{}}` when the runtime does not
-  answer within `timeout_ms`.
+  It asks the container program, and returns an error if that does not answer within `timeout_ms`.
   """
   @spec residue(Path.t(), String.t(), keyword()) :: {:ok, non_neg_integer()} | {:error, Error.t()}
   def residue(executable, label, opts) do

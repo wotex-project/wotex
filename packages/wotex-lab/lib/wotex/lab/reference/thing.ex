@@ -3,22 +3,22 @@
 if Code.ensure_loaded?(Wotex.Runtime.Transport) do
   defmodule Wotex.Lab.Reference.Thing do
     @moduledoc """
-    A simulated Thing host: canonical simulated state plus an explicit
-    `Wotex.Runtime.ExposedThing` dispatch boundary.
+    A simulated Thing that you can read, write and observe.
 
-    The host admits every request before any handler runs: the selected Form must
-    declare the operation for its affordance (TD 1.1 defaults included), the
-    credential must satisfy the Form's security definitions, and write and Action
-    inputs must fit their DataSchema bounds. Rejected requests leave the handler
-    call counter unchanged. Subscribers receive raw frames and are monitored so a
-    dead subscriber is dropped. `disconnect/1` simulates session loss.
+    Start it under the `:things` of a Lab and connect with `Wotex.Lab.Adapters.Runtime.Loopback`.
 
-    Options: `:td` (a validated `Wotex.ThingDescription`), `:state` (initial
-    Property values), `:tokens` (`security name => expected credential`), `:actions`
-    (`action name => fn input, state -> {:ok, payload, status, next_state} end`, the
-    explicit simulated effect of an invocation; unmapped actions store their input
-    under the action name), and an optional `:name`. Start it under an instance's
-    `:things` role.
+    | Option | Meaning |
+    | --- | --- |
+    | `td` | The `Wotex.ThingDescription` |
+    | `state` | The first values of the Properties |
+    | `tokens` | The expected password for each security scheme |
+    | `actions` | For each Action: `fn input, state -> {:ok, payload, status, next_state} end` |
+    | `name` | A name for the process. Optional |
+
+    An Action without a function saves its input under its own name.
+
+    A request is checked first: the operation, the password and the type of the input. A refused request does not run your
+    function. `disconnect/1` simulates a lost connection.
     """
 
     use GenServer
@@ -49,7 +49,7 @@ if Code.ensure_loaded?(Wotex.Runtime.Transport) do
       end
     end
 
-    @doc "Executes one runtime request against the host after admission."
+    @doc "Checks a request and executes it."
     @spec request(pid(), Request.t(), term()) :: {:ok, Result.t()} | {:error, Error.t()}
     def request(host, %Request{} = request, credential),
       do: GenServer.call(host, {:request, request, credential})
@@ -80,7 +80,7 @@ if Code.ensure_loaded?(Wotex.Runtime.Transport) do
     @spec disconnect(pid()) :: :ok
     def disconnect(host), do: GenServer.call(host, :disconnect)
 
-    @doc "Returns admission counters and the current simulated state."
+    @doc "Returns the counters and the current state of the simulated Thing."
     @spec stats(pid()) :: map()
     def stats(host), do: GenServer.call(host, :stats)
 

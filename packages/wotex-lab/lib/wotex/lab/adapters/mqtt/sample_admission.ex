@@ -1,17 +1,12 @@
 defmodule Wotex.Lab.Adapters.MQTT.SampleAdmission do
   @moduledoc """
-  Turns a device-timestamped MQTT sample into a numerical observation.
+  Turns an MQTT message into an observation for a model.
 
-  MQTT receipt time is not treated as sensor observation time. Callers must
-  supply a bounded device clock uncertainty, age policy, device identifier,
-  boot identifier and sequence. The resulting observation identity changes on
-  a device reset, and a stale retained value is refused before it can enter a
-  `Wotex.Nx` row.
+  A message can arrive long after it was measured, above all a retained one. So the time of receipt is not used. The device
+  must send its own time, a boot ID and a sequence number, and you must say how exact its clock is and how old a value may
+  be. An older value is an error.
 
-  `admit/2` returns an inert `Wotex.Nx.Observation` after checking timestamp
-  ranges, clock uncertainty, retained-message age, textual identifiers, and
-  sequence bounds. It does not subscribe to MQTT, read a clock, or decide how a
-  downstream model uses the observation.
+  After a restart of the device, the observation gets another ID.
   """
 
   alias Wotex.Lab.{Error, Options}
@@ -32,7 +27,7 @@ defmodule Wotex.Lab.Adapters.MQTT.SampleAdmission do
     :unit
   ]
 
-  @doc "Admits one timestamped MQTT value as an inert numerical observation."
+  @doc "Checks an MQTT value with a time and makes an observation of it."
   @spec admit(term(), keyword()) :: {:ok, Observation.t()} | {:error, Error.t() | term()}
   def admit(value, opts) do
     with :ok <- Options.validate(opts, @options),

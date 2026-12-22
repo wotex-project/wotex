@@ -3,22 +3,14 @@
 if Code.ensure_loaded?(Wotex.Directory.Repository) do
   defmodule Wotex.Lab.Adapters.Directory.Clock do
     @moduledoc """
-    Deterministic `Wotex.Directory.Clock` implementations.
+    A clock for a Directory that you control yourself.
 
-    State `{:fixed, %DateTime{}}` always returns the same instant. State
-    `{:agent, pid}` reads the instant held by an `Agent` so a test or host can
-    advance simulated time explicitly with `advance/2`. Use
-    `Wotex.Directory.Clock.System` for host-provided wall-clock time.
+    | State | Time |
+    | --- | --- |
+    | `{:fixed, datetime}` | Always the same |
+    | `{:agent, pid}` | Changes only when you call `advance/2` with a number of seconds |
 
-    The agent-backed variant isolates mutable simulated time within the
-    consumer-owned process. `advance/2` applies an integer number of seconds,
-    and the directory reads the resulting `DateTime` through the clock
-    behavior. Neither variant consults system time, schedules expiry, or
-    persists its state.
-
-    These clocks support repeatable directory scenarios. A production host
-    should select a clock whose lifecycle and time authority match its storage
-    and deployment model.
+    Use it to test expiry without waiting. In production, use `Wotex.Directory.Clock.System`.
     """
 
     @behaviour Wotex.Directory.Clock

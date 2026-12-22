@@ -3,21 +3,15 @@
 if Code.ensure_loaded?(Wotex.Runtime.Transport) do
   defmodule Wotex.Lab.Adapters.Runtime.StaticRef do
     @moduledoc """
-    Credential port that resolves secret references at invocation time.
+    Looks up passwords at the moment that they are needed.
 
-    Configuration must hold references instead of secrets: `references` maps a
-    selected security-definition name to an opaque reference, and `lookup` is a
-    consumer-owned one-arity function that turns a reference into the secret at
-    resolution time. The resolved map (`security name => secret`) is returned for
-    the ephemeral execution context of one port call. `nosec` definitions need no
-    reference. Errors never echo references or secrets.
+    | Setting | Meaning |
+    | --- | --- |
+    | `references` | A map from the name of a security scheme to a reference, such as the name of an environment variable |
+    | `lookup` | Your function that turns a reference into the password |
 
-    `Wotex.Runtime` supplies the validated security selection. For each selected
-    name that is not `nosec`, this adapter requires a reference and a successful
-    lookup. Missing references and invalid configuration return errors before
-    transport invocation. The adapter does not validate a complete Thing
-    Description or sanitize opaque references; the host supplies those values
-    and owns the lookup function and secret store.
+    Put only references in the settings, not passwords. The result is used for one call. If a reference is missing or your
+    function fails, nothing is sent. Errors contain neither the reference nor the password.
     """
 
     @behaviour Wotex.Runtime.Credentials

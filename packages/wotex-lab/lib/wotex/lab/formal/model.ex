@@ -1,17 +1,9 @@
 defmodule Wotex.Lab.Formal.Model do
   @moduledoc """
-  The checked-in, digest-addressed finite control models.
+  The Maude models of the Lab.
 
-  `priv/models/manifest.json` names every model with its file, SHA-256 digest,
-  engine, license, module names and bounds. `fetch/1` reads the manifest for a
-  known model id and `verify/1` compares the file on disk with the recorded
-  digest, so a profile can only run a model whose bytes match what the
-  catalogue describes. Nothing here starts a process or reads the network.
-
-  `ids/0` and `variants/0` expose closed catalogue vocabularies. Verification
-  establishes content identity only; engine availability, execution bounds,
-  model interpretation, and the resulting evidence remain responsibilities of
-  the formal profile and its consumer-owned port.
+  `ids/0` lists them, `fetch/1` gives the details of one and `verify/1` checks that its file is unchanged. That does not say
+  that the model is right.
   """
 
   alias Wotex.JSON

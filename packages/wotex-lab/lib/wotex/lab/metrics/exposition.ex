@@ -1,22 +1,12 @@
 defmodule Wotex.Lab.Metrics.Exposition do
   @moduledoc """
-  The pinned Prometheus text exposition contract (`text/plain; version=0.0.4`)
-  as the input of the self-scraper, parsed into admitted snapshots.
+  Reads and writes the text format of Prometheus (version 0.0.4).
 
-  `parse/2` reads `# TYPE` declarations and samples, normalizes counters,
-  gauges and classic histograms (`_bucket` with `le`, `_sum`, `_count`, `+Inf`)
-  into the same `Wotex.Lab.Metrics.Snapshot` shape the collector produces, and
-  fails the whole snapshot with a typed error naming the line for an unknown
-  or unsupported type (summary, untyped, or a sample without a `TYPE`), a
-  malformed line, a duplicate series, unsorted or duplicate labels, an
-  incomplete or non-cumulative histogram, or text above `:max_bytes`
-  (1 MiB). `+Inf`, `-Inf` and `NaN` become the protocol values `:infinity`,
-  `:neg_infinity` and `:nan`; they never become observations. Sample
-  timestamps are accepted and validated but the snapshot time comes from the
-  caller (`:wall_time_ms`, `:monotonic_ms`, `:sequence`, `:instance_slot`).
+  `parse/2` makes a `Wotex.Lab.Metrics.Snapshot` and `render/1` does the opposite. Counters, gauges and classic histograms are
+  supported. Summaries and values without a `# TYPE` line are not.
 
-  `render/1` writes a snapshot back in the same format with sorted labels,
-  so a collector snapshot and its exposition parse to equal series.
+  One wrong line makes the complete text an error, which says the line. The maximum is 1 MiB (`:max_bytes`). The time of the
+  snapshot comes from you, not from the text. `NaN` and infinite values become atoms.
   """
 
   alias Wotex.Lab.Error
@@ -33,7 +23,7 @@ defmodule Wotex.Lab.Metrics.Exposition do
   @spec content_type() :: String.t()
   def content_type, do: @content_type
 
-  @doc "Parses exposition text into an admitted snapshot."
+  @doc "Reads the text and makes a snapshot of it."
   @spec parse(binary(), keyword()) :: {:ok, Snapshot.t()} | {:error, Error.t()}
   def parse(text, opts \\ [])
 

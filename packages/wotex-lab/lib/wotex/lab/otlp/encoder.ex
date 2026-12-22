@@ -1,23 +1,18 @@
 defmodule Wotex.Lab.Otlp.Encoder do
   @moduledoc """
-  Hand-written OTLP/HTTP protobuf encoding for Lab spans and log records.
+  Writes traces and logs in the format of OpenTelemetry (OTLP, protobuf, version 1.5.0).
 
-  The encoder writes `ExportTraceServiceRequest` and `ExportLogsServiceRequest`
-  messages of opentelemetry-proto v1.5.0 and reads the `partial_success` field
-  of their responses. It supports only the fields the Lab emits: resource
-  string attributes; one instrumentation scope named `wotex_lab` with the
-  package version; spans with trace and span identifiers, name, internal kind,
-  start and end Unix nanoseconds, string attributes and an OK or ERROR status;
-  and log records with time, observed time, severity number and text, string
-  body, string attributes and event name. Messages, links, events, parent
-  identifiers, flags and non-string attribute values are never written.
+  It writes only what the Lab uses: spans with a name, times, texts and a status; and log lines. Links, events in a span and
+  parents are not supported.
 
-  Encoding validates each record's shape and bounds (32 attributes, 128-byte
-  keys, 256-byte values, 16-byte trace and 8-byte span identifiers) and returns
-  `invalid_otlp_record` instead of truncating. `partial_success/2` accepts an
-  empty body as full acceptance, decodes the rejected count and error message
-  of a protobuf response and refuses malformed input. No network access, atom
-  creation or schema compilation happens here.
+  | Limit | Maximum |
+  | --- | ---: |
+  | Attributes | 32 |
+  | A key | 128 bytes |
+  | A value | 256 bytes |
+
+  A record over a limit is `invalid_otlp_record`; it is not shortened. `partial_success/2` reads from the answer how many records
+  were refused.
   """
 
   import Bitwise
@@ -46,7 +41,7 @@ defmodule Wotex.Lab.Otlp.Encoder do
           status: :ok | :error
         }
 
-  @typedoc "A closed log record."
+  @typedoc "One log line."
   @type log :: %{
           time_ns: non_neg_integer(),
           observed_ns: non_neg_integer(),

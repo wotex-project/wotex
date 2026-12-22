@@ -1,16 +1,10 @@
 defmodule Wotex.Lab.Formal.Search do
   @moduledoc """
-  The engine-independent verification session.
+  The steps of one search, without Maude itself.
 
-  `run/2` drives one verification through an `execute` function that sends a
-  command to an engine and returns `{:ok, output}` or `{:error, reason}`.
-  The session loads the model, runs the bounded property search, expands a
-  solution into an ordered counterexample with `show path`, and, when the
-  bounded search finds nothing, attempts exhaustion with an unbounded-depth
-  search. Every command is built by the closed serializer and every reply is
-  read by the bounded parsers, so this module can be exercised with captured
-  engine replies. Deadline accounting is explicit: each command receives the
-  time that remains, and a spent deadline is a timeout before the command.
+  `run/2` loads the model, searches within the depth, and asks for the steps if it finds something. If not, it searches
+  everything. You give a function that sends a command to Maude; in a test, it can return saved answers. Each command gets the
+  time that is left.
   """
 
   alias Wotex.Lab.Error

@@ -1,19 +1,12 @@
 defmodule Wotex.Lab.Formal.Replay do
   @moduledoc """
-  Replays a model trace as an ordered, finite simulator run under WLB.05.
+  Plays a path of the model with the real decisions of the Lab.
 
-  Each step of a `show path` trace names the rule that fired and the model
-  state it produced. The replay executes the concrete counterpart of every
-  rule against the Lab decision policy and a simulated actuator: ticks
-  advance time, band rules change the reading and the observation watermark,
-  energy rules change the state revision, proposals go through
-  `Wotex.Lab.SmartRoom.Policy.decide/3`, and dispatches go through
-  `Policy.dispatch/4` so that the policy, not the trace, decides whether an
-  effect happens. After every step the concrete room is abstracted and
-  compared with the trace; the first mismatch is recorded as a divergence
-  and the replay stops. A divergence is an abstraction or replay finding,
-  never an authorization; a converged replay proves only that the simulator
-  can follow that trace.
+  For each step in the path, it does the same in a simulated room: time passes, the temperature changes, or
+  `Wotex.Lab.SmartRoom.Policy` decides. After each step, the room is compared with the model. It stops at the first
+  difference.
+
+  A difference means that the model or this simulation is wrong. If all steps are the same, this one path is right.
   """
 
   alias Wotex.DataSchema

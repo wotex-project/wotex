@@ -1,44 +1,30 @@
 defmodule Wotex.Lab.Metrics.Gateway do
   @moduledoc """
-  One disposable, owner-bound metric inspection capability.
+  Lets one user read metrics for a short time.
 
-  A trusted host explicitly starts this process with an authenticated `:scope`,
-  an `:owner` PID and exactly one source: a live `:history` PID or a `:durable`
-  executor. Only that owner can submit requests, cancel queries, inspect
-  counters or revoke access. Request text cannot replace any binding or budget.
-  The gateway dies when its owner or its exact history dies; it never follows a
-  restarted registered history into new data.
+  Your application starts it for a user that has logged in. Only the `owner` process can use it. The user cannot choose another
+  Lab or higher limits.
 
-  A `:durable` binding answers each admitted descriptor through
-  `Wotex.Lab.Metrics.DurableQuery.query/3` with that one-argument host executor
-  and the optional `:capture_interval_ms` (5,000 by default, 1,000 to 60,000).
-  The executor runs inside the query worker, so cancellation, expiry, owner
-  death and the deadline stop it together with the worker. Receiver, database,
-  endpoint, credential and response bounds belong to the executor; the gateway
-  itself opens no connection.
+  | Option | Meaning |
+  | --- | --- |
+  | `scope` | Which Lab and session. Required |
+  | `owner` | The process that may ask. Required |
+  | `history` or `durable` | A `Wotex.Lab.Metrics.History`, or a function for `Wotex.Lab.Metrics.DurableQuery`. One of them |
+  | `capture_interval_ms` | For `durable`. Default 5,000 |
 
-  Defaults are 30 seconds of scope lifetime, 12 admitted calls, two workers
-  and the `Query` defaults. Hosts may reduce query limits, not enlarge them;
-  scope lifetime has a 60-second ceiling and call count a 128-call ceiling.
-  `query/2` returns a reference immediately after admission and delivers exactly
-  one `{:metric_query, gateway, reference, result}` terminal message per call
-  while alive. Owners must monitor the gateway: abrupt process/VM death can
-  prevent delivery and means unavailable, not successful cancellation.
-  Results remain inert; previously delivered messages
-  cannot be recalled and frontends must ignore results for closed scopes.
+  | Limit | Default | Maximum |
+  | --- | ---: | ---: |
+  | `ttl_ms`: how long it exists | 30 s | 60 s |
+  | `max_calls`: questions | 12 | 128 |
+  | At the same time | 2 | |
 
-  There is no accepted-work queue. Workers are linked and monitored; expiry,
-  cancellation, owner death and shutdown kill pending work. The query deadline
-  starts before submission, includes history admission waits and is checked
-  again before delivering a result. This is an OTP lifecycle/deadline boundary,
-  not a hard real-time guarantee or hostile-code/OS sandbox.
+  `query/2` returns a reference at once. The answer comes as `{:metric_query, gateway, reference, result}`. Monitor the gateway:
+  if it stops suddenly, there is no answer. An answer can also arrive after you close it, so ignore those.
 
-  This is an in-VM capability, not a network credential. The host must bind
-  owner/scope from its authentication context, limit simultaneous gateways per
-  session, and bound transport ingress. Arbitrary same-BEAM callers are trusted;
-  GenServer calls alone do not bound a hostile population's mailbox traffic.
-  No model, automatic introspection or Action starts here, and only a
-  host-bound durable executor performs network access.
+  It stops when its time is over, or when the owner or the history stops. Running questions then stop too.
+
+  Any code in the same VM can send it messages, so it protects against users and not against code. Limit how many a user can
+  start.
   """
 
   use GenServer
@@ -59,17 +45,17 @@ defmodule Wotex.Lab.Metrics.Gateway do
     }
   end
 
-  @doc "Starts an explicitly bound inspection; invalid options start no process."
+  @doc "Starts it for one user. With a wrong option, nothing starts."
   @spec start_link(keyword()) :: GenServer.on_start() | {:error, Error.t()}
   def start_link(opts) do
     with {:ok, config} <- configure(opts), do: GenServer.start_link(__MODULE__, config)
   end
 
-  @doc "Admits closed request fields and returns the asynchronous result reference."
+  @doc "Asks a question. You get a reference at once and the answer later as a message."
   @spec query(pid(), term()) :: {:ok, reference()} | {:error, Error.t()}
   def query(gateway, request), do: call(gateway, {:query, request, now()})
 
-  @doc "Cancels one admitted query without refunding its call budget."
+  @doc "Stops one question. It still counts for the limit."
   @spec cancel(pid(), reference()) :: :ok | {:error, Error.t()}
   def cancel(gateway, reference) when is_reference(reference),
     do: call(gateway, {:cancel, reference})
@@ -80,7 +66,7 @@ defmodule Wotex.Lab.Metrics.Gateway do
   @spec revoke(pid()) :: :ok | {:error, Error.t()}
   def revoke(gateway), do: call(gateway, :revoke)
 
-  @doc "Owner-only bounded counters; no request, scope identifier or result data."
+  @doc "Returns the counters. Only the owner can ask."
   @spec stats(pid()) :: map() | {:error, Error.t()}
   def stats(gateway), do: call(gateway, :stats)
 

@@ -1,25 +1,22 @@
 defmodule Wotex.Lab.Error do
   @moduledoc """
-  Structured errors at Lab construction, composition and adapter boundaries.
+  An error from the Lab.
 
-  The shape follows the WoTEx family convention: `code`, `phase`, `path`,
-  `message`, `details`, plus a retry `class` for transport-facing failures so
-  the runtime can carry it as a cause.
+  | Field | Meaning |
+  | --- | --- |
+  | `code` | What went wrong |
+  | `phase` | Where, for example while composing or in an adapter |
+  | `path` | Which part of the input |
+  | `class` | For a transport: the kind of error, which `Wotex.Runtime` uses |
 
-  `code` identifies a stable programmatic condition, while `phase` locates the
-  construction, composition, adapter, or experiment boundary that produced
-  it. `path` can identify a field within admitted input, and `details` is
-  reserved for bounded, non-secret diagnostic values. The optional retry class
-  distinguishes timeout, availability, rate, protocol, and permanent causes.
-
-  Callers should branch on the structured fields rather than the explanatory
-  message. Constructors and adapters must not copy credentials, submitted
-  payloads, or unrestricted configuration into either messages or details.
+  Use these in your code and not the text. If you create an error, do not put passwords or input in it.
   """
 
   @type class :: :timeout | :unavailable | :rate_limited | :protocol | :permanent | nil
 
-  @typedoc "Stable code and phase; the explanatory message contains no supplied payload."
+  @typedoc """
+  An error with a code and the phase in which it occurred. The message never has your data.
+  """
   @type t :: %__MODULE__{
           code: atom(),
           phase: atom(),

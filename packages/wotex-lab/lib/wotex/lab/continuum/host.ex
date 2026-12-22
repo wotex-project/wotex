@@ -3,28 +3,17 @@
 if Code.ensure_loaded?(WotexContinuum.Codec) and Code.ensure_loaded?(Wotex.Runtime.Transport) do
   defmodule Wotex.Lab.Continuum.Host do
     @moduledoc """
-    A simulated consumer host at the cloud end of a continuum channel.
+    A simulated cloud application at the other end of a Continuum channel.
 
-    The host owns admission, correlation and dispatch. It decodes every
-    delivery with the bounded continuum codec, acknowledges it on the channel,
-    and then decides by kind:
+    | Message | What it does |
+    | --- | --- |
+    | `continuum_manifest` | Accepts it if the version and capabilities fit. Before that, it refuses every intent |
+    | `observation_proposal` | Uses it if the Thing is known and the sequence is higher than the last one |
+    | `action_intent` | Does the Action once for each idempotency key and sends an `action_result` |
+    | Others | Only counts them |
 
-    * a `continuum_manifest` is accepted only when it is compatible with the
-      host's schema version and capabilities; until an accepted manifest exists
-      every intent from that source is rejected as stale authority;
-    * an `observation_proposal` is admitted only for a known Thing and only when
-      its `sequence` exceeds the last admitted sequence for that affordance, so
-      stale, duplicate and reordered proposals are recorded but never mutate the
-      observed state;
-    * an `action_intent` is dispatched at most once per idempotency key through
-      a runtime `ConsumedThing`, and the outcome is returned to the source as an
-      `action_result`; a duplicate delivery produces a duplicate record and no
-      second dispatch;
-    * every other kind is recorded as received.
-
-    The host keeps its own lifecycle value and refuses intents while draining.
-    Received bytes, admitted state, dispatch attempts, results and rejections
-    are separately inspectable through `stats/1`.
+    This shows how to handle messages that arrive twice, late or in the wrong order. While it is shutting down, it refuses
+    intents. `stats/1` shows what was received, used, done and refused.
     """
 
     use GenServer
@@ -64,7 +53,7 @@ if Code.ensure_loaded?(WotexContinuum.Codec) and Code.ensure_loaded?(Wotex.Runti
     @spec start_link(keyword()) :: GenServer.on_start()
     def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
 
-    @doc "Returns received, admitted, rejected, dispatched and lifecycle state."
+    @doc "Returns the state and how many messages were received, accepted, refused and executed."
     @spec stats(pid()) :: map()
     def stats(host), do: GenServer.call(host, :stats)
 

@@ -1,28 +1,21 @@
 defmodule Wotex.Lab.Otlp.GreptimeSink do
   @moduledoc """
-  The OTLP/HTTP sink for GreptimeDB's documented signal endpoints.
+  Sends traces and logs to GreptimeDB.
 
-  `new/1` admits a base URL ending in `/v1/otlp`, an optional database
-  identifier admitted by `Wotex.Lab.Metrics.Retention.database/1` and the
-  `Wotex.Lab.Metrics.ReqSink` transport keys (`:profile`, `:audience`,
-  `:tls_ca_certfile`, `:receive_timeout`, `:connect_timeout`) and an optional
-  `:credential` function. It returns a sink function for
-  `Wotex.Lab.Otlp.Exporter`. Traces go to `<base>/v1/traces`
-  with `x-greptime-pipeline-name: greptime_trace_v1`, which GreptimeDB 1.1.4
-  requires; logs go to `<base>/v1/logs` without a pipeline header and land in
-  the server's default OTLP log table. A selected database adds
-  `x-greptime-db-name`, so the database's retention TTL applies to the created
-  trace and log tables.
+  `new/1` makes the sink for `Wotex.Lab.Otlp.Exporter`.
 
-  Every write goes through `ReqSink.write/3` with redirects and retries
-  disabled and a 4 KiB response ceiling, so the hosted profile keeps its DNS
-  admission, peer pinning and TLS checks. Without `:credential` the sink sends
-  no credential. With it, the zero-arity function is called for every write and
-  returns `{:ok, credential}` with a `ReqSink.credential()` value or `:error`;
-  the credential becomes the `authorization` header of that one exchange and is
-  not retained. `:error`, or any other answer, refuses the write as
-  `credential_unavailable` before a connection opens. The sink returns the
-  status and bounded body for the exporter to classify.
+  | Option | Meaning |
+  | --- | --- |
+  | `url` | Ends in `/v1/otlp` |
+  | `database` | Optional. Its time to keep data then also applies here |
+  | `credential` | A function that returns `{:ok, credential}` or `:error`. It is called for each message |
+  | `profile`, `audience`, `tls_ca_certfile`, `receive_timeout`, `connect_timeout` | As for `Wotex.Lab.Metrics.ReqSink` |
+
+  If your function gives no credential, nothing is sent and the error is `credential_unavailable`. Without the option, messages
+  have no password.
+
+  Traces need the header `x-greptime-pipeline-name: greptime_trace_v1` in GreptimeDB 1.1.4, which is added. Logs go to the
+  default table.
   """
 
   alias Wotex.Lab.Error

@@ -1,18 +1,9 @@
 defmodule Wotex.Lab.Metrics.Request do
   @moduledoc """
-  Closed, string-keyed metric query input for inspection frontends.
+  Turns the question of a user into a `Wotex.Lab.Metrics.Query`.
 
-  `decode/3` accepts only schema version, catalogue metric/aggregation, finite
-  filters, UTC endpoints, step and optional quantile. Scope and limits come
-  separately from authenticated host context, never from request text. No
-  atoms, endpoints, SQL, modules or callbacks are created from input. Transport
-  hosts must bound encoded input before JSON decoding; this boundary validates
-  the resulting bounded field structure, not a raw HTTP body.
-
-  Accepted strings are mapped through the fixed metric, aggregation, and
-  dimension catalogues. The returned `Wotex.Lab.Metrics.Query` therefore carries
-  only server-known atoms, authenticated scope, finite time bounds, and
-  separately enforced execution limits.
+  The user can give the metric, aggregation, filters, start, end, step and quantile. The Lab, session and limits come from your
+  application. Unknown names are refused and never become new atoms. Limit the size of the text before you decode its JSON.
   """
 
   alias Wotex.Lab.Error
@@ -25,7 +16,7 @@ defmodule Wotex.Lab.Metrics.Request do
                 {Atom.to_string(key), {key, Map.new(values, &{Atom.to_string(&1), &1})}}
               end)
 
-  @doc "Decodes caller fields with separately supplied server scope and query limits."
+  @doc "Makes a query from what the user sent. You give the Lab, session and limits."
   @spec decode(term(), map(), map()) :: {:ok, Query.t()} | {:error, Error.t()}
   def decode(request, scope, limits) when is_map(request) and map_size(request) <= 8 do
     with true <- Enum.all?(Map.keys(request), &(&1 in @keys)),

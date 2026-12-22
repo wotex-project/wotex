@@ -1,15 +1,9 @@
 defmodule Wotex.Lab.Analytics.Query do
   @moduledoc """
-  Closed descriptors for bounded, read-only analysis of supplied run series.
+  Says what to summarise.
 
-  This module performs no native work. A query selects one supplied series or
-  all series, an inclusive numeric range, and a preview limit of at most 100.
-  Scope is not a caller field: hosts supply only the current session's source.
-
-  `new/2` admits known keyword options against an explicit list of available
-  series names. It rejects unknown keys, reversed or non-finite bounds, unknown
-  series, and oversized previews before a native analytics port receives the
-  descriptor.
+  You can choose one series or all, a range (including its ends) and how many rows to return, at most 100. `new/2` checks it
+  before Explorer starts. An unknown series is an error.
   """
 
   alias Wotex.Lab.{Error, Options}
@@ -22,7 +16,7 @@ defmodule Wotex.Lab.Analytics.Query do
           limit: pos_integer()
         }
 
-  @doc "Admits known, unique keyword options against supplied series names."
+  @doc "Checks the options. `names` are the series that exist."
   @spec new(term(), [String.t()]) :: {:ok, t()} | {:error, Error.t()}
   def new(opts, names) do
     with :ok <- Options.validate(opts, Map.keys(@defaults)) do

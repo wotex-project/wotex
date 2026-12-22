@@ -1,26 +1,14 @@
 defmodule Wotex.Lab.Metrics.Catalogue do
   @moduledoc """
-  The single checked-in, versioned metric catalogue of the Lab, as data.
+  The list of all metrics of the Lab.
 
-  Every metric names its Prometheus series, type, unit, fixed versioned
-  histogram buckets (seconds after the native conversion), the finite
-  dimensions it may carry, its scope, the WLB.06 telemetry events that feed it
-  and the measurement it reads (`nil` counts one per event). Dimensions are
-  closed enums defined here: `component` and `operation` are the event
-  segments, `outcome_class` is the finite class an outcome atom maps to
-  through `outcome_class/1` (an arbitrary error code never passes through),
-  `action` and `profile` are closed sets with an `:other` fallback,
-  `backend_class` is configured on the collector, and `reason` and `kind`
-  are derived the same way. Thing IDs, run IDs, topics, URLs, prompts,
-  principals and free-form errors are not dimensions and cannot become one.
+  For each one: the Prometheus name, type, unit, buckets, labels and the telemetry events that it comes from.
 
-  `validate/1` refuses a catalogue with duplicate ids or names, a name that
-  does not match its type and unit, unsorted or empty buckets, a dimension or
-  event outside the closed vocabularies, a scope outside `:instance`/`:host`,
-  a measurement that does not fit the unit or the source events, or a metric
-  version newer than the catalogue. `to_definitions/0` emits plain maps a host
-  can turn into `Telemetry.Metrics` or PromEx definitions; that generation is
-  host work and is not part of the base library.
+  A label has only a few possible values, and an unknown one becomes `:other` or a general class. IDs, topics, addresses and
+  error texts can never be labels. Otherwise there would be too many series, and private data could leak.
+
+  `validate/1` checks a catalogue. `to_definitions/0` gives the data to make PromEx or `Telemetry.Metrics` definitions
+  yourself.
   """
 
   alias Wotex.Lab.{Error, Telemetry}
@@ -129,12 +117,12 @@ defmodule Wotex.Lab.Metrics.Catalogue do
     }
   end
 
-  @doc "Maps a telemetry outcome atom to its finite class; unknown codes are `:error`."
+  @doc "Returns the general class of a result. An unknown one becomes `:error`."
   @spec outcome_class(term()) :: atom()
   def outcome_class(outcome) when is_atom(outcome), do: Map.get(@outcome_map, outcome, :error)
   def outcome_class(_), do: :error
 
-  @doc "Derives one closed dimension value from an event, its metadata and the collector context."
+  @doc "Returns the value of one label for an event."
   @spec dimension_value(atom(), [atom()], map(), map()) :: atom()
   def dimension_value(:component, [_, _, component, _, _], _, _),
     do: component
@@ -180,7 +168,7 @@ defmodule Wotex.Lab.Metrics.Catalogue do
 
   def fetch(_), do: {:error, Error.new(:unknown_metric, :catalogue, "metric id must be an atom")}
 
-  @doc "Validates the checked-in catalogue, or a supplied list of metrics."
+  @doc "Checks the catalogue, or your own list of metrics."
   @spec validate([metric()]) :: :ok | {:error, Error.t()}
   def validate(metrics \\ metrics()) when is_list(metrics) do
     with :ok <- unique(metrics, :id, :duplicate_metric_id),

@@ -1,18 +1,16 @@
 defmodule Wotex.Lab.Docs.CohortResolver do
   @moduledoc """
-  Resolves release and rolling documentation profiles.
+  Chooses which version of each package goes on the website.
 
-  Release input remains exactly as committed. Rolling resolution reads each
-  repository branch head once, converts it to an immutable commit, computes
-  every source tree digest from that commit, and clears release-only collection
-  expectations before any collection build starts.
+  A release uses the versions in the list. The rolling website uses the newest version of each branch. That is looked up once
+  and then fixed, so it cannot change while building.
   """
 
   alias Wotex.Lab.Docs.{Catalogue, Checkout, CommandEnvironment, SourceTree}
 
   @allowed_options [:repository_overrides, :workspace]
 
-  @doc "Resolves one build profile into an immutable, validated catalogue."
+  @doc "Chooses the version of each package for a release or for the rolling website."
   @spec resolve(Catalogue.t(), String.t(), keyword()) ::
           {:ok, Catalogue.t()} | {:error, term()}
   def resolve(catalogue, profile, opts \\ [])

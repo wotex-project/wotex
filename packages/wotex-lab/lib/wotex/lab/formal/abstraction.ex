@@ -1,22 +1,18 @@
 defmodule Wotex.Lab.Formal.Abstraction do
   @moduledoc """
-  The explicit abstraction between smart-room state and `thermal-control-v1`.
+  Converts a room to the simple model that Maude can search.
 
-  A concrete room is a map of measured and policy values; `room/2` maps it to
-  the finite model terms and reports what the discretization loses:
+  | Room | Model |
+  | --- | --- |
+  | Below 19.0 °C | `cold` |
+  | From 19.0 to below 24.0 °C | `comfort` |
+  | From 24.0 °C | `hot` |
+  | Power over the limit, or not | `over`, `within` |
+  | Heater and cooler | `on`, `off` |
+  | A decision | `noDecision`, `granted(action, age)`, `dispatched(action, age)` |
 
-  * temperature in degrees Celsius becomes a band: below 19.0 is `cold`, at
-    or above 24.0 is `hot`, otherwise `comfort`; the exact reading is lost;
-  * heater and cooler are `on` or `off`;
-  * power above the budget in watts is `over`, otherwise `within`;
-  * the decision slot is `noDecision`, `granted(action, age)` or
-    `dispatched(action, age)` where the age is the observation age at grant or
-    dispatch time in whole seconds, rounded down and capped at `max_age`;
-  * the observation age in whole seconds is capped the same way;
-  * grants and effects are counts capped at `max_grants` and `max_grants + 1`.
-
-  `from_term/1` reads a `room(...)` term printed by Maude back into the same
-  abstract map so traces and replays compare like with like.
+  Ages are in whole seconds, rounded down. Ages and counts stop at a maximum, so that the number of states stays small. The
+  exact temperature is lost. `from_term/1` converts the text of Maude back.
   """
 
   alias Wotex.Lab.Error

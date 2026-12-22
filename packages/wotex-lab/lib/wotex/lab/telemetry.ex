@@ -1,28 +1,17 @@
 defmodule Wotex.Lab.Telemetry do
   @moduledoc """
-  Lab-owned telemetry under `[:wotex, :lab, component, operation, event]`.
+  Sends telemetry events of the Lab: `[:wotex, :lab, component, operation, event]`.
 
-  Measurements never pretend to originate inside the passive upstream
-  libraries: every event names the Lab component that produced it. `span/4`
-  emits `:start`, then `:stop` or `:exception`, with `monotonic_time` and
-  `system_time` in native units and `duration` in native units on the closing
-  event; `to_milliseconds/1` is the explicit exporter conversion. Counts and
-  bytes are emitted as measurements through `event/4`.
+  | Function | Use |
+  | --- | --- |
+  | `span/4` | Measure an operation: `:start`, then `:stop` or `:exception` |
+  | `event/4` | Report a number, such as a count or size |
 
-  The closing `outcome` label is derived from the result shape alone: an
-  error struct's `code`, `:error` for other error tuples, the leading atom of
-  any other tagged tuple or bare atom, and `:ok` for everything else.
+  Times are in native units; convert them with `to_milliseconds/1`. `outcome` is `:ok`, the code of an
+  error, `:error` if it has none, or the first atom of another result.
 
-  Metadata is allowlisted and bounded before it leaves the caller: only the
-  keys in `metadata_keys/0` survive, values must be atoms, booleans, integers
-  or binaries of at most `max_label_bytes/0` bytes, and anything else is
-  dropped rather than truncated. Thing Descriptions, tensors, credentials,
-  headers, payloads and exception reasons therefore cannot become labels; an
-  exception closes the span with `outcome: :exception` and the exception
-  kind only, then propagates unchanged. `thing_ref/1` derives a short,
-  non-reversible reference from a Thing id so a label never carries the id
-  itself. Handler failures are the concern of `:telemetry`, which detaches a
-  raising handler; a span result is never affected by its observers.
+  Only the metadata in `metadata_keys/0` is sent, and only short values. Everything else is left out, so passwords and
+  measurements cannot get into your logs. For a Thing, use `thing_ref/1`, which gives a short code instead of its ID.
   """
 
   @prefix [:wotex, :lab]

@@ -1,21 +1,11 @@
 defmodule Wotex.Lab.Supervisor do
   @moduledoc """
-  A caller-owned supervision tree with isolated Thing and session children.
+  Starts and stops the processes of one Lab.
 
-  Child supervisors are anonymous and resolved through the supplied instance
-  PID. No Registry, generated atom, global environment or shared store is used.
-  Trusted child specs retain their own shutdown and restart semantics.
+  There are two groups, `:things` and `:sessions`, each with its own limit (`:max_children`). If one group fails, the other
+  goes on. If the Lab stops, both stop.
 
-  The root uses `:one_for_one` supervision and owns distinct dynamic
-  supervisors for `:things` and `:sessions`. Failure or restart of one role
-  does not restart the other role's children; stopping the root terminates both
-  roles and their descendants. Capacity is enforced independently for each
-  role.
-
-  Startup requires a bounded string `:id` and accepts an optional OTP
-  registration `:name` and `:max_children`. The module validates configuration
-  before initialization, reports unavailable role supervisors explicitly, and
-  passes native `DynamicSupervisor` child results to the caller.
+  `:id` is required and `:name` is optional. There is no global registry, so several Labs can run at once.
   """
 
   use Supervisor
@@ -46,7 +36,7 @@ defmodule Wotex.Lab.Supervisor do
     end
   end
 
-  @doc "Places a child under `:things` or `:sessions` in the supplied live instance."
+  @doc "Starts a process for a Thing (`:things`) or a session (`:sessions`) in this Lab."
   @spec start_child(pid(), :things | :sessions, Supervisor.child_spec() | {module(), term()}) ::
           DynamicSupervisor.on_start_child() | {:error, Error.t()}
   def start_child(instance, role, child) when role in [:things, :sessions] do

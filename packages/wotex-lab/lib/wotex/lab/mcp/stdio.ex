@@ -1,17 +1,12 @@
 defmodule Wotex.Lab.MCP.Stdio do
   @moduledoc """
-  The pinned MCP stdio transport: newline-delimited JSON-RPC on standard
-  input and output.
+  Offers the MCP server to a program that starts it, such as an editor.
 
-  `run/3` reads one line at a time from the input device up to
-  `:max_line_bytes` (1 MiB), decodes it with the core's bounded JSON
-  admission, hands it to `Wotex.Lab.MCP.Server.handle/2` and writes the reply
-  as one line. Oversized or undecodable lines answer with a JSON-RPC parse
-  error and the session continues; end of input ends the loop and returns the
-  final state. Nothing but protocol messages is written to the output device;
-  diagnostics go to standard error. `main/1` is the process entry a host or
-  an assistant launcher runs with `mix run --no-halt`-free semantics: it
-  builds a read-only session over no instance unless the host supplies one.
+  `run/3` reads one message from each line and writes the answer as one line. A line that is too long (1 MiB, or
+  `:max_line_bytes`) or not JSON gets an error, and the next line is read. It stops at the end of the input. Other output goes
+  to standard error.
+
+  `main/1` starts it without a Lab, unless you give one, and without writing.
   """
 
   alias Wotex.Lab.MCP.Server

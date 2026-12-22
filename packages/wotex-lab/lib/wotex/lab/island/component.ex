@@ -1,9 +1,8 @@
 defmodule Wotex.Lab.Island.Component do
   @moduledoc """
-  Closed browser contracts for the Lab's chart, data-grid, tabs and canvas islands.
+  The Svelte parts of a page: chart, table, tabs and canvas.
 
-  The descriptors name only public presentation props and admitted events.
-  They contain no host module, route, credential or dynamic import path.
+  For each, it lists which values it gets and which events it can send. Anything else is refused.
   """
 
   @components [
@@ -81,14 +80,14 @@ defmodule Wotex.Lab.Island.Component do
     }
   ]
 
-  @doc "Returns the descriptor digest used by Lab hosts and evidence."
+  @doc "Returns the digest of all descriptions."
   @spec digest() :: String.t()
   def digest do
     {:ok, bytes} = Wotex.JSON.encode(@components)
     "sha256:" <> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
   end
 
-  @doc "Returns every admitted island descriptor."
+  @doc "Returns the descriptions of all parts."
   @spec all() :: [map()]
   def all, do: @components
 

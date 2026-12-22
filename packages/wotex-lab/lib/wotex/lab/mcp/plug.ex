@@ -3,25 +3,26 @@
 if Code.ensure_loaded?(Plug.Conn) do
   defmodule Wotex.Lab.MCP.Plug do
     @moduledoc """
-    The pinned MCP Streamable HTTP transport as a Plug.
+    Offers the MCP server over HTTP.
 
-    A host mounts it at one path with explicit options: `:server` (the
-    session-agnostic base built by `Wotex.Lab.MCP.Server.new/1`), `:origins`
-    (the allowed `Origin` values; a request with another origin is refused
-    before any parsing), `:max_body_bytes` (1 MiB) and `:sessions` (an ETS
-    table the host owns for per-session state, created with
-    `sessions_table/0`). `POST` carries one JSON-RPC message and answers with
-    `application/json`; `initialize` assigns an `Mcp-Session-Id`, later
-    requests must present it, `DELETE` ends a session, and `GET` is refused
-    because this server pushes nothing. Session ids are random and expire
-    with `:session_ttl_ms` (30 minutes). Nothing here authorizes writes: the
-    session inherits the host's `:writes` decision and token.
+    | Option | Meaning |
+    | --- | --- |
+    | `server` | From `Wotex.Lab.MCP.Server.new/1` |
+    | `origins` | Which websites may use it. Others are refused |
+    | `sessions` | A table from `sessions_table/0`, owned by your application |
+    | `max_body_bytes` | Default 1 MiB |
+    | `session_ttl_ms` | Default 30 minutes |
 
-    One request at a time may own a session's mutable accounting. Overlapping
-    requests receive HTTP 409 before a tool runs. Deleting or expiring the
-    session prevents an in-flight request from restoring it; it does not undo
-    work that already entered a consumer port. Each initialized HTTP session
-    receives its own benchmark-job authority, independent of the base server.
+    | Request | Meaning |
+    | --- | --- |
+    | `POST` | One message. The first, `initialize`, returns an `Mcp-Session-Id` that all others need |
+    | `DELETE` | End the session |
+    | `GET` | Not supported, because the server sends nothing by itself |
+
+    A second request in the same session at the same time gets status 409. Ending a session does not undo what already
+    happened.
+
+    This module does not check who the user is. Do that in front of it.
     """
 
     @behaviour Plug

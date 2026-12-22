@@ -1,16 +1,11 @@
 defmodule Wotex.Lab.Metrics.DurableQuery do
   @moduledoc """
-  Answers an admitted `Wotex.Lab.Metrics.Query` from a PromQL-compatible durable
-  receiver through fixed read templates.
+  Reads metrics from a database that understands PromQL, such as GreptimeDB.
 
-  `template/2` turns the descriptor into one PromQL expression and a range
-  request. Every selector carries `instance="<scope instance>"` and one exact
-  matcher per filter. Metric names, label names and values come from the closed
-  catalogue, so caller text never reaches the expression. The supported
-  aggregations mirror `Wotex.Lab.Metrics.History`, except gauge `:avg`, whose
-  per-sample average PromQL cannot reproduce across series:
+  `query/3` turns a `Wotex.Lab.Metrics.Query` into PromQL, sends it with your function and checks the answer. `template/2` only
+  makes the PromQL. All names come from the catalogue, so a user cannot change the query.
 
-  | Type | Aggregation | Template |
+  | Type | Aggregation | PromQL |
   | --- | --- | --- |
   | gauge | `:last` | `last_over_time(m[w])` |
   | gauge | `:sum`, `:min`, `:max` | `sum(last_over_time(m[w]))`, `min(min_over_time(m[w]))`, `max(max_over_time(m[w]))` |
@@ -19,31 +14,20 @@ defmodule Wotex.Lab.Metrics.DurableQuery do
   | histogram | `:increase` | `sum(increase(m_count[r]))` |
   | histogram | `:histogram_quantile` | `histogram_quantile(q, sum by (le) (increase(m_bucket[r])))` |
 
-  The window `w` equals the step, so a step without a stored sample is missing
-  rather than filled by the receiver's lookback. PromQL needs two samples inside
-  a window to compute an increase, so `r` is the larger of the step and three
-  capture intervals (`:capture_interval_ms`, default 5,000, 1,000 to 60,000).
-  Steps must be whole seconds, and the start must be a whole multiple of the
-  step in Unix time. GreptimeDB 1.1.4 omits range-function values at some
-  evaluation times when the grid is not aligned that way and the window equals
-  the step, even though a stored sample lies inside the window; an unaligned
-  start is therefore refused rather than answered with silently missing steps.
-  Increases are the receiver's extrapolated PromQL values over that trailing
-  window; they are not the exact per-step deltas of local history.
+  `w` is the step. `r` is the step, or three times `:capture_interval_ms` (default 5,000) if that is longer, because PromQL
+  needs two values. The average of a gauge is not supported: PromQL cannot calculate it over several series.
 
-  `query/3` sends the request through a host executor and admits the matrix
-  answer. A `:last` answer with several series is refused as ambiguous, like
-  local history. The other fixed templates admit at most one aggregate series.
-  Evaluation timestamps must be strictly increasing points on the requested
-  grid; duplicates, out-of-range and off-grid points refuse the whole answer.
-  Timestamp admission precedes conversion, and every sample, including a
-  quality marker, consumes the point budget. `NaN` and infinite values are
-  omitted and marked `nonfinite`. The descriptor's point and output limits apply
-  to the admitted answer; the executor must bound the response body it reads. Receiver error
-  text is never returned. Responses carry the source, instance, unit, interval
-  with window, freshness, points, markers, matched series and both the query
-  and template digests. This module performs no network access; database
-  selection, credentials and endpoints belong to the host executor.
+  ## Differences from local history
+
+  - An increase is an estimate of PromQL. `Wotex.Lab.Metrics.History` gives the exact one.
+  - The step is in whole seconds, and the start must be a multiple of it. GreptimeDB 1.1.4 otherwise leaves out values without
+    saying so.
+  - A step without a value is missing. It is not filled with an earlier one.
+
+  An answer with times that you did not ask for, or with more than one series, is refused. `NaN` and infinite values are left
+  out and marked `nonfinite`.
+
+  Your function makes the connection and must limit the size of the answer. The error text of the database is not returned.
   """
 
   alias Wotex.Lab.{Error, Options}
@@ -61,7 +45,7 @@ defmodule Wotex.Lab.Metrics.DurableQuery do
           digest: String.t()
         }
 
-  @doc "Builds the fixed PromQL request for an admitted descriptor."
+  @doc "Writes the PromQL for a query."
   @spec template(Query.t(), keyword()) :: {:ok, template()} | {:error, Error.t()}
   def template(query, opts \\ []) do
     with :ok <- Options.validate(opts, [:capture_interval_ms]),

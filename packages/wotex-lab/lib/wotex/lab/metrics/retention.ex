@@ -1,31 +1,15 @@
 defmodule Wotex.Lab.Metrics.Retention do
   @moduledoc """
-  Closed retention provisioning for a GreptimeDB durable metric database.
+  Sets how long GreptimeDB keeps metrics.
 
-  WLB.10 sets the default durable metric TTL to seven days and lets an explicit
-  operator profile override it. `plan/1` admits that choice: a lowercase
-  database identifier that is not `public`, `information_schema` or
-  `greptime_private`, and a TTL of whole hours or days from `1h` to `3650d`
-  (`"7d"` by default). The plan carries the TTL text and its exact seconds.
+  `plan/1` checks the name of the database and the time: from `1h` to `3650d`, default `"7d"`. `provision/2` creates or changes
+  the database with your function, and then checks that the time was really set.
 
-  `statements/1` returns the two fixed DDL templates, `CREATE DATABASE IF NOT
-  EXISTS ... WITH (ttl = ...)` followed by `ALTER DATABASE ... SET 'ttl' = ...`,
-  so a second provisioning run also changes an existing database.
-  `verification/1` reads the database options from `information_schema`.
-  `provision/2` runs the statements and the verification through a
-  host-supplied executor and compares the effective TTL, which GreptimeDB
-  normalizes into units such as `2months 29days 2h 52m 48s`, by exact seconds.
-  The executor receives only these generated statements and returns the
-  decoded JSON body of GreptimeDB's HTTP SQL API (`/v1/sql`), or an error.
+  Your function sends the SQL to the HTTP interface of GreptimeDB (`/v1/sql`) and returns the decoded JSON. This needs a user
+  that may create databases, so use another password than for writing metrics.
 
-  Provisioning is an operator action with its own credential scope. This
-  module performs no network access, accepts no caller SQL and never returns
-  the executor's error text. GreptimeDB 1.1.4 enforces TTL per stored file: a
-  flushed file whose newest row is older than the TTL is removed, while rows
-  still in memory or sharing a file with newer rows remain queryable until a
-  later flush or compaction. Retention therefore bounds storage; it is not a
-  query-time filter. Run evidence records are stored outside GreptimeDB and do
-  not expire with metric TTL.
+  GreptimeDB 1.1.4 removes complete files. A row can therefore still be found after its time, until everything in its file is
+  old. Test reports are stored elsewhere and stay.
 
   ## Examples
 
@@ -62,7 +46,7 @@ defmodule Wotex.Lab.Metrics.Retention do
   @enforce_keys [:database, :ttl, :seconds]
   defstruct [:database, :ttl, :seconds]
 
-  @typedoc "An admitted retention plan."
+  @typedoc "The name of the database and how long it keeps data."
   @type t :: %__MODULE__{database: String.t(), ttl: String.t(), seconds: pos_integer()}
 
   @typedoc "Runs one generated SQL statement and returns GreptimeDB's decoded JSON body."

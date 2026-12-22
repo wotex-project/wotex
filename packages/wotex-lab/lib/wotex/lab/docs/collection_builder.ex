@@ -1,11 +1,9 @@
 defmodule Wotex.Lab.Docs.CollectionBuilder do
   @moduledoc """
-  Builds and validates one DocShell collection in an isolated source lane.
+  Builds and checks the documentation of one package.
 
-  Mix packages compile in their own checkout, dependency directory, build
-  directory and BEAM instance. Documentation-only sources use the committed
-  minimal collector project in a separate checkout. The central process imports
-  only the finished portable collection.
+  A Mix package is compiled in its own folder and VM. Documentation without code uses a small Mix project of the Lab. Only the
+  finished pages are used by the rest.
   """
 
   alias Wotex.Lab.Docs.{Checkout, CommandEnvironment, Staging}

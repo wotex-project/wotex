@@ -1,18 +1,9 @@
 defmodule Wotex.Lab.MCP.Seams do
   @moduledoc """
-  The ownership seams of the WoTEx family as fixed Lab data.
+  Says which package is responsible for what.
 
-  Each entry names who owns a behaviour that consumers ask about, which
-  package and specification carry it, and which Lab module demonstrates it.
-  The table is the answer surface for retrieval questions such as who owns
-  redirects, reconnect, supervision, remote contexts, Directory storage, Nx
-  effects, Continuum intent and formal verification. It is descriptive data,
-  not a claim that any package is complete.
-
-  `all/0` returns the closed table in its declared order, and `fetch/1` resolves
-  one bounded identifier without dynamic discovery. Keeping the answers as data
-  lets the Model Context Protocol surface cite exact package and specification
-  ownership without granting access to the owned capability.
+  For example: who follows redirects, connects again, or stores a Directory. Each answer names the package, the specification
+  and an example in the Lab. `all/0` lists them and `fetch/1` gives one.
   """
 
   @seams [

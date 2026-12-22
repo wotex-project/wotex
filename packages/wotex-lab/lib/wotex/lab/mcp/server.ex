@@ -1,20 +1,20 @@
 defmodule Wotex.Lab.MCP.Server do
   @moduledoc """
-  The transport-independent Model Context Protocol server core.
+  An MCP server for the Lab, version 2025-11-25.
 
-  `new/1` builds a session state for one explicit host: an optional Lab
-  instance whose simulated Things may be listed and read, a `:writes` switch
-  that is off by default, the write authorization token a host supplies when
-  it opts in, the runtime credential port used to reach simulated Things
-  (`:credentials`, `{NoSec, %{}}` by default), and
-  quotas (`:max_calls`, `:max_output_bytes`). `handle/2` takes
-  one decoded JSON-RPC message and returns `{reply | nil, state}`; it never
-  reads the network, never starts a process and never grants anything a
-  transport did not present explicitly. Pinned protocol version: 2025-11-25.
-  Resources come from `Wotex.Lab.MCP.Resources` and tools from
-  `Wotex.Lab.MCP.Tools`; every tool call is bounded by the session quota and
-  the tool's own limits. Unknown methods, malformed params and exhausted quotas
-  are JSON-RPC errors, not silent successes.
+  Use it with `Wotex.Lab.MCP.Stdio` or `Wotex.Lab.MCP.Plug`. `new/1` makes a session and `handle/2` answers one message.
+
+  | Option | Meaning |
+  | --- | --- |
+  | `instance` | The Lab whose Things can be used. Optional |
+  | `credentials` | How to get passwords. Default: only Things without one |
+  | `writes` | Allow Actions. Default false |
+  | `write_token` | The secret that a client must send for an Action |
+  | `metrics`, `jobs`, `formal` | Add the tools for these |
+  | `max_calls` | Default 1,000 |
+  | `max_output_bytes` | Default 8 MiB, for the whole session |
+
+  `Wotex.Lab.MCP.Tools` and `Wotex.Lab.MCP.Resources` list what a client can do.
   """
 
   alias Wotex.Lab.Adapters.Runtime.NoSec

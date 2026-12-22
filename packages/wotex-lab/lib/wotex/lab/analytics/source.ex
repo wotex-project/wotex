@@ -1,23 +1,18 @@
 defmodule Wotex.Lab.Analytics.Source do
   @moduledoc """
-  Admission of bounded run-series previews, before any native dataframe work.
+  Checks a set of series before they are summarised.
 
-  Values are finite numbers, nil or explicit Nx nonfinite atoms. Missing and
-  nonfinite states are retained separately. This is not WoT observation
-  admission, a full-tensor conversion, a durable dataset or training data.
+  | Limit | Maximum |
+  | --- | ---: |
+  | Series | 8 |
+  | Points in each | 2,000 |
+  | Together, as JSON | 1 MiB |
 
-  A source contains at most eight uniquely named series and 2,000 points per
-  series, subject to a one-mebibyte canonical representation. Each series
-  carries its unit, source label, downsampling method, optional interval, and
-  dropped-point count. Integer values are limited to the exactly representable
-  binary64 range; floating-point values use the library's finite magnitude
-  bound.
+  Each series has a name, a unit, where it comes from, how it was shortened and how many points were dropped. A value is a
+  number, `nil` for a missing one, or an Nx atom such as `:nan`. A whole number that a float cannot hold exactly is an
+  error.
 
-  `new/1` emits scalar rows that distinguish observed, missing, and explicit
-  nonfinite states, together with normalized metadata and a content digest.
-  Native dataframe filtering and aggregation occur only after this admission
-  step. The digest describes the bounded preview input; it does not make live
-  history immutable or authorize its use in an experiment.
+  The result has a digest, so you can see later whether two summaries used the same data.
   """
 
   alias Wotex.Lab.Error

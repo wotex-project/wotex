@@ -1,17 +1,9 @@
 defmodule Wotex.Lab.Adapters.Runtime.Loopback.Session do
   @moduledoc """
-  A linked helper that ties a loopback subscription to the life of its host.
+  Ends a subscription when its simulated Thing ends.
 
-  Real transports link a connection process to the runtime subscription so a
-  dead connection surfaces as an exit. The loopback session plays that role: it
-  monitors the simulated Thing host and exits with `{:shutdown, :host_down}`
-  when the host dies, which the owning subscription reports as
-  `:transport_down`. Closing exits normally.
-
-  `start/1` links the helper to its caller and monitors the supplied host PID;
-  `close/1` sends the finite shutdown signal. The module carries no payload,
-  reconnection policy, credential, or registry name, so lifetime remains visible
-  in the consumer's supervision topology.
+  With a real transport, a lost connection ends a process. This process does the same: it monitors the Thing and stops with
+  it, so the subscription reports `:transport_down`.
   """
 
   @doc "Starts a session linked to the calling subscription process."

@@ -1,32 +1,22 @@
 defmodule Wotex.Lab.MCP.Tools do
   @moduledoc """
-  Bounded MCP tools over public package APIs.
+  What an MCP client can do.
 
-  Read-oriented tools: `parse_td` and `parse_tm` run the core parsers on a
-  document of at most 1 MiB and return the projection or the structured
-  errors; `explain_error` explains a code, phase and path in Lab terms;
-  `list_things` and `read_property` reach the simulated Things of the
-  session's explicit instance through the runtime and the loopback transport;
-  `conformance_observe` derives one conformance observation with the Lab
-  target; `explain_seam` answers an ownership question from the seam table;
-  `verify_control_model` runs the optional formal profile when the host
-  configured one and otherwise reports `unsupported`. `query_metrics` exists only
-  when the host bound a metrics history and scope: each call opens one disposable
-  `Wotex.Lab.Metrics.Gateway` owned by the session process, admits the closed
-  request fields with the tool's reduced limits, waits at most two seconds and
-  revokes the gateway. `start_benchmark`, `benchmark_status` and
-  `cancel_benchmark` exist only when the host bound a `Wotex.Lab.MCP.Jobs` owner:
-  they admit a catalogued workload with a sample count under the session's job
-  quotas, poll its bounded informational record and cancel it. `invoke_action` exists
-  only when the host opted into writes: it needs the host's write token, an
-  idempotency key that is never accepted twice in a session, and a deadline,
-  and it dispatches through the runtime against a simulated Thing of this
-  instance only. The write token is compared in constant time with OTP's
-  `:crypto`, so writes need no HTTP transport dependency. Without the optional
-  runtime profile an instance has no simulated Things: `list_things` lists
-  none, and `read_property` and `invoke_action` answer `-32601` because the
-  profile is not part of the host. No tool fetches a URL, reads an arbitrary
-  path, downloads a model, accepts raw Maude text or returns a credential.
+  | Tool | Does | Needs |
+  | --- | --- | --- |
+  | `parse_td`, `parse_tm` | Read a Thing Description or Thing Model of at most 1 MiB | |
+  | `explain_error` | Explain an error | |
+  | `explain_seam` | Say which package is responsible | |
+  | `conformance_observe` | Run one conformance check | |
+  | `list_things`, `read_property` | Use the simulated Things | `Wotex.Runtime` |
+  | `invoke_action` | Do an Action on a simulated Thing | `writes` |
+  | `query_metrics` | Read measurements, for at most two seconds | `metrics` |
+  | `start_benchmark`, `benchmark_status`, `cancel_benchmark` | Measure speed | `jobs` |
+  | `verify_control_model` | Search a model with Maude | `formal`; otherwise `unsupported` |
+
+  An Action also needs the write token, a deadline and an idempotency key. The same key works only once in a session.
+
+  No tool opens a web address, reads a file of your choice, downloads a model or returns a password.
   """
 
   alias Wotex.Lab.Conformance.Target

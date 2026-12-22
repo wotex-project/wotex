@@ -1,30 +1,20 @@
 defmodule Wotex.Lab.Cookbook do
   @moduledoc """
-  The catalogue of the sixteen executable Livebook cookbooks under
-  `priv/cookbooks/`.
+  Lists the sixteen Livebook notebooks of the Lab.
 
-  Each entry names the notebook, its path inside the packaged `priv`
-  directory, the Lab specifications and completion items it evidences, the
-  upstream completion items it supplies consumer evidence for, and two
-  separate status values: `:lane` is the source status of the underlying Lab
-  lane (`:implemented`, `:partial` or `:planned`) and `:evidence` is the
-  notebook's own evidence status, `:executable` when every Elixir cell runs
-  against the workspace cohort and `:partial` when some cells are
-  documentation only because the lane is not built.
+  They are in `priv/cookbooks/`; read one with `read/1`. Each entry has two states:
 
-  ## Conventions the notebooks follow
+  | Field | Meaning |
+  | --- | --- |
+  | `:lane` | Whether the part of the Lab that it shows is `:implemented`, `:partial` or `:planned` |
+  | `:evidence` | `:executable` if all cells are run in our tests, `:partial` if some are only text |
 
-  * The first Elixir cell is `Mix.install/1` and names published artifact
-    requirements only; the automated runner skips it.
-  * Every notebook has the sections in `required_sections/0`.
-  * The last Elixir cell returns a map from check id to boolean; `:checks`
-    lists the ids the runner expects, so the notebook's stated expected
-    output is asserted, not merely described.
-  * Notebooks explicitly close their own processes and temporary files;
-    binding names alone never authorize the runner to stop or delete them.
+  ## If you write a notebook
 
-  Reading a notebook happens on request through `read/1`; nothing here reads
-  the filesystem or the network when the module loads.
+  - Start with `Mix.install/1`, with published packages. The tests skip that cell.
+  - Use the sections of `required_sections/0`.
+  - Let the last cell return a map from a name to true or false. `:checks` lists the names, and the tests check them.
+  - Stop your own processes and delete your own files. The tests do not do it for you.
   """
 
   alias Wotex.Lab.Error

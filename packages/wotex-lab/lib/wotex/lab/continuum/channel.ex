@@ -3,24 +3,17 @@
 if Code.ensure_loaded?(WotexContinuum.Codec) do
   defmodule Wotex.Lab.Continuum.Channel do
     @moduledoc """
-    A bounded, instance-owned in-memory channel carrying continuum values.
+    Carries Continuum messages between two processes, and can break the way a network does.
 
-    Every send is encoded canonically with the continuum codec and delivered to
-    the pid attached to the destination endpoint as
-    `{:wotex_continuum, destination, delivery_id, wire_bytes}`. A source-aware
-    attachment receives the source and an unforgeable acknowledgement token as
-    additional tuple elements. The token never enters a public delivery record.
-    Endpoint
-    attachment establishes in-process source ownership: only the attached
-    process may send from that endpoint, and an endpoint cannot be transplanted
-    to another live process. Each send yields
-    a `WotexContinuum.Delivery` record that moves `pending` to `in_flight` to
-    `acknowledged`, or to `failed` when the fault schedule drops it. Capacity
-    bounds the number of unacknowledged deliveries. `disconnect/1` buffers new
-    sends and `reconnect/1` replays every unacknowledged delivery with a new
-    attempt, so a receiver must distinguish receiving a message from having
-    observed its state. The clock is a supplied function; the channel never reads
-    wall-clock time on its own.
+    Attach a process to each end with `attach/4`. It gets
+    `{:wotex_continuum, destination, delivery_id, wire_bytes}` and must confirm each message. Only the attached process can
+    send from its end.
+
+    A delivery is `pending`, then `in_flight`, then `acknowledged`, or `failed` if `Wotex.Lab.Continuum.FaultSchedule` drops
+    it. After `disconnect/1`, new messages wait. `reconnect/1` sends everything again that was not confirmed, so the
+    receiver can get a message twice, as in a real network.
+
+    The number of unconfirmed messages is limited. You supply the clock.
     """
 
     use GenServer

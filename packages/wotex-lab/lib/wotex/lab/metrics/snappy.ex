@@ -1,20 +1,22 @@
 defmodule Wotex.Lab.Metrics.Snappy do
   @moduledoc """
-  Snappy block-format compression in pure Elixir, for remote-write bodies.
+  Compresses and decompresses Snappy blocks, in Elixir only.
 
-  The block format (google/snappy `format_description.txt`, BSD-3-Clause) is
-  a varint preamble with the uncompressed length followed by elements whose
-  tag byte selects a literal (tag `00`, length in the upper six bits or in one
-  to four trailing little-endian bytes) or a back-reference copy: tag `01`
-  carries a 4..11 byte length and an 11-bit offset, tag `10` a 1..64 byte
-  length and a 16-bit little-endian offset, tag `11` the same length with a
-  32-bit offset. This encoder emits literals and `10` copies found through a
-  four-byte hash of earlier positions within a 64 KiB window, which is a
-  valid Snappy stream for every decoder; `decompress/1` understands all four
-  element kinds so a round trip is provable and foreign bodies can be read.
-  Both directions are bounded by `:max_bytes` (16 MiB) and refuse malformed
-  input with a typed error rather than raising. Framing (`sNaPpY` stream
-  chunks) is deliberately not implemented: remote write uses the raw block.
+  Remote Write needs this. The maximum is 16 MiB (`:max_bytes`) in both directions. Wrong input is an error.
+
+  ## Notes for maintainers
+
+  The format is in `format_description.txt` of google/snappy (BSD-3-Clause). A block starts with the length, followed by pieces.
+  The first byte of a piece says what it is:
+
+  | Tag | Piece | Written here |
+  | --- | --- | --- |
+  | `00` | Plain bytes | yes |
+  | `01` | Copy of 4 to 11 bytes, 11-bit distance | no |
+  | `10` | Copy of 1 to 64 bytes, 16-bit distance | yes |
+  | `11` | Copy of 1 to 64 bytes, 32-bit distance | no |
+
+  Reading knows all four. The format with `sNaPpY` frames is different and not supported; Remote Write does not use it.
   """
 
   import Bitwise

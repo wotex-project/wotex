@@ -1,18 +1,12 @@
 defmodule Wotex.Lab.Benchmark do
   @moduledoc """
-  Bounded, data-only benchmark records for Lab evidence cohorts.
+  Measures how long an operation takes.
 
-  `run/3` measures one zero-arity operation after a bounded warmup and returns
-  a JSON-compatible record. Every record names the runner, backend, cohort,
-  baseline and machine, carries the admitted input dimensions, process-memory
-  observations and latency percentiles, and states explicitly that it is not
-  correctness evidence.
+  `run/3` first runs it a few times to warm up and then measures it. The result has the time percentiles and memory, and also
+  the computer, versions and input size. Without those, you cannot compare two results.
 
-  Shared runners and runs without a threshold are always informational. A
-  percentile threshold is accepted only for a dedicated runner and is kept in
-  the result with its pass/fail observation; crossing it does not change the
-  result into a correctness failure. Callbacks are execution inputs and never
-  appear in the public result.
+  You can set a limit for a percentile only on a computer that does nothing else. On a shared one, the result is just for
+  information.
   """
 
   alias Wotex.Lab.Error
@@ -30,17 +24,21 @@ defmodule Wotex.Lab.Benchmark do
   @type dimension ::
           :bytes | :nodes | :depth | :forms | :rows | :width | :window | :queue | :sessions
 
-  @doc "The closed benchmark input-dimension vocabulary."
+  @doc "Lists the sizes of the input that a benchmark can report."
   @spec dimensions() :: [dimension()]
   def dimensions, do: @dimension_keys
 
   @doc """
-  Measures `operation` and returns a public benchmark result.
+  Measures how long `operation` takes.
 
-  Required options are `:dimensions`, `:runner`, `:backend`, `:cohort`,
-  `:baseline` and `:machine`. `:samples` defaults to 20 and `:warmup` to 3.
-  `:shared` defaults to `true`. A dedicated run may supply
-  `threshold: %{p95_ns: positive_integer}`.
+  Required are `:dimensions`, `:runner`, `:backend`, `:cohort`, `:baseline` and `:machine`.
+
+  | Option | Meaning | Default |
+  | --- | --- | --- |
+  | `:samples` | Number of measurements | 20 |
+  | `:warmup` | Runs before measuring | 3 |
+  | `:shared` | Other work runs on this computer | `true` |
+  | `:threshold` | `%{p95_ns: number}`: the most that it may take. Only if the computer is not shared | |
   """
   @spec run(String.t(), (-> term()), keyword()) :: {:ok, map()} | {:error, Error.t()}
   def run(id, operation, opts) when is_function(operation, 0) and is_list(opts) do

@@ -1,11 +1,9 @@
 defmodule Wotex.Lab.Docs.SourceTree do
   @moduledoc """
-  Resolves immutable Git source trees for documentation builds.
+  Calculates a digest of the documentation in one version of a repository.
 
-  A tree digest covers the exact recursive `git ls-tree` records for the
-  declared roots. It therefore binds paths, object modes, object types and blob
-  identities without reading mutable working-tree files. Symlinks and gitlinks
-  are rejected before a source can enter the documentation pipeline.
+  It uses Git and not the files on disk, so changes that are not committed do not count. The digest covers names, types and
+  contents. Links and submodules are refused.
   """
 
   alias Wotex.Lab.Docs.CommandEnvironment
@@ -14,7 +12,7 @@ defmodule Wotex.Lab.Docs.SourceTree do
   @revision ~r/\A[0-9a-f]{40}\z/
   @digest ~r/\Asha256:[0-9a-f]{64}\z/
 
-  @typedoc "A verified immutable source tree."
+  @typedoc "The files of one version, with their digest."
   @type verified :: %{
           revision: String.t(),
           tree_digest: String.t(),
@@ -25,7 +23,7 @@ defmodule Wotex.Lab.Docs.SourceTree do
   @spec algorithm() :: String.t()
   def algorithm, do: @algorithm
 
-  @doc "Computes and returns the exact tracked file inventory for declared roots."
+  @doc "Lists the files in these folders and calculates their digest."
   @spec verify(Path.t(), String.t(), [Path.t()]) :: {:ok, verified()} | {:error, term()}
   def verify(repository, revision, roots) do
     with :ok <- validate_repository(repository),
@@ -44,7 +42,7 @@ defmodule Wotex.Lab.Docs.SourceTree do
     end
   end
 
-  @doc "Checks a catalogue digest against the immutable Git tree."
+  @doc "Checks that the files have the digest in the list of packages."
   @spec verify_digest(Path.t(), String.t(), [Path.t()], String.t()) ::
           {:ok, verified()} | {:error, term()}
   def verify_digest(repository, revision, roots, expected) do

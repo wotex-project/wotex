@@ -1,21 +1,9 @@
 defmodule Wotex.Lab.Graph.Interfaces do
   @moduledoc """
-  The OpenAPI 3.2.0 and AsyncAPI 3.1.0 documents derived from the graph.
+  Makes the OpenAPI 3.2.0 and AsyncAPI 3.1.0 documents.
 
-  The OpenAPI document describes the Lab HTTP control API implemented by the
-  optional Workbench host: public scenario and metric catalogue reads,
-  session-bound evidence and run reads, the session-bound `queryMetrics` read of
-  the session room's attributed metric history, and the host-opted-in run mutations
-  `startRun`, `cancelRun` and `approveDecision` with their `Idempotency-Key`
-  header, closed request bodies and refusal statuses. The AsyncAPI document is an accepted fixture
-  interface, not a running deployment. Neither replaces a Thing Description,
-  and both carry explicit deployment status. The dialect versions are pinned
-  here and validated by `bin/check_graph.exs`.
-
-  `openapi/1` and `asyncapi/1` derive deterministic, string-keyed documents from
-  an admitted `Wotex.Lab.Graph`. They perform no routing, server startup, schema
-  publication, or network discovery; an optional host decides how and whether
-  to expose the resulting documents.
+  OpenAPI describes the HTTP interface of the Workbench: scenarios, metrics, runs, and starting or stopping a run.
+  AsyncAPI is an example for tests; there is no such server. For a real device, you still need its Thing Description.
   """
 
   @openapi_version "3.2.0"

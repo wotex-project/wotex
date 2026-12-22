@@ -1,21 +1,21 @@
 defmodule Wotex.Lab.Metrics.Query do
   @moduledoc """
-  The admitted read-only query descriptor shared by the workbench, MCP and
-  BeamLens callers.
+  A question about one metric.
 
-  A query names a schema version, a server-bound instance and session scope
-  that caller text cannot change, one catalogue metric id, a closed
-  aggregation, finite filters over that metric's dimensions, a UTC start and
-  end, a step and limits. `new/1` validates every field against the catalogue
-  and applies the defaults: a 24-hour range ending now, a 5-second minimum
-  step, 10,000 returned points, 1 MiB of output, a 2-second deadline and two
-  concurrent queries per session. `estimate/1` admits the estimated work
-  (points over the range) before anything is read, and `digest/1` is the
-  SHA-256 of the canonical descriptor that every response carries.
+  It has the metric, how to combine the values, filters, start, end and step. `new/1` checks all of it and `digest/1` gives its
+  SHA-256, which is also in the answer. `histogram_quantile` needs `:quantile`.
 
-  The descriptor says nothing about where the answer comes from; local
-  history answers what ETS can answer honestly and returns `unsupported_query`
-  for the rest. A `histogram_quantile` aggregation needs `:quantile`.
+  | Limit | Default | Maximum |
+  | --- | ---: | ---: |
+  | `range_ms` | 24 hours | 30 days |
+  | `min_step_ms` | 5 s | 1 hour |
+  | `points` | 10,000 | 100,000 |
+  | `output_bytes` | 1 MiB | 16 MiB |
+  | `deadline_ms` | 2 s | 30 s |
+  | `concurrent` | 2 | 16 |
+
+  The Lab and session come from your application, not from the user. `estimate/1` refuses a question that would be too much
+  work before anything is read.
   """
 
   alias Wotex.Lab.{Error, Options}
@@ -64,7 +64,7 @@ defmodule Wotex.Lab.Metrics.Query do
   @spec schema_version() :: String.t()
   def schema_version, do: @schema_version
 
-  @doc "The closed aggregation enum."
+  @doc "Lists the ways to combine values."
   @spec aggregations() :: [aggregation()]
   def aggregations, do: @aggregations
 
@@ -72,7 +72,7 @@ defmodule Wotex.Lab.Metrics.Query do
   @spec default_limits() :: %{atom() => pos_integer()}
   def default_limits, do: @default_limits
 
-  @doc "Builds a validated query from `:scope`, `:metric`, `:aggregation` and bounded options."
+  @doc "Makes a query from `:scope`, `:metric`, `:aggregation` and other options."
   @spec new(keyword()) :: {:ok, t()} | {:error, Error.t()}
   def new(opts) when is_list(opts) do
     with :ok <- Options.validate(opts, @options),
@@ -102,7 +102,7 @@ defmodule Wotex.Lab.Metrics.Query do
 
   def new(_), do: {:error, error(:invalid_query, "query options must be a keyword list")}
 
-  @doc "Revalidates a descriptor at an execution boundary; a struct is not admission."
+  @doc "Checks a query again."
   @spec validate(term()) :: {:ok, t()} | {:error, Error.t()}
   def validate(%__MODULE__{schema_version: @schema_version} = query) do
     query
@@ -134,7 +134,7 @@ defmodule Wotex.Lab.Metrics.Query do
          )}
   end
 
-  @doc "SHA-256 of the canonical descriptor, prefixed with `sha256:`."
+  @doc "The SHA-256 of the query, as `sha256:<hex>`."
   @spec digest(t()) :: String.t()
   def digest(%__MODULE__{} = query) do
     canonical =

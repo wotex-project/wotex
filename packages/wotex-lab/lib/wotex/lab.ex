@@ -15,7 +15,7 @@ defmodule Wotex.Lab do
   To see a first result without starting a Lab, call `Wotex.Lab.Examples.Thermal.run/0`.
   """
 
-  @doc "Returns an ordinary supervisor child specification with a caller-supplied ID."
+  @doc "Returns a child specification for your supervisor, with the ID that you give."
   @spec child_spec(keyword()) :: Supervisor.child_spec()
   defdelegate child_spec(opts), to: Wotex.Lab.Supervisor
 

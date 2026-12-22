@@ -1,11 +1,9 @@
 defmodule Wotex.Lab.Docs.Admission do
   @moduledoc """
-  Defines the public source-file boundary for generated documentation.
+  Decides which files go on the documentation website.
 
-  Git membership is necessary but not sufficient. Only Markdown and Livebook
-  sources under a catalogue root are admitted, and machine-local state,
-  generated trees, dependencies, credentials and agent instructions are
-  rejected before bytes reach DocShell.
+  Only Markdown and Livebook files in a listed folder. Notes for one computer, generated files, dependencies, passwords and
+  instructions for coding agents are refused, even if they are in Git.
   """
 
   @blocked_segments ~w(.agents .claude .codex .git .doc_shell_source _build bench clients deps doc hosts native node_modules test tmp target)
@@ -28,7 +26,7 @@ defmodule Wotex.Lab.Docs.Admission do
 
   def public?(_, _), do: false
 
-  @doc "Filters an immutable inventory without changing its order."
+  @doc "Keeps the files that may be on the website, in the same order."
   @spec select([Path.t()], [Path.t()]) :: [Path.t()]
   def select(files, roots), do: Enum.filter(files, &public?(&1, roots))
 

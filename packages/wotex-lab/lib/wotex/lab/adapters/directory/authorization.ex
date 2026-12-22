@@ -3,20 +3,15 @@
 if Code.ensure_loaded?(Wotex.Directory.Repository) do
   defmodule Wotex.Lab.Adapters.Directory.Authorization do
     @moduledoc """
-    Explicit `Wotex.Directory.Authorization` policies for simulations.
+    Decides who may use a Directory in an experiment.
 
-    State `:allow_all` permits every operation and is confined to disposable
-    simulations. State `%{principal => [operation]}` is a scoped policy: a
-    principal absent from the map, or an operation absent from its list, is
-    denied before any repository access. A tenant may be bound by placing it in
-    the request context's `authorization` value; when the policy carries a
-    `{:tenant, name, operations}` requirement the context must match it.
+    | State | Meaning |
+    | --- | --- |
+    | `:allow_all` | Everyone may do everything. Only for experiments that you throw away |
+    | `%{principal => [operation]}` | Only the listed operations |
 
-    The adapter returns `:ok` or `:deny` for admitted policies and
-    `{:error, :invalid_policy}` for an unsupported top-level policy. It performs
-    no identity verification, tenant lookup, or repository access, which keeps
-    authentication and policy distribution under host
-    ownership.
+    To check a tenant too, use `{:tenant, name, operations}` in the map and put the name in the `authorization` value of the
+    request context. Who the caller is, must be checked before.
     """
 
     @behaviour Wotex.Directory.Authorization

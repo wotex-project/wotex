@@ -965,7 +965,9 @@ end
 
 defmodule Mix.Tasks.Wotex.Lab.Hosted.Build do
   @shortdoc "Builds the isolated hosted-investigation artifact"
-  @moduledoc "Builds the target-qualified hosted-investigation executables explicitly."
+  @moduledoc """
+  Builds the programs that a hosted investigation runs, for one kind of computer.
+  """
 
   use Mix.Task
 

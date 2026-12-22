@@ -1,15 +1,13 @@
 defmodule Wotex.Lab.Docs.Staging do
   @moduledoc """
-  Materializes the admitted public documents from an immutable Git revision.
+  Copies the documentation of one version to a new folder.
 
-  Bytes come from Git objects, never the caller's working tree. The destination
-  must be a new absolute directory owned by the build lane; a failed copy
-  removes that incomplete directory.
+  It reads from Git and not from the files on disk. If something fails, the new folder is removed.
   """
 
   alias Wotex.Lab.Docs.{Admission, SourceTree}
 
-  @typedoc "A staged, exact public source inventory."
+  @typedoc "The copied files."
   @type staged :: %{
           root: Path.t(),
           files: [Path.t()],
@@ -17,7 +15,7 @@ defmodule Wotex.Lab.Docs.Staging do
           revision: String.t()
         }
 
-  @doc "Verifies one catalogue source and stages only its admitted public files."
+  @doc "Checks one package and copies its public files."
   @spec prepare(Path.t(), map(), Path.t()) :: {:ok, staged()} | {:error, term()}
   def prepare(repository, source, destination) do
     with :ok <- validate_destination(destination) do

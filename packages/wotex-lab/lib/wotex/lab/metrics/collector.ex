@@ -1,45 +1,24 @@
 defmodule Wotex.Lab.Metrics.Collector do
   @moduledoc """
-  An instance-owned collector that aggregates WLB.06 telemetry into the
-  catalogue's series inside the emitter, with bounded work only.
+  Counts the telemetry events of a Lab.
 
-  Starting a collector attaches one `:telemetry` handler (id `{Collector, pid}`
-  unless `:handler_id` is given) to every source event of the catalogue and
-  detaches it on terminate. The handler runs synchronously in the emitting
-  process and touches nothing but a public ETS table owned by the collector:
-  counters use `:ets.update_counter`, gauges overwrite, histograms increment
-  their cumulative buckets, sum and count in one atomic call. No network,
-  disk, model call or blocking query happens there, and a failure inside the
-  handler is counted as an invalid sample rather than raised into the caller.
+  While it runs, it updates a table for each event in `Wotex.Lab.Metrics.Catalogue`. That happens in the process that sends
+  the event, so it does as little as possible. `snapshot/1` gives all values, `stats/1` what was lost, and `reset/1` starts
+  from zero.
 
-  Capacity is reserved atomically before a series is created: the default
-  budget is 256 active scalar series (`:series_budget`, hard ceiling 4096) and
-  a histogram costs its bucket count plus `+Inf`, sum and count. A series
-  beyond the budget is dropped and counted; the samples it would have taken
-  are counted as dropped samples. Counters are cumulative and keep a reset
-  identity of `started_at` plus `generation`; `reset/1` clears every series
-  and bumps the generation. Durations arrive in native units, become seconds
-  through the explicit conversion, and a negative duration from a clock
-  problem is rejected and counted, never recorded. Dimension values come from
-  `Wotex.Lab.Metrics.Catalogue.dimension_value/4`, so an outcome atom, a
-  profile or an operation is always mapped to a closed enum before it becomes
-  a label; `:backend_class` is the finite configured class for this instance.
+  | Option | Meaning |
+  | --- | --- |
+  | `series_budget` | The number of series. Default 256, at most 4,096 |
+  | `backend_class` | The kind of Nx backend, as a label |
+  | `instance_slot` | A number for this Lab |
+  | `attribute_to` | Count only events of this process and the ones that it started |
+  | `handler_id`, `id`, `name` | Names, if you have more than one |
 
-  `:attribute_to` optionally binds the collector to one owner process. The
-  handler then records only events emitted by that process, by a process whose
-  `$ancestors` include it (a process it started with an OTP start function) or
-  by a process whose `$callers` include it (a task it started). Every other
-  event is ignored without touching the table, so an attributed collector
-  counts nothing about unrelated emitters. Attribution follows the standard
-  OTP process dictionary conventions; a process started without them, such as
-  a raw `spawn/1` or a process started by another owner, is not attributed.
-  It is a collection filter for trusted same-BEAM code, not an authorization
-  or isolation boundary. Each attributed collector still receives every
-  catalogue event and discards unrelated ones in constant work.
+  A histogram uses one series for each bucket and three more. When the table is full, new series are not added, but the loss is
+  counted. A negative time, caused by a problem with the clock, is refused.
 
-  `snapshot/1` returns an admitted `Wotex.Lab.Metrics.Snapshot` with the
-  instance slot, a sequence, monotonic and wall time, sorted series and the
-  drop, reject and reset counters.
+  `attribute_to` finds the processes through `$ancestors` and `$callers`. A process made with `spawn/1` has neither and is not
+  counted. Do not use this option to keep users apart: it only selects what to count.
   """
 
   use GenServer
@@ -78,7 +57,7 @@ defmodule Wotex.Lab.Metrics.Collector do
     end
   end
 
-  @doc "Returns an admitted snapshot of every active series."
+  @doc "Returns the current values of all series."
   @spec snapshot(GenServer.server()) :: {:ok, Snapshot.t()} | {:error, Error.t()}
   def snapshot(collector), do: GenServer.call(collector, :snapshot)
 

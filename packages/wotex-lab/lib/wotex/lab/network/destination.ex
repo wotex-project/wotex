@@ -1,16 +1,12 @@
 defmodule Wotex.Lab.Network.Destination do
   @moduledoc """
-  Resolves and admits one HTTP destination for a local or hosted Lab profile.
+  Checks which server an HTTP request may go to.
 
-  The hosted profile requires HTTPS, an exact configured origin, and a DNS
-  result made entirely of globally routable addresses. It then rewrites the
-  connection URL to one admitted address while retaining the original host for
-  the HTTP authority, SNI and certificate hostname check. This closes the gap
-  between checking a URI and connecting to a later, independently resolved
-  address.
+  For the internet (`:hosted`), the address must use HTTPS and be exactly the server that you set. The name is looked up,
+  and all its addresses must be public. The request then goes to one of those addresses, while the certificate is still
+  checked for the name. Without this, a second look-up could return an address in your own network.
 
-  The local profile is explicit and permits loopback fixtures. TLS verification
-  remains enabled there; a disposable fixture can provide its CA certificate.
+  For your own computer (`:local`), other addresses are allowed. Certificates are checked there too.
   """
 
   @typedoc "Resolved request target and the Mint connection options that pin it."

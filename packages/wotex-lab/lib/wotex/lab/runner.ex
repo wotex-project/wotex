@@ -1,18 +1,17 @@
 defmodule Wotex.Lab.Runner do
   @moduledoc """
-  The bounded scenario runner: preflight, admitted attempts, replay.
+  Runs a scenario step by step.
 
-  `preflight/3` checks an approved `Wotex.Lab.Scenario` descriptor, a
-  revision-pinned `Wotex.Lab.Runner.Definition` and an explicit
-  `Wotex.Lab.Runner.Host` before any child starts: the descriptor and the
-  definition must agree on id and capabilities, every required capability
-  must be served by a host module, fixture digests must match the files under
-  `priv/fixtures`, and budgets must be admissible. An unavailable capability
-  is `unsupported`, never a pass. `start/3` admits one attempt with a unique
-  id under the host instance's session supervisor and returns its pid;
-  `await/2`, `status/1`, `cancel/1` and `kill/1` observe and end it.
-  `replay/3` runs the same definition again with the recorded seed and
-  compares the logical step stream with the recording.
+  | Function | Use |
+  | --- | --- |
+  | `preflight/3` | Check everything before something starts |
+  | `start/3` | Start a run |
+  | `await/2`, `status/1` | Wait for it, or see how far it is |
+  | `cancel/1`, `kill/1` | Stop it |
+  | `replay/3` | Run it again with the same seed and compare |
+
+  You give a `Wotex.Lab.Scenario`, a `Wotex.Lab.Runner.Definition` with the steps and a `Wotex.Lab.Runner.Host` with your
+  components. If a component is missing, the result is `unsupported`. That never counts as passed.
   """
 
   alias Wotex.Lab

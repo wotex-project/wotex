@@ -2,17 +2,13 @@
 if Code.ensure_loaded?(Explorer.DataFrame) do
   defmodule Wotex.Lab.Analytics do
     @moduledoc """
-    Optional Explorer/Polars analysis shared by notebook and LiveView hosts.
+    Summarises measurements with Explorer.
 
-    `analyze/2` accepts bounded named series, not a user dataframe, expression,
-    module, SQL query, URL or filesystem path. It applies a closed range/series
-    filter and computes per-series, per-unit counts, mean and extrema in Polars.
-    Filtering and aggregation precede bounded materialization. Missing and
-    nonfinite counts remain distinct; no nil-to-zero tensor conversion occurs.
+    `analyze/2` takes a set of series and gives, for each of them, the number of values, mean, minimum and maximum. You can
+    choose one series and a range. You cannot give your own expression, SQL or file, so it is safe to connect to a web page.
 
-    Results identify both the supplied preview and admitted query. They are
-    derived insights, not replacement run evidence, training data, authorization
-    or a guarantee about measurements omitted from the supplied preview.
+    Missing values are counted, not replaced by zero. The result is about the values that you gave, which may be a part of all
+    measurements.
     """
 
     alias Explorer.DataFrame, as: DF
@@ -23,7 +19,7 @@ if Code.ensure_loaded?(Explorer.DataFrame) do
 
     @dtypes [series: :string, unit: :string, x: :f64, value: :f64, state: :string, position: :s64]
 
-    @doc "Analyzes an admitted run preview; opts are series, from, to and limit."
+    @doc "Calculates the statistics of a run. The options are `series`, `from`, `to` and `limit`."
     @spec analyze(term(), keyword()) :: {:ok, map()} | {:error, Error.t()}
     def analyze(series, opts \\ []) do
       with {:ok, source} <- Source.new(series),

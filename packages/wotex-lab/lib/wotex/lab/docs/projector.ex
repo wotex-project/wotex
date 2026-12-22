@@ -1,10 +1,8 @@
 defmodule Wotex.Lab.Docs.Projector do
   @moduledoc """
-  Projects the closed Wotex documentation cohort into its public taxonomy.
+  Decides the addresses, titles and menu of the documentation website.
 
-  The projector owns only Wotex routes, labels and navigation. DocShell owns
-  page construction, source provenance, anchors, link resolution, search and
-  renderer-neutral validation.
+  DocShell makes the pages, links and search.
   """
 
   if Code.ensure_loaded?(DocShell.Presentation.SiteSource) do
@@ -52,7 +50,7 @@ defmodule Wotex.Lab.Docs.Projector do
     "wotex_zigbee" => "zigbee"
   }
 
-  @doc "Returns the Wotex site declaration for the exact admitted collection cohort."
+  @doc "Returns the addresses, titles and menu of the website."
   @spec project([map()], keyword()) :: {:ok, map()} | {:error, term()}
   def project(collections, opts) when is_list(collections) and is_list(opts) do
     with :ok <- validate_options(opts),

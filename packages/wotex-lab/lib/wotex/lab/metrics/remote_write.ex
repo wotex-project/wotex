@@ -1,11 +1,9 @@
 defmodule Wotex.Lab.Metrics.RemoteWrite do
   @moduledoc """
-  Prometheus Remote Write 1.0 encoder for admitted snapshots.
+  Writes snapshots in the format of Prometheus Remote Write 1.0.
 
-  The wire body is the `prometheus.WriteRequest` protobuf message compressed
-  as one Snappy block. The message layout follows `prompb/remote.proto` and
-  `prompb/types.proto` of the Prometheus repository (Apache-2.0), encoded by
-  hand here so the base library needs no protobuf dependency:
+  That is a protobuf message, compressed with Snappy. It is written by hand, so that the Lab needs no protobuf package. The
+  layout comes from `prompb/remote.proto` and `prompb/types.proto` of Prometheus (Apache-2.0):
 
   | Message | Field | Number | Wire type |
   | --- | --- | --- | --- |
@@ -19,16 +17,10 @@ defmodule Wotex.Lab.Metrics.RemoteWrite do
   | `Sample` | `value` (double) | 1 | 64-bit little-endian |
   | `Sample` | `timestamp` (int64, milliseconds) | 2 | varint |
 
-  Every series carries `__name__` plus its snapshot labels and the optional
-  host-supplied labels, sorted by name and unique; a histogram becomes its
-  `_bucket` (with `le`), `_sum` and `_count` series. Samples are ordered by
-  timestamp within a series and a repeated timestamp fails the batch. Stale
-  markers are encoded as the Prometheus staleness NaN (`0x7ff0000000000002`)
-  and `:nan`, `:infinity` and `:neg_infinity` as their IEEE-754 bit patterns;
-  they are protocol values only and never enter observations or tensors. The
-  reserved headers are exposed by `headers/0` as data. This is a bounded
-  exporter encoder, not a query engine, and HTTP success never implies
-  exactly-once or lossless delivery.
+  Labels are sorted by name. A histogram becomes the series `_bucket`, `_sum` and `_count`. The same time twice in one series
+  is an error. A series that has ended gets the special NaN of Prometheus (`0x7ff0000000000002`).
+
+  `headers/0` gives the HTTP headers. `Wotex.Lab.Metrics.ReqSink` sends it.
   """
 
   import Bitwise

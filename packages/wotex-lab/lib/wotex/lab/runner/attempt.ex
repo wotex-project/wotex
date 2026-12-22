@@ -1,23 +1,21 @@
 defmodule Wotex.Lab.Runner.Attempt do
   @moduledoc """
-  One admitted run as a process under the instance's session supervisor.
+  One run of a scenario.
 
-  The attempt moves `admitted -> starting -> running -> stopping -> terminal`.
-  Starting places every component's child specifications under the owning
-  instance; a failure unwinds what already started and ends in `error`.
-  Running executes the definition's steps in dependency order, each in a
-  monitored worker with the remaining wall budget, so a raise, throw, exit,
-  invalid return or hang inside a component becomes a normalized, redacted
-  step error and never escapes. Stopping runs bounded cleanup: component
-  children are terminated through the instance, the private work directory is
-  removed, and a cleanup failure turns any outcome into `error`. Cleanup is
-  bounded by the `cleanup_ms` budget: a child still running when it is spent
-  is killed and recorded as a forced `cleanup_budget_exhausted` failure. Terminal
-  outcomes are `pass`, `fail`, `unsupported`, `timeout`, `cancelled` and
-  `error`; a forced kill is recorded as such. A result that arrives after the
-  attempt left `running` is ignored, so a late worker cannot complete a new
-  attempt. Every phase change and step is reported to the observer as
-  `{:wotex_lab_run, attempt_id, event}` and appended to the recording.
+  It goes from `admitted` to `starting`, `running`, `stopping` and `terminal`. Each step runs in its own process with the
+  time that is left, so a step that crashes or hangs cannot stop the run.
+
+  At the end, it stops the processes and removes the private folder. If that fails, the result is `error`, whatever the
+  steps did. Processes that do not stop within `cleanup_ms` are killed.
+
+  | Result | Meaning |
+  | --- | --- |
+  | `pass`, `fail` | The checks of the scenario |
+  | `unsupported` | Something is missing |
+  | `timeout`, `cancelled` | It was stopped |
+  | `error` | Something else went wrong |
+
+  The observer gets `{:wotex_lab_run, attempt_id, event}` for each change.
   """
 
   use GenServer

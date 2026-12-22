@@ -1,11 +1,9 @@
 defmodule Wotex.Lab.Docs.CohortBuilder do
   @moduledoc """
-  Builds the closed documentation cohort without sharing dependency state.
+  Builds the documentation of all packages.
 
-  Each source is checked out and built through `CollectionBuilder` in its own lane.
-  Only validated portable artifacts cross back into the aggregate process. The
-  caller owns the new workspace and can publish it only after projection,
-  rendering and the remaining site gates succeed.
+  Each is built separately by `Wotex.Lab.Docs.CollectionBuilder`, so that their dependencies cannot mix. Publish the result
+  only after the checks of the whole website.
   """
 
   alias Wotex.Lab.Docs.{Catalogue, CollectionBuilder, CommandEnvironment}
@@ -14,7 +12,7 @@ defmodule Wotex.Lab.Docs.CohortBuilder do
 
   @allowed_options [:repository_overrides, :locked]
 
-  @typedoc "An ordered validated source cohort and its portable identity."
+  @typedoc "The documentation of all packages, in order, with a digest."
   @type built :: %{
           catalogue: Catalogue.t(),
           collections: [map()],
@@ -23,7 +21,7 @@ defmodule Wotex.Lab.Docs.CohortBuilder do
           workspace: Path.t()
         }
 
-  @doc "Builds all source collections and constructs the candidate DocShell cohort."
+  @doc "Builds the documentation of all packages and combines it into one website."
   @spec build(Catalogue.t(), Path.t(), keyword()) :: {:ok, built()} | {:error, term()}
   def build(catalogue, workspace, opts \\ []) do
     with {:ok, result} <- build_collections(catalogue, workspace, opts),
@@ -32,7 +30,7 @@ defmodule Wotex.Lab.Docs.CohortBuilder do
     end
   end
 
-  @doc "Builds and imports every collection without requiring site-projection APIs."
+  @doc "Builds the documentation of each package, but not the website."
   @spec build_collections(Catalogue.t(), Path.t(), keyword()) ::
           {:ok, built()} | {:error, term()}
   def build_collections(catalogue, workspace, opts \\ []) do
