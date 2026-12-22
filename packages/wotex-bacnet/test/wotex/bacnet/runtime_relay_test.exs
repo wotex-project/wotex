@@ -6,6 +6,9 @@ defmodule Wotex.BACnet.RuntimeRelayTest do
   alias Wotex.BACnet.{BACstack, COVRequest, Error, RuntimeNative, RuntimeRelay, Session}
   alias Wotex.BACnet.Test.RuntimeClient
 
+  # The worker must reach its injected call before this deadline can interrupt it.
+  @opening_ms 300
+
   setup do
     {:ok, request} =
       COVRequest.new(
@@ -68,9 +71,9 @@ defmodule Wotex.BACnet.RuntimeRelayTest do
 
   test "WBA-C03 WBA-I05 opening deadline and caller death interrupt injected blocking I/O", c do
     for cause <- [:deadline, :caller] do
-      options = %{c.options | deadline: System.monotonic_time(:millisecond) + 30}
+      options = %{c.options | deadline: System.monotonic_time(:millisecond) + @opening_ms}
       opener = Task.async(fn -> RuntimeRelay.open(options) end)
-      assert_receive {:native_open, worker, relay, subscription, _}
+      assert_receive {:native_open, worker, relay, subscription, _}, @opening_ms
 
       if cause == :caller do
         Process.unlink(opener.pid)
@@ -90,12 +93,12 @@ defmodule Wotex.BACnet.RuntimeRelayTest do
     for mode <- [:failed, :blocked] do
       options = %{
         c.options
-        | deadline: System.monotonic_time(:millisecond) + 30,
+        | deadline: System.monotonic_time(:millisecond) + @opening_ms,
           client_options: Keyword.put(c.options.client_options, :mode, mode)
       }
 
       opener = Task.async(fn -> RuntimeRelay.open(options) end)
-      assert_receive {:native_connect, worker}
+      assert_receive {:native_connect, worker}, @opening_ms
       assert {:error, %Error{code: code}} = Task.await(opener)
       assert code in [:startup_failed, :deadline_exceeded]
       await_dead(worker)
