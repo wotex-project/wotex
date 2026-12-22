@@ -80,8 +80,10 @@ MIX_ENV=test mix pkg wotex-lab run --no-start \
 The full Workbench browser suite passed 178 tests in each engine,
 including all 43 reader cases. It excluded 15 cases. Eleven belong to the
 separate archive, publication, Grafana and GreptimeDB checks. The other
-four exercise the simulated Modbus room. They need a container daemon,
-which was not available, so they were not run at this commit.
+four exercise the simulated Modbus room and need a container daemon.
+They passed separately in each engine at commit
+`ee79e48173d7a62c40b6d6781065bdcad642eb1d`, which changes only benchmark
+reports in the Lab package.
 
 These are local browser and artifact checks. Visual approval, manual
 assistive-technology testing, WCAG certification and hosted adoption
