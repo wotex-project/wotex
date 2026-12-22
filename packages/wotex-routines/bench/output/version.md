@@ -63,9 +63,9 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">version/0</td>
-    <td style="white-space: nowrap; text-align: right">113.51 M</td>
-    <td style="white-space: nowrap; text-align: right">8.81 ns</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2190.66%</td>
+    <td style="white-space: nowrap; text-align: right">111.84 M</td>
+    <td style="white-space: nowrap; text-align: right">8.94 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2063.11%</td>
     <td style="white-space: nowrap; text-align: right">8.30 ns</td>
     <td style="white-space: nowrap; text-align: right">16.70 ns</td>
   </tr>

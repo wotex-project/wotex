@@ -69,20 +69,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">arbitrate</td>
-    <td style="white-space: nowrap; text-align: right">0.30</td>
-    <td style="white-space: nowrap; text-align: right">3.35 s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.45%</td>
-    <td style="white-space: nowrap; text-align: right">3.27 s</td>
-    <td style="white-space: nowrap; text-align: right">3.94 s</td>
+    <td style="white-space: nowrap; text-align: right">0.58</td>
+    <td style="white-space: nowrap; text-align: right">1.73 s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;29.37%</td>
+    <td style="white-space: nowrap; text-align: right">1.87 s</td>
+    <td style="white-space: nowrap; text-align: right">1.97 s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">verify decision</td>
-    <td style="white-space: nowrap; text-align: right">0.23</td>
-    <td style="white-space: nowrap; text-align: right">4.39 s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.10%</td>
-    <td style="white-space: nowrap; text-align: right">4.49 s</td>
-    <td style="white-space: nowrap; text-align: right">4.53 s</td>
+    <td style="white-space: nowrap; text-align: right">0.36</td>
+    <td style="white-space: nowrap; text-align: right">2.77 s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1.36%</td>
+    <td style="white-space: nowrap; text-align: right">2.78 s</td>
+    <td style="white-space: nowrap; text-align: right">2.82 s</td>
   </tr>
 
 </table>
@@ -97,14 +97,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">arbitrate</td>
-    <td style="white-space: nowrap;text-align: right">0.30</td>
+    <td style="white-space: nowrap;text-align: right">0.58</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">verify decision</td>
-    <td style="white-space: nowrap; text-align: right">0.23</td>
-    <td style="white-space: nowrap; text-align: right">1.31x</td>
+    <td style="white-space: nowrap; text-align: right">0.36</td>
+    <td style="white-space: nowrap; text-align: right">1.61x</td>
   </tr>
 
 </table>
@@ -121,13 +121,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">arbitrate</td>
-    <td style="white-space: nowrap">1.69 GB</td>
+    <td style="white-space: nowrap">1.01 GB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">verify decision</td>
-    <td style="white-space: nowrap">2.33 GB</td>
-    <td>1.37x</td>
+    <td style="white-space: nowrap">1.49 GB</td>
+    <td>1.48x</td>
   </tr>
 </table>
 
@@ -149,20 +149,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">arbitrate</td>
-    <td style="white-space: nowrap; text-align: right">48.48</td>
-    <td style="white-space: nowrap; text-align: right">20.63 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.48%</td>
-    <td style="white-space: nowrap; text-align: right">20.51 ms</td>
-    <td style="white-space: nowrap; text-align: right">22.36 ms</td>
+    <td style="white-space: nowrap; text-align: right">109.91</td>
+    <td style="white-space: nowrap; text-align: right">9.10 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.85%</td>
+    <td style="white-space: nowrap; text-align: right">9.07 ms</td>
+    <td style="white-space: nowrap; text-align: right">9.88 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">verify decision</td>
-    <td style="white-space: nowrap; text-align: right">34.59</td>
-    <td style="white-space: nowrap; text-align: right">28.91 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.26%</td>
-    <td style="white-space: nowrap; text-align: right">28.73 ms</td>
-    <td style="white-space: nowrap; text-align: right">31.30 ms</td>
+    <td style="white-space: nowrap; text-align: right">75.18</td>
+    <td style="white-space: nowrap; text-align: right">13.30 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.13%</td>
+    <td style="white-space: nowrap; text-align: right">13.26 ms</td>
+    <td style="white-space: nowrap; text-align: right">14.58 ms</td>
   </tr>
 
 </table>
@@ -177,14 +177,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">arbitrate</td>
-    <td style="white-space: nowrap;text-align: right">48.48</td>
+    <td style="white-space: nowrap;text-align: right">109.91</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">verify decision</td>
-    <td style="white-space: nowrap; text-align: right">34.59</td>
-    <td style="white-space: nowrap; text-align: right">1.4x</td>
+    <td style="white-space: nowrap; text-align: right">75.18</td>
+    <td style="white-space: nowrap; text-align: right">1.46x</td>
   </tr>
 
 </table>
@@ -201,13 +201,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">arbitrate</td>
-    <td style="white-space: nowrap">26.95 MB</td>
+    <td style="white-space: nowrap">16.09 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">verify decision</td>
-    <td style="white-space: nowrap">37.92 MB</td>
-    <td>1.41x</td>
+    <td style="white-space: nowrap">24.34 MB</td>
+    <td>1.51x</td>
   </tr>
 </table>
 
@@ -229,20 +229,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">arbitrate</td>
-    <td style="white-space: nowrap; text-align: right">2.55</td>
-    <td style="white-space: nowrap; text-align: right">391.67 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.20%</td>
-    <td style="white-space: nowrap; text-align: right">390.69 ms</td>
-    <td style="white-space: nowrap; text-align: right">449.97 ms</td>
+    <td style="white-space: nowrap; text-align: right">6.48</td>
+    <td style="white-space: nowrap; text-align: right">154.32 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.03%</td>
+    <td style="white-space: nowrap; text-align: right">153.52 ms</td>
+    <td style="white-space: nowrap; text-align: right">176.82 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">verify decision</td>
-    <td style="white-space: nowrap; text-align: right">1.75</td>
-    <td style="white-space: nowrap; text-align: right">570.03 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.20%</td>
-    <td style="white-space: nowrap; text-align: right">573.81 ms</td>
-    <td style="white-space: nowrap; text-align: right">640.16 ms</td>
+    <td style="white-space: nowrap; text-align: right">4.21</td>
+    <td style="white-space: nowrap; text-align: right">237.60 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2.67%</td>
+    <td style="white-space: nowrap; text-align: right">236.74 ms</td>
+    <td style="white-space: nowrap; text-align: right">253.19 ms</td>
   </tr>
 
 </table>
@@ -257,14 +257,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">arbitrate</td>
-    <td style="white-space: nowrap;text-align: right">2.55</td>
+    <td style="white-space: nowrap;text-align: right">6.48</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">verify decision</td>
-    <td style="white-space: nowrap; text-align: right">1.75</td>
-    <td style="white-space: nowrap; text-align: right">1.46x</td>
+    <td style="white-space: nowrap; text-align: right">4.21</td>
+    <td style="white-space: nowrap; text-align: right">1.54x</td>
   </tr>
 
 </table>
@@ -281,12 +281,12 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">arbitrate</td>
-    <td style="white-space: nowrap">430.38 MB</td>
+    <td style="white-space: nowrap">257.03 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">verify decision</td>
-    <td style="white-space: nowrap">603.12 MB</td>
-    <td>1.4x</td>
+    <td style="white-space: nowrap">386.78 MB</td>
+    <td>1.5x</td>
   </tr>
 </table>

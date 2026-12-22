@@ -18,14 +18,26 @@ defmodule Wotex.Routines.Validation do
 
   @doc false
   @spec bounded(term(), Limits.t()) :: checked()
-  def bounded(data, %Limits{data: limits}) do
+  def bounded(data, limits) do
+    with {:ok, _} <- canonical(data, limits), do: :ok
+  end
+
+  @doc false
+  @spec bounded_hash(term(), Limits.t()) :: {:ok, String.t()} | {:error, Error.t()}
+  def bounded_hash(data, limits) do
+    with {:ok, bytes} <- canonical(data, limits), do: {:ok, sha256(bytes)}
+  end
+
+  # The node limit bounds the magnitude walk, and the magnitudes bound the
+  # decimal conversion. Keep both checks ahead of encoding, in this order.
+  defp canonical(data, %Limits{data: limits}) do
     opts = json_options(limits)
 
     with :ok <- Wotex.JSON.validate(data, opts),
          :ok <- integer_magnitudes(data, limits["max_integer"]),
          {:ok, bytes} <- Wotex.JSON.encode(data, opts),
          true <- byte_size(bytes) <= limits["max_bytes"] do
-      :ok
+      {:ok, bytes}
     else
       {:error, %Error{}} = error -> error
       _ -> Error.refusal(:limit_or_json_error)
@@ -180,10 +192,12 @@ defmodule Wotex.Routines.Validation do
   def hash(data, limits) do
     case Wotex.JSON.encode(data, json_options(limits.data)) do
       {:ok, bytes} ->
-        {:ok, "sha256:" <> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)}
+        {:ok, sha256(bytes)}
 
       _ ->
         Error.refusal(:limit_or_json_error)
     end
   end
+
+  defp sha256(bytes), do: "sha256:" <> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
 end

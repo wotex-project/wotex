@@ -108,8 +108,7 @@ defmodule Wotex.Routines.Collection do
 
       data = if states == nil, do: data, else: Map.put(data, "proposal_states", states)
 
-      with :ok <- Validation.bounded(data, limits),
-           {:ok, digest} <- Validation.hash(data, limits),
+      with {:ok, digest} <- Validation.bounded_hash(data, limits),
            :ok <- Validation.bounded(Map.put(data, "collection_digest", digest), limits) do
         {:ok, %__MODULE__{data: Map.put(data, "collection_digest", digest)}}
       end
