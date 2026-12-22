@@ -309,6 +309,7 @@ start BlueZ, power an adapter or infer security from a paired flag.
 [implemented profile](packages/wotex-ble/specs/WBL.03-implemented-profile.md) ·
 [native backend](packages/wotex-ble/specs/WBL.07-native-backend.md) ·
 [security](packages/wotex-ble/security.md) ·
+[builds and test lanes](packages/wotex-ble/test-lanes.md) ·
 [evidence](packages/wotex-ble/provenance/executable-evidence.md) ·
 [completion plan](packages/wotex-ble/plans/software-implementation.md)
 

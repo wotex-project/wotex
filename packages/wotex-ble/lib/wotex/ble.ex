@@ -1,35 +1,32 @@
 defmodule Wotex.BLE do
   @moduledoc """
-  Executes Bluetooth Low Energy operations through an explicitly selected client.
+  Reads, writes and follows values on Bluetooth Low Energy devices.
 
-  `connect/1` returns a `Wotex.BLE.Session`; `read/3` and `write/4` combine a
-  validated GATT address with an explicit value codec. `send/2` exposes the
-  corresponding raw-byte operations. `disconnect/1` releases that client's
-  resources, and `with_connection/2` runs cleanup after a return or exception.
+  Open a session with `connect/1`, and close it with `disconnect/1` or let
+  `with_connection/2` do that. In between:
 
-  The persistent `Wotex.BLE.BlueZ` backend also provides paginated GATT
-  discovery, explicit Agent pairing, live peer health, and notification or
-  indication subscriptions. Subscription messages reach the selected process
-  as `{:wotex_ble, reference, {:ok, value, metadata}}` or a terminal error.
-  `receive/2` remains unsupported; it is not the subscription delivery API.
+    * `discover/2` lists the characteristics of the device
+    * `read/3` and `write/4` convert values as well as transfer them
+    * `subscribe/2` and `unsubscribe/2` follow changes to a value
+    * `pair/2` pairs a device, asking your `Wotex.BLE.Agent` for each decision
 
-  `profile/0` describes one-shot Runtime reads and writes. `profile(:gatt)`
-  admits Property observation and Event subscriptions through the persistent
-  backend. Profile construction starts nothing and attests no peer capability.
-  Both profiles require omitted Form contentType and use the native value
-  codec selectors documented by `Wotex.BLE.Mapping`.
+  You choose the client: `Wotex.BLE.BlueZ` on Linux or `Wotex.BLE.CoreBluetooth` on
+  macOS. The simple BlueZ client can only read and write. Loading the package starts no
+  radio, service or program.
 
-  Consumers select peers, pairing policy, credentials and supervision. The
-  backend executes those explicit lifecycle choices; loading the library
-  starts no radio or operating-system service. An acknowledged write is
-  protocol evidence, not canonical Property state or proof of a physical effect.
+  A confirmed write does not prove a physical effect. After an error with
+  `effect: :unknown`, the device may have received the write.
+
+  `profile/0` and `profile/1` describe the same features to Wotex Runtime, which uses
+  them through `Wotex.BLE.Transport`. `receive/2` always returns an error, because
+  subscriptions send messages directly to their receiver.
   """
 
   import Kernel, except: [send: 2]
   alias Wotex.BLE.{Address, Error, PortCall, Procedure, Session, Value}
   @operations [:read, :write]
 
-  @doc "Reports the operations implemented by this library's validated client boundary."
+  @doc "Lists what the package supports across its clients."
   @spec capabilities() :: %{
           operations: [:read | :write, ...],
           transport: :explicit_client,
@@ -58,7 +55,7 @@ defmodule Wotex.BLE do
       discovery_capable: false
     }
 
-  @doc "Describes one implemented backend profile without probing a device."
+  @doc "Lists what one client supports, without contacting a device."
   @spec capabilities(term()) :: {:ok, map()} | {:error, Error.t()}
   def capabilities(:oneshot), do: {:ok, capabilities()}
 
@@ -84,14 +81,14 @@ defmodule Wotex.BLE do
 
   def capabilities(_), do: {:error, Error.new(:unsupported_profile)}
 
-  @doc "Returns the native-value one-shot Runtime binding profile."
+  @doc "Returns the Runtime profile for reads and writes."
   @spec profile() :: Wotex.Runtime.BindingProfile.t()
   def profile do
     {:ok, profile} = profile(:oneshot)
     profile
   end
 
-  @doc "Builds one admitted Runtime profile without starting a backend."
+  @doc "Returns a Runtime profile by name, such as `:gatt`."
   @spec profile(term()) :: {:ok, Wotex.Runtime.BindingProfile.t()} | {:error, Error.t()}
   def profile(:oneshot) do
     {:ok, profile} =
@@ -123,7 +120,7 @@ defmodule Wotex.BLE do
 
   def profile(_), do: {:error, Error.new(:unsupported_profile)}
 
-  @doc "Opens the supplied client module; absent transport fails explicitly."
+  @doc "Opens a session with the module given as `:client`. There is no default."
   @spec connect(term()) :: {:ok, Session.t()} | {:error, Error.t()}
   def connect(opts) when is_list(opts) do
     if Keyword.keyword?(opts), do: open(opts), else: {:error, Error.new(:invalid_options)}
@@ -131,7 +128,7 @@ defmodule Wotex.BLE do
 
   def connect(_), do: {:error, Error.new(:invalid_options)}
 
-  @doc "Validates and executes one operation without implicit retry."
+  @doc "Sends one raw read or write described by a map. It is never repeated."
   @spec send(Session.t(), map()) :: {:ok, term()} | {:error, Error.t()}
   def send(%Session{} = session, %{type: type} = message) when type in @operations do
     with :ok <- validate(message) do
@@ -173,7 +170,7 @@ defmodule Wotex.BLE do
 
   defp write_result(result, _), do: result
 
-  @doc "Reads raw bytes or an explicitly selected value codec from a GATT address."
+  @doc "Reads a value. Returns raw bytes unless you set `:value_type`."
   @spec read(term(), term(), term()) :: {:ok, term()} | {:error, Error.t()}
   def read(session, address, options \\ [])
 
@@ -231,7 +228,7 @@ defmodule Wotex.BLE do
 
   def write(_, _, _, _), do: {:error, Error.new(:invalid_session)}
 
-  @doc "Releases the explicit handle; the client owns idempotent transport cleanup."
+  @doc "Closes a session and releases its resources."
   @spec disconnect(Session.t()) :: :ok | {:error, Error.t()}
   def disconnect(%Session{} = session) do
     case PortCall.invoke(session.client, :disconnect, [session.handle]) do
@@ -241,7 +238,7 @@ defmodule Wotex.BLE do
     end
   end
 
-  @doc "Returns typed, bounded discovery pages from a persistent BlueZ session."
+  @doc "Lists the characteristics of the device. Needs a persistent client."
   @spec discover(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def discover(session, options \\ [])
 
@@ -254,7 +251,7 @@ defmodule Wotex.BLE do
   def discover(%Session{}, _), do: {:error, Error.new(:not_supported)}
   def discover(_, _), do: {:error, Error.new(:invalid_session)}
 
-  @doc "Pairs the selected persistent peer using an explicit consumer Agent decision."
+  @doc "Pairs the device, asking your `Wotex.BLE.Agent` for each decision."
   @spec pair(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def pair(%Session{client: Wotex.BLE.BlueZ} = session, request),
     do: Wotex.BLE.BlueZ.pair(session.handle, request, session.timeout)
@@ -262,7 +259,7 @@ defmodule Wotex.BLE do
   def pair(%Session{}, _), do: {:error, Error.new(:not_supported)}
   def pair(_, _), do: {:error, Error.new(:invalid_session)}
 
-  @doc "Runs work with guaranteed handle cleanup when the function returns or raises."
+  @doc "Opens a session, runs a function, and always closes the session."
   @spec with_connection(keyword(), (Session.t() -> term())) :: term()
   def with_connection(opts, fun) when is_function(fun, 1) do
     with {:ok, session} <- connect(opts) do
@@ -274,11 +271,11 @@ defmodule Wotex.BLE do
     end
   end
 
-  @doc "Returns unsupported; established subscriptions deliver messages directly to their receiver."
+  @doc "Always returns an error. Subscriptions send messages to their receiver."
   @spec receive(term(), term()) :: {:error, Error.t()}
   def receive(_, _), do: {:error, Error.new(:not_supported)}
 
-  @doc "Queries live persistent peer state; one-shot clients require an explicit probe."
+  @doc "Checks the connection to the device. Needs a persistent client."
   @spec health_check(term()) :: {:ok, map()} | {:error, Error.t()}
   def health_check(%Session{client: Wotex.BLE.BlueZ} = session),
     do: Wotex.BLE.BlueZ.health_check(session.handle, session.timeout)
@@ -288,7 +285,7 @@ defmodule Wotex.BLE do
 
   def health_check(_), do: {:error, Error.new(:probe_required)}
 
-  @doc "Subscribes a receiver to validated BlueZ or CoreBluetooth value updates."
+  @doc "Sends changes of a value to a process. Needs a persistent client."
   @spec subscribe(term(), term()) :: {:ok, Wotex.BLE.Subscription.t()} | {:error, Error.t()}
   def subscribe(%Session{client: Wotex.BLE.BlueZ} = session, request),
     do: Wotex.BLE.BlueZ.subscribe(session.handle, request, session.timeout)
@@ -299,7 +296,7 @@ defmodule Wotex.BLE do
   def subscribe(%Session{}, _), do: {:error, Error.new(:not_supported)}
   def subscribe(_, _), do: {:error, Error.new(:invalid_session)}
 
-  @doc "Cancels a same-session subscription after releasing its native resources."
+  @doc "Cancels a subscription that was started in the same session."
   @spec unsubscribe(term(), term()) :: :ok | {:error, Error.t()}
   def unsubscribe(%Session{client: Wotex.BLE.BlueZ} = session, subscription),
     do: Wotex.BLE.BlueZ.unsubscribe(session.handle, subscription)

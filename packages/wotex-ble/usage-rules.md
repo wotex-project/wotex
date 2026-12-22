@@ -1,39 +1,43 @@
 # Wotex BLE usage rules
 
-These rules describe the completed WBL.01–WBL.07 contract and the explicit
-WBL.08 write-mode interface. The package catalogue records implementation status
-separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-ble/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Use the first-party persistent BlueZ client with an explicit peer, bus,
-  native executable and guardian identity. Choose owned or borrowed link
-  lifecycle explicitly. Keep the local owner and initiating caller alive
-  through startup. A BlueZ close timeout leaves cleanup unconfirmed.
-  Loading the package starts no transport.
-- Select CoreBluetooth explicitly on macOS with its own Peer, fresh generation,
-  system pairing policy and verified native artifacts. Keep the owner and
-  caller alive through discovery. Choose permission-request policy explicitly
-  and keep private peripheral identifiers out of portable profiles.
-  Retain discovered route tokens when UUIDs repeat. Supervise explicit notification
-  receivers, preserve `corebluetooth_value_update` metadata and cancel with the
-  same session. Cancellation may close the generation while a point operation
-  occupies native control. Sleep/wake ends the generation; explicitly reopen with
-  a fresh generation and current policy after resume.
-- Discover a bounded connected-peer snapshot and retain its generation. Do not
-  infer a characteristic from display names, UUID alone or discovery order,
-  and reject stale discovery addresses.
-- Perform typed reads and acknowledged writes with explicit value type, byte
-  order and deadline. Keep the owner and active caller alive. A lost
-  connection can leave the write effect unknown. A write has no automatic
-  readback or retry.
-- Select `write_mode: :without_response` explicitly for a persistent BlueZ
-  command. Preserve its native queue evidence and Runtime `:accepted` status;
-  it supplies no ATT acknowledgement, readback or physical completion. Unsupported
-  mode/backend or missing current MTU refuses without mode substitution.
-- Route every pairing decision through the supplied `Wotex.BLE.Agent`. Reject
-  unsupported methods, policy timeout or policy failure, and keep challenge
-  values out of ordinary request and error data.
-- Supervise notification subscriptions, preserve distinct Value changes and
-  close with the matching sender and generation. Do not synthesize an initial
-  read or claim exactly-once delivery.
-- A BlueZ acknowledgement or bond does not authorize another operation or prove
-  a physical effect. The consumer owns policy, credentials and canonical state.
+## Connections
+
+- Choose the client yourself: `Wotex.BLE.BlueZ` on Linux or `Wotex.BLE.CoreBluetooth`
+  on macOS.
+- Pass the path and SHA-256 of both native programs from your build.
+- Choose `connection: :owned` or `:borrowed` on Linux.
+- Keep the calling process and the `owner` alive until `connect/1` returns.
+- After `:cleanup_timeout`, assume that the native program may still hold the device.
+- On macOS, use a new `generation` for every connection, including after sleep. Keep
+  peripheral identifiers out of anything you share.
+
+## Finding characteristics
+
+- Find a characteristic with `discover/2`, and use its address only in that session.
+- Do not choose one by name or position. Check the service too, because a UUID can appear
+  more than once.
+
+## Reading and writing
+
+- State the `value_type`, and `byte_order` when it is not little-endian.
+- After an `effect: :unknown` error, read the value before writing again. The package
+  does not retry or read back.
+- Use `write_mode: :without_response` only when you mean to. Its result says that the
+  write was queued, not that it arrived.
+
+## Subscriptions
+
+- Match messages on `subscription.reference`, and cancel with the same session.
+- Do not expect an initial value, and do not drop repeated equal values.
+- On macOS, cancelling during another operation may close the whole session.
+
+## Pairing
+
+- Answer every pairing question in your `Wotex.BLE.Agent`. Reject what you do not
+  recognize.
+- Never log PINs or passkeys.
+- A paired device is not automatically allowed to do anything.

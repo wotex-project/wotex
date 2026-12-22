@@ -134,6 +134,7 @@ defmodule WotexBLE.MixProject do
         [
           "README.md",
           "CHANGELOG.md",
+          "../../docs/packages/wotex-ble/test-lanes.md",
           "../../docs/packages/wotex-ble/security.md"
         ] ++
           Path.wildcard("../../docs/packages/wotex-ble/{specs,plans,provenance}/*.md") ++
