@@ -31,7 +31,19 @@ defmodule Wotex.Lab.Check.Package do
     File.cd!(root)
     work = Wotex.Lab.Check.WorkDirectory.create!(root, :package)
     source = Path.join(work, "source")
+    result = inspect_candidate(source)
 
+    if "--keep" in System.argv(),
+      do: IO.puts("inspected candidate retained at #{source}"),
+      else: File.rm_rf!(work)
+
+    with {:error, message} <- result do
+      IO.puts(:stderr, message)
+      System.halt(1)
+    end
+  end
+
+  defp inspect_candidate(source) do
     env = [{"WOTEX_PATH_DEPS", nil}, {"MIX_ENV", "prod"}]
 
     {output, status} =
@@ -105,16 +117,13 @@ defmodule Wotex.Lab.Check.Package do
 
     IO.write(output)
     status == 0 || abort("production metadata check failed")
-
-    if "--keep" in System.argv(),
-      do: IO.puts("inspected candidate retained at #{source}"),
-      else: File.rm_rf!(work)
+    :ok
+  catch
+    {:abort, message} -> {:error, message}
   end
 
-  defp abort(message) do
-    IO.puts(:stderr, message)
-    System.halt(1)
-  end
+  # A failed check still has to remove its directory, so it cannot stop the VM here.
+  defp abort(message), do: throw({:abort, message})
 end
 
 Wotex.Lab.Check.Package.run()
