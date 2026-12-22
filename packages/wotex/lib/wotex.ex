@@ -1,17 +1,18 @@
 defmodule Wotex do
   @moduledoc """
-  Consumer-neutral W3C Web of Things values, Thing Description mechanics, and
-  reusable Thing Models.
+  Reads, checks and writes W3C Thing Descriptions and Thing Models.
 
-  The production standards baseline is W3C WoT Thing Description 1.1,
-  Recommendation 5 December 2023. Use `Wotex.ThingDescription` for operational
-  Thing metadata and `Wotex.ThingModel` for reusable model templates.
+  | To work with | Use |
+  | --- | --- |
+  | The description of a device | `Wotex.ThingDescription` |
+  | A template for many devices | `Wotex.ThingModel` |
+  | One Property, Action or Event | `Wotex.Property`, `Wotex.Action`, `Wotex.Event` |
+  | The way to reach one of them | `Wotex.Form` |
+  | The type of a value | `Wotex.DataSchema` |
+  | What went wrong | `Wotex.Error` |
 
-  Wotex gives Elixir code one storage-neutral representation for Thing
-  Descriptions, Interaction Affordances, Forms, DataSchemas, and security
-  schemes. It validates declarations and preserves extension members, but does
-  not execute protocols or own persistence, identity, authorization,
-  credentials, supervision, or canonical Thing state.
+  This module has the W3C addresses and media types that these documents use. The package
+  follows Thing Description 1.1 of 5 December 2023.
 
   ## Examples
 
@@ -25,8 +26,8 @@ defmodule Wotex do
       iex> Wotex.ThingDescription.to_map(td)["title"]
       "Lamp"
 
-  Loading the package starts no process and performs no network or runtime
-  filesystem access. The bundled TD schema is compiled into the package.
+  The package does not talk to devices or store anything. Loading it starts no process and
+  reads no files.
   """
 
   @td_context_1_1 "https://www.w3.org/2022/wot/td/v1.1"
