@@ -191,6 +191,13 @@ defmodule Wotex.JSONTest do
     assert {:error, %Error{code: :node_limit_exceeded}} = JSON.decode("[1,2,3,4]", max_nodes: 3)
   end
 
+  test "a byte limit exceeded by a member name points at its object" do
+    value = %{"outer" => %{"aa" => %{"deep" => "xxxx"}, "bbbbbbbbbb" => 1}}
+
+    assert {:error, %Error{code: :byte_limit_exceeded, path: "/outer"}} =
+             JSON.validate(value, max_bytes: 20)
+  end
+
   test "bounds native string payload bytes and string size" do
     assert {:error, %Error{code: :byte_limit_exceeded, phase: :value, path: "/b"}} =
              JSON.validate(%{"a" => "12345", "b" => "6789"}, max_bytes: 8)

@@ -35,7 +35,7 @@ defmodule Wotex.JSON do
     with {:ok, limits} <- Limits.new(opts),
          :ok <- preflight(json, limits),
          {:ok, decoded} <- jason_decode(json),
-         {:ok, normalized, _} <- normalize(decoded, initial_state(limits)) do
+         {:ok, normalized, _} <- normalize(decoded, [], 0, limits) do
       {:ok, normalized}
     end
   end
@@ -48,7 +48,7 @@ defmodule Wotex.JSON do
   @spec validate(term(), keyword()) :: :ok | {:error, Error.t()}
   def validate(value, opts \\ []) do
     with {:ok, limits} <- Limits.new(opts),
-         {:ok, _} <- walk(value, initial_state(limits)) do
+         {:ok, _, _} <- walk(value, 0, [], 0, 0, limits) do
       :ok
     end
   end
@@ -108,10 +108,6 @@ defmodule Wotex.JSON do
     |> String.replace("~0", "~")
   end
 
-  defp initial_state(%Limits{} = limits) do
-    %{limits: limits, depth: 0, nodes: 0, bytes: 0, path: []}
-  end
-
   defp preflight(json, %Limits{} = limits) do
     cond do
       byte_size(json) > limits.max_bytes ->
@@ -121,7 +117,7 @@ defmodule Wotex.JSON do
            max_bytes: limits.max_bytes
          })}
 
-      not String.valid?(json) ->
+      not String.valid?(json, :fast_ascii) ->
         {:error, Error.new(:invalid_string, :parse, "JSON source must be valid UTF-8", "/")}
 
       true ->
@@ -187,133 +183,147 @@ defmodule Wotex.JSON do
     end
   end
 
-  defp normalize(_, %{nodes: nodes, limits: %{max_nodes: max_nodes}, path: path})
-       when nodes >= max_nodes do
-    {:error, node_limit(path, max_nodes)}
+  # Both walks carry their counters as arguments: they visit every value of a
+  # document, so a state map for each one would cost more than the checks.
+  defp normalize(_, path, nodes, %{max_nodes: max_nodes}) when nodes >= max_nodes,
+    do: {:error, node_limit(path, max_nodes)}
+
+  defp normalize(%Jason.OrderedObject{values: pairs}, path, nodes, limits) do
+    with :ok <- check_collection(length(pairs), path, limits),
+         do: normalize_members(pairs, %{}, path, nodes + 1, limits)
   end
 
-  defp normalize(%Jason.OrderedObject{values: pairs}, state) do
-    with :ok <- check_collection(length(pairs), state) do
-      Enum.reduce_while(pairs, {:ok, %{}, count_node(state)}, &normalize_member(&1, &2, state))
-    end
+  defp normalize(values, path, nodes, limits) when is_list(values) do
+    with :ok <- check_collection(length(values), path, limits),
+         do: normalize_items(values, 0, [], path, nodes + 1, limits)
   end
 
-  defp normalize(values, state) when is_list(values) do
-    with :ok <- check_collection(length(values), state),
-         {:ok, reversed, next_state} <-
-           values
-           |> Stream.with_index()
-           |> Enum.reduce_while({:ok, [], count_node(state)}, &normalize_item(&1, &2, state)) do
-      {:ok, Enum.reverse(reversed), next_state}
-    end
+  defp normalize(value, _, nodes, _), do: {:ok, value, nodes + 1}
+
+  defp normalize_members([], members, _, nodes, _), do: {:ok, members, nodes}
+
+  defp normalize_members([{key, _} | _], members, path, _, _) when is_map_key(members, key) do
+    {:error,
+     Error.new(
+       :duplicate_member,
+       :parse,
+       "JSON object member is duplicated",
+       pointer([key | path])
+     )}
   end
 
-  defp normalize(value, state), do: {:ok, value, count_node(state)}
-
-  defp normalize_member({key, child}, {:ok, acc, acc_state}, parent) do
-    if Map.has_key?(acc, key) do
-      {:halt,
-       {:error,
-        Error.new(
-          :duplicate_member,
-          :parse,
-          "JSON object member is duplicated",
-          pointer([key | parent.path])
-        )}}
-    else
-      case normalize(child, child_state(parent, acc_state, key)) do
-        {:ok, normalized, next_state} -> {:cont, {:ok, Map.put(acc, key, normalized), next_state}}
-        {:error, error} -> {:halt, {:error, error}}
-      end
-    end
+  defp normalize_members([{key, child} | rest], members, path, nodes, limits) do
+    with {:ok, normalized, nodes} <- normalize(child, [key | path], nodes, limits),
+         do: normalize_members(rest, Map.put(members, key, normalized), path, nodes, limits)
   end
 
-  defp normalize_item({child, index}, {:ok, acc, acc_state}, parent) do
-    case normalize(child, child_state(parent, acc_state, index)) do
-      {:ok, normalized, next_state} -> {:cont, {:ok, [normalized | acc], next_state}}
-      {:error, error} -> {:halt, {:error, error}}
-    end
+  defp normalize_items([], _, reversed, _, nodes, _), do: {:ok, Enum.reverse(reversed), nodes}
+
+  defp normalize_items([child | rest], index, reversed, path, nodes, limits) do
+    with {:ok, normalized, nodes} <- normalize(child, [index | path], nodes, limits),
+         do: normalize_items(rest, index + 1, [normalized | reversed], path, nodes, limits)
   end
 
-  defp walk(_, %{nodes: nodes, limits: %{max_nodes: max_nodes}, path: path})
-       when nodes >= max_nodes do
-    {:error, node_limit(path, max_nodes)}
+  # Returns the number of values and string bytes seen so far.
+  defp walk(_, _, path, nodes, _, %{max_nodes: max_nodes}) when nodes >= max_nodes,
+    do: {:error, node_limit(path, max_nodes)}
+
+  defp walk(value, _, path, nodes, bytes, limits) when is_binary(value),
+    do: walk_string(value, path, nodes + 1, bytes, limits)
+
+  defp walk(value, _, _, nodes, bytes, _)
+       when is_nil(value) or is_boolean(value) or is_number(value),
+       do: {:ok, nodes + 1, bytes}
+
+  defp walk(value, depth, path, _, _, %{max_depth: max_depth})
+       when depth >= max_depth and (is_list(value) or is_non_struct_map(value)),
+       do: {:error, depth_limit(path, max_depth)}
+
+  defp walk(values, depth, path, nodes, bytes, limits) when is_list(values),
+    do: walk_items(values, 0, depth + 1, path, nodes + 1, bytes, limits)
+
+  defp walk(value, depth, path, nodes, bytes, limits) when is_non_struct_map(value) do
+    with :ok <- check_collection(map_size(value), path, limits),
+         do: walk_members(Map.to_list(value), depth + 1, path, nodes + 1, bytes, limits)
   end
 
-  defp walk(value, %{depth: depth, limits: %{max_depth: max_depth}, path: path})
-       when depth >= max_depth and
-              (is_list(value) or (is_map(value) and not is_struct(value))) do
-    {:error, depth_limit(path, max_depth)}
-  end
-
-  defp walk(value, state) when is_nil(value) or is_boolean(value) or is_number(value) do
-    {:ok, count_node(state)}
-  end
-
-  defp walk(value, state) when is_binary(value) do
-    with :ok <- validate_string(value, state) do
-      count_bytes(count_node(state), byte_size(value))
-    end
-  end
-
-  defp walk(values, state) when is_list(values) do
-    walk_list(values, count_node(state), state, 0)
-  end
-
-  defp walk(value, state) when is_map(value) and not is_struct(value) do
-    with :ok <- check_collection(map_size(value), state) do
-      Enum.reduce_while(value, {:ok, count_node(state)}, &walk_member(&1, &2, state))
-    end
-  end
-
-  defp walk(_, %{path: path}) do
+  defp walk(_, _, path, _, _, _) do
     {:error,
      Error.new(:invalid_json_value, :value, "Value cannot be represented in JSON", pointer(path))}
   end
 
-  defp walk_list([], acc_state, _, _), do: {:ok, acc_state}
+  defp walk_items([], _, _, _, nodes, bytes, _), do: {:ok, nodes, bytes}
 
-  defp walk_list([value | rest], acc_state, parent, index) do
-    with :ok <- check_collection(index + 1, parent),
-         {:ok, next_state} <- walk(value, child_state(parent, acc_state, index)) do
-      walk_list(rest, next_state, parent, index + 1)
-    end
+  defp walk_items([value | rest], index, depth, path, nodes, bytes, limits) do
+    with :ok <- check_collection(index + 1, path, limits),
+         {:ok, nodes, bytes} <-
+           walk(value, depth, [index | path], nodes, bytes, limits),
+         do: walk_items(rest, index + 1, depth, path, nodes, bytes, limits)
   end
 
-  defp walk_list(_, _, parent, _) do
+  defp walk_items(_, _, _, path, _, _, _) do
     {:error,
      Error.new(
        :invalid_json_value,
        :value,
        "JSON arrays must be proper lists",
-       pointer(parent.path)
+       pointer(path)
      )}
   end
 
-  defp walk_member({key, child}, {:ok, acc_state}, parent) when is_binary(key) do
-    with :ok <- validate_string(key, parent),
-         {:ok, keyed_state} <- count_bytes(acc_state, byte_size(key)),
-         {:ok, next_state} <- walk(child, child_state(parent, keyed_state, key)) do
-      {:cont, {:ok, next_state}}
-    else
-      {:error, error} -> {:halt, {:error, error}}
+  defp walk_members([], _, _, nodes, bytes, _), do: {:ok, nodes, bytes}
+
+  defp walk_members([{key, child} | rest], depth, path, nodes, bytes, limits)
+       when is_binary(key) do
+    with {:ok, nodes, bytes} <- walk_string(key, path, nodes, bytes, limits),
+         {:ok, nodes, bytes} <-
+           walk(child, depth, [key | path], nodes, bytes, limits),
+         do: walk_members(rest, depth, path, nodes, bytes, limits)
+  end
+
+  defp walk_members([{key, _} | _], _, path, _, _, _) do
+    {:error,
+     Error.new(
+       :non_string_key,
+       :value,
+       "JSON object keys must be strings",
+       pointer(path),
+       %{key: inspect(key, limit: 10, printable_limit: 40)}
+     )}
+  end
+
+  defp walk_string(value, path, nodes, bytes, limits) do
+    size = byte_size(value)
+
+    cond do
+      not String.valid?(value, :fast_ascii) ->
+        {:error,
+         Error.new(
+           :invalid_string,
+           :value,
+           "JSON strings must contain valid UTF-8",
+           pointer(path)
+         )}
+
+      size > limits.max_string_bytes ->
+        {:error, string_limit(path, limits.max_string_bytes)}
+
+      bytes + size > limits.max_bytes ->
+        {:error,
+         Error.new(
+           :byte_limit_exceeded,
+           :value,
+           "JSON string payload exceeds the configured byte limit",
+           pointer(path),
+           %{max_bytes: limits.max_bytes}
+         )}
+
+      true ->
+        {:ok, nodes, bytes + size}
     end
   end
 
-  defp walk_member({key, _}, _, parent) do
-    {:halt,
-     {:error,
-      Error.new(
-        :non_string_key,
-        :value,
-        "JSON object keys must be strings",
-        pointer(parent.path),
-        %{key: inspect(key, limit: 10, printable_limit: 40)}
-      )}}
-  end
-
-  defp check_collection(size, %{limits: %{max_collection_size: max}, path: path})
-       when size > max do
+  defp check_collection(size, path, %{max_collection_size: max}) when size > max do
     {:error,
      Error.new(
        :collection_limit_exceeded,
@@ -324,45 +334,7 @@ defmodule Wotex.JSON do
      )}
   end
 
-  defp check_collection(_, _), do: :ok
-
-  defp count_node(state), do: %{state | nodes: state.nodes + 1}
-
-  defp count_bytes(%{bytes: bytes, limits: %{max_bytes: max_bytes}, path: path} = state, size) do
-    if bytes + size > max_bytes do
-      {:error,
-       Error.new(
-         :byte_limit_exceeded,
-         :value,
-         "JSON string payload exceeds the configured byte limit",
-         pointer(path),
-         %{
-           max_bytes: max_bytes
-         }
-       )}
-    else
-      {:ok, %{state | bytes: bytes + size}}
-    end
-  end
-
-  defp validate_string(value, state) do
-    cond do
-      not String.valid?(value) ->
-        {:error,
-         Error.new(
-           :invalid_string,
-           :value,
-           "JSON strings must contain valid UTF-8",
-           pointer(state.path)
-         )}
-
-      byte_size(value) > state.limits.max_string_bytes ->
-        {:error, string_limit(state.path, state.limits.max_string_bytes)}
-
-      true ->
-        :ok
-    end
-  end
+  defp check_collection(_, _, _), do: :ok
 
   defp node_limit(path, max_nodes) do
     Error.new(
@@ -406,6 +378,9 @@ defmodule Wotex.JSON do
   defp encode_value(value) when is_list(value), do: [?[, encode_items(value), ?]]
   defp encode_value(value) when is_binary(value), do: encode_string(value)
   defp encode_value(value) when is_integer(value), do: Integer.to_string(value)
+  defp encode_value(nil), do: "null"
+  defp encode_value(true), do: "true"
+  defp encode_value(false), do: "false"
   defp encode_value(value), do: Jason.encode_to_iodata!(value)
 
   defp encode_members([]), do: []
@@ -424,14 +399,16 @@ defmodule Wotex.JSON do
     if verbatim?(value), do: [?", value, ?"], else: Jason.encode_to_iodata!(value)
   end
 
-  defp verbatim?(<<byte, rest::binary>>) when byte >= 0x20 and byte != ?" and byte != ?\\,
-    do: verbatim?(rest)
+  # Eight bytes at a time, because most of a document is text without escapes.
+  defguardp is_plain(byte) when byte >= 0x20 and byte != ?" and byte != ?\\
 
+  defp verbatim?(<<a, b, c, d, e, f, g, h, rest::binary>>)
+       when is_plain(a) and is_plain(b) and is_plain(c) and is_plain(d) and is_plain(e) and
+              is_plain(f) and is_plain(g) and is_plain(h),
+       do: verbatim?(rest)
+
+  defp verbatim?(<<byte, rest::binary>>) when is_plain(byte), do: verbatim?(rest)
   defp verbatim?(rest), do: rest == <<>>
-
-  defp child_state(parent, acc_state, segment) do
-    %{acc_state | depth: parent.depth + 1, path: [segment | parent.path]}
-  end
 
   # Segments stay unescaped and innermost first; only a failure needs their text.
   defp pointer(segments), do: List.foldr(segments, "/", &join(&2, &1))
