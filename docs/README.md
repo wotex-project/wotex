@@ -522,7 +522,8 @@ flowchart TD
 
 [Package README](../packages/wotex-directory/README.md) ·
 [Directory specification](packages/wotex-directory/specs/WTD.01-directory-contract.md) ·
-[security](packages/wotex-directory/security.md)
+[security](packages/wotex-directory/security.md) ·
+[test lanes](packages/wotex-directory/test-lanes.md)
 
 ### Edge/cloud exchange, numerical work and evidence
 

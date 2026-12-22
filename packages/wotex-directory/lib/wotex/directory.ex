@@ -1,26 +1,23 @@
 defmodule Wotex.Directory do
   @moduledoc """
-  Storage-neutral W3C Web of Things Thing Description Directory mechanics.
+  Registers, finds, changes and expires Thing Descriptions in your own storage.
 
-  A `Wotex.Directory.Service` carries explicit consumer ports. Operations are
-  synchronous, start no process, and return deterministic tagged results.
+  Build a `Wotex.Directory.Service` once and a `Wotex.Directory.Context` for each request.
 
-  The facade implements registration, retrieval, replacement, merge-patch,
-  deletion, bounded listing, and expiry. It validates Thing Descriptions
-  through `Wotex.ThingDescription`, evaluates authorization before repository
-  access, and treats repository implementations as consumer-owned
-  infrastructure. No operation contacts or controls the described Thing.
+  | Task | Function |
+  | --- | --- |
+  | Add a Thing, or replace the one with the same ID | `register/4` |
+  | Find Things | `get/3`, `list/3`, `query/3` |
+  | Change or remove one | `replace/5`, `patch/5`, `delete/4` |
+  | Remove expired entries | `expire/3` |
+  | Describe the directory itself | `introduction/1` |
 
-  Registration metadata follows the W3C Web of Things Discovery model. The
-  directory assigns server-controlled timestamps, keeps response-only
-  retrieval data out of storage, and uses entry versions for conditional
-  mutation. Errors are returned as `Wotex.Directory.Error` values so callers
-  can distinguish validation, policy, repository, and conflict failures.
+  Each call first checks its arguments, then asks your `Wotex.Directory.Authorization`,
+  and only then uses your `Wotex.Directory.Repository`. Failures are
+  `Wotex.Directory.Error` values.
 
-  Build a `Wotex.Directory.Service` with the required ports, create a
-  `Wotex.Directory.Context` for each request, and call this module at the
-  application boundary. Transport adapters remain responsible for mapping
-  HTTP or other protocol concepts onto these transport-independent results.
+  Everything runs in the calling process. The package never contacts a Thing, and
+  removing an entry does not affect the Thing itself.
   """
 
   alias Wotex.Directory.{
@@ -42,11 +39,10 @@ defmodule Wotex.Directory do
   @type result(value) :: {:ok, value} | {:error, Error.t()}
 
   @doc """
-  Registers a named or anonymous Thing Description.
+  Adds a Thing Description.
 
-  Named registration has Discovery PUT semantics: a missing identifier is
-  created and an existing identifier is replaced. Anonymous registration uses
-  the configured identifier port and reports collisions explicitly.
+  If it has an `id` that is already registered, the entry is replaced. If it has no `id`,
+  your `Wotex.Directory.Identifier` creates one; an ID that is already used is an error.
   """
   @spec register(Service.t(), Wotex.ThingDescription.t(), Context.t(), keyword()) ::
           result(Mutation.t())
@@ -84,8 +80,9 @@ defmodule Wotex.Directory do
     do: {:error, Error.new(:invalid_request, :validation, :register)}
 
   @doc """
-  Retrieves an active entry and assigns `registration.retrieved` on the returned
-  value without changing persisted registration information.
+  Returns one entry that has not expired.
+
+  `registration.retrieved` is set on the returned entry only, not in storage.
   """
   @spec get(Service.t(), String.t(), Context.t()) :: result(Entry.t())
   def get(%Service{} = service, identifier, %Context{} = context) do
@@ -105,7 +102,10 @@ defmodule Wotex.Directory do
        Error.new(:invalid_request, :validation, :get, identifier: safe_identifier(identifier))}
 
   @doc """
-  Replaces an existing active entry with a complete Thing Description.
+  Replaces an entry with a complete Thing Description.
+
+  Pass `:if_version` to replace only the version that you read. An expired entry cannot
+  be replaced.
   """
   @spec replace(
           Service.t(),
@@ -159,8 +159,10 @@ defmodule Wotex.Directory do
        Error.new(:invalid_request, :validation, :replace, identifier: safe_identifier(identifier))}
 
   @doc """
-  Applies a bounded RFC 7396 JSON Merge Patch and validates the resulting Thing
-  Description before one conditional repository replacement.
+  Changes part of an entry with a JSON Merge Patch (RFC 7396).
+
+  `nil` removes a member and a list replaces the complete old list. The result must be a
+  valid Thing Description. Pass `:if_version` to change only the version that you read.
   """
   @spec patch(Service.t(), String.t(), map(), Context.t(), keyword()) ::
           result(Mutation.t())
@@ -203,8 +205,9 @@ defmodule Wotex.Directory do
        Error.new(:invalid_request, :validation, :patch, identifier: safe_identifier(identifier))}
 
   @doc """
-  Conditionally deletes one directory entry. No lifecycle operation is applied
-  to a Thing outside the directory.
+  Removes one entry. This does not affect the Thing itself.
+
+  Pass `:if_version` to remove only the version that you read.
   """
   @spec delete(Service.t(), String.t(), Context.t(), keyword()) :: result(Mutation.t())
   def delete(service, identifier, context, options \\ [])
@@ -227,10 +230,11 @@ defmodule Wotex.Directory do
        Error.new(:invalid_request, :validation, :delete, identifier: safe_identifier(identifier))}
 
   @doc """
-  Builds and executes the supported bounded listing query.
+  Returns one page of entries, ordered by ID.
 
-  Options are `:limit`, `:format`, `:cursor`, and `:profile`. The `:cursor`
-  value is the opaque `next_cursor` of a preceding page.
+  Options are `:limit`, `:format`, `:cursor`, and `:profile`. For the next page, pass the
+  `next_cursor` of this one as `:cursor`. If the directory changed in between, the result
+  is `:collection_changed`.
   """
   @spec list(Service.t(), Context.t(), keyword()) :: result(Page.t())
   def list(service, context, options \\ [])
@@ -250,7 +254,7 @@ defmodule Wotex.Directory do
     do: {:error, Error.new(:invalid_request, :validation, :list)}
 
   @doc """
-  Executes an existing listing query. Other profiles fail explicitly.
+  Runs a `Wotex.Directory.Query`. Only the `:listing` profile is supported.
   """
   @spec query(Service.t(), Query.t(), Context.t()) :: result(Page.t())
   def query(%Service{} = service, %Query{} = query, %Context{} = context) do
@@ -269,7 +273,10 @@ defmodule Wotex.Directory do
     do: {:error, Error.new(:invalid_request, :validation, :list)}
 
   @doc """
-  Executes one authorized, caller-scheduled, bounded expiry batch.
+  Removes or marks up to `:limit` expired entries.
+
+  `:strategy` is `:purge` to remove them or `:retain` to keep them marked as expired. Call
+  this regularly from your own job.
   """
   @spec expire(Service.t(), Context.t(), keyword()) :: result(Expiry.t())
   def expire(service, context, options \\ [])
@@ -291,8 +298,7 @@ defmodule Wotex.Directory do
     do: {:error, Error.new(:invalid_request, :validation, :expire)}
 
   @doc """
-  Returns the directory's own well-known Introduction value without invoking a
-  consumer port.
+  Returns the description of the directory itself, for `/.well-known/wot`.
   """
   @spec introduction(Service.t()) :: result(Wotex.Directory.Introduction.t())
   def introduction(%Service{} = service), do: {:ok, service.introduction}

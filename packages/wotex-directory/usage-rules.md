@@ -1,20 +1,33 @@
 # Wotex Directory usage rules
 
-These rules describe the completed WTD.01 and WTD-C contract. The package
-catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-directory/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Construct each Directory service with consumer-supplied repository,
-  authorization, clock and identifier ports. The package supplies no storage,
-  server, scheduler or policy engine.
-- Authorize before repository access. Repository implementations must perform
-  expected-version checks and mutations atomically; conflicts never retry
-  silently and failed mutations emit no successful Event value.
-- Apply bounded RFC 7396 Merge Patch before Thing Description validation. Do
-  not substitute JSON Patch or bypass core validation after a patch.
-- Use opaque keyset cursors bound to the repository mutation generation.
-  Repository offsets are not public cursors, and a mutation invalidates a
-  continuation while expiry-only membership change does not.
-- Invoke retention and purge explicitly. The consumer owns expiry scheduling,
-  durable Event delivery, outbox behavior and recovery.
-- Treat Introduction and lifecycle Events as immutable values. The final
-  contract does not include HTTP, SSE, RDF or Discovery search profiles.
+## Setup
+
+- Give each `Wotex.Directory.Service` a repository, authorization, clock and identifier
+  module. The package has no storage, server or scheduler.
+- Pass the user, tenant and transaction in `Wotex.Directory.Context`.
+
+## Repository
+
+- Make every change one atomic step. Compare the expected version in that same step.
+- On a conflict, return `{:error, :conflict}`. Do not try again silently.
+- Sort by identifier and continue after the cursor's last identifier. Do not use offsets.
+- Move the collection revision once for each successful change. An entry that only
+  expired does not change it.
+- Handle your own exceptions.
+
+## Changes
+
+- Use `if_version` when a change depends on what you read before.
+- Patches are JSON Merge Patch, not JSON Patch. Do not store a patched description
+  without letting the package check it.
+- Create an event only from a successful change.
+
+## Outside this package
+
+- Call `Wotex.Directory.expire/3` from your own job.
+- Provide HTTP, event streams, delivery and recovery yourself. Search and RDF are not
+  supported.

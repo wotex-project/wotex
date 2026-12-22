@@ -128,6 +128,7 @@ defmodule WotexDirectory.MixProject do
           {docs_path("provenance/w3c-sources.md"), title: "W3C sources"},
           {"CHANGELOG.md", title: "Changelog"},
           {"../../docs/packages/wotex-directory/security.md", title: "Security"},
+          {docs_path("test-lanes.md"), title: "Checking the package"},
           {"LICENSE", title: "License"}
         ] ++ Path.wildcard("bench/output/*.md"),
       groups_for_extras: [

@@ -1,208 +1,311 @@
 # Wotex Directory
 
-**Storage-neutral W3C WoT Thing Description Directory mechanics for Elixir.**
+Keep a searchable list of Things in your own database, following the W3C Discovery rules.
 
 [![Hex.pm](https://img.shields.io/hexpm/v/wotex_directory.svg)](https://hex.pm/packages/wotex_directory)
 [![HexDocs](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/wotex_directory)
 [![CI](https://github.com/wotex-project/wotex/actions/workflows/ci.yml/badge.svg)](https://github.com/wotex-project/wotex/actions/workflows/ci.yml)
 [![License](https://img.shields.io/hexpm/l/wotex_directory.svg)](https://github.com/wotex-project/wotex/blob/main/packages/wotex-directory/LICENSE)
 
-[Installation](#installation) · [Quick start](#quick-start) ·
-[Consumer ports](#consumer-ports) · [Discovery semantics](#discovery-semantics) ·
-[Boundary](#boundary) · [Development](#development)
+A Thing Description Directory is the place where Things are registered, so that other
+programs can find them. This package checks each description, asks your application
+whether the caller may do this, handles expiry and versions, and returns pages of results.
 
----
-
-`wotex_directory` implements the deterministic application mechanics of a W3C
-Web of Things Discovery Thing Description Directory: registration, retrieval,
-replacement, bounded JSON Merge Patch, deletion, stable listing, expiry, and
-the well-known Introduction. Successful mutations can also be projected into
-the three lifecycle event values defined by the optional Discovery Events API.
-
-The library is deliberately storage-neutral. A consumer supplies repository,
-authorization, clock, and identifier ports; the library owns validation,
-operation ordering, optimistic concurrency semantics, and normalized errors.
-Every failure is a `Wotex.Directory.Error` with a stable `code`, the `phase`
-that refused the request, an optional JSON Pointer `path`, a deterministic
-`message`, and `details` carrying the directory operation.
+You provide the storage and the access rules. The package has no database, web server or
+background job.
 
 ## Installation
 
 Wotex Directory 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through
 Elixir 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes
 in [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
-Add it to your dependencies:
 
 ```elixir
 def deps do
-  [{:wotex_directory, "~> 0.1"}]
+  [
+    {:wotex_directory, "~> 0.1"}
+  ]
 end
 ```
 
-The only production dependency is `wotex ~> 0.1.0`, which owns Thing
-Description values and validation.
+## Connect your application
 
-## Quick start
+A directory calls four modules:
 
-This configuration sketch requires the caller-owned port modules, state,
-principal, and Thing Description values shown below.
+| Module | Question it answers |
+| --- | --- |
+| `Wotex.Directory.Repository` | Where are the entries stored? |
+| `Wotex.Directory.Authorization` | May this caller do this? |
+| `Wotex.Directory.Identifier` | Which ID does a Thing without one get? |
+| `Wotex.Directory.Clock` | What time is it? `Wotex.Directory.Clock.System` is included |
+
+### Storage
+
+This repository keeps entries in memory, separately for each tenant. Use it to try the
+package, and as an example for your database:
+
+```elixir
+defmodule MyApp.MemoryRepository do
+  @behaviour Wotex.Directory.Repository
+
+  alias Wotex.Directory.{Entry, Page, Registration}
+
+  def start_link(_options), do: Agent.start_link(fn -> %{} end)
+
+  @impl true
+  def fetch(agent, id, tenant) do
+    with :error <- Map.fetch(Agent.get(agent, &tenant(&1, tenant)).entries, id), do: :not_found
+  end
+
+  @impl true
+  def insert(agent, entry, tenant) do
+    change(agent, tenant, fn entries ->
+      if Map.has_key?(entries, entry.identifier),
+        do: {:error, :already_exists},
+        else: {{:ok, entry}, Map.put(entries, entry.identifier, entry)}
+    end)
+  end
+
+  @impl true
+  def replace(agent, entry, version, tenant) do
+    change(agent, tenant, fn entries ->
+      with :ok <- check_version(entries, entry.identifier, version),
+           do: {{:ok, entry}, Map.put(entries, entry.identifier, entry)}
+    end)
+  end
+
+  @impl true
+  def delete(agent, id, version, tenant) do
+    change(agent, tenant, fn entries ->
+      with :ok <- check_version(entries, id, version), do: {:ok, Map.delete(entries, id)}
+    end)
+  end
+
+  @impl true
+  def list(agent, query, cursor, now, tenant) do
+    %{entries: entries, revision: revision} = Agent.get(agent, &tenant(&1, tenant))
+    revision = Integer.to_string(revision)
+
+    if cursor && cursor.collection_revision != revision do
+      {:error, :collection_changed}
+    else
+      found =
+        entries
+        |> Map.values()
+        |> Enum.filter(&(Entry.active?(&1, now) and after?(&1, cursor)))
+        |> Enum.sort_by(& &1.identifier)
+
+      Page.new(
+        entries: Enum.take(found, query.limit),
+        collection_revision: revision,
+        more?: length(found) > query.limit
+      )
+    end
+  end
+
+  @impl true
+  def expire_due(agent, cutoff, limit, strategy, tenant) do
+    change(agent, tenant, fn entries ->
+      due =
+        entries
+        |> Map.values()
+        |> Enum.filter(&due?(&1, cutoff, strategy))
+        |> Enum.sort_by(& &1.identifier)
+        |> Enum.take(limit)
+
+      expire(entries, due, strategy)
+    end)
+  end
+
+  defp expire(_entries, [], _strategy), do: {:error, :nothing_due}
+
+  defp expire(entries, due, :purge),
+    do: {{:ok, due}, Map.drop(entries, Enum.map(due, & &1.identifier))}
+
+  defp expire(entries, due, :retain) do
+    expired = Enum.map(due, &%{&1 | state: :expired, version: &1.version + 1})
+    {{:ok, expired}, Map.merge(entries, Map.new(expired, &{&1.identifier, &1}))}
+  end
+
+  defp due?(%{state: :expired}, _cutoff, :retain), do: false
+  defp due?(entry, cutoff, _strategy), do: Registration.expired?(entry.registration, cutoff)
+
+  defp after?(_entry, nil), do: true
+  defp after?(entry, cursor), do: entry.identifier > cursor.last_identifier
+
+  defp check_version(entries, id, version) do
+    case entries do
+      %{^id => %{version: ^version}} -> :ok
+      %{^id => _} -> {:error, :conflict}
+      _ -> {:error, :not_found}
+    end
+  end
+
+  # One change is one step for all callers, and moves the revision once.
+  defp change(agent, tenant, fun) do
+    Agent.get_and_update(agent, fn tenants ->
+      %{entries: entries, revision: revision} = tenant(tenants, tenant)
+
+      case fun.(entries) do
+        {:error, :nothing_due} ->
+          {{:ok, []}, tenants}
+
+        {:error, _} = error ->
+          {error, tenants}
+
+        {result, changed} ->
+          {result, Map.put(tenants, tenant, %{entries: changed, revision: revision + 1})}
+      end
+    end)
+  end
+
+  defp tenant(tenants, tenant), do: Map.get(tenants, tenant, %{entries: %{}, revision: 0})
+end
+```
+
+In a database, `insert/3`, `replace/4`, `delete/4` and `expire_due/5` must each be one
+transaction. Compare the version in the same statement that changes the row. The
+documentation of `Wotex.Directory.Repository` has the complete rules.
+
+### Access and IDs
+
+```elixir
+defmodule MyApp.Access do
+  @behaviour Wotex.Directory.Authorization
+
+  @impl true
+  def authorize(_state, %{role: :admin}, _operation, _target, _context), do: :ok
+
+  def authorize(_state, _user, operation, _target, _context) when operation in [:get, :list],
+    do: :ok
+
+  def authorize(_state, _user, _operation, _target, _context), do: :deny
+end
+
+defmodule MyApp.Identifier do
+  @behaviour Wotex.Directory.Identifier
+
+  @impl true
+  def generate(_state),
+    do: {:ok, "urn:example:" <> Base.encode16(:crypto.strong_rand_bytes(16), case: :lower)}
+end
+```
+
+Access is checked before anything is read, so a refused caller cannot find out whether an
+entry exists.
+
+## Register and find Things
 
 ```elixir
 alias Wotex.Directory
+alias Wotex.Directory.{Context, Service}
+
+describe = fn title ->
+  {:ok, thing} =
+    Wotex.ThingDescription.from_map(%{
+      "@context" => Wotex.td_context_1_1(),
+      "id" => "urn:example:" <> title,
+      "title" => title,
+      "securityDefinitions" => %{"none" => %{"scheme" => "nosec"}},
+      "security" => ["none"]
+    })
+
+  thing
+end
+
+{:ok, repository} = MyApp.MemoryRepository.start_link([])
 
 {:ok, directory} =
-  Wotex.Directory.Service.new(
-    repository: {ConsumerRepository, repository_state},
-    authorization: {ConsumerAuthorization, authorization_state},
-    clock: {ConsumerClock, clock_state},
-    identifier: {ConsumerIdentifier, identifier_state},
-    introduction: directory_thing_description
+  Service.new(
+    repository: {MyApp.MemoryRepository, repository},
+    authorization: {MyApp.Access, nil},
+    clock: {Directory.Clock.System, nil},
+    identifier: {MyApp.Identifier, nil},
+    introduction: describe.("directory")
   )
 
-context = Wotex.Directory.Context.new!(principal, repository: request_scope)
+admin = Context.new!(%{role: :admin}, repository: "tenant-1")
+guest = Context.new!(%{role: :guest}, repository: "tenant-1")
 
-{:ok, mutation} = Directory.register(directory, thing_description, context)
-{:ok, entry} = Directory.get(directory, mutation.entry.identifier, context)
+{:ok, _} = Directory.register(directory, describe.("lamp"), admin)
+{:ok, _} = Directory.register(directory, describe.("pump"), admin)
+
+{:ok, lamp} = Directory.get(directory, "urn:example:lamp", guest)
+{:ok, first} = Directory.list(directory, guest, limit: 1)
+{:ok, second} = Directory.list(directory, guest, limit: 1, cursor: first.next_cursor)
+{:error, %{code: :forbidden}} = Directory.delete(directory, "urn:example:lamp", guest)
 ```
 
-`Wotex.Directory.Service` is immutable configuration, not a process. Keep it in
-consumer-owned state or pass it explicitly to request handlers.
+`directory` is only configuration. There is no process to supervise except your own
+repository.
 
-## Consumer ports
+If an entry is added, changed or removed while someone is paging, the next page returns
+`:collection_changed`. Start again from the first page.
 
-Nine callbacks form the complete effect boundary:
+## Change and remove
 
-| Port | Callback | Responsibility |
-|------|----------|----------------|
-| `Authorization` | `authorize/5` | Decide access before repository reads or writes. |
-| `Clock` | `now/1` | Supply every registration, retrieval, listing, and expiry instant. |
-| `Identifier` | `generate/1` | Generate an absolute identifier for anonymous registration. |
-| `Repository` | `fetch/3` | Fetch one entry without interpreting consumer scope. |
-| `Repository` | `insert/3` | Atomically reject identifier collisions. |
-| `Repository` | `replace/4` | Atomically enforce the expected entry version. |
-| `Repository` | `delete/4` | Atomically delete the expected entry version. |
-| `Repository` | `list/5` | Return a bounded keyset page tied to a collection revision. |
-| `Repository` | `expire_due/5` | Purge or retain a bounded, ordered set of due entries. |
+```elixir
+{:ok, changed} =
+  Directory.patch(directory, "urn:example:lamp", %{"title" => "Desk lamp"}, admin,
+    if_version: lamp.version
+  )
 
-`Wotex.Directory.Clock.System` is the one port implementation this package
-ships: a stateless UTC system clock selected explicitly with
-`clock: {Wotex.Directory.Clock.System, nil}`. Nothing installs it implicitly,
-and a consumer that owns time supplies its own module. Every other port is
-consumer-owned.
+{:error, %{code: :conflict}} =
+  Directory.delete(directory, "urn:example:lamp", admin, if_version: lamp.version)
 
-Port state and returned failure reasons are opaque. Returned adapter failures
-become stable `Wotex.Directory.Error` values without retaining unknown reasons.
-Adapters must handle their own exceptions; the facade does not rescue them.
+{:ok, _} =
+  Directory.delete(directory, "urn:example:lamp", admin, if_version: changed.entry.version)
+```
 
-## Discovery semantics
+`if_version` makes sure that you do not overwrite someone else's change.
 
-The 0.1 series targets the W3C WoT Discovery Recommendation dated 2023-12-05
-and Thing Description 1.1. Supported behavior is recorded in
-[`WTD.01`](../../docs/packages/wotex-directory/specs/WTD.01-directory-contract.md).
-This package does not claim W3C certification and does not implement JSONPath,
-XPath, or SPARQL profiles.
+A patch follows JSON Merge Patch: `null` removes a member, and a list replaces the
+complete old list. The result must still be a valid Thing Description. A patch cannot set
+`created`, `modified` or `retrieved`.
 
-Listing is a bounded keyset page chain. `Wotex.Directory.Page` carries its
-entries, the repository-defined collection revision, and an opaque
-`next_cursor` that a transport host places in the Discovery `next` link. A
-cursor binds the revision that issued it to the last listed identifier, so a
-mutation ends the chain with `collection_changed` while an entry that reaches
-expiry between pages is omitted from the following page. There is no
-public offset.
+`Wotex.Directory.Event.from_mutation/2` turns a successful change into the data of a
+`thing_created`, `thing_updated` or `thing_deleted` event. Sending it is up to you.
 
-`Wotex.Directory.Event.from_mutation/2` derives `thing_created`,
-`thing_updated`, or `thing_deleted` data without starting an SSE stream. The
-consumer owns event IDs, durable ordering, replay, filtering, authorization,
-and transport encoding; those concerns must share the consumer transaction or
-outbox boundary when lossless notification is required.
+## Remove expired entries
 
-PATCH uses RFC 7396 JSON Merge Patch. `null` removes a member, arrays replace as
-whole values, and the merged document is revalidated as a Thing Description
-before persistence. Server-owned registration members (`created`, `modified`,
-and `retrieved`) cannot be assigned or removed by a patch. Consumers should not
-treat Merge Patch as an element-wise array update language.
+An entry with a `ttl` or `expires` disappears from results when its time is over. To also
+remove it from storage, call `expire/3` regularly from your own job:
 
-## Boundary
+```elixir
+{:ok, %{entries: []}} = Directory.expire(directory, admin, limit: 100)
+```
 
-The consumer owns the database, transactions behind repository callbacks,
-supervision, adapter lifetimes, HTTP routing, authentication, authorization
-policy, and scheduling of `expire/3`. This package starts no process, defines no
-application callback, reads no global application configuration, and owns no
-database, filesystem, endpoint, credential, or job.
+## Errors
+
+Every failure is a `Wotex.Directory.Error`. Use `code` in your code; `phase` and `path`
+say where it went wrong. Errors never contain a description, a user or your database's own
+error. If your modules raise, the package does not catch it.
+
+## Not supported
+
+- Search with JSONPath, XPath or SPARQL.
+- HTTP routes and event streams. Your web application provides these.
+
+The package follows W3C WoT Discovery of 2023-12-05 and Thing Description 1.1. It is not
+certified by the W3C.
 
 ## Development
 
-The [specification catalogue](../../docs/packages/wotex-directory/specs/catalogue.yaml)
-and [completion contract](../../docs/packages/wotex-directory/plans/wotex-directory-completion.md)
-define the work packages, gates and remaining claims. Local execution records
-are not part of the published contract.
-
-Run commands from the repository root; the
-[contributing guide](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md)
-describes the workflow and validation tiers.
+Run commands from the repository root:
 
 ```console
-mix pkg wotex-directory test test/wotex/directory/directory_test.exs  # one test file
-mix check.fast --package wotex-directory                              # compile, format, Credo, tests
-mix pkg wotex-directory check --no-retry                              # full gate
+mix pkg wotex-directory test test/wotex/directory/directory_test.exs
+mix check.fast --package wotex-directory
+mix pkg wotex-directory check --no-retry
 ```
 
-The full gate is the same as `WOTEX_PATH_DEPS=1 mix check --no-retry` inside
-`packages/wotex-directory`, and runs in the `test` environment. It compiles
-with warnings as errors, checks the lock and unused dependencies, formatting,
-`mix deps.audit` and `mix hex.audit`, strict Credo, Doctor,
-`mix docs --warnings-as-errors` (in `MIX_ENV=docs`), tests with the coverage
-floor (`mix coveralls`), Dialyzer, the consumer-neutral source scan
-(`elixir bin/check_boundary.exs`), the package archive
-(`bin/check_archive.exs`), the application-free check
-(`bin/check_application_free.exs`) and `git diff --check`.
-
-The external release-evidence manifest uses an explicit runner:
-
-```console
-mix pkg wotex-directory run --no-start bin/check_release_evidence.exs
-```
-
-The runner resolves the locked dependency cohort and executes the same
-checks, writing `release-evidence.json` only after every command
-succeeds. The archive check builds one Directory archive outside the
-repository, compiles an isolated consumer from that archive and an exact core
-archive, and runs the repository, interleaving and independent reference-port
-suites against two test consumers. It prints both archive SHA-256 digests and
-the consumer lock cohort. This establishes archive-only interoperability for
-those configured consumers, not production adapter compatibility or
-certification.
-
-`mix pkg wotex-directory package` (inside the package,
-`WOTEX_PATH_DEPS=1 mix package`) runs that archive check on its own. The explicit
-development switch selects the core source only for building its archive; it
-is cleared before both archive construction and consumer execution. To supply
-an existing core archive instead, set `WOTEX_CORE_ARCHIVE` to its absolute
-path. Set `WOTEX_DIRECTORY_ARCHIVE` as well to repeat the complete archive
-verification against an existing Directory artifact without rebuilding it.
-No sibling package directory or previously compiled module is a fallback.
-Generated consumer files are temporary. The printed artifact directory retains
-the archives and consumer lock outside the repository.
-
-The explicit release runner writes an external `release-evidence.json`
-manifest after all checks succeed. It binds source and dependency inputs,
-runtime, commands, the exact archives, consumer lock and test outcome. The
-[claim and compatibility matrix](../../docs/packages/wotex-directory/plans/claim-compatibility-matrix.md)
-defines its schema and the reviewed 0.1.0 compatibility baseline. A dirty-tree
-run is qualified explicitly; neither a manifest nor a passing gate establishes
-a stable API.
-
-The [repository port evidence contract](../../docs/packages/wotex-directory/plans/repository-port-evidence.md)
-defines the reusable adapter suite, its fixture interface, and the exact
-callback, authorization, isolation, pagination, expiry, and contention evidence.
-The adapters under `test/support/` are test consumers and are not packaged
-production storage implementations.
-
-See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](https://github.com/wotex-project/wotex/blob/main/CONTRIBUTING.md), and
-[security policy](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-directory/security.md).
+| Read | For |
+| --- | --- |
+| [Specification](../../docs/packages/wotex-directory/specs/WTD.01-directory-contract.md) | Every rule |
+| [Testing a repository](../../docs/packages/wotex-directory/plans/repository-port-evidence.md) | The test suite that storage must pass |
+| [Tested claims](../../docs/packages/wotex-directory/plans/claim-compatibility-matrix.md) | What is tested, and against which versions |
+| [Checking the package](../../docs/packages/wotex-directory/test-lanes.md) | The complete check, archives and release evidence |
 
 ## License
 
-Wotex Directory is released under Apache-2.0. See
-[LICENSE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-directory/LICENSE) and
-[NOTICE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-directory/NOTICE).
+[Apache-2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-directory/LICENSE)
