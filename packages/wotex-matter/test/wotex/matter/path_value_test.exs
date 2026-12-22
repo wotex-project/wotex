@@ -237,6 +237,38 @@ defmodule Wotex.Matter.PathValueTest do
     assert {:error, %Error{code: :invalid_tlv}} = TLV.decode(nil)
   end
 
+  test "WMA-C02 a result follows its concrete request before an earlier wildcard" do
+    requested =
+      for selector <- [
+            Map.merge(path(1), %{endpoint: :any}),
+            path(2),
+            path(2),
+            Map.merge(path(3), %{endpoint: :any})
+          ] do
+        {:ok, request} = ReadPath.new(selector)
+        request
+      end
+
+    results =
+      for endpoint <- [4, 2, 1, 3], do: %{path: path(endpoint), result: report(path(endpoint))}
+
+    assert {:ok, ordered} = PathResults.normalize(requested, results)
+    assert Enum.map(ordered, & &1.path.endpoint) == [1, 3, 4, 2]
+
+    # The wildcard also selects endpoint 2, but cannot stand in for its result.
+    without_concrete = Enum.reject(results, &(&1.path.endpoint == 2))
+
+    assert {:error, %Error{code: :invalid_transport_return}} =
+             PathResults.normalize(requested, without_concrete)
+
+    unrequested = %{path(5) | node_id: path(5).node_id + 1}
+
+    assert {:error, %Error{code: :invalid_transport_return}} =
+             PathResults.normalize(requested, [
+               %{path: unrequested, result: report(unrequested)} | results
+             ])
+  end
+
   test "WMA-S01 WMA-N02 descriptors convert only admitted numeric recipes" do
     assert {:ok, %{tag: :anonymous, type: :null, value: nil}} =
              Descriptor.to_element(:attribute, path(1, 0x0201, 0x0000), :read, nil)
@@ -559,6 +591,11 @@ defmodule Wotex.Matter.PathValueTest do
     Enum.each(invalid, fn input ->
       assert {:error, %Error{code: :invalid_endpoint_catalogue}} = EndpointCatalogue.new(input)
     end)
+  end
+
+  defp report(path) do
+    value = %{tag: :anonymous, type: :boolean, value: true}
+    {:ok, %{path: path, value: value, data_version: 1}}
   end
 
   defp execute_fixture(%{"operation" => "TLV.decode", "input" => %{"bytes_hex" => hex}}) do

@@ -83,46 +83,50 @@ defmodule Wotex.Matter.PathResults do
     length(paths) == length(Enum.uniq(paths))
   end
 
+  # A result belongs to the first concrete request for its path, or else to the
+  # first wildcard that selects it. Concrete owners come from a map, so only
+  # wildcards are searched. A client may return 1024 results for 64 requests.
   defp order(requested, results) do
-    indexed = Enum.with_index(requested)
+    {concrete, wildcards} =
+      requested
+      |> Enum.with_index()
+      |> Enum.split_with(fn {request, _} -> ReadPath.concrete?(request) end)
 
-    with true <-
-           Enum.all?(
-             results,
-             &Enum.any?(requested, fn request -> ReadPath.matches?(request, &1.path) end)
-           ),
-         true <- concrete_requests_present?(indexed, results) do
-      # Each result has exactly one owner index and each index appears once, so
-      # this is a permutation of the results.
-      {:ok,
-       Enum.flat_map(indexed, fn {_, index} ->
-         results
-         |> Enum.filter(&(owner_index(indexed, &1.path) == index))
-         |> Enum.sort_by(&path_key(&1.path))
-       end)}
+    owners =
+      Enum.reduce(concrete, %{}, fn {request, index}, owners ->
+        Map.put_new(owners, path_key(request), index)
+      end)
+
+    with {:ok, owned} <- own(results, owners, wildcards, []),
+         true <- concrete_requests_present?(owners, results) do
+      {:ok, for({_, result} <- Enum.sort_by(owned, &elem(&1, 0)), do: result)}
     else
       _ -> :error
     end
   end
 
-  defp concrete_requests_present?(indexed, results) do
-    Enum.all?(indexed, fn
-      {%ReadPath{} = request, _} ->
-        not ReadPath.concrete?(request) or
-          Enum.any?(results, fn result -> ReadPath.matches?(request, result.path) end)
+  defp own([], _, _, owned), do: {:ok, owned}
+
+  defp own([%{path: path} = result | rest], owners, wildcards, owned) do
+    key = path_key(path)
+
+    case Map.get(owners, key) || wildcard_owner(wildcards, path) do
+      nil -> :error
+      index -> own(rest, owners, wildcards, [{{index, key}, result} | owned])
+    end
+  end
+
+  defp wildcard_owner(wildcards, path) do
+    Enum.find_value(wildcards, fn {request, index} ->
+      if ReadPath.matches?(request, path), do: index
     end)
   end
 
-  defp owner_index(indexed, address) do
-    exact =
-      Enum.find(indexed, fn {request, _} ->
-        ReadPath.concrete?(request) and ReadPath.matches?(request, address)
-      end)
-
-    {_, index} =
-      exact || Enum.find(indexed, fn {request, _} -> ReadPath.matches?(request, address) end)
-
-    index
+  # Result paths are unique, so every concrete request has a result exactly
+  # when removing the returned paths leaves no owner.
+  defp concrete_requests_present?(owners, results) do
+    missing = Map.drop(owners, Enum.map(results, &path_key(&1.path)))
+    map_size(missing) == 0
   end
 
   defp within_budget(results) do

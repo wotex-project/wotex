@@ -75,38 +75,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">build endpoint catalogue</td>
-    <td style="white-space: nowrap; text-align: right">151771.27</td>
-    <td style="white-space: nowrap; text-align: right">0.00659 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;41.22%</td>
-    <td style="white-space: nowrap; text-align: right">0.00621 ms</td>
-    <td style="white-space: nowrap; text-align: right">0.0150 ms</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">admit native response frames</td>
-    <td style="white-space: nowrap; text-align: right">937.03</td>
-    <td style="white-space: nowrap; text-align: right">1.07 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.35%</td>
-    <td style="white-space: nowrap; text-align: right">1.04 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.22 ms</td>
+    <td style="white-space: nowrap; text-align: right">147.58 K</td>
+    <td style="white-space: nowrap; text-align: right">6.78 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;46.25%</td>
+    <td style="white-space: nowrap; text-align: right">6.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">15.13 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">normalize batch-read results</td>
-    <td style="white-space: nowrap; text-align: right">367.27</td>
-    <td style="white-space: nowrap; text-align: right">2.72 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.66%</td>
-    <td style="white-space: nowrap; text-align: right">2.72 ms</td>
-    <td style="white-space: nowrap; text-align: right">2.91 ms</td>
+    <td style="white-space: nowrap; text-align: right">4.91 K</td>
+    <td style="white-space: nowrap; text-align: right">203.86 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.58%</td>
+    <td style="white-space: nowrap; text-align: right">196.54 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">352.53 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">discover endpoints through an in-process client</td>
-    <td style="white-space: nowrap; text-align: right">343.46</td>
-    <td style="white-space: nowrap; text-align: right">2.91 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.63%</td>
-    <td style="white-space: nowrap; text-align: right">2.91 ms</td>
-    <td style="white-space: nowrap; text-align: right">3.15 ms</td>
+    <td style="white-space: nowrap; text-align: right">2.76 K</td>
+    <td style="white-space: nowrap; text-align: right">362.91 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.52%</td>
+    <td style="white-space: nowrap; text-align: right">348.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">589.85 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">admit native response frames</td>
+    <td style="white-space: nowrap; text-align: right">2.03 K</td>
+    <td style="white-space: nowrap; text-align: right">492.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;13.70%</td>
+    <td style="white-space: nowrap; text-align: right">465.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">733.96 &micro;s</td>
   </tr>
 
 </table>
@@ -121,26 +121,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">build endpoint catalogue</td>
-    <td style="white-space: nowrap;text-align: right">151771.27</td>
+    <td style="white-space: nowrap;text-align: right">147.58 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">admit native response frames</td>
-    <td style="white-space: nowrap; text-align: right">937.03</td>
-    <td style="white-space: nowrap; text-align: right">161.97x</td>
-  </tr>
-
-  <tr>
     <td style="white-space: nowrap">normalize batch-read results</td>
-    <td style="white-space: nowrap; text-align: right">367.27</td>
-    <td style="white-space: nowrap; text-align: right">413.24x</td>
+    <td style="white-space: nowrap; text-align: right">4.91 K</td>
+    <td style="white-space: nowrap; text-align: right">30.09x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">discover endpoints through an in-process client</td>
-    <td style="white-space: nowrap; text-align: right">343.46</td>
-    <td style="white-space: nowrap; text-align: right">441.89x</td>
+    <td style="white-space: nowrap; text-align: right">2.76 K</td>
+    <td style="white-space: nowrap; text-align: right">53.56x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">admit native response frames</td>
+    <td style="white-space: nowrap; text-align: right">2.03 K</td>
+    <td style="white-space: nowrap; text-align: right">72.66x</td>
   </tr>
 
 </table>
@@ -161,19 +161,19 @@ Memory Usage
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">admit native response frames</td>
-    <td style="white-space: nowrap">1.66 MB</td>
-    <td>32.11x</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">normalize batch-read results</td>
-    <td style="white-space: nowrap">0.88 MB</td>
-    <td>17.04x</td>
+    <td style="white-space: nowrap">0.84 MB</td>
+    <td>16.18x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">discover endpoints through an in-process client</td>
-    <td style="white-space: nowrap">1.67 MB</td>
-    <td>32.34x</td>
+    <td style="white-space: nowrap">1.63 MB</td>
+    <td>31.47x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">admit native response frames</td>
+    <td style="white-space: nowrap">1.23 MB</td>
+    <td>23.81x</td>
   </tr>
 </table>
 
@@ -195,38 +195,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">build endpoint catalogue</td>
-    <td style="white-space: nowrap; text-align: right">66556.44</td>
-    <td style="white-space: nowrap; text-align: right">0.0150 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;16.35%</td>
-    <td style="white-space: nowrap; text-align: right">0.0145 ms</td>
-    <td style="white-space: nowrap; text-align: right">0.0224 ms</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">admit native response frames</td>
-    <td style="white-space: nowrap; text-align: right">460.47</td>
-    <td style="white-space: nowrap; text-align: right">2.17 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.00%</td>
-    <td style="white-space: nowrap; text-align: right">2.15 ms</td>
-    <td style="white-space: nowrap; text-align: right">2.37 ms</td>
+    <td style="white-space: nowrap; text-align: right">64.17 K</td>
+    <td style="white-space: nowrap; text-align: right">15.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;22.87%</td>
+    <td style="white-space: nowrap; text-align: right">14.88 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">22.08 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">normalize batch-read results</td>
-    <td style="white-space: nowrap; text-align: right">167.12</td>
-    <td style="white-space: nowrap; text-align: right">5.98 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.14%</td>
-    <td style="white-space: nowrap; text-align: right">5.98 ms</td>
-    <td style="white-space: nowrap; text-align: right">6.36 ms</td>
+    <td style="white-space: nowrap; text-align: right">2.41 K</td>
+    <td style="white-space: nowrap; text-align: right">414.24 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.33%</td>
+    <td style="white-space: nowrap; text-align: right">397.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">655.58 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">discover endpoints through an in-process client</td>
-    <td style="white-space: nowrap; text-align: right">155.62</td>
-    <td style="white-space: nowrap; text-align: right">6.43 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;1.87%</td>
-    <td style="white-space: nowrap; text-align: right">6.42 ms</td>
-    <td style="white-space: nowrap; text-align: right">6.75 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.19 K</td>
+    <td style="white-space: nowrap; text-align: right">838.46 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;7.71%</td>
+    <td style="white-space: nowrap; text-align: right">821.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1123.04 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">admit native response frames</td>
+    <td style="white-space: nowrap; text-align: right">1.02 K</td>
+    <td style="white-space: nowrap; text-align: right">983.01 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;11.02%</td>
+    <td style="white-space: nowrap; text-align: right">959.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1274.66 &micro;s</td>
   </tr>
 
 </table>
@@ -241,26 +241,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">build endpoint catalogue</td>
-    <td style="white-space: nowrap;text-align: right">66556.44</td>
+    <td style="white-space: nowrap;text-align: right">64.17 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">admit native response frames</td>
-    <td style="white-space: nowrap; text-align: right">460.47</td>
-    <td style="white-space: nowrap; text-align: right">144.54x</td>
-  </tr>
-
-  <tr>
     <td style="white-space: nowrap">normalize batch-read results</td>
-    <td style="white-space: nowrap; text-align: right">167.12</td>
-    <td style="white-space: nowrap; text-align: right">398.26x</td>
+    <td style="white-space: nowrap; text-align: right">2.41 K</td>
+    <td style="white-space: nowrap; text-align: right">26.58x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">discover endpoints through an in-process client</td>
-    <td style="white-space: nowrap; text-align: right">155.62</td>
-    <td style="white-space: nowrap; text-align: right">427.7x</td>
+    <td style="white-space: nowrap; text-align: right">1.19 K</td>
+    <td style="white-space: nowrap; text-align: right">53.8x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">admit native response frames</td>
+    <td style="white-space: nowrap; text-align: right">1.02 K</td>
+    <td style="white-space: nowrap; text-align: right">63.08x</td>
   </tr>
 
 </table>
@@ -281,19 +281,19 @@ Memory Usage
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">admit native response frames</td>
-    <td style="white-space: nowrap">3.35 MB</td>
-    <td>28.69x</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">normalize batch-read results</td>
-    <td style="white-space: nowrap">1.80 MB</td>
-    <td>15.39x</td>
+    <td style="white-space: nowrap">1.70 MB</td>
+    <td>14.55x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">discover endpoints through an in-process client</td>
-    <td style="white-space: nowrap">3.79 MB</td>
-    <td>32.42x</td>
+    <td style="white-space: nowrap">3.69 MB</td>
+    <td>31.55x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">admit native response frames</td>
+    <td style="white-space: nowrap">2.49 MB</td>
+    <td>21.28x</td>
   </tr>
 </table>
 
@@ -315,38 +315,38 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">build endpoint catalogue</td>
-    <td style="white-space: nowrap; text-align: right">632.83 K</td>
+    <td style="white-space: nowrap; text-align: right">565.59 K</td>
+    <td style="white-space: nowrap; text-align: right">1.77 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;508.89%</td>
     <td style="white-space: nowrap; text-align: right">1.58 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;361.30%</td>
-    <td style="white-space: nowrap; text-align: right">1.50 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">2.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.67 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">normalize batch-read results</td>
-    <td style="white-space: nowrap; text-align: right">14.43 K</td>
-    <td style="white-space: nowrap; text-align: right">69.31 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.88%</td>
-    <td style="white-space: nowrap; text-align: right">68.46 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">88.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">23.63 K</td>
+    <td style="white-space: nowrap; text-align: right">42.32 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;14.34%</td>
+    <td style="white-space: nowrap; text-align: right">40.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">59.25 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">discover endpoints through an in-process client</td>
-    <td style="white-space: nowrap; text-align: right">10.25 K</td>
-    <td style="white-space: nowrap; text-align: right">97.51 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.49%</td>
-    <td style="white-space: nowrap; text-align: right">95.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">125.70 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">14.17 K</td>
+    <td style="white-space: nowrap; text-align: right">70.55 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;70.35%</td>
+    <td style="white-space: nowrap; text-align: right">67.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">98.25 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">admit native response frames</td>
-    <td style="white-space: nowrap; text-align: right">4.13 K</td>
-    <td style="white-space: nowrap; text-align: right">241.95 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.01%</td>
-    <td style="white-space: nowrap; text-align: right">239.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">316.92 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">10.01 K</td>
+    <td style="white-space: nowrap; text-align: right">99.89 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;16.17%</td>
+    <td style="white-space: nowrap; text-align: right">95.25 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">152.22 &micro;s</td>
   </tr>
 
 </table>
@@ -361,26 +361,26 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">build endpoint catalogue</td>
-    <td style="white-space: nowrap;text-align: right">632.83 K</td>
+    <td style="white-space: nowrap;text-align: right">565.59 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">normalize batch-read results</td>
-    <td style="white-space: nowrap; text-align: right">14.43 K</td>
-    <td style="white-space: nowrap; text-align: right">43.86x</td>
+    <td style="white-space: nowrap; text-align: right">23.63 K</td>
+    <td style="white-space: nowrap; text-align: right">23.93x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">discover endpoints through an in-process client</td>
-    <td style="white-space: nowrap; text-align: right">10.25 K</td>
-    <td style="white-space: nowrap; text-align: right">61.71x</td>
+    <td style="white-space: nowrap; text-align: right">14.17 K</td>
+    <td style="white-space: nowrap; text-align: right">39.91x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">admit native response frames</td>
-    <td style="white-space: nowrap; text-align: right">4.13 K</td>
-    <td style="white-space: nowrap; text-align: right">153.11x</td>
+    <td style="white-space: nowrap; text-align: right">10.01 K</td>
+    <td style="white-space: nowrap; text-align: right">56.5x</td>
   </tr>
 
 </table>
@@ -402,17 +402,17 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">normalize batch-read results</td>
-    <td style="white-space: nowrap">188.45 KB</td>
-    <td>16.81x</td>
+    <td style="white-space: nowrap">189.88 KB</td>
+    <td>16.94x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">discover endpoints through an in-process client</td>
-    <td style="white-space: nowrap">342.76 KB</td>
-    <td>30.57x</td>
+    <td style="white-space: nowrap">344.91 KB</td>
+    <td>30.77x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">admit native response frames</td>
-    <td style="white-space: nowrap">403.55 KB</td>
-    <td>36.0x</td>
+    <td style="white-space: nowrap">300.09 KB</td>
+    <td>26.77x</td>
   </tr>
 </table>
