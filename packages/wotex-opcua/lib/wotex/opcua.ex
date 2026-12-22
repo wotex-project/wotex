@@ -1,25 +1,29 @@
 defmodule Wotex.OPCUA do
   @moduledoc """
-  Executes bounded OPC Unified Architecture operations through an explicit client.
+  Reads, writes and follows values on OPC UA servers.
 
-  `Wotex.OPCUA` is the package facade for connection lifecycle and native read,
-  write, browse, and call requests supported by the selected client.
-  `connect/1` returns a `Wotex.OPCUA.Session`, `send/2` validates and performs
-  one request, and `disconnect/1` releases the session resources.
-  `with_connection/2` calls the selected client cleanup function when the work
-  returns or raises. Custom clients must implement the timeout and resource
-  ownership guarantees required by `Wotex.OPCUA.Client`.
+  Open a session with `connect/1` and close it with `disconnect/1`, or let
+  `with_connection/2` do both. A session uses a `Wotex.OPCUA.Client`. The included one,
+  `Wotex.OPCUA.Open62541`, runs the protocol in a separate program that you build.
 
-  ## Execution boundary
+  | To | Call |
+  | --- | --- |
+  | Read | `send/2` with `type: :read` |
+  | Write | `send/2` with `type: :write` |
+  | Call a method | `send/2` with `type: :call` |
+  | List what a server offers | `send/2` with `type: :browse`, or `Wotex.OPCUA.Browse` |
+  | Follow a value | `subscribe/2`, `unsubscribe/2` |
+  | Check that a server answers | `health_check/2` |
 
-  The consumer selects a `Wotex.OPCUA.Client` and owns endpoint policy,
-  credentials, certificates, trust configuration, authorization, and
-  supervision. Loading this module opens no channel or Python process.
-  The explicitly selected native client can own a persistent Session with
-  Value data-change subscriptions. `profile/0` and `profile/1` return the
-  static Runtime binding profiles; they check no module, backend or peer.
-  A successful service result is protocol evidence only; it does not establish
-  canonical Property state, authorization, or a physical Action effect.
+  `Wotex.OPCUA.Transport` reads, writes and observes Properties for a ConsumedThing.
+
+  A successful result means that the server accepted the request, not that it had a
+  physical effect. Writes and calls are never repeated. If one fails with
+  `effect: :unknown`, read the current value before you try again.
+
+  Each request emits `[:wotex, :opcua, :request, :stop]`, and each new subscription
+  `[:wotex, :opcua, :subscription, :open]`, without values, addresses or credentials.
+  Loading the package starts nothing.
   """
 
   import Kernel, except: [send: 2]
@@ -75,7 +79,7 @@ defmodule Wotex.OPCUA do
 
   def profile(_), do: {:error, Error.new(:unsupported_profile)}
 
-  @doc "Reports the operations implemented by this library's validated client boundary."
+  @doc "Lists the operations and limits of this package."
   @spec capabilities() :: %{
           operations: [:read | :write | :browse | :call, ...],
           transport: :explicit_client,
@@ -104,7 +108,7 @@ defmodule Wotex.OPCUA do
       discovery_capable: false
     }
 
-  @doc "Opens the supplied client module; absent transport fails explicitly."
+  @doc "Opens a session with the module in `:client`. The other options belong to that client."
   @spec connect(term()) :: {:ok, Session.t()} | {:error, Error.t()}
   def connect(opts) when is_list(opts) do
     if Keyword.keyword?(opts), do: open(opts), else: {:error, Error.new(:invalid_options)}
@@ -112,7 +116,7 @@ defmodule Wotex.OPCUA do
 
   def connect(_), do: {:error, Error.new(:invalid_options)}
 
-  @doc "Validates and executes one operation without implicit retry."
+  @doc "Sends one request. A failed write or call is never repeated."
   @spec send(Session.t(), map()) :: {:ok, term()} | {:error, Error.t()}
   def send(%Session{} = session, %{type: type} = message) when type in @operations do
     with :ok <- validate(message) do
@@ -148,7 +152,7 @@ defmodule Wotex.OPCUA do
 
   def send(_, _), do: {:error, Error.new(:invalid_message)}
 
-  @doc "Releases the explicit handle; the client owns idempotent transport cleanup."
+  @doc "Closes the session."
   @spec disconnect(Session.t()) :: :ok | {:error, Error.t()}
   def disconnect(%Session{} = session) do
     case PortCall.invoke(session.client, :disconnect, [session.handle]) do
@@ -158,7 +162,7 @@ defmodule Wotex.OPCUA do
     end
   end
 
-  @doc "Runs work with guaranteed handle cleanup when the function returns or raises."
+  @doc "Opens a session, runs the function and closes the session, even if the function raises."
   @spec with_connection(keyword(), (Session.t() -> term())) :: term()
   def with_connection(opts, fun) when is_function(fun, 1) do
     with {:ok, session} <- connect(opts) do
@@ -170,16 +174,16 @@ defmodule Wotex.OPCUA do
     end
   end
 
-  @doc "Unsolicited receive requires a separately graduated subscription transport."
+  @doc "Always returns an error. Use `subscribe/2` to receive changes."
   @spec receive(term(), term()) :: {:error, Error.t()}
   def receive(_, _), do: {:error, Error.new(:not_supported)}
 
-  @doc "No fabricated liveness result is returned without a protocol probe."
+  @doc "Always returns an error, because checking a server needs a node. Use `health_check/2`."
   @spec health_check(term()) :: {:error, Error.t()}
   def health_check(_), do: {:error, Error.new(:probe_required)}
 
   @doc """
-  Probes service health with one concrete Read of `probe.node_id`.
+  Checks that the server answers by reading `probe.node_id`.
 
   The probe map contains exactly `node_id`. The result is `:ok` only after the
   selected client returns a successful Read; an open connection alone is not a
@@ -196,7 +200,7 @@ defmodule Wotex.OPCUA do
   def health_check(_, _), do: {:error, Error.new(:invalid_probe)}
 
   @doc """
-  Establishes one monitored data-change subscription through the selected client.
+  Follows one value and sends each change to `:receiver`.
 
   The request map requires `node_id` and accepts `receiver` (default caller),
   `publishing_interval_ms` (1000, 10..60000), `sampling_interval_ms`
@@ -235,7 +239,7 @@ defmodule Wotex.OPCUA do
 
   def subscribe(_, _), do: :not_supported
 
-  @doc "Cancels a subscription; a client without the optional callback returns `:not_supported`."
+  @doc "Ends a subscription. Returns `:not_supported` if the client has no subscriptions."
   @spec unsubscribe(term(), term()) :: :ok | {:error, Error.t()} | :not_supported
   def unsubscribe(%Session{client: client} = session, subscription) do
     cond do

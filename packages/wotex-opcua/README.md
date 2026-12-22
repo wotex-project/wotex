@@ -1,26 +1,24 @@
 # Wotex OPC UA
 
-**A bounded OPC UA client for W3C Web of Things consumers.**
+Read, write and follow values on OPC UA servers, such as PLCs and other industrial controllers.
 
 [![Hex.pm](https://img.shields.io/hexpm/v/wotex_opcua.svg)](https://hex.pm/packages/wotex_opcua)
 [![HexDocs](https://img.shields.io/badge/docs-hexdocs-blue.svg)](https://hexdocs.pm/wotex_opcua)
 [![CI](https://github.com/wotex-project/wotex/actions/workflows/ci.yml/badge.svg)](https://github.com/wotex-project/wotex/actions/workflows/ci.yml)
 [![License](https://img.shields.io/hexpm/l/wotex_opcua.svg)](https://github.com/wotex-project/wotex/blob/main/packages/wotex-opcua/LICENSE)
 
-[Installation](#installation) ·
-[Profile](#profile) ·
-[Quick start](#quick-start) ·
-[Ownership](#ownership-and-safety) ·
-[Native build](#native-build) ·
-[Development](#development)
+This package is an OPC UA client. It connects securely, reads and writes values, calls
+methods, lists what a server offers and follows changes. You can use it directly or
+through a Thing Description.
+
+The protocol is handled by open62541, a C library, in a separate program that you build
+once. If that program crashes, your Elixir application keeps running.
 
 ## Installation
 
 Wotex OPC UA 0.1 supports Elixir 1.18.4 with Erlang/OTP 27.3.4.18 through Elixir
 1.20.2 with Erlang/OTP 29.0.4, the minimum and current toolchain lanes in
 [`tooling/packages.yaml`](https://github.com/wotex-project/wotex/blob/main/tooling/packages.yaml).
-Add the package directly; Hex resolves `wotex` and `wotex_runtime` from its
-published dependency requirements.
 
 ```elixir
 def deps do
@@ -30,47 +28,134 @@ def deps do
 end
 ```
 
-## Profile
+Then build the program, on Linux (x86_64 or arm64) or a Mac with Apple silicon:
 
-The package implements an explicitly bounded OPC UA client profile through an
-owned open62541 C executable. Runtime operation does not use Python.
+```console
+mix wotex.opcua.native.build --workspace /absolute/workspace
+```
 
-The native client provides:
+The directory must be new, empty or from an earlier build. The build downloads fixed
+versions of open62541 and OpenSSL and checks them. It needs a C11 compiler, CMake 3.20 or
+later, make, Perl, Python 3 and curl 8.4 or later. Python is not needed afterwards.
 
-- persistent and one-shot secure Sessions;
-- typed Read, Write and Method Call operations;
-- numeric, string, GUID, opaque and namespace-URI NodeIds;
-- bounded typed Browse, BrowseNext, release and child collection;
-- monitored Value subscriptions with Publish acknowledgement, Republish,
-  sequence validation, queue bounds and terminal cleanup;
-- SignAndEncrypt with Basic256Sha256, Aes128_Sha256_RsaOaep or
-  Aes256_Sha256_RsaPss;
-- anonymous, username or certificate user tokens; and
-- static Runtime profiles for Property reads and writes, plus persistent
-  Property observation.
+The result, `wotex-native-build.json`, lists two programs with their SHA-256: the client
+and a guardian, which stops the client if your application dies.
 
-Typed values retain scalar/array/null distinctions, dimensions, full
-StatusCodes, exact signed 100 ns DateTime ticks, picosecond fields and opaque
-ExtensionObjects. The public one-shot mode preserves its documented successful
-Read, Write and Call shapes; failures keep the native error code, effect and
-Runtime class.
+## Connect
 
-The profile intentionally excludes History, PubSub, EventFilter subscriptions,
-redundant-server failover, reverse connect and certification. Runtime does not
-advertise Action/Call Forms or Events: Call and Browse remain explicit native
-APIs. Acknowledged writes and calls do not establish canonical application
-state.
+```elixir
+{:ok, session} =
+  Wotex.OPCUA.connect(
+    client: Wotex.OPCUA.Open62541,
+    executable: host.path,
+    executable_digest: host.sha256,
+    guardian: guardian.path,
+    guardian_digest: guardian.sha256,
+    endpoint: "opc.tcp://plc.example:4840",
+    security_policy: :basic256sha256,
+    security_mode: :sign_and_encrypt,
+    client_uri: "urn:example:client",
+    server_uri: "urn:example:plc",
+    certificate: "/etc/example-opcua/client.der",
+    private_key: "/etc/example-opcua/client.key.der",
+    server_certificate: "/etc/example-opcua/server.der",
+    trust_certificate: "/etc/example-opcua/ca.der",
+    crl: "/etc/example-opcua/ca.crl",
+    authentication: %{type: :anonymous}
+  )
+```
 
-The same-stack C peer exercises exact SDK and security behavior. An independent
-async-opcua Rust peer covers the complete policy/token and rejection matrices,
-Browse continuations, Cancel, monitored values, Republish, lifetime expiry,
-server loss, no-replay behavior and server-side resource counts. The
-[specification catalogue](../../docs/packages/wotex-opcua/specs/catalogue.yaml)
-maps every accepted contract to its executable owners.
+Connections are always signed and encrypted. You can log in anonymously, with a user name
+or with a certificate. The
+[secure profile](../../docs/packages/wotex-opcua/specs/WOP.04-software-contract.md) lists
+the security policies.
 
-## Quick start
+The session belongs to the process that opened it and closes when that process ends.
+Other processes can read, write and call through it. With `lifecycle: :oneshot`, each
+request opens and closes its own connection instead.
 
-Pure values and codecs need no native process:
+## Read, write and call
+
+OPC UA names everything with a node ID, such as `ns=2;s=temperature`:
+
+```elixir
+{:ok, %{"value" => %{"type" => "Double", "value" => 21.5}}} =
+  Wotex.OPCUA.send(session, %{type: :read, node_id: "ns=2;s=temperature"})
+
+{:ok, %{"status" => 0}} =
+  Wotex.OPCUA.send(session, %{
+    type: :write,
+    node_id: "ns=2;s=setpoint",
+    value: %{type: "Double", value: 22.0}
+  })
+
+{:ok, %{"outputs" => [%{"value" => 4.5}]}} =
+  Wotex.OPCUA.send(session, %{
+    type: :call,
+    node_id: "ns=2;s=add",
+    value: %{
+      object_id: "ns=0;i=85",
+      arguments: [%{type: "Double", value: 1.25}, %{type: "Double", value: 3.25}]
+    }
+  })
+```
+
+Always give the type of a value that you write. The package does not guess it, because
+`22` could be any of ten number types.
+
+Status 0 means that the server accepted the request, not that a machine moved. If a write
+or call fails with `effect: :unknown`, it may have been carried out. Read the current
+value before you try again; the package never repeats it for you.
+
+## See what a server offers
+
+```elixir
+{:ok, children} = Wotex.OPCUA.send(session, %{type: :browse, node_id: "ns=0;i=85"})
+```
+
+`ns=0;i=85` is the Objects folder, where most servers keep their data.
+`Wotex.OPCUA.Browse.references/3` also returns names and types, page by page.
+
+## Follow a value
+
+```elixir
+{:ok, subscription} =
+  Wotex.OPCUA.subscribe(session, %{
+    node_id: "ns=2;s=temperature",
+    publishing_interval_ms: 1000,
+    sampling_interval_ms: 1000
+  })
+
+reference = subscription.reference
+
+receive do
+  {:wotex_opcua, ^reference, {:ok, data_value, _metadata}} -> data_value
+  {:wotex_opcua, ^reference, {:error, error}} -> error
+end
+
+:ok = Wotex.OPCUA.unsubscribe(session, subscription)
+:ok = Wotex.OPCUA.disconnect(session)
+```
+
+An error is always the last message. If the connection is lost, every subscription and
+waiting request fails. Connect again and subscribe again; nothing is restored for you.
+
+## Use a Thing Description
+
+`Wotex.OPCUA.Transport` connects the package to `wotex_runtime`:
+
+| Profile | Supports |
+| --- | --- |
+| `Wotex.OPCUA.profile()` | Reading and writing Properties, with a connection for each |
+| `Wotex.OPCUA.profile(:session)` | The same plus observing Properties |
+
+The endpoint in the Form must match the one you configured. Forms must not contain
+`contentType`, because values are OPC UA values, not JSON. Method calls and browsing are
+only available directly, not as Actions.
+
+## Work with values alone
+
+These functions need no program and no server:
 
 ```elixir
 {:ok, node} = Wotex.OPCUA.Address.new("ns=2;s=temperature")
@@ -78,83 +163,10 @@ Pure values and codecs need no native process:
 {:ok, ^node, <<>>} = Wotex.OPCUA.Binary.decode_node_id(bytes)
 ```
 
-The native client takes an explicit executable and digest, endpoint,
-application identity, trust material, CRL, security policy and user-token mode.
-Credential files are validated and copied into bounded request data before the
-Session opens. Consumers own those paths and the process supervision around the
-client.
+## Not supported
 
-For WoT consumers, `Wotex.OPCUA.profile/0` returns the one-shot Property
-profile. `Wotex.OPCUA.profile(:session)` returns the persistent read, write and
-observe profile. Both accept only `opc.tcp` Forms without `contentType`; this is
-a native protocol value boundary, not a JSON or XML serializer.
-
-## Ownership and safety
-
-This is an ordinary Mix library. Loading it starts no application process,
-opens no connection and reads no runtime file. Long-lived work starts only from
-an explicit call or child specification.
-
-Each native Session owns its guardian, SDK process, requests, continuations,
-subscriptions and timers. Admission, network work and conversion share one
-deadline. Session loss is terminal: outstanding work and subscriptions fail,
-owned resources close and a replacement server requires an explicit new
-connection. Writes and calls are never replayed automatically.
-
-Errors are `%Wotex.OPCUA.Error{}` values with a finite code, field, effect,
-retryability and Runtime class. Unknown-effect mutations are non-retryable.
-Telemetry contains bounded operation/result/status dimensions, never
-credentials, endpoint strings, values or arbitrary exception text.
-
-Unknown Form extensions survive mapping but do not become executable options.
-The endpoint selected by Runtime must match the configured native target. The
-consumer supplies routing policy, credentials, supervision and canonical
-Property truth.
-
-## Native build
-
-Build the pinned open62541 1.5.10 and OpenSSL 3.5.10 helper in a new, empty or
-previously verified absolute workspace:
-
-```console
-mix wotex.native.build --package wotex-opcua --workspace /absolute/workspace
-```
-
-Inside the package, `mix wotex.opcua.native.build` and
-`mix wotex.native.build` are equivalent. The task verifies source archives,
-applies digest-checked SDK patches, builds static libraries and both native
-executables, runs CTest and writes `wotex-native-build.json`. Reuse verifies the
-entire receipt and every admitted artifact again.
-
-The build needs network access, a C11 compiler, CMake 3.20 or later with CTest,
-make, Perl, Python 3 for the upstream SDK generator, `ar`, `ranlib`, `ld` and
-curl 8.4 or later. Supported build cohorts are Linux x86_64/aarch64 and macOS
-arm64. Python is a build and isolated-audit tool only; neither the package nor
-its repository-owned peers use it at runtime.
-
-## Software evidence
-
-The explicit software lane builds the native helper, same-stack C peer,
-independent Rust peer, sanitizer tree and hash-locked audit environment:
-
-```console
-mix pkg wotex-opcua wotex.software.build --workspace /absolute/software
-mix pkg wotex-opcua wotex.software.run \
-  --workspace /absolute/software \
-  --core-archive /absolute/wotex-0.1.0.tar \
-  --runtime-archive /absolute/wotex_runtime-0.1.0.tar
-```
-
-The run verifies the build manifest, starts both peers, runs the interop and
-software suites, ordinary and sanitizer CTest, Mix/Hex/Cargo/pip/native-source
-audits, lifecycle stress and the exact-archive consumer. The consumer unpacks
-exact core, Runtime and OPC UA candidates, builds the native helper from the
-dependency, performs six secure public operations and proves that no Python,
-shell or native helper remains.
-
-These lanes do not publish anything or claim registry adoption. Current
-platform evidence and refresh steps live in the
-[qualification runbook](../../docs/packages/wotex-opcua/plans/qualification.md).
+History, PubSub, event subscriptions, switching to a redundant server and reverse connect.
+The package is not certified by the OPC Foundation.
 
 ## Development
 
@@ -163,31 +175,22 @@ Run commands from the repository root:
 ```console
 mix pkg wotex-opcua test test/wotex/opcua/value_test.exs
 mix check.fast --package wotex-opcua
+mix pkg wotex-opcua check --no-retry
 mix native.lint --package wotex-opcua
 ```
 
-The ordinary test run excludes `interop`, `software`, `hardware` and
-`native_build`. It needs `cc` because focused host and native-contract tests
-compile first-party C fixtures. Native source changes also run the package's
-native lint command; the full package gate adds clang-tidy, native CTest,
-Dialyzer, docs, audits, the fresh native build, Hex archive inspection and the
-Application-free check.
+The ordinary tests need a C compiler (`cc`) but no server.
 
-Use `mix pkg wotex-opcua check --no-retry` only for the complete package gate.
-The explicit software runner is intentionally separate because it downloads and
-builds the pinned SDKs and peers.
-
-The detailed contracts are:
-
-- [implemented profile](../../docs/packages/wotex-opcua/specs/WOP.03-implemented-profile.md)
-- [secure software profile](../../docs/packages/wotex-opcua/specs/WOP.04-software-contract.md)
-- [standalone client and preservation](../../docs/packages/wotex-opcua/specs/WOP.05-standalone-client-and-preservation.md)
-- [Wotex integration](../../docs/packages/wotex-opcua/specs/WOP.06-wotex-integration.md)
-- [native executable](../../docs/packages/wotex-opcua/specs/WOP.07-native-executable.md)
-- [executable evidence](../../docs/packages/wotex-opcua/provenance/executable-evidence.md)
+| Read | For |
+| --- | --- |
+| [Implemented profile](../../docs/packages/wotex-opcua/specs/WOP.03-implemented-profile.md) | What works, in detail |
+| [Client](../../docs/packages/wotex-opcua/specs/WOP.05-standalone-client-and-preservation.md) | Requests, results and errors |
+| [Thing Descriptions](../../docs/packages/wotex-opcua/specs/WOP.06-wotex-integration.md) | Forms and profiles |
+| [Native program](../../docs/packages/wotex-opcua/specs/WOP.07-native-executable.md) | How it is built and controlled |
+| [Security](../../docs/packages/wotex-opcua/security.md) | Certificates, keys and trust |
+| [Qualification](../../docs/packages/wotex-opcua/plans/qualification.md) | Testing with real server software |
+| [Evidence](../../docs/packages/wotex-opcua/provenance/executable-evidence.md) | What was tested, and where |
 
 ## License
 
-Wotex OPC UA is released under Apache-2.0. See
-[LICENSE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-opcua/LICENSE)
-and [NOTICE](https://github.com/wotex-project/wotex/blob/main/packages/wotex-opcua/NOTICE).
+[Apache-2.0](https://github.com/wotex-project/wotex/blob/main/packages/wotex-opcua/LICENSE)

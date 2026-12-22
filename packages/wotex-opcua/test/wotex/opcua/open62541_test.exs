@@ -250,6 +250,46 @@ defmodule Wotex.OPCUA.Open62541Test do
     assert :ok = Open62541.disconnect(handle)
   end
 
+  test "the README examples connect, read, write, call, browse and follow", context do
+    options = fixture(context, "readme")
+    files = [:certificate, :private_key, :server_certificate, :trust_certificate, :crl]
+    names = ~w(client.der client.key.der server.der ca.der ca.crl)
+
+    [connect, requests, browse, follow, values] = readme_examples()
+
+    services =
+      for {field, name} <- Enum.zip(files, names),
+          reduce: Enum.join([connect, requests, browse, values], "\n") do
+        code -> String.replace(code, "/etc/example-opcua/#{name}\"", options[field] <> "\"")
+      end
+
+    {_, binding} =
+      Code.eval_string(services,
+        host: %{path: options[:executable], sha256: options[:executable_digest]},
+        guardian: %{path: options[:guardian], sha256: options[:guardian_digest]}
+      )
+
+    assert binding[:children] == ["ns=1;s=value"]
+    assert :ok = Wotex.OPCUA.disconnect(binding[:session])
+
+    # The fixture program has no subscriptions, so a test client accepts this
+    # one and the test sends its first report.
+    {:ok, session} =
+      Wotex.OPCUA.connect(client: Wotex.OPCUA.TestStreamClient, test: self(), timeout: 1000)
+
+    {_, binding} =
+      follow
+      |> String.replace(
+        ~r/^receive/m,
+        "send(self(), {:wotex_opcua, reference, {:ok, %{}, %{}}})\nfollowed = receive"
+      )
+      |> Code.eval_string(session: session)
+
+    assert binding[:followed] == %{}
+    assert_received {:stream_unsubscribed, _}
+    assert_received {:stream_disconnected, _}
+  end
+
   test "WOP-S01 persistent identity-bearing values use exact native envelopes", context do
     options = fixture(context, "identity", "session_identity_values")
     assert {:ok, handle} = Open62541.connect(options)
@@ -875,6 +915,15 @@ defmodule Wotex.OPCUA.Open62541Test do
 
     assert {:error, %Error{}} =
              Open62541.request(oneshot, %{type: :read, node_id: "ns=2;s=value"}, 2000)
+  end
+
+  defp readme_examples do
+    readme = Path.expand("../../../README.md", __DIR__)
+
+    ~r/```elixir\n(.*?)```/s
+    |> Regex.scan(File.read!(readme), capture: :all_but_first)
+    |> List.flatten()
+    |> Enum.reject(&(&1 =~ "def deps"))
   end
 
   defp fixture(context, name, mode \\ "session_services") do
