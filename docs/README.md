@@ -385,6 +385,7 @@ be unknown.
 [implemented profile](packages/wotex-matter/specs/WMA.03-implemented-profile.md) ·
 [native backend](packages/wotex-matter/specs/WMA.08-native-backend.md) ·
 [security](packages/wotex-matter/security.md) ·
+[builds and test lanes](packages/wotex-matter/test-lanes.md) ·
 [evidence](packages/wotex-matter/provenance/executable-evidence.md) ·
 [completion plan](packages/wotex-matter/plans/software-implementation.md)
 

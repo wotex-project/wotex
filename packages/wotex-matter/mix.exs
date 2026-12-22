@@ -130,6 +130,7 @@ defmodule WotexMatter.MixProject do
         [
           "README.md",
           "CHANGELOG.md",
+          "../../docs/packages/wotex-matter/test-lanes.md",
           "../../docs/packages/wotex-matter/security.md"
         ] ++
           Path.wildcard("../../docs/packages/wotex-matter/{specs,plans,provenance}/*.md") ++

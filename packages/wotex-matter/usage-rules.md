@@ -1,33 +1,50 @@
 # Wotex Matter usage rules
 
-These rules describe the controller and finite exposed bridge profile under
-the completed Matter specification and delivery contract.
-The package catalogue records implementation status separately.
+Rules for code that calls this package. They cover the whole specification; the
+[catalogue](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-matter/specs/catalogue.yaml)
+says which parts are implemented.
 
-- Start the first-party native controller only with explicit executable,
-  fabric, node, trust, credential and controller-storage configuration. The
-  package ships no controller binary and starts none on dependency load.
-  When setting the local UDP `listen_port`, reserve a distinct port in
-  1 through 65535 for each live controller. Omission keeps SDK allocation.
-- Use typed endpoint, cluster, attribute, Event and command paths. Do not infer
-  topology from display labels; obtain bounded topology from descriptor reads.
-- Use the specified attribute read/write, command invoke, batch path read,
-  Event read and endpoint-discovery operations with exact per-path results.
-- Keep commissioning and commissioning-window operations separate from Form
-  execution. Redact onboarding material and never commission as a side effect
-  of a failed interaction.
-- Supervise attribute and Event subscriptions. Resubscription is opt-in, and
-  continuity plus persisted controller state remain consumer-owned.
-- Treat commissioning, writes and commands as non-idempotent unless stronger
-  device evidence exists. A successful Matter status is not proof of physical
-  effect or authority for another operation.
-- Give the bridge its own owner, pinned executable, private configuration,
-  credentials, store and network ports. Qualify the clocks and minimum rate
-  for each deployment. Preserve endpoint identities and retire removed IDs.
-- Export only approved Things. Reject self-discovery and cyclic routes
-  through other bridges. Authorize each principal, fabric, path and operation
-  before ExposedThing dispatch. Reassess authority after recommissioning.
-- Submit approved observations explicitly from the connection owner and
-  check their receipts. Never feed reports back into commands. If a
-  submitted mutation loses its channel, keep the outcome unknown and
-  reconcile with fresh evidence before authorizing another operation.
+## Controller
+
+- Build the controller program yourself and pass its path and SHA-256. The package
+  contains no program and starts none when it is loaded.
+- Keep the storage directory. Create it once, then open it with
+  `storage_mode: :open_existing`.
+- Give each running controller its own `listen_port` from 1 to 65535, or leave it out and
+  let the SDK choose.
+
+## Reading and writing
+
+- Address attributes, commands and events by number. Do not guess a device's structure
+  from its name; use `discover_endpoints/3`.
+- Check the result of each path in a batch. Some can fail while others succeed.
+- Do not repeat a failed write or command automatically. With `effect: :unknown`, read
+  the current state first.
+- Status 0 means that the device accepted the request, not that it had a physical effect
+  or that anything else is allowed.
+
+## Adding devices
+
+- Add a device only when a person or your own rules ask for it, never as a reaction to a
+  failed read or write.
+- Treat PINs, pairing codes and QR codes as passwords.
+
+## Subscriptions
+
+- Supervise the receiving process.
+- Resubscribing is off unless you ask for it. Changes during an interruption are lost.
+
+## Bridge
+
+- Give the bridge its own owner, program, private configuration, credentials, storage and
+  ports.
+- Check the clocks and the minimum clock rate for each place where you run it.
+- Keep endpoint numbers across restarts, and never reuse the number of a removed Thing.
+- Offer only Things that you approved. Leave out the bridge itself and routes that return
+  to it through another bridge.
+- Check the caller, fabric, path and operation before you run a request. Check again
+  after the bridge joins a new fabric.
+- Report values from the process that owns the connection and check the receipts. Never
+  turn a report into a command.
+- If the connection is lost during a change, treat the result as unknown and read the
+  current state before you allow another change.

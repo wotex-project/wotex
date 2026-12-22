@@ -1,23 +1,29 @@
 defmodule Wotex.Matter do
   @moduledoc """
-  Executes bounded Matter operations through an explicitly selected client.
+  Controls Matter devices: add them, read and write attributes, send commands, follow changes.
 
-  `Wotex.Matter` is the package facade for connection lifecycle and native
-  read, write, invoke, commissioning, and batch-read requests. `connect/1` returns a
-  `Wotex.Matter.Session`, `send/2` validates and performs one concrete request,
-  and `read_paths/3` preserves each concrete batch result. `disconnect/1`
-  releases only the resources represented by that session. `with_connection/2`
-  provides deterministic cleanup around the same API.
+  Open a session with `connect/1` and close it with `disconnect/1`, or let
+  `with_connection/2` do both. A session uses a `Wotex.Matter.Client`. The included one,
+  `Wotex.Matter.Native`, runs the Matter SDK in a separate program that you build.
 
-  ## Execution boundary
+  | To | Call |
+  | --- | --- |
+  | Add a device | `commission_on_network/2` |
+  | Let another controller add it | `open_commissioning_window/2` |
+  | List the parts of a device | `discover_endpoints/3` |
+  | Read | `read_attribute/3`, `read_paths/3`, `read_events/3` |
+  | Change something | `write_attribute/4`, `invoke_command/4` |
+  | Follow changes | `subscribe/2`, `unsubscribe/2` |
 
-  The consumer selects a `Wotex.Matter.Client` and owns commissioning policy,
-  fabric storage, trust configuration, credentials, authorization, routing,
-  and supervision. Loading the module starts no controller or Python process.
-  Native subscriptions are explicitly established and receiver-owned. A successful
-  interaction is protocol evidence for the addressed path; it does not
-  establish canonical Property state, authorization, or a certified physical
-  effect.
+  `Wotex.Matter.Transport` does the same for a ConsumedThing, and
+  `Wotex.Matter.Bridge.Connection` offers your Things to other controllers.
+
+  A successful result means that the device accepted the request, not that it had a
+  physical effect. Writes and commands are never repeated. If one fails with
+  `effect: :unknown`, read the current state before you try again.
+
+  Each request emits `[:wotex, :matter, :request, :stop]` with its duration and status,
+  without values or credentials. Loading the package starts nothing.
   """
 
   import Kernel, except: [send: 2]
@@ -37,7 +43,7 @@ defmodule Wotex.Matter do
   ]
   @send_operations [:read, :write, :invoke, :read_paths]
 
-  @doc "Reports the operations implemented by this library's validated client boundary."
+  @doc "Lists the operations and limits of this package."
   @spec capabilities() :: %{
           operations: [
             :read
@@ -77,14 +83,14 @@ defmodule Wotex.Matter do
       discovery_capable: true
     }
 
-  @doc "Returns the baseline one-shot Wotex Runtime binding profile."
+  @doc "Returns the `:oneshot` Runtime profile: reading, writing and Actions."
   @spec profile() :: Wotex.Runtime.BindingProfile.t()
   def profile do
     {:ok, profile} = profile(:oneshot)
     profile
   end
 
-  @doc "Returns an explicitly selected implemented Wotex Runtime binding profile."
+  @doc "Returns a Runtime profile. `:controller` adds observing and Events to `:oneshot`."
   @spec profile(:oneshot | :controller) ::
           {:ok, Wotex.Runtime.BindingProfile.t()} | {:error, Error.t()}
   def profile(mode) when mode in [:oneshot, :controller] do
@@ -123,7 +129,7 @@ defmodule Wotex.Matter do
 
   def profile(_), do: {:error, Error.new(:unsupported_profile)}
 
-  @doc "Opens the supplied client module; absent transport fails explicitly."
+  @doc "Opens a session with the module in `:client`. The other options belong to that client."
   @spec connect(term()) :: {:ok, Session.t()} | {:error, Error.t()}
   def connect(opts) when is_list(opts) do
     if Keyword.keyword?(opts), do: open(opts), else: {:error, Error.new(:invalid_options)}
@@ -131,7 +137,7 @@ defmodule Wotex.Matter do
 
   def connect(_), do: {:error, Error.new(:invalid_options)}
 
-  @doc "Validates and executes one operation without implicit retry."
+  @doc "Sends one request as a map. The named functions below are easier to use."
   @spec send(Session.t(), map()) :: {:ok, term()} | {:error, Error.t()}
   def send(%Session{} = session, %{type: type} = message) when type in @send_operations do
     with :ok <- validate(message) do
@@ -159,7 +165,7 @@ defmodule Wotex.Matter do
 
   def send(_, _), do: {:error, Error.new(:invalid_message)}
 
-  @doc "Reads one bounded batch and preserves every concrete per-path result."
+  @doc "Reads several attributes. Each has its own result or error, in the order you asked."
   @spec read_paths(Session.t(), [ReadPath.t() | map()], keyword()) ::
           {:ok, [map()]} | {:error, Error.t()}
   def read_paths(session, paths, options \\ [])
@@ -188,38 +194,38 @@ defmodule Wotex.Matter do
 
   def read_paths(_, _, _), do: {:error, Error.new(:invalid_message)}
 
-  @doc "Reads one admitted concrete attribute through its generated-schema descriptor."
+  @doc "Reads one attribute."
   @spec read_attribute(Session.t(), term(), keyword()) ::
           {:ok, AttributeReport.t()} | {:error, Error.t()}
   def read_attribute(session, address, options \\ []),
     do: Standalone.read_attribute(session, address, options)
 
-  @doc "Writes one admitted concrete attribute without automatic retry or readback."
+  @doc "Writes one attribute. It is not repeated or read back."
   @spec write_attribute(Session.t(), term(), term(), keyword()) ::
           {:ok, map()} | {:error, Error.t()}
   def write_attribute(session, address, value, options \\ []),
     do: Standalone.write_attribute(session, address, value, options)
 
-  @doc "Invokes one admitted concrete command without automatic replay."
+  @doc "Sends one command. It is never repeated."
   @spec invoke_command(Session.t(), term(), term(), keyword()) ::
           {:ok, map()} | {:error, Error.t()}
   def invoke_command(session, address, value, options \\ []),
     do: Standalone.invoke_command(session, address, value, options)
 
-  @doc "Reads concrete event paths while preserving native event identity and per-path status."
+  @doc "Reads stored events. Each path has its own result and each event keeps its number."
   @spec read_events(Session.t(), list(), keyword()) ::
           {:ok, [%{path: term(), result: {:ok, EventReport.t()} | {:error, Error.t()}}]}
           | {:error, Error.t()}
   def read_events(session, paths, options \\ []),
     do: Standalone.read_events(session, paths, options)
 
-  @doc "Builds a bounded non-atomic endpoint catalogue from concrete Descriptor reads."
+  @doc "Lists the endpoints of a device. It takes several reads, so a change in between can show."
   @spec discover_endpoints(Session.t(), term(), keyword()) ::
           {:ok, EndpointCatalogue.t()} | {:error, Error.t()}
   def discover_endpoints(session, node, options \\ []),
     do: Standalone.discover_endpoints(session, node, options)
 
-  @doc "Releases the explicit handle; the client owns idempotent transport cleanup."
+  @doc "Closes the session."
   @spec disconnect(Session.t()) :: :ok | {:error, Error.t()}
   def disconnect(%Session{} = session) do
     case PortCall.invoke(session.client, :disconnect, [session.handle]) do
@@ -229,7 +235,7 @@ defmodule Wotex.Matter do
     end
   end
 
-  @doc "Runs work with guaranteed handle cleanup when the function returns or raises."
+  @doc "Opens a session, runs the function and closes the session, even if the function raises."
   @spec with_connection(keyword(), (Session.t() -> term())) :: term()
   def with_connection(opts, fun) when is_function(fun, 1) do
     with {:ok, session} <- connect(opts) do
@@ -241,39 +247,39 @@ defmodule Wotex.Matter do
     end
   end
 
-  @doc "Unsolicited receive requires a separately graduated subscription transport."
+  @doc "Always returns an error. Use `subscribe/2` to receive changes."
   @spec receive(term(), term()) :: {:error, Error.t()}
   def receive(_, _), do: {:error, Error.new(:not_supported)}
 
-  @doc "No fabricated liveness result is returned without a protocol probe."
+  @doc "Always returns an error, because checking a device needs an address. Use `health_check/2`."
   @spec health_check(term()) :: {:error, Error.t()}
   def health_check(_), do: {:error, Error.new(:probe_required)}
 
-  @doc "Performs a concrete attribute read as an explicit peer health probe."
+  @doc "Checks that a device answers by reading the attribute you name."
   @spec health_check(Session.t(), term()) ::
           {:ok, AttributeReport.t()} | {:error, Error.t()}
   def health_check(%Session{} = session, address), do: read_attribute(session, address)
 
   def health_check(_, _), do: {:error, Error.new(:invalid_message)}
 
-  @doc "Establishes a bounded attribute or event subscription for an explicit receiver."
+  @doc "Follows attributes or events and sends each report to `:receiver`."
   @spec subscribe(Session.t(), map()) ::
           {:ok, Wotex.Matter.Subscription.t()} | {:error, Error.t()}
   def subscribe(session, request), do: Standalone.subscribe(session, request)
 
-  @doc "Cancels a subscription through the session and client that created it."
+  @doc "Ends a subscription. Use the session that created it."
   @spec unsubscribe(Session.t(), Wotex.Matter.Subscription.t()) ::
           :ok | {:error, Error.t()}
   def unsubscribe(session, subscription), do: Standalone.unsubscribe(session, subscription)
 
-  @doc "Commissions one on-network node after SDK attestation and a confirming CASE probe."
+  @doc "Adds a device on the network, after checking its certificate and connecting to it securely."
   @spec commission_on_network(Session.t(), map()) ::
           {:ok, %{node_id: pos_integer(), fabric_id: pos_integer(), case: :established}}
           | {:error, Error.t()}
   def commission_on_network(session, request),
     do: Standalone.commission_on_network(session, request)
 
-  @doc "Opens an enhanced commissioning window and returns redacted secret onboarding material."
+  @doc "Lets another controller add the device for a while. The returned codes are secret."
   @spec open_commissioning_window(Session.t(), map()) ::
           {:ok, OnboardingMaterial.t()} | {:error, Error.t()}
   def open_commissioning_window(session, request),
