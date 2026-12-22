@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.Wotex.Modbus.Software.Build do
-  @shortdoc "Builds the explicitly owned Modbus software peer"
+  @shortdoc "Builds the Modbus test device"
   @moduledoc """
   Builds the Modbus test device.
 

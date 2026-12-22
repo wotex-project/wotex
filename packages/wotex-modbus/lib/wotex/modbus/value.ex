@@ -20,7 +20,7 @@ defmodule Wotex.Modbus.Value do
   @widths %{uint16: 1, int16: 1, uint32: 2, int32: 2, uint64: 4, int64: 4, float32: 2, float64: 4}
   @type kind :: :uint16 | :int16 | :uint32 | :int32 | :uint64 | :int64 | :float32 | :float64
 
-  @doc "Decodes exact-width registers; rejects non-finite IEEE754 values."
+  @doc "Converts registers to a number. Infinite and `NaN` are errors."
   @spec decode(term(), kind(), keyword()) :: {:ok, number()} | {:error, Error.t()}
   def decode(registers, kind, opts \\ []) do
     with {:ok, width} <- width(kind),

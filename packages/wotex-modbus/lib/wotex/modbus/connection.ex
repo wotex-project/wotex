@@ -37,7 +37,9 @@ defmodule Wotex.Modbus.Connection do
     end
   end
 
-  @doc "Executes a validated command with a finite deadline including queue time."
+  @doc """
+  Sends one command and waits for the answer. The timeout includes waiting for other commands.
+  """
   @spec request(pid(), Command.t(), pos_integer()) :: {:ok, term()} | {:error, Error.t()}
   def request(pid, %Command{} = command, timeout)
       when is_pid(pid) and is_integer(timeout) and timeout in 1..60_000 do
@@ -113,7 +115,7 @@ defmodule Wotex.Modbus.Connection do
     end
   end
 
-  @doc "Validates explicit connection options without opening a socket."
+  @doc "Checks the options. Nothing is opened."
   @spec config(term()) :: {:ok, map()} | {:error, Error.t()}
   def config(opts) when is_list(opts) do
     if admitted_options?(opts),

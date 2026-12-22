@@ -47,7 +47,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
     %{id: __MODULE__, start: {__MODULE__, :start_link, [config]}, restart: :temporary}
   end
 
-  @doc "Validates explicit configuration and begins opening without waiting for ready."
+  @doc "Checks the options and starts to open the program. It does not wait until it is ready."
   @spec start_link(term()) :: GenServer.on_start()
   def start_link(value) do
     with {:ok, config} <- Configuration.new(value),
@@ -56,11 +56,11 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
     end
   end
 
-  @doc "Admits one startup waiter and returns only after ready or bounded terminal cleanup."
+  @doc "Waits until the program is ready, or has failed and is cleaned up."
   @spec await_ready(term()) :: :ok | {:error, Error.t()}
   def await_ready(pid), do: control(pid, :await_ready)
 
-  @doc "Drains the generation and waits for the driver's bounded cleanup result."
+  @doc "Stops the program and waits until everything is cleaned up."
   @spec stop(term()) :: :ok | {:error, Error.t()}
   def stop(pid), do: control(pid, :stop)
 
@@ -71,7 +71,7 @@ defmodule Wotex.Modbus.RegisterCodec.Host do
     end
   end
 
-  @doc "Executes one admitted exchange on an already-started owner; configuration is its pid."
+  @doc "Converts one set of registers. The configuration is the pid of the host."
   @impl Wotex.Runtime.Codec.Executor
   @spec decode(term(), term(), term(), term()) :: {:ok, Result.t()} | {:error, Error.t()}
   def decode(input, metadata, call, pid) do

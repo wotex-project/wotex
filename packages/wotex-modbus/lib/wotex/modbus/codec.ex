@@ -21,7 +21,7 @@ defmodule Wotex.Modbus.Codec do
 
   @type frame :: %{transaction_id: 0..65_535, unit_id: 0..255, pdu: binary()}
 
-  @doc "Encodes a validated command as an ADU with an explicit Transaction Identifier."
+  @doc "Converts a command to bytes, with this transaction number."
   @spec encode(Command.t(), term()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(%Command{} = command, transaction_id)
       when is_integer(transaction_id) and transaction_id in 0..65_535 do
@@ -34,7 +34,7 @@ defmodule Wotex.Modbus.Codec do
 
   def encode(_, _), do: {:error, Error.new(:invalid_command)}
 
-  @doc "Decodes one bounded ADU; returns remaining bytes without consuming another frame."
+  @doc "Reads one message and returns it with the rest of the bytes."
   @spec decode(term()) :: {:ok, frame(), binary()} | :more | {:error, Error.t()}
   def decode(data) when is_binary(data) and byte_size(data) < 6, do: :more
 

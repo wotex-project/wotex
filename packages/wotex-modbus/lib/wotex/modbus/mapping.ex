@@ -38,7 +38,7 @@ defmodule Wotex.Modbus.Mapping do
     invokeaction: "invokeaction"
   }
 
-  @doc "Maps a Form and selected operation; `base:` resolves relative hrefs explicitly."
+  @doc "Turns a Form into a command. For a relative address, give `base:`."
   @spec command(Form.t() | map(), atom(), term(), keyword()) :: {:ok, map()} | {:error, term()}
   def command(form, operation, input \\ nil, opts \\ [])
 
@@ -54,7 +54,7 @@ defmodule Wotex.Modbus.Mapping do
 
   def command(_, _, _, _), do: {:error, Error.new(:invalid_form)}
 
-  @doc "Converts a read payload according to the mapped explicit scalar type."
+  @doc "Converts the registers to the type in the Form."
   @spec decode(map(), term()) :: {:ok, term()} | {:error, Error.t()}
   def decode(%{value_type: nil}, value), do: {:ok, value}
   def decode(_, :written), do: {:ok, :written}

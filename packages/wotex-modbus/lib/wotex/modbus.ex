@@ -35,7 +35,7 @@ defmodule Wotex.Modbus do
     profile
   end
 
-  @doc "Selects an explicitly supported Runtime mode without opening a connection."
+  @doc "Returns the profile for a ConsumedThing. Nothing is opened."
   @spec profile(term()) :: {:ok, Wotex.Runtime.BindingProfile.t()} | {:error, Error.t()}
   def profile(:tcp), do: {:ok, profile()}
   def profile(_), do: {:error, Error.new(:unsupported_profile)}

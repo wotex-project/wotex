@@ -1,5 +1,5 @@
 defmodule Mix.Tasks.Wotex.Modbus.Software.Run do
-  @shortdoc "Runs the owned Modbus software fixture and records evidence"
+  @shortdoc "Runs the tests with the Modbus test device"
   @moduledoc """
   Runs the tests with the Modbus test device.
 

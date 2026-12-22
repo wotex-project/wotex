@@ -44,7 +44,7 @@ defmodule Wotex.Modbus.RegisterCodec.Driver do
           | :codec_unavailable
           | :overloaded
           | :cleanup_unconfirmed
-  @typedoc "Exact admitted references and the independently owned local driver actor."
+  @typedoc "What this driver runs, and its process."
   @type profile :: %{
           pid: pid(),
           artifact: map(),
@@ -56,7 +56,7 @@ defmodule Wotex.Modbus.RegisterCodec.Driver do
 
   @doc "Pure declaration of the already-started actor and exact deployment/enforcement."
   @callback profile(term()) :: {:ok, profile()} | {:error, :enforcement_unavailable}
-  @doc "Claims custody, reverifies immutable deployment and asynchronously opens this channel."
+  @doc "Checks the program and starts it. The result comes later as a message."
   @callback open(pid(), pid(), reference(), Plan.t(), limits(), term()) ::
               :ok | {:error, failure()}
   @doc "Submits bounded bytes for this channel without blocking, retry or replacement."

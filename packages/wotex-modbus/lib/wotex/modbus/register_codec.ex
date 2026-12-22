@@ -18,7 +18,7 @@ defmodule Wotex.Modbus.RegisterCodec do
   @schema_sha256 :crypto.hash(:sha256, File.read!(@schema_path)) |> Base.encode16(case: :lower)
   @fields ~w(registers byte_order word_order scale signed)
 
-  @doc "Returns the exact immutable register-decimal contract reference."
+  @doc "Returns the reference to the format of the numbers."
   @spec contract() :: %{required(String.t()) => String.t()}
   def contract,
     do: %{
@@ -27,12 +27,12 @@ defmodule Wotex.Modbus.RegisterCodec do
       "sha256" => @contract_sha256
     }
 
-  @doc "Returns the exact immutable configuration schema reference."
+  @doc "Returns the reference to the format of the configuration."
   @spec configuration_schema() :: %{required(String.t()) => String.t()}
   def configuration_schema,
     do: %{"id" => "wotex.modbus.register-decimal.config", "sha256" => @schema_sha256}
 
-  @doc "Pure schema validator for the explicitly supplied Runtime Plan constructor."
+  @doc "Checks the configuration. Give this to the plan of the Runtime."
   @spec validate_configuration(term(), term()) :: :ok | {:error, :invalid_configuration}
   def validate_configuration(configuration, schema) do
     if schema == configuration_schema() and configuration?(configuration),
@@ -40,7 +40,7 @@ defmodule Wotex.Modbus.RegisterCodec do
       else: {:error, :invalid_configuration}
   end
 
-  @doc "Decodes exact-width packed BCD without floating conversion or effects."
+  @doc "Reads packed decimal digits (BCD). The number stays exact."
   @impl Wotex.Runtime.Codec.Decoder
   @spec decode(term(), term(), term()) ::
           {:ok, map()} | {:error, Wotex.Runtime.Codec.Decoder.refusal()}
