@@ -1,13 +1,11 @@
 defmodule Wotex.CoAP.Security do
   @moduledoc """
-  Holds an explicitly selected DTLS or OSCORE credential without exposing secrets through Inspect.
+  The keys for a secure CoAP connection.
 
-  The PSK value binds one UTF-8 client identity to one binary key. The OSCORE
-  value binds fixed-suite key material to one absolute durable context-store
-  path. Construction validates values only; it does not start SSL, open a
-  connection, read the context store or select a native executable. Consumers
-  own credential custody and rotation. A value does not prove that a transport
-  supports its cipher suite.
+  It is for DTLS, with a shared key or certificates, or for OSCORE. OSCORE also needs the absolute path of a file for its
+  counters. That file must stay after a restart, because using a counter twice breaks the encryption.
+
+  Inspecting it does not show the keys. Storing and replacing keys is up to you.
   """
 
   alias Wotex.CoAP.Error

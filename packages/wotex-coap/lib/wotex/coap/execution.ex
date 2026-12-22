@@ -1,12 +1,9 @@
 defmodule Wotex.CoAP.Execution do
   @moduledoc """
-  Supplies explicitly owned protocol time and identifiers for a connection.
+  The clock and random numbers of a connection.
 
-  The default uses monotonic milliseconds, OTP timers and cryptographic tokens.
-  An explicitly selected implementation can provide virtual time and a finite
-  identifier script for deterministic fixtures. No environment or global process
-  is consulted. Installed context is local to each explicitly started owner or
-  transfer worker, and is inherited only by that owner's child work.
+  The default uses the real ones. In a test, you can give a module with a clock that you control and fixed numbers, so that
+  each run is the same.
   """
 
   @typedoc """

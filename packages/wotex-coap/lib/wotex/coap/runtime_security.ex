@@ -1,17 +1,13 @@
 defmodule Wotex.CoAP.RuntimeSecurity do
   @moduledoc """
-  Selects explicit native credential custody for one Runtime CoAP route.
+  Chooses the credentials for a request of `Wotex.Runtime`.
 
-  A plain UDP route accepts no credential. DTLS and OSCORE routes require one
-  validated `Wotex.CoAP.Security` value from either the immediate execution
-  context or the consumer's transport configuration. Supplying both is
-  ambiguous and fails before acquisition. The selected mode never falls back
-  to another security adapter.
+  | Connection | Credentials |
+  | --- | --- |
+  | Plain UDP | None; giving them is an error |
+  | DTLS or OSCORE | A `Wotex.CoAP.Security`, with the request or in the settings. Both is an error |
 
-  This pure helper returns connection options without retaining a Runtime
-  request or execution context. The transport permits immediate credentials
-  only for scoped unary calls; persistent observations require configured
-  credentials. Construction neither starts SSL nor tests backend availability.
+  For observing, they must be in the settings. It never uses a less secure connection instead.
   """
 
   alias Wotex.CoAP.{Error, Security}

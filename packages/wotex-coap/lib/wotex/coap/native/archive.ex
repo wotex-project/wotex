@@ -1,18 +1,9 @@
 defmodule Wotex.CoAP.Native.Archive do
   @moduledoc """
-  Verifies and extracts the bounded pinned libcoap source archive.
+  Checks and unpacks the source code of libcoap.
 
-  `extract/3` reads one immutable archive snapshot, checks its SHA-256 and
-  validates every tar entry before creating output. Ordinary files and
-  directories must remain below the declared archive root. The pinned libcoap
-  archive's two reviewed internal symbolic links are admitted only with its
-  exact archive digest. The tar reader extracts only validated files and
-  directories; this module creates the reviewed links itself, because OTP 27
-  refuses a relative link target containing `..` that OTP 29 accepts, and then
-  verifies every link. Other links,
-  duplicate paths, traversal, special files, privileged modes and excessive
-  expansion fail without extraction. A failed unpack removes only the
-  destination this call created.
+  The SHA-256 must be right. An archive with files outside its own folder, a file twice, or special files is refused. The libcoap
+  archive has two known links, which are made by this module, because Erlang/OTP 27 does not accept them.
   """
 
   import Bitwise, only: [band: 2]

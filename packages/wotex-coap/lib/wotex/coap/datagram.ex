@@ -1,13 +1,17 @@
 defmodule Wotex.CoAP.Datagram do
   @moduledoc """
-  Defines an explicitly selected, generation-bound datagram owner.
+  Sends and receives the packets of a CoAP connection.
 
-  An adapter receives a validated numeric endpoint, generation reference and
-  its own explicit options. It owns acquired resources until `close/1` or owner
-  death. It delivers `{:wotex_datagram, generation, {:data, ip, port, bytes}}`,
-  `{:wotex_datagram, generation, :closed}` or an error with a library-owned code.
-  Callback execution must be bounded; selecting a custom adapter grants that
-  implementation responsibility for its own resources and callback failures.
+  The package has this for UDP and DTLS. Implement it if you need something else. The process sends these messages to the
+  connection, with the reference that it got:
+
+  | Message | Meaning |
+  | --- | --- |
+  | `{:wotex_datagram, reference, {:data, ip, port, bytes}}` | A packet |
+  | `{:wotex_datagram, reference, :closed}` | Closed |
+
+  It can also send an error with a code of this package. Callbacks must return quickly. Close everything after `close/1`, and
+  when the owner ends.
   """
 
   alias Wotex.CoAP.Error

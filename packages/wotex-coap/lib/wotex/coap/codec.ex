@@ -1,22 +1,11 @@
 defmodule Wotex.CoAP.Codec do
   @moduledoc """
-  Encodes and decodes bounded RFC 7252 CoAP messages for UDP transport.
+  Converts CoAP messages to bytes and back (RFC 7252, for UDP).
 
-  `encode/1` validates the fixed header, token, numeric option ordering, option
-  lengths, payload marker, and datagram-size limit before producing a binary.
-  `decode/1` performs the inverse operation and returns a
-  `Wotex.CoAP.Message` with raw option values. Malformed or oversized input
-  returns `Wotex.CoAP.Error` instead of raising.
+  `encode/1` takes a `Wotex.CoAP.Message` and `decode/1` returns one. Wrong bytes give an error and never an exception.
 
-  ## Option representation
-
-  Options retain their integer identities and binary values. `option/2`
-  retrieves every occurrence without interpreting extension meaning, while
-  `uint/1` produces the minimal unsigned integer form used by numeric options.
-  The codec does not apply Form defaults, decode application payloads, perform
-  blockwise transfer, or contact a peer; those responsibilities belong to
-  `Wotex.CoAP.Mapping`, `Wotex.CoAP.Blockwise`, and
-  `Wotex.CoAP.Connection`.
+  Options stay numbers with bytes. `option/2` finds all values of one option and `uint/1` writes a number in the short form that
+  CoAP needs. For the meaning of a message, see `Wotex.CoAP.Mapping`.
   """
 
   alias Wotex.CoAP.{Error, Message}

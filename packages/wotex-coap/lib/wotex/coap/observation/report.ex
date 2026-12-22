@@ -1,10 +1,8 @@
 defmodule Wotex.CoAP.Observation.Report do
   @moduledoc """
-  Validates an Observe report and retains its original representation identity.
+  One value of an observed resource, with its details.
 
-  The first wire message and caller-supplied arrival time remain immutable while
-  complete-body assembly supplies its result. Sequence, status and option metadata
-  are decoded only from validated bytes. This value owns no timer, process or I/O.
+  It keeps the first message and the time when it arrived, also if the rest of a large body comes later.
   """
 
   alias Wotex.CoAP.{Codec, Error, Message}

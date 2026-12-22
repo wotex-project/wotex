@@ -1,24 +1,19 @@
 defmodule Wotex.CoAP.Connection do
   @moduledoc """
-  Owns one selected datagram adapter and serializes bounded CoAP exchanges.
+  A connection to a CoAP device, over UDP or DTLS.
 
-  `start_link/1` validates a numeric destination, port, timeouts, owner, scheme,
-  and security mode before opening UDP or an authenticated DTLS association.
-  `request/3` correlates responses
-  by endpoint, token, and Message ID, handles separate responses, and
-  retransmits the same confirmable datagram within one deadline. `transfer/4`
-  gives `Wotex.CoAP.Blockwise` exclusive use of the connection for a complete
-  body. CoAP datagrams are limited to 1152 bytes before DTLS encapsulation.
+  Start it with `start_link/1`. The device needs an IP address, not a name.
 
-  ## Lifecycle
+  | Function | Does |
+  | --- | --- |
+  | `request/3` | Sends one message and waits for the answer |
+  | `transfer/4` | Keeps the connection for a large body, for `Wotex.CoAP.Blockwise` |
+  | `close/1` | Closes it |
 
-  The process monitors its explicit owner and closes the socket when that owner
-  exits or `close/1` is called. It is not registered and is never started at
-  dependency load. Requests on a session are serialized. The consumer owns
-  placement in a supervision tree, routing policy, and interpretation of
-  transport failures. Dedicated observation state owns registration, complete
-  reports, renewal, cancellation, and the receiver monitor. Cleanup uses
-  bounded escalation for an unresponsive owned process.
+  UDP can lose messages, so a confirmable message is sent again until there is an answer or the time is over. Requests are done
+  one after the other. A message has at most 1,152 bytes.
+
+  The connection closes when its owner ends.
   """
 
   use GenServer

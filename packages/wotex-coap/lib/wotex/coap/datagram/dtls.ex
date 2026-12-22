@@ -1,14 +1,13 @@
 defmodule Wotex.CoAP.Datagram.DTLS do
   @moduledoc """
-  Owns one explicitly authenticated DTLS 1.2 association through OTP SSL.
+  Encrypts a CoAP connection with DTLS 1.2.
 
-  The PSK adapter enables only TLS_PSK_WITH_AES_128_GCM_SHA256 after checking
-  runtime support. The configured client identity and key remain fixed; a server
-  hint cannot select another credential. PKI permits only
-  TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 with supplied trust roots, an exact SAN
-  identity and immutable supplied CRLs. OTP owns record authentication, replay
-  protection, certificate paths and handshake retransmission. CoAP exchanges
-  retain their own owner.
+  | You use | Cipher suite | Check |
+  | --- | --- | --- |
+  | A shared key | `TLS_PSK_WITH_AES_128_GCM_SHA256` | Both sides have the key |
+  | Certificates | `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256` | Your authorities, the exact name of the server, and your lists of revoked certificates |
+
+  Other cipher suites are not used. Erlang/OTP does the encryption.
   """
 
   # SSL is loaded only by explicit open/3; the SSL PLT checks every call statically.

@@ -1,18 +1,11 @@
 defmodule Wotex.CoAP.Mapping do
   @moduledoc """
-  Maps a W3C Web of Things Form to the package's dated CoAP profile.
+  Turns a Form into a CoAP message.
 
-  `command/4` selects the declared or default method, validates a `coap` or `coaps` href,
-  converts JSON, UTF-8 text, or opaque binary input, and constructs a
-  `Wotex.CoAP.Message`. The supported `cov:` terms are interpreted according to
-  the draft baseline documented by the package. The original `Wotex.Form` is
-  retained so unknown extension terms are not discarded.
+  `command/4` uses the `coap` or `coaps` address and the `cov:` terms, such as the method. A value can be JSON, text or bytes.
+  `decode/2` converts the answer. If the device answers with an error, you get that error and not a value.
 
-  `decode/2` accepts successful CoAP response codes, verifies content format,
-  and converts the payload without treating a remote error response as a
-  Property value. Mapping is pure: it does not authorize an operation, resolve
-  DNS, open a socket, or prove peer behavior. This module does not claim W3C
-  binding-registry or Profile conformance.
+  The `cov:` terms come from a W3C draft and can still change. Terms that are not known stay in the Form.
   """
 
   alias Wotex.{CoAP, Form, JSON}

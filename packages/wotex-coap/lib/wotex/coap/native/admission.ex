@@ -1,19 +1,11 @@
 defmodule Wotex.CoAP.Native.Admission do
   @moduledoc """
-  Reserves bounded call slots before a native connection receives work.
+  Limits the requests that wait for the OSCORE program to 64.
 
-  Each native generation owns one unnamed ETS table with 64 ordinary slots.
-  Atomic insertion bounds concurrent callers before their GenServer messages
-  enter the connection mailbox. A reservation records its caller and absolute
-  deadline. Once submitted, the slot remains occupied until the connection
-  consumes the message, even when the caller has already timed out.
+  A request takes a place before its message is sent, so the mailbox of the connection cannot fill up. The place is free again
+  when the connection has handled the message, also if the caller stopped waiting.
 
-  A separate closing record reserves control capacity and prevents new ordinary
-  admission. Each ordinary lease also owns an atomic submission marker. The
-  marker lets a caller distinguish cancellation before Port submission from a
-  request that may already have reached native code. Table ownership and the
-  positive uint64 generation bind every capability to one connection process;
-  process termination removes the complete table.
+  It also remembers whether a request was already sent. If not, cancelling it is safe.
   """
 
   @maximum_generation 0xFFFFFFFFFFFFFFFF

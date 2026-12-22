@@ -1,17 +1,9 @@
 defmodule Wotex.CoAP.Observe do
   @moduledoc """
-  Evaluates RFC 7641 Observe sequence freshness without reading a clock.
+  Decides whether a value is newer than the last one (RFC 7641).
 
-  `fresh?/3` compares a previous 24-bit sequence value with a candidate and
-  uses caller-supplied elapsed milliseconds for the RFC freshness rule. Invalid
-  sequence numbers and elapsed values return `false`. The function is pure and
-  can therefore be tested or replayed with an explicit time observation.
-
-  This module implements only the sequence-arithmetic decision. It does not
-  establish a network observation, schedule renewal, receive notifications, or
-  own subscriber state. `Wotex.CoAP.Connection` applies the predicate within
-  its owned observation lifecycle. `Wotex.CoAP.Observation.Report` validates
-  notification metadata separately from the transport state.
+  UDP can deliver messages in the wrong order. Each has a number of 24 bits that starts again after the highest one. `fresh?/3`
+  gets the last number, the new number and the milliseconds in between. A wrong number gives `false`.
 
   ## Examples
 

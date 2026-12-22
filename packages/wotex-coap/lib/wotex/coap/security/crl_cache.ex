@@ -1,19 +1,9 @@
 defmodule Wotex.CoAP.Security.CRLCache do
   @moduledoc """
-  Supplies session-local certificate revocation lists to OTP SSL validation.
+  Gives Erlang/OTP your lists of revoked certificates.
 
-  The DTLS adapter installs this callback module with the immutable DER-encoded
-  revocation lists admitted by `Wotex.CoAP.Security`. Lookup selects lists by
-  normalized issuer name, including explicit directory-name issuers from a
-  distribution point. Both decoded and ASN.1-encoded callback names are accepted;
-  conversion uses public OTP certificate APIs. Missing or malformed material
-  produces no matching list.
-
-  Refresh returns the same supplied bytes. The module has no global cache,
-  filesystem store, HTTP fetch, or automatic trust rotation. OTP's certificate
-  validation engine checks signatures, validity dates, scope, and revocation;
-  strict CRL checking in `Wotex.CoAP.Datagram.DTLS` rejects insufficient material.
-  A new session is required to select a different revocation snapshot.
+  They come from `Wotex.CoAP.Security` and are not downloaded. If there is none for an authority, the connection is refused. For
+  a newer list, open a new connection.
   """
 
   require Record

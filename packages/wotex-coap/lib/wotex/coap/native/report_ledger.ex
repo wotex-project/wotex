@@ -1,17 +1,9 @@
 defmodule Wotex.CoAP.Native.ReportLedger do
   @moduledoc """
-  Tracks validated native OSCORE report frames until cumulative credit succeeds.
+  Counts the values of one subscription that are not yet delivered.
 
-  One ledger belongs to one established subscription generation. It accepts only
-  the next report sequence and retains at most eight newline-terminated frames
-  totaling 1 MiB. Body frames may be accounted immediately after bounded
-  assembly accepts them. Complete reports remain unconsumed until the owner has
-  admitted their public delivery.
-
-  `next_credit/1` proposes only the contiguous consumed prefix. The proposal
-  remains in flight until `credit_accepted/2` records the successful native
-  response, so an owner cannot issue two credit commands concurrently. This
-  module reads no clock and starts no process.
+  The program can send eight lines, together 1 MiB, before it must wait. When your process has a value, it can send more. So a
+  slow receiver cannot fill the memory.
   """
 
   @maximum_counter 0xFFFFFFFFFFFFFFFF

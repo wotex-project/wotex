@@ -1,12 +1,9 @@
 defmodule Wotex.CoAP.Native.Build do
   @moduledoc """
-  Builds the pinned libcoap OSCORE helper in an explicit owned workspace.
+  Builds the OSCORE program for `mix wotex.coap.native.build`.
 
-  The build resolves and fingerprints its toolchain once, verifies the bounded
-  source archive and ordered patches, builds a static libcoap, compiles the
-  packaged worker and publishes `native-manifest.json` only after exact feature,
-  readiness and dependency probes. Completed workspaces are verified read-only.
-  Dependency loading and ordinary compilation never call this module.
+  It checks the source of libcoap, applies the patches of this package, and builds one program. Then it starts that once to see
+  if it works. `native-manifest.json` lists everything that was used. A finished folder is used again only if nothing changed.
   """
 
   alias Wotex.CoAP.Native.{BuildOperations, Toolchain, Workspace}

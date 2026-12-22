@@ -1,19 +1,9 @@
 defmodule Wotex.CoAP.Native.Body do
   @moduledoc """
-  Assembles one bounded native response body before public delivery.
+  Puts together a large answer of the OSCORE program.
 
-  `push/2` accepts the helper's exact begin, chunk and end event objects. Chunks
-  use the canonical byte envelope, must begin at the next expected
-  offset and cannot exceed either 32,768 bytes or the declared body length.
-  `take/2` releases the binary only after `body_end` verifies the declared
-  length and lowercase SHA-256 digest.
-
-  Any malformed event, interleaving, mismatch or forged state moves the returned
-  state to a permanent failed phase and drops its body reference. A caller must
-  carry the returned state forward. Only `take/2` returns payload bytes, and it
-  requires a completed state. The value owns no process, timer, filesystem object,
-  Port or network resource; correlation, deadlines and generation cleanup belong
-  to the native session owner.
+  The program sends the start, the parts and the end, with a SHA-256. A part has at most 32,768 bytes. `take/2` gives the body
+  only if all of it arrived and the SHA-256 is right. After a mistake, the body is thrown away.
   """
 
   alias Wotex.CoAP.{Error, Native.Wire}

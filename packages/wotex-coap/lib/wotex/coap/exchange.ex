@@ -1,12 +1,9 @@
 defmodule Wotex.CoAP.Exchange do
   @moduledoc """
-  Holds one bounded CoAP exchange without owning a clock or datagram resource.
+  One CoAP request that waits for its answer.
 
-  All times, the request identity and the initial retransmission interval are
-  explicit inputs. Confirmable retransmission preserves encoded bytes and ends
-  after four retries; an empty ACK waits only for the original deadline. This
-  value classifies correlated responses while the connection owns ACKs, RSTs,
-  duplicate history and completion of the surrounding whole-body interaction.
+  It is sent at most four times more, always with the same bytes. If the device says that it got the request but has no answer
+  yet, it is not sent again. This is only the calculation; `Wotex.CoAP.Connection` sends and keeps the time.
   """
 
   alias Wotex.CoAP.{Codec, Error, Message}

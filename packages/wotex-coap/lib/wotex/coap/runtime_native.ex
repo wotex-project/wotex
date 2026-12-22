@@ -1,19 +1,9 @@
 defmodule Wotex.CoAP.RuntimeNative do
   @moduledoc """
-  Performs native session establishment and cleanup for a CoAP Runtime relay.
+  Opens and closes the OSCORE connection of a subscription.
 
-  An explicitly started linked worker opens the configured session under one
-  monotonic deadline. It reports the session to `Wotex.CoAP.RuntimeRelay`, waits
-  for permission to register Observe, and returns the resulting subscription.
-  The relay verifies the worker, owner, numeric endpoint, and generation through
-  library-owned process markers before accepting either resource.
-
-  Closing spends the remaining operation budget on native cancellation and
-  always aborts the exact connection afterward. An expired cancellation budget
-  remains an error even when local resources are released. The worker retains
-  only its generation after establishment; it receives no Runtime execution
-  context. This module is an internal transport mechanism, not a connection
-  pool or consumer supervision policy.
+  A separate process does this, so that `Wotex.CoAP.RuntimeRelay` can stop it when the time is over. Closing first tells the
+  device to stop, if there is time, and then always closes the connection.
   """
 
   alias Wotex.CoAP

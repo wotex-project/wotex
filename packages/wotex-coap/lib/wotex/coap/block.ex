@@ -1,17 +1,12 @@
 defmodule Wotex.CoAP.Block do
   @moduledoc """
-  Represents an RFC 7959 Block1 or Block2 option for CoAP over UDP.
+  One part of a large message (RFC 7959).
 
-  A `t:t/0` contains the zero-based block number, the more-blocks flag, and a
-  power-of-two block size from 16 through 1024 bytes. `decode/1` accepts the
-  zero-to-three-byte option encoding and rejects the UDP-reserved SZX value 7.
-  `encode/1` emits the minimal unsigned integer representation.
+  CoAP sends a large body in blocks of 16 to 1,024 bytes. A block has a number that starts at 0, its size, and whether more
+  follow. `encode/1` and `decode/1` convert the option in the message.
 
-  `append/4` performs bounded sequential response reassembly. It verifies the
-  expected byte offset, full size of non-final blocks, final-block size, and an
-  explicit aggregate byte limit before allocating the combined binary. It does
-  not reorder blocks or recover a changed representation. Those transfer-level
-  decisions belong to `Wotex.CoAP.Blockwise`.
+  `append/4` adds the next block to the body. It refuses a block that is not the next one, has the wrong size, or makes the
+  body larger than your limit. `Wotex.CoAP.Blockwise` does the complete transfer.
   """
 
   import Bitwise

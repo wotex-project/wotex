@@ -1,18 +1,9 @@
 defmodule Wotex.CoAP.NativeBackend do
   @moduledoc """
-  Verifies an explicitly selected native OSCORE executable and build manifest.
+  Checks the OSCORE program before it is started.
 
-  `verify/1` accepts only an exact `:native_backend` map. Both paths must
-  identify ordinary files rather than symbolic links. The executable retains
-  its existing permission bits and must already be executable. The manifest is
-  bounded before reading, decoded with Wotex JSON limits, and bound to libcoap
-  4.3.5b at the specified source revision. Its lowercase SHA-256 identity must
-  match the selected executable.
-
-  Verification starts no Port, changes no permission, searches no executable
-  path and reads no application environment. Consumers supply build and
-  lifecycle policy; the native session owner performs this check before it
-  creates the selected process.
+  Give the path of the program and of its `native-manifest.json`, both from `mix wotex.coap.native.build`. They must be normal
+  files and no links. The program must be executable, have the SHA-256 in the manifest, and use libcoap 4.3.5b.
   """
 
   alias Wotex.CoAP.Error

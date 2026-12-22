@@ -1,16 +1,8 @@
 defmodule Wotex.CoAP.Native.Command do
   @moduledoc """
-  Encodes bounded commands for one native OSCORE generation.
+  Writes the commands for the OSCORE program.
 
-  Successful commands receive monotonically increasing decimal identities that
-  are never reused. Parameters are validated before identity allocation and are
-  projected to the helper's exact JSON command objects. Optional wire fields are omitted
-  when absent. The returned line contains one trailing LF and is ready for an
-  already owned Port.
-
-  The state retains no credential, body, command line or outstanding-call data.
-  Process ownership, deadlines, queue admission and response correlation belong
-  to the native session owner.
+  A command is one line of JSON with a number, which is never used twice. Wrong values are refused before a number is taken.
   """
 
   alias Wotex.CoAP.Security

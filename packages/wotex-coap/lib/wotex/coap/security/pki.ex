@@ -1,19 +1,16 @@
 defmodule Wotex.CoAP.Security.PKI do
   @moduledoc """
-  Validates the explicit PKI material admitted by a CoAP security value.
+  Checks certificates and keys before a connection is opened.
 
-  `Wotex.CoAP.Security` supplies the mode-specific credential fields. This
-  helper bounds each DER certificate, key, or revocation list to 64 KiB, admits
-  one through eight trust certificates and revocation lists each, and enforces
-  a 1 MiB aggregate limit before decoding. It accepts coherent two-prime RSA
-  private keys in unencrypted PKCS 1 or PKCS 8 form and checks that the client
-  certificate carries the matching public key of at least 2048 bits.
+  | Item | Limit |
+  | --- | --- |
+  | One certificate, key or list | 64 KiB |
+  | Trusted authorities | 1 to 8 |
+  | Lists of revoked certificates | 1 to 8 |
+  | All together | 1 MiB |
 
-  Server identities use an ASCII DNS name or a numeric IPv4/IPv6 tuple. These
-  checks are pure: they read no clock, environment, file, or network service.
-  Credential admission verifies encoding and key consistency; peer trust,
-  certificate dates, signatures, and revocation are checked during the explicit
-  DTLS handshake. Invalid material returns a bounded `:invalid_security` error.
+  The key must be RSA of at least 2,048 bits, without a password, in PKCS 1 or PKCS 8, and belong to the certificate. The name
+  of the server is a DNS name or IP address. Dates and signatures are checked later, while connecting.
   """
 
   import Bitwise

@@ -1,19 +1,9 @@
 defmodule Wotex.CoAP.Native.Wire do
   @moduledoc """
-  Validates the bounded JSON-line boundary for the optional native OSCORE helper.
+  Reads the lines of the OSCORE program.
 
-  `line/1` and `frame/1` apply the helper's byte, depth, collection, node and
-  integer-domain limits before an owner interprets a frame. `ready/1` binds the
-  startup event to the pinned libcoap revision. `response/4` requires an exact
-  request identity and operation-specific result envelope, converts canonical
-  byte values into binaries and constructs a complete `Wotex.CoAP.Message`.
-
-  A streamed body can be supplied to `response/4` only after another component
-  has authenticated and completely assembled it. The decoder never exposes a
-  body identifier through a Message. These functions perform no filesystem,
-  process, Port, clock or network operation. Process lifetime, identifier reuse,
-  deadlines, body-event correlation and report credit remain responsibilities
-  of the native session owner.
+  Each line is JSON with a limited size. The first must say the right version of libcoap. An answer must have the number of the
+  request and exactly the expected fields. `response/4` makes a `Wotex.CoAP.Message` of it.
   """
 
   alias Wotex.CoAP.{Codec, Error, Message}

@@ -1,26 +1,15 @@
 defmodule Wotex.CoAP.Software.Run do
   @moduledoc """
-  Verifies a completed software workspace and runs the owned interop suite.
+  Runs the CoAP tests with other CoAP programs.
 
-  The tagged ExUnit files own their peers, ports and credential workspaces. UDP
-  and DTLS peers are independent stacks; the libcoap OSCORE peer shares the
-  pinned libcoap stack with the manifest-bound native helper, so its cases are
-  same-stack evidence. The independent OSCORE file instead drives the pinned
-  Eclipse Californium plugtest server, whose CoAP engine, OSCORE implementation
-  and observation model are upstream of this repository, so its cases are
-  cross-stack evidence. The lifecycle stress file repeats those transports
-  under a load, lifecycle and forced-failure matrix. The native corpus
-  file drives native-v1 cases through the manifest-bound helper, and the
-  saturation file samples a suspended native owner's Port mailbox, and the
-  peer guardian file kills a BEAM that owns a peer. This runner invokes them
-  through the native command guardian with one five-minute suite deadline and a
-  16 MiB combined log bound; every peer runs under the same guardian with its
-  owning test BEAM as the owner.
+  | Tests | Other side |
+  | --- | --- |
+  | UDP and DTLS | Independent CoAP programs |
+  | OSCORE | libcoap, which this package also uses |
+  | Independent OSCORE | Eclipse Californium, which shares no code with this package |
 
-  After the suite, the runner counts the live processes whose arguments name a
-  file in the workspace, allowing the five-second harness cleanup for the count
-  to reach zero. A retained process, or a process table it cannot read, fails
-  the run. It always writes a bounded `result.json` after command execution.
+  There are also tests with many connections, forced errors and a slow receiver. All together may take five minutes and write
+  16 MiB of logs. At the end, no program may still be running. `result.json` has the results.
   """
 
   alias Wotex.CoAP.Native.{Build, BuildOperations, Workspace}

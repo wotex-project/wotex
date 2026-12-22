@@ -1,17 +1,8 @@
 defmodule Wotex.CoAP.RuntimeHandle do
   @moduledoc """
-  Identifies one owned CoAP Runtime relay generation for bounded cleanup.
+  Identifies one subscription of `Wotex.Runtime`.
 
-  The opaque value contains a local process identifier and a generation
-  reference. Its internal identity check requires the exact struct shape and
-  matches the generation against the relay's library-owned process marker.
-  Self references, foreign live processes, and malformed handles are invalid;
-  a dead relay is distinguished so repeated cleanup remains idempotent.
-
-  `Wotex.CoAP.Transport` returns the value through the Runtime subscription
-  lifecycle. Consumers pass it back unchanged rather than construct or persist
-  it. Inspection omits both fields. The handle carries no credentials, native
-  socket, payload, or execution context and does not authorize an interaction.
+  You get it when you subscribe and need it to stop. Do not make or save one yourself. Stopping twice is fine.
   """
 
   @derive {Inspect, only: []}

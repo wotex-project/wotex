@@ -1,10 +1,9 @@
 defmodule Wotex.CoAP.LinkFormat do
   @moduledoc """
-  Decodes bounded RFC 6690 (August 2012) resource descriptions without resolving targets.
+  Reads the list of resources of a CoAP device (RFC 6690).
 
-  Links preserve raw URI references and ordered attributes. A strict singleton
-  policy rejects ambiguous descriptions; RFC 5988 first-occurrence attributes
-  retain their first value. No description initiates I/O or authorizes a target.
+  A device gives it at `/.well-known/core`. Each link has an address and attributes, in their original order. If an attribute that
+  may occur once is there twice, that is an error, or the first is used where the RFC says so. Links are not opened.
   """
 
   alias Wotex.CoAP.Error

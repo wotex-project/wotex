@@ -1,10 +1,8 @@
 defmodule Wotex.CoAP.Native.BuildCommand do
   @moduledoc """
-  Executes explicit native-build commands with finite output and process budgets.
+  Runs one step of the build, with a limit for time and output.
 
-  Normal build steps run through the checked-in command guardian, which owns the
-  child process group and combines stdout/stderr without interpreting command
-  text. `direct/5` exists only to compile that guardian before it is available.
+  A small C program does this, so that nothing keeps running. `direct/5` is only for compiling that program.
   """
 
   @maximum_output 16_777_216

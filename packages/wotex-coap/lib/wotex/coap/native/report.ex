@@ -1,18 +1,9 @@
 defmodule Wotex.CoAP.Native.Report do
   @moduledoc """
-  Validates native OSCORE report and body-event envelopes.
+  Checks the values that the OSCORE program sends for a subscription.
 
-  `decode/4` binds a report to an established subscription and generation,
-  reconstructs its complete `Wotex.CoAP.Message`, and verifies that the five
-  wire metadata fields equal the Message's Observe, ETag, Content-Format and
-  Max-Age options. `body_event/3` removes only the common correlation fields
-  from a streamed report frame before `Wotex.CoAP.Native.Body` receives it.
-  Unary body events use `body_event/2` and carry no generation or report credit.
-
-  `terminal/3` admits the reserved established-subscription failure envelope
-  without a report sequence. Every decoder uses exact field sets and finite
-  identities. Sequence continuity, frame credit, delivery queues and process
-  cleanup belong to the native session owner.
+  A value must belong to that subscription, and its details must be the same as in the CoAP message itself. Unknown fields are
+  refused.
   """
 
   alias Wotex.CoAP.{Codec, Error, Message, Native.Wire}
