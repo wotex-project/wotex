@@ -8,8 +8,8 @@ defmodule Wotex.CoAP.SoftwareBuildTest do
   alias Mix.Tasks.Wotex.Coap.Software.Build, as: BuildTask
   alias Wotex.CoAP.Native.Build, as: NativeBuild
   alias Wotex.CoAP.NativeBackend
-  alias Wotex.CoAP.NativeBuildTest.Operations
   alias Wotex.CoAP.Software.Build
+  alias Wotex.CoAP.TestBuildOperations, as: Operations
 
   defmodule TaskBuild do
     @moduledoc false
@@ -98,8 +98,13 @@ defmodule Wotex.CoAP.SoftwareBuildTest do
       assert File.exists?(Path.join(root, record["path"]))
     end
 
-    executable = Path.join(root, "native/bin/wotex-coap-oscore")
     manifest_path = Path.join(root, "native-manifest.json")
+    written = JSON.decode!(File.read!(manifest_path))
+    assert written == manifest
+    assert Enum.any?(leaves(written), &is_boolean/1)
+    assert Enum.filter(leaves(written), &(&1 in ["true", "false", "nil"])) == []
+
+    executable = Path.join(root, "native/bin/wotex-coap-oscore")
     assert {:ok, _} = NativeBackend.verify(%{executable: executable, manifest: manifest_path})
     refute File.exists?(Path.join(root, "sources"))
     refute File.exists?(Path.join(root, "peer-build"))
@@ -204,6 +209,10 @@ defmodule Wotex.CoAP.SoftwareBuildTest do
       BuildTask.execute(["--workspace", workspace], TaskBuild)
     end
   end
+
+  defp leaves(value) when is_map(value), do: Enum.flat_map(Map.values(value), &leaves/1)
+  defp leaves(value) when is_list(value), do: Enum.flat_map(value, &leaves/1)
+  defp leaves(value), do: [value]
 
   defp snapshot(path) do
     path
