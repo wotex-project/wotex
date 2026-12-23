@@ -195,7 +195,7 @@ defmodule Wotex.Zigbee.NetworkOwnerTest do
   test "a valid network reply queued past the original deadline cannot finish inspection" do
     {handle, peer} = open()
     monitor = Process.monitor(handle.owner)
-    call = Task.async(fn -> Zigbee.inspect_network(handle, 80) end)
+    call = Task.async(fn -> Zigbee.inspect_network(handle, 400) end)
     assert_receive {:serial_write, <<0xFE, 0, 0x27, 0, _>>}
     send(peer, {:inject, wire(0x67, 0, @device)})
     assert_receive {:serial_write, <<0xFE, 0, 0x25, 0x50, _>>}

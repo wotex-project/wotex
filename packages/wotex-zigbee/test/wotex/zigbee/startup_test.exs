@@ -33,11 +33,11 @@ defmodule Wotex.Zigbee.StartupTest do
   end
 
   test "serial open consumes the original startup budget and expiry prevents version I/O" do
-    config = config(open: :hold, timeout_ms: 30)
+    config = config(open: :hold, timeout_ms: 200)
     call = Task.async(fn -> Zigbee.open(config) end)
     assert_receive {:serial_callback, :open, owner}
     assert_receive {:serial_open, peer, _}
-    Process.sleep(40)
+    Process.sleep(210)
     send(owner, {:release_callback, :open})
     assert {:error, %Error{kind: :timeout}} = Task.await(call)
     assert_receive {:serial_callback, :close, ^owner}
@@ -46,13 +46,13 @@ defmodule Wotex.Zigbee.StartupTest do
   end
 
   test "a version reply queued during a delayed write cannot complete after startup expiry" do
-    config = config(write: :hold, timeout_ms: 30)
+    config = config(write: :hold, timeout_ms: 200)
     call = Task.async(fn -> Zigbee.open(config) end)
     assert_receive {:serial_open, peer, _}
     assert_receive {:serial_callback, :write, owner}
     assert_receive {:serial_write, <<0xFE, 0, 0x21, 2, 0x23>>}
     wait_queued(owner)
-    Process.sleep(40)
+    Process.sleep(210)
     send(owner, {:release_callback, :write})
     assert {:error, %Error{kind: :timeout}} = Task.await(call)
     assert_receive {:serial_callback, :close, ^owner}
@@ -60,7 +60,7 @@ defmodule Wotex.Zigbee.StartupTest do
   end
 
   test "version delivery rechecks the original deadline after mailbox suspension" do
-    {:ok, owner} = Owner.start(config(drop_version: true, timeout_ms: 100))
+    {:ok, owner} = Owner.start(config(drop_version: true, timeout_ms: 500))
     assert_receive {:serial_open, peer, _}
     assert_receive {:serial_write, _}
     call = Task.async(fn -> Owner.ready(owner, 1_000) end)
@@ -68,7 +68,7 @@ defmodule Wotex.Zigbee.StartupTest do
     :ok = :sys.suspend(owner)
     send(peer, {:inject, version_frame()})
     wait_queued(owner)
-    Process.sleep(110)
+    Process.sleep(510)
     :ok = :sys.resume(owner)
     assert {:error, %Error{kind: :timeout}} = Task.await(call)
     assert_dead(owner)
@@ -230,7 +230,7 @@ defmodule Wotex.Zigbee.StartupTest do
     assert :erlang.suspend_process(opener)
     send(owner, {:release_callback, :write})
     wait_mode(owner, :awaiting_handoff)
-    assert_receive {:serial_callback, :close, ^owner}, 400
+    assert_receive {:serial_callback, :close, ^owner}
     assert_dead(peer)
     assert :erlang.resume_process(opener)
     assert_receive {:open_result, ^opener, {:error, %Error{kind: :timeout}}}
