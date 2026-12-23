@@ -11,7 +11,7 @@ defmodule WotexContinuum.Validation do
       {:ok, %{name: "example"}}
   """
 
-  alias WotexContinuum.{Error, Limits}
+  alias WotexContinuum.{Error, Limits, Requirement}
 
   @max_identifier_bytes 512
   @digest ~r/^sha256:[0-9a-f]{64}$/
@@ -155,11 +155,8 @@ defmodule WotexContinuum.Validation do
   @spec version_requirement(term(), String.t()) ::
           {:ok, String.t()} | {:error, Error.t()}
   def version_requirement(value, path) do
-    # Elixir still reads `!=` and `!`, but prints a warning for each one. Other
-    # systems send these values, so they must not be able to fill the log.
     with {:ok, value} <- string(value, path, max: 256),
-         false <- String.contains?(value, "!"),
-         {:ok, _} <- Version.parse_requirement(value) do
+         true <- Requirement.valid?(value) do
       {:ok, value}
     else
       {:error, %Error{}} = error ->

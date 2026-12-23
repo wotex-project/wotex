@@ -10,7 +10,7 @@ defmodule WotexContinuum.Compatibility do
 
   @behaviour WotexContinuum.Value
 
-  alias WotexContinuum.{Capability, CapabilityRequirement, Contract, Error, Validation}
+  alias WotexContinuum.{Capability, CapabilityRequirement, Contract, Error, Requirement, Validation}
 
   @kind "compatibility"
 
@@ -156,7 +156,7 @@ defmodule WotexContinuum.Compatibility do
 
   defp matches_requirement?(version, requirement) do
     case Version.parse(version) do
-      {:ok, parsed} -> Version.match?(parsed, requirement)
+      {:ok, parsed} -> Requirement.match?(parsed, requirement)
       :error -> false
     end
   end
