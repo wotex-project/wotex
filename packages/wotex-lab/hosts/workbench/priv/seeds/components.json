@@ -1,39 +1,51 @@
 {
-  "field": {
-    "Default": {
-      "id": "name",
-      "label": "Name",
-      "name": "name"
+  "button": {
+    "Danger": {
+      "label": "Delete",
+      "variant": "danger"
     },
-    "Invalid": {
-      "error": "Enter a valid address",
-      "id": "email",
-      "label": "Email",
-      "name": "email",
-      "value": "invalid"
+    "Disabled": {
+      "disabled": true,
+      "label": "Unavailable"
+    },
+    "Loading": {
+      "label": "Loading",
+      "loading": true
+    },
+    "Primary": {
+      "label": "Primary action"
     }
   },
-  "dialog": {
-    "Open": {
-      "id": "example-dialog",
-      "open": true,
-      "title": "Example dialog"
+  "callout": {
+    "Note": {
+      "kind": "note",
+      "title": "Read this first"
+    },
+    "Warning": {
+      "kind": "warning",
+      "title": "Review before continuing"
     }
   },
-  "legend": {
-    "Default": {
-      "items": [
-        {
-          "color": "#3457d5",
-          "id": "requests",
-          "label": "Requests"
-        }
-      ],
-      "label": "Series"
+  "canvas-context-menu": {
+    "Connection": {
+      "kind": "edge",
+      "label": "Connection actions"
     },
-    "Empty": {
-      "items": [],
-      "label": "Series"
+    "Metric": {
+      "kind": "metric",
+      "label": "Metric actions"
+    },
+    "Run": {
+      "kind": "run",
+      "label": "Run result actions"
+    },
+    "Thing": {
+      "kind": "thing",
+      "label": "Thing actions",
+      "operations": [
+        "read",
+        "observe"
+      ]
     }
   },
   "canvas-metric": {
@@ -99,28 +111,6 @@
       "y": 235
     }
   },
-  "icon": {
-    "Default": {
-      "label": "Search",
-      "name": "search"
-    }
-  },
-  "inspector": {
-    "Open": {
-      "fields": [
-        {
-          "label": "State",
-          "value": "Ready"
-        },
-        {
-          "label": "Owner",
-          "value": "Example"
-        }
-      ],
-      "open": true,
-      "title": "Record details"
-    }
-  },
   "canvas-run": {
     "Captured": {
       "chart_index": 0,
@@ -184,14 +174,21 @@
       "y": 120
     }
   },
-  "link": {
-    "External": {
-      "href": "https://example.test/docs",
-      "label": "External documentation"
+  "canvas-tools": {
+    "Connected": {
+      "connected": true
     },
-    "Internal": {
-      "href": "/guide",
-      "label": "Read the guide"
+    "Disconnected": {
+      "connected": false
+    },
+    "Pan": {
+      "pan": true
+    },
+    "Saved": {
+      "saved": true
+    },
+    "Saving": {
+      "saving": true
     }
   },
   "chart": {
@@ -226,22 +223,146 @@
       "title": "Throughput"
     }
   },
-  "select": {
-    "Default": {
-      "id": "region",
-      "label": "Region",
-      "name": "region",
-      "options": [
+  "checkbox": {
+    "Checked": {
+      "checked": true,
+      "id": "alerts",
+      "label": "Send alerts",
+      "name": "alerts"
+    }
+  },
+  "data-grid": {
+    "Empty": {
+      "columns": [],
+      "label": "Records",
+      "rows": []
+    },
+    "Populated": {
+      "columns": [
         {
-          "label": "Europe",
-          "value": "eu"
+          "key": "name",
+          "label": "Name"
         },
         {
-          "label": "Americas",
-          "value": "us"
+          "key": "state",
+          "label": "State"
         }
       ],
-      "value": "eu"
+      "label": "Records",
+      "rows": [
+        {
+          "key": "one",
+          "values": {
+            "name": "First",
+            "state": "Ready"
+          }
+        },
+        {
+          "key": "two",
+          "values": {
+            "name": "Second",
+            "state": "Waiting"
+          }
+        }
+      ]
+    }
+  },
+  "data-table": {
+    "Empty": {
+      "caption": "Example records",
+      "columns": [],
+      "rows": []
+    },
+    "Populated": {
+      "caption": "Example records",
+      "columns": [
+        {
+          "key": "name",
+          "label": "Name"
+        },
+        {
+          "key": "state",
+          "label": "State"
+        }
+      ],
+      "rows": [
+        {
+          "key": "one",
+          "values": {
+            "name": "First",
+            "state": "Ready"
+          }
+        }
+      ]
+    }
+  },
+  "dialog": {
+    "Open": {
+      "id": "example-dialog",
+      "open": true,
+      "title": "Example dialog"
+    }
+  },
+  "disclosure": {
+    "Open": {
+      "open": true,
+      "summary": "More information"
+    }
+  },
+  "field": {
+    "Default": {
+      "id": "name",
+      "label": "Name",
+      "name": "name"
+    },
+    "Invalid": {
+      "error": "Enter a valid address",
+      "id": "email",
+      "label": "Email",
+      "name": "email",
+      "value": "invalid"
+    }
+  },
+  "filter": {
+    "Default": {
+      "fields": [
+        {
+          "label": "Contains",
+          "name": "query"
+        },
+        {
+          "label": "State",
+          "name": "state",
+          "options": [
+            {
+              "label": "Any",
+              "value": ""
+            },
+            {
+              "label": "Ready",
+              "value": "ready"
+            }
+          ]
+        }
+      ],
+      "legend": "Filter results"
+    }
+  },
+  "icon": {
+    "Default": {
+      "label": "Search",
+      "name": "search"
+    }
+  },
+  "icon-button": {
+    "Default": {
+      "icon": "search",
+      "label": "Open search"
+    },
+    "Disabled": {
+      "disabled": true,
+      "icon": "close",
+      "label": "Unavailable"
     }
   },
   "input": {
@@ -259,74 +380,111 @@
       "name": "name"
     }
   },
-  "canvas-tools": {
-    "Connected": {
-      "connected": true
-    },
-    "Disconnected": {
-      "connected": false
-    },
-    "Pan": {
-      "pan": true
-    },
-    "Saved": {
-      "saved": true
-    },
-    "Saving": {
-      "saving": true
-    }
-  },
-  "tooltip": {
-    "Default": {
-      "text": "Additional context"
-    }
-  },
-  "canvas-context-menu": {
-    "Connection": {
-      "kind": "edge",
-      "label": "Connection actions"
-    },
-    "Metric": {
-      "kind": "metric",
-      "label": "Metric actions"
-    },
-    "Run": {
-      "kind": "run",
-      "label": "Run result actions"
-    },
-    "Thing": {
-      "kind": "thing",
-      "label": "Thing actions",
-      "operations": [
-        "read",
-        "observe"
-      ]
-    }
-  },
-  "progress": {
-    "Determinate": {
-      "label": "Upload progress",
-      "value": 64
-    },
-    "Indeterminate": {
-      "label": "Working"
-    }
-  },
-  "tabs": {
-    "Default": {
-      "label": "Example sections",
-      "tabs": [
+  "inspector": {
+    "Open": {
+      "fields": [
         {
-          "content": "Readable summary",
-          "id": "summary",
-          "label": "Summary"
+          "label": "State",
+          "value": "Ready"
         },
         {
-          "content": "Readable details",
-          "id": "details",
-          "label": "Details"
+          "label": "Owner",
+          "value": "Example"
         }
-      ]
+      ],
+      "open": true,
+      "title": "Record details"
+    }
+  },
+  "legend": {
+    "Default": {
+      "items": [
+        {
+          "color": "#3457d5",
+          "id": "requests",
+          "label": "Requests"
+        }
+      ],
+      "label": "Series"
+    },
+    "Empty": {
+      "items": [],
+      "label": "Series"
+    }
+  },
+  "link": {
+    "External": {
+      "href": "https://example.test/docs",
+      "label": "External documentation"
+    },
+    "Internal": {
+      "href": "/guide",
+      "label": "Read the guide"
+    }
+  },
+  "menu": {
+    "DisabledItems": {
+      "items": [
+        {
+          "id": "view",
+          "label": "View"
+        },
+        {
+          "disabled": true,
+          "id": "unavailable",
+          "label": "Unavailable"
+        },
+        {
+          "id": "remove",
+          "label": "Remove"
+        }
+      ],
+      "label": "Actions",
+      "open": true
+    },
+    "Open": {
+      "items": [
+        {
+          "id": "view",
+          "label": "View"
+        },
+        {
+          "id": "remove",
+          "label": "Remove"
+        }
+      ],
+      "label": "Actions",
+      "open": true
+    }
+  },
+  "metric-plot": {
+    "Default": {
+      "series": [
+        {
+          "name": "Room",
+          "points": [
+            [
+              0,
+              21.5
+            ],
+            [
+              1,
+              null
+            ],
+            [
+              2,
+              22.0
+            ]
+          ]
+        }
+      ],
+      "title": "Room temperature",
+      "unit": "°C"
+    },
+    "Empty": {
+      "series": [],
+      "title": "Room temperature",
+      "unit": "°C"
     }
   },
   "navigation": {
@@ -345,6 +503,37 @@
         }
       ],
       "label": "Documentation"
+    }
+  },
+  "panel": {
+    "Default": {
+      "title": "Summary"
+    }
+  },
+  "progress": {
+    "Determinate": {
+      "label": "Upload progress",
+      "value": 64
+    },
+    "Indeterminate": {
+      "label": "Working"
+    }
+  },
+  "radio-group": {
+    "Default": {
+      "legend": "Density",
+      "name": "density",
+      "options": [
+        {
+          "label": "Comfortable",
+          "value": "comfortable"
+        },
+        {
+          "label": "Compact",
+          "value": "compact"
+        }
+      ],
+      "value": "comfortable"
     }
   },
   "review": {
@@ -583,159 +772,29 @@
       }
     ]
   },
-  "toast": {
-    "Success": {
-      "kind": "success",
-      "message": "Changes saved"
-    }
-  },
-  "callout": {
-    "Note": {
-      "kind": "note",
-      "title": "Read this first"
-    },
-    "Warning": {
-      "kind": "warning",
-      "title": "Review before continuing"
-    }
-  },
-  "metric-plot": {
+  "select": {
     "Default": {
-      "series": [
+      "id": "region",
+      "label": "Region",
+      "name": "region",
+      "options": [
         {
-          "name": "Room",
-          "points": [
-            [
-              0,
-              21.5
-            ],
-            [
-              1,
-              null
-            ],
-            [
-              2,
-              22.0
-            ]
-          ]
-        }
-      ],
-      "title": "Room temperature",
-      "unit": "°C"
-    },
-    "Empty": {
-      "series": [],
-      "title": "Room temperature",
-      "unit": "°C"
-    }
-  },
-  "checkbox": {
-    "Checked": {
-      "checked": true,
-      "id": "alerts",
-      "label": "Send alerts",
-      "name": "alerts"
-    }
-  },
-  "filter": {
-    "Default": {
-      "fields": [
-        {
-          "label": "Contains",
-          "name": "query"
+          "label": "Europe",
+          "value": "eu"
         },
         {
-          "label": "State",
-          "name": "state",
-          "options": [
-            {
-              "label": "Any",
-              "value": ""
-            },
-            {
-              "label": "Ready",
-              "value": "ready"
-            }
-          ]
+          "label": "Americas",
+          "value": "us"
         }
       ],
-      "legend": "Filter results"
+      "value": "eu"
     }
   },
-  "data-grid": {
-    "Empty": {
-      "columns": [],
-      "label": "Records",
-      "rows": []
-    },
-    "Populated": {
-      "columns": [
-        {
-          "key": "name",
-          "label": "Name"
-        },
-        {
-          "key": "state",
-          "label": "State"
-        }
-      ],
-      "label": "Records",
-      "rows": [
-        {
-          "key": "one",
-          "values": {
-            "name": "First",
-            "state": "Ready"
-          }
-        },
-        {
-          "key": "two",
-          "values": {
-            "name": "Second",
-            "state": "Waiting"
-          }
-        }
-      ]
-    }
-  },
-  "icon-button": {
-    "Default": {
-      "icon": "search",
-      "label": "Open search"
-    },
-    "Disabled": {
-      "disabled": true,
-      "icon": "close",
-      "label": "Unavailable"
-    }
-  },
-  "data-table": {
-    "Empty": {
-      "caption": "Example records",
-      "columns": [],
-      "rows": []
-    },
-    "Populated": {
-      "caption": "Example records",
-      "columns": [
-        {
-          "key": "name",
-          "label": "Name"
-        },
-        {
-          "key": "state",
-          "label": "State"
-        }
-      ],
-      "rows": [
-        {
-          "key": "one",
-          "values": {
-            "name": "First",
-            "state": "Ready"
-          }
-        }
-      ]
+  "state": {
+    "Disconnected": {
+      "message": "Reconnect to resume.",
+      "state": "disconnected",
+      "title": "Disconnected"
     }
   },
   "status-badge": {
@@ -748,91 +807,32 @@
       "label": "Ready"
     }
   },
-  "menu": {
-    "DisabledItems": {
-      "items": [
-        {
-          "id": "view",
-          "label": "View"
-        },
-        {
-          "disabled": true,
-          "id": "unavailable",
-          "label": "Unavailable"
-        },
-        {
-          "id": "remove",
-          "label": "Remove"
-        }
-      ],
-      "label": "Actions",
-      "open": true
-    },
-    "Open": {
-      "items": [
-        {
-          "id": "view",
-          "label": "View"
-        },
-        {
-          "id": "remove",
-          "label": "Remove"
-        }
-      ],
-      "label": "Actions",
-      "open": true
-    }
-  },
-  "state": {
-    "Disconnected": {
-      "message": "Reconnect to resume.",
-      "state": "disconnected",
-      "title": "Disconnected"
-    }
-  },
-  "radio-group": {
+  "tabs": {
     "Default": {
-      "legend": "Density",
-      "name": "density",
-      "options": [
+      "label": "Example sections",
+      "tabs": [
         {
-          "label": "Comfortable",
-          "value": "comfortable"
+          "content": "Readable summary",
+          "id": "summary",
+          "label": "Summary"
         },
         {
-          "label": "Compact",
-          "value": "compact"
+          "content": "Readable details",
+          "id": "details",
+          "label": "Details"
         }
-      ],
-      "value": "comfortable"
+      ]
     }
   },
-  "button": {
-    "Danger": {
-      "label": "Delete",
-      "variant": "danger"
-    },
-    "Disabled": {
-      "disabled": true,
-      "label": "Unavailable"
-    },
-    "Loading": {
-      "label": "Loading",
-      "loading": true
-    },
-    "Primary": {
-      "label": "Primary action"
+  "toast": {
+    "Success": {
+      "kind": "success",
+      "message": "Changes saved"
     }
   },
-  "panel": {
+  "tooltip": {
     "Default": {
-      "title": "Summary"
-    }
-  },
-  "disclosure": {
-    "Open": {
-      "open": true,
-      "summary": "More information"
+      "text": "Additional context"
     }
   }
 }

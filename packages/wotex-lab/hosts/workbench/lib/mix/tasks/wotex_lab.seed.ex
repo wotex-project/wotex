@@ -34,7 +34,7 @@ defmodule Mix.Tasks.WotexLab.Seed do
     destination = Path.expand(Keyword.get(opts, :output, Path.join(root, "priv/seeds")))
 
     Enum.each(~w(room islands components), fn name ->
-      bytes = Jason.encode!(Map.fetch!(data, name), pretty: true) <> "\n"
+      bytes = Jason.encode!(ordered(Map.fetch!(data, name)), pretty: true) <> "\n"
       output!(destination, name, bytes, opts[:check])
     end)
 
@@ -42,6 +42,17 @@ defmodule Mix.Tasks.WotexLab.Seed do
       "seed: reference room and island stories #{if opts[:check], do: "verified", else: "generated"}"
     )
   end
+
+  # The order of map keys depends on the OTP version, but the files must not.
+  defp ordered(value) when is_map(value) do
+    value
+    |> Enum.map(fn {key, item} -> {to_string(key), ordered(item)} end)
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Jason.OrderedObject.new()
+  end
+
+  defp ordered(value) when is_list(value), do: Enum.map(value, &ordered/1)
+  defp ordered(value), do: value
 
   defp output!(destination, name, bytes, true) do
     path = Path.join(destination, name <> ".json")
