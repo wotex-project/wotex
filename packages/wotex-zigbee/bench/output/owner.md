@@ -63,29 +63,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">command round trip</td>
-    <td style="white-space: nowrap; text-align: right">472.18 K</td>
-    <td style="white-space: nowrap; text-align: right">2.12 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;277.33%</td>
-    <td style="white-space: nowrap; text-align: right">1.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">2.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">535.45 K</td>
+    <td style="white-space: nowrap; text-align: right">1.87 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;284.89%</td>
+    <td style="white-space: nowrap; text-align: right">1.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">3.33 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">AF data admission</td>
-    <td style="white-space: nowrap; text-align: right">392.65 K</td>
-    <td style="white-space: nowrap; text-align: right">2.55 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;167.30%</td>
-    <td style="white-space: nowrap; text-align: right">2.38 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">4 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">412.41 K</td>
+    <td style="white-space: nowrap; text-align: right">2.42 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;155.09%</td>
+    <td style="white-space: nowrap; text-align: right">2.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">3.71 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">1,024 coalesced reports</td>
-    <td style="white-space: nowrap; text-align: right">2.13 K</td>
-    <td style="white-space: nowrap; text-align: right">469.31 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;10.66%</td>
-    <td style="white-space: nowrap; text-align: right">452.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">604.25 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.08 K</td>
+    <td style="white-space: nowrap; text-align: right">480.66 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;11.50%</td>
+    <td style="white-space: nowrap; text-align: right">467.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">635.16 &micro;s</td>
   </tr>
 
 </table>
@@ -100,20 +100,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">command round trip</td>
-    <td style="white-space: nowrap;text-align: right">472.18 K</td>
+    <td style="white-space: nowrap;text-align: right">535.45 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">AF data admission</td>
-    <td style="white-space: nowrap; text-align: right">392.65 K</td>
-    <td style="white-space: nowrap; text-align: right">1.2x</td>
+    <td style="white-space: nowrap; text-align: right">412.41 K</td>
+    <td style="white-space: nowrap; text-align: right">1.3x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">1,024 coalesced reports</td>
-    <td style="white-space: nowrap; text-align: right">2.13 K</td>
-    <td style="white-space: nowrap; text-align: right">221.6x</td>
+    <td style="white-space: nowrap; text-align: right">2.08 K</td>
+    <td style="white-space: nowrap; text-align: right">257.37x</td>
   </tr>
 
 </table>
