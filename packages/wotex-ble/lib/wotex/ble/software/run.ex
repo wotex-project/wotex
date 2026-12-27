@@ -172,7 +172,7 @@ defmodule Wotex.BLE.Software.Run do
         context.image
       ] ++
         ~w(qemu-system-aarch64 -M virt-7.2 -cpu cortex-a57 -accel tcg -smp 4 -m 2048 -nographic -no-reboot -nic none) ++
-        ["-kernel", "/boot/vmlinuz-6.1.0-53-arm64", "-initrd", "/boot/initrd.img-6.1.0-53-arm64"] ++
+        ["-kernel", "/boot/vmlinuz-6.1.0-59-arm64", "-initrd", "/boot/initrd.img-6.1.0-59-arm64"] ++
         ["-append", "console=ttyAMA0 root=/dev/vda rw noresume init=/bootstrap.sh"] ++
         ["-drive", "file=/work/#{relative}/disk.qcow2,format=qcow2,if=virtio"] ++
         ["-fsdev", "local,id=fixture,path=/work/#{relative},security_model=none"] ++
