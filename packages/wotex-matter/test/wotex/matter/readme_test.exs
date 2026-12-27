@@ -6,7 +6,6 @@ defmodule Wotex.Matter.ReadmeTest do
   alias Wotex.Matter.OnboardingMaterial
 
   @readme Path.expand("../../../README.md", __DIR__)
-  @moduletag :tmp_dir
 
   # A script answers in the controller program's own protocol. This checks the
   # calls and results shown in the README, not the Matter SDK.
@@ -109,6 +108,16 @@ defmodule Wotex.Matter.ReadmeTest do
 
   loop.(loop, nil)
   '''
+
+  # The software lane mounts the source tree read-only. The fake controller
+  # needs a writable directory for its executable, log and store.
+  setup do
+    name = "matter-readme-#{System.pid()}-#{System.unique_integer([:positive])}"
+    directory = Path.join(System.tmp_dir!(), name)
+    File.mkdir!(directory)
+    on_exit(fn -> File.rm_rf!(directory) end)
+    {:ok, tmp_dir: directory}
+  end
 
   test "the README examples add, read, write, follow and share a device", %{tmp_dir: directory} do
     log = Path.join(directory, "operations")
