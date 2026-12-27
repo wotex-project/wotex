@@ -36,11 +36,10 @@ defmodule Wotex.Routines.PredicateMachine do
 
   defp instruction([operation, count], {:ok, stack}, _)
        when operation in ~w(all any) and is_integer(count) and count > 0 do
-    {arguments, rest} = Enum.split(stack, count)
-
-    if length(arguments) == count,
-      do: {:cont, {:ok, [Truth.fold(operation, arguments) | rest]}},
-      else: {:halt, :error}
+    case Truth.collapse(operation, count, stack) do
+      :error -> {:halt, :error}
+      reduced -> {:cont, {:ok, reduced}}
+    end
   end
 
   defp instruction(_, _, _), do: {:halt, :error}

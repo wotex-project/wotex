@@ -40,20 +40,30 @@ defmodule Wotex.Routines.Truth do
   # length of the program already limits how many there are.
   @doc false
   @spec fold(String.t(), [t(), ...]) :: t()
-  def fold("all", values) do
-    cond do
-      false in values -> false
-      "unknown" in values -> "unknown"
-      true -> true
-    end
+  def fold(operation, values) do
+    [truth] = collapse(operation, length(values), values)
+    truth
   end
 
-  def fold("any", values) do
-    cond do
-      true in values -> true
-      "unknown" in values -> "unknown"
-      true -> false
-    end
+  @doc false
+  @spec collapse(String.t(), non_neg_integer(), [t()]) :: [t(), ...] | :error
+  def collapse("all", count, stack), do: reduce(stack, count, false, true)
+  def collapse("any", count, stack), do: reduce(stack, count, true, false)
+
+  # Even a decisive answer must consume exactly the operands of this instruction.
+  # A short stack is an invalid program. The tail belongs to the enclosing condition.
+  defp reduce(stack, 0, _, answer), do: [answer | stack]
+  defp reduce([], _, _, _), do: :error
+
+  defp reduce([value | rest], remaining, decisive, answer) do
+    next =
+      cond do
+        value == decisive or answer == decisive -> decisive
+        value == "unknown" -> "unknown"
+        true -> answer
+      end
+
+    reduce(rest, remaining - 1, decisive, next)
   end
 
   defp count(values, maximum) when is_list(values) and values != [] and length(values) <= maximum,

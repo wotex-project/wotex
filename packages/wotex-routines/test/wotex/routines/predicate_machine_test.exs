@@ -63,6 +63,22 @@ defmodule Wotex.Routines.PredicateMachineTest do
     end
   end
 
+  test "a decisive value cannot hide an underflow or consume the enclosing argument", c do
+    for {op, winner, other} <- [{"all", false, "any"}, {"any", true, "all"}] do
+      width = c.profile.data["predicate_nodes"] - 3
+      stack = [["literal", winner] | List.duplicate(["literal", "unknown"], width - 1)]
+
+      assert {:error, %Error{code: :invalid_predicate_program}} =
+               run(Enum.reverse(stack, [[op, width + 1]]), %{}, c)
+
+      # The inner result is decisive, but the outer operator still needs its own argument.
+      for outer <- [true, false, "unknown"] do
+        code = [["literal", outer] | Enum.reverse(stack, [[op, width], [other, 2]])]
+        assert run(code, %{}, c) == {:ok, outer}
+      end
+    end
+  end
+
   test "a program must have an instruction and stay within the profile", c do
     maximum = c.profile.data["predicate_nodes"]
     longest = [["literal", true] | List.duplicate(["not"], maximum - 1)]
