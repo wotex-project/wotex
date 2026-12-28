@@ -56,6 +56,8 @@ defmodule Wotex.Binding.HTTP.Test.FakeClient do
         {:DOWN, ^reference, :process, ^owner, _} -> :ok
       end
     end)
+
+    :ok
   end
 
   defp return(config, key, default) do

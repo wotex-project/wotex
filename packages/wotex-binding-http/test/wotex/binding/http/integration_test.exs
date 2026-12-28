@@ -101,6 +101,27 @@ defmodule Wotex.Binding.HTTP.IntegrationTest do
     assert_receive {:owner_down, :normal}
   end
 
+  test "stopping one observation retires its linked client and leaves the other live" do
+    first = observation(%{link_owner: true}, :first)
+    assert_receive {:client_subscribe, %Request{}, _, ^first}
+    assert_receive {:client_connection, first_client}
+    first_ref = Process.monitor(first_client)
+
+    second = observation(%{link_owner: true}, :second)
+    assert_receive {:client_subscribe, %Request{}, _, ^second}
+    assert_receive {:client_connection, second_client}
+    second_ref = Process.monitor(second_client)
+
+    assert :ok = Subscription.stop(first)
+    assert_receive {:client_close, :integration_handle}
+    assert_receive {:DOWN, ^first_ref, :process, ^first_client, :normal}
+    assert Process.alive?(second_client)
+
+    assert :ok = Subscription.stop(second)
+    assert_receive {:client_close, :integration_handle}
+    assert_receive {:DOWN, ^second_ref, :process, ^second_client, :normal}
+  end
+
   test "WBH-L07-P concurrent Runtime stops issue one client close" do
     parent = self()
 
