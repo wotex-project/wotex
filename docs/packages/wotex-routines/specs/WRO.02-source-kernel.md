@@ -1,6 +1,6 @@
 # WRO.02 — Bounded routine source and pure kernel
 
-Version: 0.2.36. Updated: 2026-12-19. Status: implemented for the bounded source and execution profile.
+Version: 0.2.37. Updated: 2026-12-28. Status: implemented for the bounded source and execution profile.
 
 ## Inputs, outputs and authority
 
@@ -394,6 +394,18 @@ execution. An old format never accepts a new operator by accident.
 | WRO02-T3 | 03, 05 | Conflict beyond batch cutoff still conflicts; equivalent originals retain all accounting; membership mismatch refuses commit |
 | WRO02-T4 | 02, 06 | ACK-only sequence, partial parallel failure, deadline and post-handoff cancellation never fabricate completion, compensation or resend |
 | WRO02-T5 | 01–06 | Independent archive consumers execute the same scalar/event/slow-actuator procedure without shared private modules, schema or consumer terminology |
+
+For the truth part of WRO02-T2, consider every missing observation
+independently. The test for a single `all` or `any` compares the interpreter
+with the two extreme assignments of the missing values. If the results
+differ, the only correct answer is unknown. For a nested `not`, the new
+lower bound is the negation of the old upper bound and vice versa.
+
+The optional `bin/check_truth.exs` search checks closure under all three
+operators. It uses the actual unary and binary tables. This checks how
+answers compose, assuming independent inputs. The interpreter tests
+separately check stack boundaries, including a short instruction whose
+first operand already decides the answer.
 
 The [acceptance results](../provenance/verified-decision-matrix-2026-12.md#bounded-source-and-execution)
 connect each case to public tests and independent extracted consumers.

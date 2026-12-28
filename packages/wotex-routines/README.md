@@ -147,6 +147,34 @@ define the exact behavior, and the
 [catalogue](../../docs/packages/wotex-routines/specs/catalogue.yaml) records what is
 implemented.
 
+### Check how a condition handles missing observations
+
+If one window is closed and another sensor has stopped reporting, "all
+windows are open" is false. "Any window is open" is still unknown. The
+answer depends on what that sensor would have reported.
+
+To check the interpreter, pass the path to a local Maude executable from
+the repository root. This check uses the optional ExMaude dependency.
+
+```console
+MIX_ENV=test mix pkg wotex-routines run --no-start bin/check_truth.exs /absolute/path/to/maude
+```
+
+The check runs `all` and `any` on every pair of answers and `not` on
+each answer. Maude explores every reachable state of those tables, keeping
+the lowest and highest Boolean answers alongside the interpreter's result.
+For example, negating an unknown turns the highest possible answer (true)
+into the lowest (false). If the two bounds agree, the interpreter must
+give that answer. Otherwise it must give unknown. Deliberately breaking
+each operator must produce a disagreement.
+
+This covers arbitrary compositions of the tables. Each missing input can
+vary independently. If the same sensor occurs twice, the interpreter
+doesn't infer a relationship between the two occurrences. The tests check
+how the machine handles nested programs, bounds and malformed stacks.
+See the [predicate benchmark](bench/output/predicate.md) for time and
+memory measurements.
+
 ## License
 
 [Apache-2.0](LICENSE).
