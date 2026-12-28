@@ -484,6 +484,18 @@ options. Only that MixAudit identifier remains acknowledged. Hex retains only
 WebSocket or QUIC HTTP paths. This review covers that adapter and locked
 cohort, without clearing other consumers of cowlib's affected encoders.
 
+### Dependency review, 2026-12-28
+
+The Lab lock now selects emqtt 1.16.2, Gun 2.9.0 and cowlib 2.23.0.
+It contains no Cowboy entry. After the update to Mint 1.12.2,
+`mix hex.audit` found no advisories or retired packages.
+The unfiltered `mix deps.audit` still reports one identifier for Gun.
+The [advisory](https://github.com/advisories/GHSA-w4f7-4cxr-rv3c)
+lists Gun before 2.4.0 and Cowboy before 2.16.0 separately. MixAudit
+applies both ranges to Gun. The existing exception covers only this
+identifier. Recheck both package names when the lock changes, and remove
+the exception once the unfiltered audit distinguishes the ranges.
+
 ### Decimal affected-range inconsistency
 
 Observation date: 2026-09-08. `decimal` 3.1.1 is reported as vulnerable by the

@@ -1,6 +1,6 @@
 # MixAudit combines Cowboy's < 2.16.0 range with Gun's < 2.4.0 range.
-# Locked Gun 2.7.0 rejects CR/LF headers with its default request options;
+# Locked Gun 2.9.0 rejects CR/LF headers with its default request options;
 # dependency_security_test.exs exercises that guard. The Lab MQTT adapter
 # also uses emqtt's TCP/TLS connection, without Gun HTTP transports.
-# Reviewed 2026-10-19; see the owning dependency provenance document.
+# Reviewed 2026-12-28; see the owning dependency provenance document.
 GHSA-w4f7-4cxr-rv3c
