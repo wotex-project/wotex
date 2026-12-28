@@ -18,7 +18,7 @@ defmodule ProfileMutationAssertions do
   end
 
   def handle_cast({:suite_finished, _}, state) do
-    IO.write("PROFILE_ASSERTIONS=" <> JSON.encode!(state) <> "\n")
+    IO.write("\nPROFILE_ASSERTIONS=" <> JSON.encode!(state) <> "\n")
     {:noreply, state}
   end
 
