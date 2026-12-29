@@ -9,7 +9,8 @@ defmodule Mix.Tasks.Wotex.Matter.Software.Build do
   `mix pkg wotex-matter wotex.software.build --workspace /absolute/disposable/workspace`.
   The task builds the first-party native controller and the pinned Linux no-BLE
   lighting, all-clusters and bridge peers. Missing tools, changed inputs and
-  incomplete workspaces are task failures.
+  incomplete workspaces are task failures. Advisories are handled as in
+  `mix wotex.matter.native.build`.
   """
 
   use Mix.Task

@@ -6,8 +6,11 @@ defmodule Wotex.Matter.SoftwareBuildTest do
 
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureIO
+
   alias Wotex.Matter.{
     BridgeWireFixture,
+    SoftwareAdvisories,
     SoftwareBridgeBuild,
     SoftwareCommand,
     SoftwareFixture,
@@ -715,6 +718,149 @@ defmodule Wotex.Matter.SoftwareBuildTest do
     assert File.read!(manifest) == ~s({"schema":"unsupported"})
   end
 
+  test "WMA-B01 advisory answers name every finding and refuse incomplete lookups" do
+    sources = [{"first", "aaaa"}, {"second", "bbbb"}]
+    clean = ~s({"results":[{},{"vulns":[]}]})
+    affected = ~s({"results":[{},{"vulns":[{"id":"CVE-2026-1"},{"id":"GHSA-a-b-c"}]}]})
+
+    assert SoftwareAdvisories.findings!(clean, sources) == []
+
+    assert SoftwareAdvisories.findings!(affected, sources) == [
+             %{"source" => "second", "revision" => "bbbb", "id" => "CVE-2026-1"},
+             %{"source" => "second", "revision" => "bbbb", "id" => "GHSA-a-b-c"}
+           ]
+
+    for answer <- [
+          "",
+          "[]",
+          ~s({"code":3,"message":"Invalid query."}),
+          ~s({"results":[{}]}),
+          ~s({"results":[{},{},{}]}),
+          ~s({"results":[{},null]}),
+          ~s({"results":[{},{"vulns":null}]}),
+          ~s({"results":[{},{"vulns":[{}]}]}),
+          ~s({"results":[{},{"next_page_token":"more"}]}),
+          ~s({"results":[{},{"vulns":[],"next_page_token":"more"}]}),
+          ~s({"results":[{},{"vulns":[{"id":"CVE-2026-1\\n::error::forged"}]}]})
+        ] do
+      assert_raise Mix.Error, "native_advisory_lookup", fn ->
+        SoftwareAdvisories.findings!(answer, sources)
+      end
+    end
+  end
+
+  test "WMA-B01 an advisory fails the build unless the caller asks for a warning" do
+    finding = %{"source" => "uriparser", "revision" => "abcd", "id" => "CVE-2026-1"}
+    text = "uriparser abcd: CVE-2026-1 (https://osv.dev/vulnerability/CVE-2026-1)"
+
+    assert SoftwareAdvisories.policy!(nil) == :fail
+    assert SoftwareAdvisories.policy!("warn") == :warn
+
+    for value <- ["", "fail", "WARN", "1"] do
+      assert_raise Mix.Error, "native_advisory_policy", fn ->
+        SoftwareAdvisories.policy!(value)
+      end
+    end
+
+    assert SoftwareAdvisories.admit!([], :fail, false) == :ok
+    assert SoftwareAdvisories.result([]) == "passed"
+    assert SoftwareAdvisories.result([finding]) == "advisories"
+
+    for annotate? <- [false, true] do
+      failed =
+        capture_io(:stderr, fn ->
+          assert_raise Mix.Error, "native_advisory_failure", fn ->
+            SoftwareAdvisories.admit!([finding], :fail, annotate?)
+          end
+        end)
+
+      assert failed =~ "Native source advisory: " <> text
+    end
+
+    warned =
+      capture_io(:stderr, fn ->
+        assert SoftwareAdvisories.admit!([finding], :warn, false) == :ok
+      end)
+
+    assert warned =~ "Native source advisory: " <> text
+
+    annotated = capture_io(fn -> SoftwareAdvisories.admit!([finding], :warn, true) end)
+    assert annotated == "::warning title=Native source advisory::" <> text <> "\n"
+  end
+
+  test "WMA-B01 the build reaches its source checks only past the advisory policy", %{root: root} do
+    source = Path.join(root, "source")
+    tools = Path.join(root, "tools")
+    File.mkdir_p!(tools)
+    File.mkdir_p!(Path.join(source, "test/support/software"))
+
+    pin = %{
+      "name" => "pinned",
+      "revision" => "abcd",
+      "purpose" => "native_source",
+      "filename" => "pinned.tar.gz",
+      "sha256" => String.duplicate("0", 64),
+      "url" => "https://example.invalid/pinned.tar.gz",
+      "destination" => "sdk"
+    }
+
+    SoftwareManifest.write(Path.join(source, "test/support/software/sources.json"), %{
+      "schema" => "wotex.matter.native-sources@1",
+      "archives" => [pin],
+      "header" => %{pin | "name" => "header"},
+      "python" => []
+    })
+
+    # The first request asks for advisories. Every later one is a download.
+    curl = Path.join(tools, "curl")
+
+    File.write!(curl, """
+    #!/bin/sh
+    case "$*" in
+      *querybatch*) printf '%s' '{"results":[{},{"vulns":[{"id":"CVE-2026-1"}]}]}' ;;
+      *) exit 22 ;;
+    esac
+    """)
+
+    File.chmod!(curl, 0o700)
+    environment("PATH", tools <> ":" <> System.fetch_env!("PATH"))
+    environment("GITHUB_ACTIONS", nil)
+
+    for {policy, reason} <- [{nil, "native_advisory_failure"}, {"warn", "command_failed"}] do
+      environment("WOTEX_ADVISORIES", policy)
+      workspace = Path.join(root, "workspace-#{reason}")
+
+      output =
+        capture_io(:stderr, fn ->
+          File.cd!(source, fn ->
+            assert_raise Mix.Error, reason, fn ->
+              SoftwareFixture.main(:native_build, ["--workspace", workspace])
+            end
+          end)
+        end)
+
+      assert output =~ "Native source advisory: pinned abcd: CVE-2026-1"
+    end
+  end
+
+  test "WMA-B01 a workspace built with advisories is refused by the default policy", %{root: root} do
+    %{workspace: workspace} = native_workspace(root)
+    path = Path.join(workspace, "native-manifest.json")
+    native = SoftwareManifest.read(path)
+    finding = %{"source" => "pinned", "revision" => "abcd", "id" => "CVE-2026-1"}
+
+    assert SoftwareAdvisories.verify!(workspace, :fail) == :ok
+    SoftwareManifest.write(path, Map.put(native, "advisories", [finding]))
+
+    capture_io(:stderr, fn ->
+      assert_raise Mix.Error, "native_advisory_failure", fn ->
+        SoftwareAdvisories.verify!(workspace, :fail)
+      end
+
+      assert SoftwareAdvisories.verify!(workspace, :warn) == :ok
+    end)
+  end
+
   test "WMA-B01 commands bound output timeout and environment without a shell", %{root: root} do
     assert {:ok, "hello"} = SoftwareCommand.run("printf", ["%s", "hello"])
     assert {:error, :command_failed} = SoftwareCommand.run("false", [])
@@ -860,6 +1006,15 @@ defmodule Wotex.Matter.SoftwareBuildTest do
 
     [read, put_in(read, ["principal", "auth_mode"], "group")] ++ writes ++ invokes
   end
+
+  defp environment(name, value) do
+    previous = System.get_env(name)
+    on_exit(fn -> put_environment(name, previous) end)
+    put_environment(name, value)
+  end
+
+  defp put_environment(name, nil), do: System.delete_env(name)
+  defp put_environment(name, value), do: System.put_env(name, value)
 
   defp native_workspace(root) do
     source = Path.join(root, "source")

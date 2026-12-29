@@ -10,6 +10,11 @@ defmodule Mix.Tasks.Wotex.Matter.Native.Build do
   The task validates that it runs in the `wotex_matter` project and that its
   checked-in runner exists before invoking Docker. Loading the library never
   invokes this task or starts a native process.
+
+  The build asks OSV for advisories against its pinned sources and fails on a
+  finding. With `WOTEX_ADVISORIES=warn` in the environment it prints the
+  findings, records them in `native-manifest.json` and continues. A failed
+  lookup or a source hash mismatch always fails.
   """
 
   use Mix.Task

@@ -5,7 +5,7 @@ Code.require_file("run.exs", __DIR__)
 defmodule Wotex.Matter.SoftwareFixture do
   @moduledoc false
 
-  alias Wotex.Matter.{SoftwareBuild, SoftwareManifest, SoftwareRun}
+  alias Wotex.Matter.{SoftwareAdvisories, SoftwareBuild, SoftwareManifest, SoftwareRun}
 
   @spec main(:native_build | :software_build | :run, [String.t()]) :: :ok
   def main(operation, arguments) when operation in [:native_build, :software_build] do
@@ -59,7 +59,9 @@ defmodule Wotex.Matter.SoftwareFixture do
     path = Path.join(workspace, "workspace-manifest.json")
 
     if File.exists?(path) do
-      SoftwareManifest.verify_local(root, workspace, SoftwareManifest.read(path), mode)
+      manifest = SoftwareManifest.verify_local(root, workspace, SoftwareManifest.read(path), mode)
+      SoftwareAdvisories.verify!(workspace, SoftwareAdvisories.policy!())
+      manifest
     else
       source = SoftwareManifest.identity(root)
 

@@ -1,11 +1,18 @@
 Code.require_file("command.exs", __DIR__)
 Code.require_file("peer_extension.exs", __DIR__)
 Code.require_file("bridge_build.exs", __DIR__)
+Code.require_file("advisories.exs", __DIR__)
 
 defmodule Wotex.Matter.SoftwareBuild do
   @moduledoc false
 
-  alias Wotex.Matter.{SoftwareBridgeBuild, SoftwareCommand, SoftwareManifest, SoftwarePeerExtension}
+  alias Wotex.Matter.{
+    SoftwareAdvisories,
+    SoftwareBridgeBuild,
+    SoftwareCommand,
+    SoftwareManifest,
+    SoftwarePeerExtension
+  }
 
   @timeout 5_400_000
   @container_environment [
@@ -63,6 +70,7 @@ defmodule Wotex.Matter.SoftwareBuild do
 
   @spec run(String.t(), String.t(), :native | :software) :: map()
   def run(root, workspace, mode) do
+    policy = SoftwareAdvisories.policy!()
     sources = SoftwareManifest.read(Path.join(root, "test/support/software/sources.json"))
     unless sources["schema"] == "wotex.matter.native-sources@1", do: fail(:source_manifest)
 
@@ -78,7 +86,8 @@ defmodule Wotex.Matter.SoftwareBuild do
     }
 
     Mix.shell().info("Verifying Matter source archives and native advisories")
-    audit(context, sources, mode)
+    findings = audit(context, sources, mode)
+    SoftwareAdvisories.admit!(findings, policy)
     prepare_sources(context, sources, mode)
     watcher = cleanup_watcher(context)
 
@@ -98,7 +107,7 @@ defmodule Wotex.Matter.SoftwareBuild do
         Mix.shell().info("Building and testing the separate Matter SDK server binding")
         bridge = SoftwareBridgeBuild.run!(workspace, &inside(context, &1, &2, &3))
         extensions = if mode == :software, do: build_peers(context), else: []
-        manifest(context, sources, mode, extensions, bridge)
+        manifest(context, sources, mode, extensions, bridge, findings)
       after
         release_watcher(watcher)
       end
@@ -461,7 +470,7 @@ defmodule Wotex.Matter.SoftwareBuild do
     extensions
   end
 
-  defp manifest(context, sources, mode, extensions, bridge) do
+  defp manifest(context, sources, mode, extensions, bridge, findings) do
     tools =
       for {name, executable, arguments} <- [
             {"compiler", "/usr/bin/g++", ["--version"]},
@@ -552,9 +561,10 @@ defmodule Wotex.Matter.SoftwareBuild do
         "bridge_sdk_storage_asan_ubsan" => "passed",
         "bridge_sdk_server_normal" => "passed",
         "bridge_sdk_server_asan_ubsan" => "passed",
-        "osv" => "passed",
+        "osv" => SoftwareAdvisories.result(findings),
         "protocol_interoperability" => "not_executed"
       },
+      "advisories" => findings,
       "logs" =>
         context.workspace
         |> Path.join("logs/*.log")
@@ -637,11 +647,10 @@ defmodule Wotex.Matter.SoftwareBuild do
   defp package_path(prefix), do: String.trim_trailing(prefix, "/")
 
   defp audit(context, sources, mode) do
+    pinned = [sources["header"] | archives(sources, mode)]
+
     queries =
-      Enum.map(
-        List.insert_at(archives(sources, mode), -1, sources["header"]),
-        &%{"commit" => &1["revision"]}
-      ) ++
+      Enum.map(pinned, &%{"commit" => &1["revision"]}) ++
         Enum.map(
           sources["python"],
           &%{
@@ -674,13 +683,11 @@ defmodule Wotex.Matter.SoftwareBuild do
         "https://api.osv.dev/v1/querybatch"
       ])
 
-    with {:ok, %{"results" => results}} <- Jason.decode(result),
-         true <- length(results) == length(queries),
-         true <- Enum.all?(results, &(&1 == %{} or &1 == %{"vulns" => []})) do
-      :ok
-    else
-      _ -> fail(:native_advisory_failure)
-    end
+    SoftwareAdvisories.findings!(
+      result,
+      Enum.map(pinned, &{&1["name"], &1["revision"]}) ++
+        Enum.map(sources["python"], &{&1["name"], &1["version"]})
+    )
   end
 
   defp archives(sources, :software), do: sources["archives"]

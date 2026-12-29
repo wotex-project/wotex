@@ -3,9 +3,9 @@ spec:
   id: WMA.08
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.1.1
+  version: 1.2.0
   owner: wotex-matter
-  updated: 2026-12-20
+  updated: 2026-12-29
 ---
 
 # WMA.08 Native backend, build and IPC contract
@@ -113,6 +113,14 @@ Downloads are source archives from the pinned upstreams; no remote is configured
 Every required transitive SDK source is content-bound before compilation.
 Build failure, an unreviewed advisory, hash mismatch or missing required tool is
 nonzero. A manifest is not successful execution evidence.
+
+`WOTEX_ADVISORIES=warn` in the environment is the caller's explicit choice to
+build despite advisories. Every finding is still printed. The manifest lists the
+findings (source, revision and identifier) in `advisories` and records the `osv`
+audit result as `advisories` instead of `passed`. A build or reuse of such a
+workspace without the variable is nonzero, and any other value is refused before
+the build starts. The variable does not affect the other checks: a failed or
+incomplete advisory lookup, a hash mismatch and a build failure stay nonzero.
 
 ## WMA-B02 — Typed process boundary
 

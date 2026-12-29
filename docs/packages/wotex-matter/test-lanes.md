@@ -89,6 +89,11 @@ upstream source hashes and records the extension and patched-source hashes.
 Reuse requires matching source, artifacts and logs; a native-only workspace
 needs a fresh workspace for a software build.
 
+An advisory against a pinned source fails both builds. Set
+`WOTEX_ADVISORIES=warn` to print the findings and continue; CI does. The
+manifest then records the findings, and a later build without the variable
+refuses the workspace. A failed advisory lookup fails either way.
+
 The run verifies that build and executes the required suite
 (`mix test --include interop --include software --exclude hardware` with
 `WOTEX_REQUIRE_SOFTWARE=1`) in separate current (Elixir 1.20.2/OTP 29.0.4) and
