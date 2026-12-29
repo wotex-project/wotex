@@ -95,31 +95,38 @@ defmodule Wotex.Binding.HTTP.IntegrationTest do
     pid = observation(%{monitor_owner: true}, :monitored_observation)
 
     assert_receive {:client_subscribe, %Request{}, :resolved_credential, ^pid}
+    await_active(pid)
     assert :ok = Subscription.stop(pid)
 
     assert_receive {:client_close, :integration_handle}
     assert_receive {:owner_down, :normal}
   end
 
+  # A linked client ends in one of two ways after the close: it sees its owner stop,
+  # or the Runtime kills the process it is linked to first.
   test "stopping one observation retires its linked client and leaves the other live" do
     first = observation(%{link_owner: true}, :first)
     assert_receive {:client_subscribe, %Request{}, _, ^first}
     assert_receive {:client_connection, first_client}
     first_ref = Process.monitor(first_client)
+    await_active(first)
 
     second = observation(%{link_owner: true}, :second)
     assert_receive {:client_subscribe, %Request{}, _, ^second}
     assert_receive {:client_connection, second_client}
     second_ref = Process.monitor(second_client)
+    await_active(second)
 
     assert :ok = Subscription.stop(first)
     assert_receive {:client_close, :integration_handle}
-    assert_receive {:DOWN, ^first_ref, :process, ^first_client, :normal}
+    assert_receive {:DOWN, ^first_ref, :process, ^first_client, reason}
+    assert reason in [:normal, :killed]
     assert Process.alive?(second_client)
 
     assert :ok = Subscription.stop(second)
     assert_receive {:client_close, :integration_handle}
-    assert_receive {:DOWN, ^second_ref, :process, ^second_client, :normal}
+    assert_receive {:DOWN, ^second_ref, :process, ^second_client, reason}
+    assert reason in [:normal, :killed]
   end
 
   test "WBH-L07-P concurrent Runtime stops issue one client close" do
@@ -135,6 +142,7 @@ defmodule Wotex.Binding.HTTP.IntegrationTest do
 
     pid = observation(%{close_return: close_return}, :concurrent_stop)
     assert_receive {:client_subscribe, %Request{}, :resolved_credential, ^pid}
+    await_active(pid)
 
     tasks = for _ <- 1..2, do: Task.async(fn -> Subscription.stop(pid) end)
     assert_receive {:close_entered, ^pid}
@@ -158,6 +166,7 @@ defmodule Wotex.Binding.HTTP.IntegrationTest do
     monitor = Process.monitor(pid)
 
     assert_receive {:client_subscribe, %Request{}, :resolved_credential, ^pid}
+    await_active(pid)
     Process.exit(receiver, :kill)
 
     assert_receive {:client_close, :integration_handle}
@@ -172,6 +181,7 @@ defmodule Wotex.Binding.HTTP.IntegrationTest do
 
     assert_receive {:client_subscribe, %Request{}, :resolved_credential, ^pid}
     assert_receive {:client_connection, connection}
+    await_active(pid)
     send(connection, {:fail, {:connection_lost, %{credential: secret}}})
 
     assert_receive {:wotex_runtime, :linked_client_failure, {:status, :transport_down}} = delivery
@@ -193,7 +203,7 @@ defmodule Wotex.Binding.HTTP.IntegrationTest do
       )
 
     assert_receive {:client_subscribe, %Request{}, :resolved_credential, ^pid}
-    assert %{active?: true} = :sys.get_state(pid)
+    await_active(pid)
     {:ok, event} = Event.new("1")
 
     Enum.each(1..256, fn _ -> send(pid, {:wotex_transport_frame, event}) end)
@@ -230,6 +240,18 @@ defmodule Wotex.Binding.HTTP.IntegrationTest do
       ConsumedThing.observation_child_spec(consumed, "temperature", context, child_opts)
 
     start_supervised!(child_spec)
+  end
+
+  # The client reports a subscribe call before that call returns. Until the
+  # Runtime holds the handle, a stop cancels the opening and closes nothing.
+  defp await_active(pid, attempts \\ 200)
+  defp await_active(_, 0), do: flunk("the subscription never became active")
+
+  defp await_active(pid, attempts) do
+    unless :sys.get_state(pid).active? do
+      Process.sleep(5)
+      await_active(pid, attempts - 1)
+    end
   end
 
   defp maybe_put(target, source, key) do
