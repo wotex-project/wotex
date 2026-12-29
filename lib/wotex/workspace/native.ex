@@ -59,6 +59,7 @@ defmodule Wotex.Workspace.Native do
           optional(:review) => map()
         }
 
+  @type advisory_policy :: :fail | :warn
   @type advisory_result :: %{pin: pin(), result: {:ok, [vulnerability()]} | {:error, String.t()}}
 
   @doc """
@@ -116,6 +117,14 @@ defmodule Wotex.Workspace.Native do
       _ -> false
     end)
   end
+
+  @doc """
+  Whether `policy` admits `results`. `:fail` needs `advisories_clean?/1`;
+  `:warn` admits findings but still needs an answer for every query.
+  """
+  @spec advisories_admitted?([advisory_result()], advisory_policy()) :: boolean()
+  def advisories_admitted?(results, :fail), do: advisories_clean?(results)
+  def advisories_admitted?(results, :warn), do: Enum.all?(results, &match?({:ok, _}, &1.result))
 
   defp reviewed_advisories(pin, {:ok, findings}) do
     {:ok,
