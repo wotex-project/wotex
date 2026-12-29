@@ -57,7 +57,7 @@ OTP 27.3.4.18) and pins LLVM 23 for clang-format and clang-tidy. See the
 [development guide](docs/guides/development.md) for Dexter, Dialyzer, native
 code, the explicit native lanes and CI. Ordinary push and pull-request CI
 runs the affected package gates without the separate native tools. SDK builds,
-software interoperability and native analysis run together in the nightly or
+software interoperability and native analysis run together in the weekly or
 explicit native lane; they are not repeated in a second blocking matrix.
 Archive and consumer checks run inside each package gate, without a duplicate
 repository-level archive job.

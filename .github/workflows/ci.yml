@@ -14,8 +14,9 @@ on:
         type: boolean
         default: false
   schedule:
-    # Nightly native and software-profile lane over every native package.
-    - cron: "17 2 * * *"
+    # The native and software-profile lane over every native package.
+    # Fridays, so that the results are in for the weekend.
+    - cron: "17 4 * * 5"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

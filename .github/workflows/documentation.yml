@@ -15,7 +15,8 @@ on:
       - "packages/**"
       - "tooling/doc_shell_collector/**"
   schedule:
-    - cron: "41 3 * * *"
+    # Fridays, so that the results are in for the weekend.
+    - cron: "17 4 * * 5"
   workflow_dispatch:
     inputs:
       profile:

@@ -261,9 +261,9 @@ Each package's `AGENTS.md` and README list its lanes and prerequisites.
   step after the current lane's gate.
 - **Native**: native builds, software interoperability, clang-tidy, native
   tests and upstream native advisories in one lane per selected native
-  package. It runs nightly, on dispatch with `native=true`, or on pull
+  package. It runs on Fridays, on dispatch with `native=true`, or on pull
   requests labelled `native`. There is no second native analysis matrix.
-  The nightly run selects all native packages and omits the ordinary
+  The Friday run selects all native packages and omits the ordinary
   workspace, package and archive jobs. A native qualification result is
   separate from ordinary push CI; changes to native code should request this
   lane for the affected packages before release.
