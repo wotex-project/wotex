@@ -5,6 +5,7 @@
 | Path | Contents |
 | --- | --- |
 | `packages.yaml` | The package manifest: the dependency graph, lane metadata and the globs that select every package. |
+| `advisory-warning.sh` | Turns the findings of a failed dependency audit into a GitHub warning. It fails when the audit reported no finding. Only `.github/workflows/ci.yml` and the Workbench gate in CI use it. |
 | `native/docker/` | The images of the native checks: `linux.Dockerfile` (Linux-only suites and benchmarks on another host), `matter-sdk.Dockerfile` (clang-tidy for the Matter SDK build), and the entry point and Mix wrapper of the Linux container (`suite.sh`, `bin/mix`). |
 | `native/nanobench/` | nanobench 4.6.0 (MIT), the single-header C++ benchmark library of `mix native.bench`: `nanobench.h`, its `LICENSE` and `source.json`, which pins the upstream commit and the SHA-256 of each file. `mix native.sources` verifies the digests and `mix native.advisories` queries OSV for the pin; `.clang-format-ignore` excludes the directory. |
 

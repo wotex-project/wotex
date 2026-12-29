@@ -27,6 +27,10 @@ env:
   # major version .clang-format was measured with (the images in
   # tooling/native/docker pin the same major).
   LLVM_MAJOR: "23"
+  # An advisory in an external library is outside this repository's control.
+  # The native builds and audits report it as a warning instead of failing.
+  # Failed lookups, archive hashes and signatures still fail.
+  WOTEX_ADVISORIES: warn
 
 jobs:
   manifest:
@@ -351,11 +355,27 @@ jobs:
         run: |
           set -euo pipefail
           # The lane's skip list keeps static analysis on the current lane only.
-          except=(--except native_format --except native_lint --except native_test)
+          # The audits run in the next step, where findings are warnings.
+          except=(--except native_format --except native_lint --except native_test
+            --except mix_audit --except hex_audit)
           while IFS= read -r check; do
             except+=(--except "$check")
           done < <(yq -r '.lanes["${{ matrix.lane }}"].skip // [] | .[]' ../../tooling/packages.yaml)
           mix check --no-retry "${except[@]}" 2>&1 | tee "$RUNNER_TEMP/package-gate.log"
+      - name: Dependency advisories
+        # The gate's own audits. A finding becomes a warning; an audit that
+        # fails without a finding still fails the job.
+        if: ${{ !cancelled() && matrix.lane == 'current' }}
+        working-directory: packages/${{ matrix.package }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for audit in mix_audit hex_audit; do
+            log="$RUNNER_TEMP/$audit.log"
+            if ! mix check --no-retry --only "$audit" 2>&1 | tee "$log"; then
+              "$GITHUB_WORKSPACE/tooling/advisory-warning.sh" "$audit" "$log"
+            fi
+          done
       - name: Lab browser prerequisites
         if: matrix.package == 'wotex-lab' && matrix.lane == 'current'
         working-directory: packages/wotex-lab/hosts/workbench
@@ -455,9 +475,22 @@ jobs:
             if [[ "$task" == *.opcua.software.run ]]; then
               (cd ../wotex && env -u WOTEX_PATH_DEPS mix hex.build --output "$RUNNER_TEMP/wotex.tar")
               (cd ../wotex-runtime && env -u WOTEX_PATH_DEPS mix hex.build --output "$RUNNER_TEMP/wotex-runtime.tar")
-              mix "$task" --workspace "$workspace" \
+              if ! mix "$task" --workspace "$workspace" \
                 --core-archive "$RUNNER_TEMP/wotex.tar" \
-                --runtime-archive "$RUNNER_TEMP/wotex-runtime.tar"
+                --runtime-archive "$RUNNER_TEMP/wotex-runtime.tar"; then
+                # The task records every lane before it fails. Findings of its
+                # audits are warnings; any other failed lane fails the job.
+                failed=$(jq -er '[.lanes | to_entries[] | select(.value.exit_status != 0) | .key]
+                  | if . == [] then error("no failed lane is recorded") else .[] end' \
+                  "$workspace/software-run.json")
+                for lane in $failed; do
+                  if [ -f "$workspace/logs/$lane.log" ]; then cat "$workspace/logs/$lane.log"; fi
+                  case "$lane" in
+                    *_audit) ../../tooling/advisory-warning.sh "$lane" "$workspace/logs/$lane.log" ;;
+                    *) echo "software lane $lane failed"; exit 1 ;;
+                  esac
+                done
+              fi
             elif [[ "$task" == *.thread.software.run ]]; then
               # The real POSIX SDK creates TUN interfaces. Keep its explicitly
               # privileged test processes inside a private network namespace.

@@ -257,6 +257,8 @@ Each package's `AGENTS.md` and README list its lanes and prerequisites.
   the extra C/C++ toolchain dependencies.
   Each package gate also runs its archive and consumer script. CI does not
   repeat those same scripts in a separate archive job.
+  The dependency audits (`mix deps.audit`, `mix hex.audit`) run in their own
+  step after the current lane's gate.
 - **Native**: native builds, software interoperability, clang-tidy, native
   tests and upstream native advisories in one lane per selected native
   package. It runs nightly, on dispatch with `native=true`, or on pull
@@ -265,6 +267,15 @@ Each package's `AGENTS.md` and README list its lanes and prerequisites.
   workspace, package and archive jobs. A native qualification result is
   separate from ordinary push CI; changes to native code should request this
   lane for the affected packages before release.
+
+Advisories in external libraries are outside this repository's control, so CI
+reports them as warning annotations and does not fail. The workflow sets
+`WOTEX_ADVISORIES=warn`, which the Matter native build,
+`mix wotex.native.advisories` and the Workbench gate read.
+`tooling/advisory-warning.sh` does the same for the Mix audits and for the
+audit lanes of the OPC UA software profile. An audit or lookup that fails
+without a finding still fails the job, and so do archive hashes and
+signatures. Without the variable, as in a local `mix check`, a finding fails.
 
 ## Usage rules
 
