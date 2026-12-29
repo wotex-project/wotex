@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Output},
     sync::atomic::{AtomicUsize, Ordering},
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -65,6 +65,27 @@ fn receipt_binds_success_and_exact_output() {
     fs::remove_dir_all(root).unwrap();
 }
 
+// The killed descendant is no child of the runner, so the system reaps it a moment later.
+fn assert_stopped(pid: i32) {
+    let deadline = Instant::now() + Duration::from_secs(1);
+
+    loop {
+        if unsafe { libc::kill(pid, 0) } == -1 {
+            assert_eq!(
+                std::io::Error::last_os_error().raw_os_error(),
+                Some(libc::ESRCH)
+            );
+            return;
+        }
+
+        assert!(
+            Instant::now() < deadline,
+            "owned descendant survived cleanup"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 #[test]
 fn timeout_kills_and_reaps_the_child_process_group() {
     let root = private_directory();
@@ -88,11 +109,7 @@ fn timeout_kills_and_reaps_the_child_process_group() {
         .unwrap()
         .parse()
         .unwrap();
-    assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
-    assert_eq!(
-        std::io::Error::last_os_error().raw_os_error(),
-        Some(libc::ESRCH)
-    );
+    assert_stopped(pid);
     fs::remove_dir_all(root).unwrap();
 }
 
