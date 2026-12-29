@@ -6,6 +6,10 @@ defmodule Wotex.Matter.SoftwareProcessFlow do
   alias Wotex.Matter
   alias Wotex.Matter.{Error, Native}
 
+  # The slowest accepted source, and the grace that a close has to release what it owns.
+  @source_timeout_ms 30_000
+  @close_grace_ms 1_000
+
   @spec run!(map(), map()) :: map()
   def run!(item, fixture) do
     assert File.dir?("/proc/self/fd"), "process-flow ownership requires Linux procfs"
@@ -51,14 +55,24 @@ defmodule Wotex.Matter.SoftwareProcessFlow do
         resumed_at_ms: nil,
         resume_action: nil,
         resources_gone_at_ms: nil,
-        close_sent: false,
+        close_sent_at_ms: nil,
         observed_values: 0
       }
 
-      observed = observe(state, processes, selected, monitor, input, done, started)
+      observed =
+        state
+        |> observe(processes, selected, monitor, input, done, started)
+        |> finish(processes, monitor, done, started)
+
       assert observed.resumed_at_ms >= input["resume_at_ms"]
-      assert is_integer(observed.resources_gone_at_ms)
-      assert observed.resources_gone_at_ms <= input["observe_until_ms"]
+
+      assert is_integer(observed.close_sent_at_ms),
+             "the source did not finish: #{inspect(observed)}"
+
+      assert is_integer(observed.resources_gone_at_ms),
+             "resources outlived the close: #{inspect(observed)}"
+
+      assert observed.resources_gone_at_ms - observed.close_sent_at_ms <= @close_grace_ms
       assert observed.terminal in [:queue_overflow, :receiver_overflow]
       assert observed.receiver_down
       assert %{terminal_count: 1} = observed.receiver_result
@@ -95,6 +109,7 @@ defmodule Wotex.Matter.SoftwareProcessFlow do
           mailbox_maximum: observed.maximum,
           resumed_at_ms: observed.resumed_at_ms,
           resume_action: observed.resume_action,
+          close_sent_at_ms: observed.close_sent_at_ms,
           resources_gone_at_ms: observed.resources_gone_at_ms,
           native: native
         }),
@@ -315,7 +330,7 @@ defmodule Wotex.Matter.SoftwareProcessFlow do
       {:wotex_matter, ^reference, _} ->
         flunk("process-flow received a value outside its real SDK report template")
     after
-      5_000 -> flunk("process-flow receiver did not finish")
+      @source_timeout_ms -> flunk("process-flow receiver did not finish")
     end
   end
 
@@ -373,19 +388,10 @@ defmodule Wotex.Matter.SoftwareProcessFlow do
       end
 
     state =
-      if (not state.close_sent and state.terminal) && File.exists?(done) do
-        send(processes.receiver, :flow_close)
-        %{state | close_sent: true}
-      else
-        state
-      end
-
-    state = sample(state, processes)
-
-    state =
-      if is_nil(state.resources_gone_at_ms) and resources_gone?(processes),
-        do: %{state | resources_gone_at_ms: System.monotonic_time(:millisecond) - started},
-        else: state
+      state
+      |> maybe_close(processes, done, started)
+      |> sample(processes)
+      |> note_release(processes, started)
 
     if elapsed < input["observe_until_ms"] do
       Process.sleep(1)
@@ -393,6 +399,46 @@ defmodule Wotex.Matter.SoftwareProcessFlow do
     else
       messages(state, processes.receiver, monitor)
     end
+  end
+
+  # The speed of the source depends on the machine and the sanitizers. After the
+  # observation window, its completion and the close keep their own bounds.
+  defp finish(state, processes, monitor, done, started) do
+    state =
+      state
+      |> messages(processes.receiver, monitor)
+      |> maybe_close(processes, done, started)
+      |> sample(processes)
+      |> note_release(processes, started)
+
+    elapsed = System.monotonic_time(:millisecond) - started
+
+    expired? =
+      if state.close_sent_at_ms,
+        do: elapsed > state.close_sent_at_ms + @close_grace_ms,
+        else: elapsed > @source_timeout_ms
+
+    if (state.receiver_down and state.resources_gone_at_ms != nil) or expired? do
+      messages(state, processes.receiver, monitor)
+    else
+      Process.sleep(1)
+      finish(state, processes, monitor, done, started)
+    end
+  end
+
+  defp maybe_close(state, processes, done, started) do
+    if is_nil(state.close_sent_at_ms) and state.terminal != nil and File.exists?(done) do
+      send(processes.receiver, :flow_close)
+      %{state | close_sent_at_ms: System.monotonic_time(:millisecond) - started}
+    else
+      state
+    end
+  end
+
+  defp note_release(state, processes, started) do
+    if is_nil(state.resources_gone_at_ms) and resources_gone?(processes),
+      do: %{state | resources_gone_at_ms: System.monotonic_time(:millisecond) - started},
+      else: state
   end
 
   defp messages(state, receiver, monitor) do

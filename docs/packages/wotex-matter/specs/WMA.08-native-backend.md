@@ -260,7 +260,9 @@ A consume event acknowledges its exact live report before advancing the prefix. 
 the projection captures the last valid counters before teardown. `process_flow` cases use a test-only native callback source feeding the same
 production delivery/credit code, not a fabricated SDK response. They suspend
 the selected actual BEAM process at zero, enqueue the input callback count, one per event-loop iteration,
-resume at 50 ms, then observe through 1050 ms. `value_bytes` measures the encoded
+resume at 50 ms, then observe through 1050 ms. How fast the source finishes depends on the
+machine, so its completion has a bound of its own. The close that follows has C03's
+1000 ms grace, counted from the close. `value_bytes` measures the encoded
 JSON TLV element, including whitespace inside its object, separately from report
 metadata and newline framing. It does not denote Matter application payload
 size. The value must pass the production descriptor and delivery checks before
