@@ -92,6 +92,7 @@ defmodule Wotex.Workspace.ToolchainTest do
     for name <- [
           "Lab browser prerequisites",
           "Lab browser journeys and Storybook accessibility",
+          "Lab browser journeys with a simulated device",
           "Lab independent software devices"
         ] do
       index = Enum.find_index(steps, &(&1["name"] == name))
@@ -102,10 +103,13 @@ defmodule Wotex.Workspace.ToolchainTest do
     end
 
     browser = Enum.find(steps, &(&1["name"] == "Lab browser journeys and Storybook accessibility"))
+    simulated = Enum.find(steps, &(&1["name"] == "Lab browser journeys with a simulated device"))
     devices = Enum.find(steps, &(&1["name"] == "Lab independent software devices"))
     assert browser["env"]["WOTEX_LAB_E2E"] == "1"
-    assert browser["env"]["WOTEX_LAB_SIMULATORS"] == "1"
+    refute Map.has_key?(browser["env"], "WOTEX_LAB_SIMULATORS")
     assert browser["run"] == "env MIX_ENV=test mix test test/e2e"
+    assert simulated["env"] == %{"WOTEX_LAB_E2E" => "1", "WOTEX_LAB_SIMULATORS" => "1"}
+    assert simulated["run"] == "env MIX_ENV=test mix test test/e2e --only simulator"
     assert devices["env"]["WOTEX_LAB_SIMULATORS"] == "1"
   end
 

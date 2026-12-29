@@ -385,8 +385,16 @@ jobs:
         working-directory: packages/wotex-lab/hosts/workbench
         env:
           WOTEX_LAB_E2E: "1"
-          WOTEX_LAB_SIMULATORS: "1"
         run: env MIX_ENV=test mix test test/e2e
+      # Starting or stopping a container changes the runner's network interfaces, and
+      # Chromium then drops the page loads in progress. Keep these journeys apart.
+      - name: Lab browser journeys with a simulated device
+        if: matrix.package == 'wotex-lab' && matrix.lane == 'current'
+        working-directory: packages/wotex-lab/hosts/workbench
+        env:
+          WOTEX_LAB_E2E: "1"
+          WOTEX_LAB_SIMULATORS: "1"
+        run: env MIX_ENV=test mix test test/e2e --only simulator
       - name: Lab independent software devices
         if: matrix.package == 'wotex-lab' && matrix.lane == 'current'
         working-directory: packages/wotex-lab
