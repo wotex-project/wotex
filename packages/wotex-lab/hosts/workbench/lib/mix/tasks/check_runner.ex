@@ -20,6 +20,9 @@ defmodule WotexLabWorkbench.CheckRunner do
     {:boundary, "elixir", ["tools/boundary/check.exs"], :test}
   ]
 
+  @audits [:mix_audit, :hex_audit]
+  @advisory_warning Path.expand("../../../../../../../tooling/advisory-warning.sh", __DIR__)
+
   @doc false
   @spec run([String.t()]) :: :ok
   def run(args) do
@@ -28,19 +31,48 @@ defmodule WotexLabWorkbench.CheckRunner do
 
     Enum.each(@checks, fn {name, executable, command, environment} ->
       Mix.shell().info("=> running #{name}")
+      options = [cd: root, env: [{"MIX_ENV", Atom.to_string(environment)}], stderr_to_stdout: true]
 
-      {_, status} =
-        System.cmd(executable, command,
-          cd: root,
-          env: [{"MIX_ENV", Atom.to_string(environment)}],
-          into: IO.stream(:stdio, :line),
-          stderr_to_stdout: true
-        )
-
-      if status != 0, do: Mix.raise("#{name} failed with exit status #{status}")
+      if name in @audits and System.get_env("WOTEX_ADVISORIES") == "warn",
+        do: audit(name, executable, command, options),
+        else: check(name, executable, command, options)
     end)
 
     Mix.shell().info("=> all #{length(@checks)} workbench checks passed")
+  end
+
+  defp check(name, executable, command, options) do
+    {_, status} = System.cmd(executable, command, [into: IO.stream(:stdio, :line)] ++ options)
+    if status != 0, do: Mix.raise("#{name} failed with exit status #{status}")
+  end
+
+  # CI asks for warnings: an advisory in an external library is outside this
+  # repository's control. An audit that fails without a finding still fails.
+  @doc false
+  @spec audit(atom(), String.t(), [String.t()], keyword()) :: :ok
+  def audit(name, executable, command, options) do
+    {output, status} = System.cmd(executable, command, options)
+    IO.write(output)
+    if status != 0, do: warn(name, output, status)
+    :ok
+  end
+
+  defp warn(name, output, status) do
+    log =
+      Path.join(System.tmp_dir!(), "workbench-#{name}-#{System.unique_integer([:positive])}.log")
+
+    try do
+      File.write!(log, output, [:exclusive])
+
+      {report, result} =
+        System.cmd(@advisory_warning, [Atom.to_string(name), log], env: [], stderr_to_stdout: true)
+
+      # GitHub reads a workflow command only at the start of a line.
+      IO.write(["\n", report])
+      if result != 0, do: Mix.raise("#{name} failed with exit status #{status}")
+    after
+      File.rm(log)
+    end
   end
 
   defp refuse_unknown_args(args) do
