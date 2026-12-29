@@ -178,6 +178,8 @@ class Service {
   }
 
   GDBusConnection *connect(const char *address) {
+    // GLib models this bitmask as an enum even though callers combine flags.
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
     auto flags = static_cast<GDBusConnectionFlags>(G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT |
                                                    G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION);
     auto *bus = g_dbus_connection_new_for_address_sync(address, flags, nullptr, nullptr, nullptr);
