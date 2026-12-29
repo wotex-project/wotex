@@ -88,12 +88,16 @@ defmodule InstalledVerifier do
 
   defp threshold(_, _, _), do: {:error, :trust_unavailable}
 
+  # Compare the versions before the range check. In OTP 29 before 29.0.6 the
+  # x86-64 JIT overwrites the register that caches `last` when a bound of the
+  # range check exceeds 32 bits (erlang/otp#11419). A comparison after that
+  # check reads @max as the stored version and refuses every newer one.
   defp high_water(mode, path, <<version::64, _::binary>> = record) do
     case File.read(path) do
       {:ok, ^record} when mode == :current ->
         :ok
 
-      {:ok, <<last::64, _::256>>} when mode == :install and last in 1..@max and version > last ->
+      {:ok, <<last::64, _::256>>} when mode == :install and version > last and last in 1..@max ->
         :ok
 
       {:ok, <<last::64, _::256>>} when last in 1..@max ->
