@@ -1,11 +1,12 @@
 # Wotex Zigbee completion contract
 
-Version: 1.18.0. The catalogue is authoritative for implementation status.
+Version: 1.18.1. The catalogue is authoritative for implementation status.
 
 ## Scalar values for reporting
 
-WZG2-T10 extends the revision 8 value profile before the serial
-rehearsal. Freeze the endpoint vectors first. Verify exact integer
+WZG2-T10 covers all eight widths of signed integers, unsigned
+integers and bitmaps, plus both enumeration widths. The global vectors
+exercise encodings and reserved codes. Tests check exact integer
 representation, tail consumption, malformed inputs, reporting changes
 and freshness accounting. Compare the 31-record and single-report
 benchmarks as well as a mixed report. Preserve the 128-byte frame
@@ -83,10 +84,10 @@ WOTEX_ZIGBEE_QUALIFICATION_INSTALL="$ROOT" WOTEX_ZIGBEE_QUALIFICATION_PIN="$INST
 - Selected Basic client reads are pinned to ZCL document 07-5123 revision 8,
   with source provenance and independently framed scripted-peer tests.
 - Bounded ZCL global Read Attributes request and response/report decoding for
-  an explicit scalar and short-string type subset. Pinned revision 8
-  non-values remain null with their original bytes; adopted full-range numeric
-  attributes use explicit caller policy. Unknown widths retain the opaque
-  remainder; malformed known types fail.
+  the adopted Boolean, bitmap, integer, enumeration and short-string types.
+  Pinned revision 8 non-values remain null with their original bytes.
+  Full-range integer attributes use explicit caller policy. Unknown widths
+  retain the opaque remainder. Malformed known types fail.
 - Simulated serial peer with its own frame builder, malformed/fragmented byte
   tests, serial loss and timeout tests and coverage. Benchmarks cover
   framing with coalesced and overlapping invalid input, the ZCL codecs and

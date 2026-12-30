@@ -142,6 +142,29 @@ defmodule Wotex.Zigbee.ZCLConfigurationTest do
     assert {:error, _} = Configuration.observe(request, af, routes, bad_event, 11)
   end
 
+  test "maps and enums omit the threshold before a 48-bit analog change" do
+    bitmap = %{id: 1, report_direction: :send, type: 0x18, min_interval_s: 0, max_interval_s: 60}
+    enum = %{bitmap | id: 2, type: 0x31}
+    meter = send_record(3, 0x25, 0x060504030201)
+
+    assert {:ok, request} =
+             Configuration.configure_reporting([bitmap, enum, meter], 9, :client_to_server)
+
+    assert request.payload ==
+             <<0, 9, 6, 0, 1, 0, 0x18, 0, 0, 60, 0, 0, 2, 0, 0x31, 0, 0, 60, 0, 0, 3, 0, 0x25, 0, 0,
+               60, 0, 1, 2, 3, 4, 5, 6>>
+
+    assert Configuration.valid_request?(request)
+
+    for wrong <- [
+          Map.put(bitmap, :change, 1),
+          Map.put(enum, :change, 0),
+          Map.delete(meter, :change)
+        ] do
+      assert {:error, _} = Configuration.configure_reporting([wrong], 9, :client_to_server)
+    end
+  end
+
   test "reporting sends analog change, omits it for discrete types and encodes receive timeout separately" do
     records = [
       send_record(1, 0x21, 2),

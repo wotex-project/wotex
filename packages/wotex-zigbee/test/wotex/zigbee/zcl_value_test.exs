@@ -35,6 +35,46 @@ defmodule Wotex.Zigbee.ZCLValueTest do
     end
   end
 
+  test "all scalar widths consume exactly their bytes and reject overflow or truncation" do
+    types = :json.decode(File.read!(@profile))["adoption"]["types"]
+    fixed = Enum.filter(types, &(&1["id"] in 0x18..0x31))
+    assert Enum.map(fixed, & &1["id"]) == Enum.to_list(0x18..0x31)
+
+    for vector <- fixed do
+      type = vector["id"]
+      raw = Base.decode16!(vector["maximum_hex"], case: :lower)
+      max = vector["maximum"]
+      size = vector["octets"]
+      expected = if type in 0x20..0x2F, do: :analog, else: :discrete
+      assert {:ok, ^expected} = Value.category(type)
+      assert byte_size(raw) == size
+      assert {:ok, ^max, ^raw, <<42>>} = Value.decode(type, raw <> <<42>>)
+      assert {:error, _} = Value.encode(type, vector["minimum"] - 1)
+      assert {:error, _} = Value.encode(type, max + 1)
+      assert {:error, _} = Value.encode(type, 1.0)
+
+      for n <- 0..(size - 1) do
+        assert {:error, %Error{kind: :invalid_frame}} =
+                 Value.decode(type, binary_part(raw, 0, n))
+      end
+
+      if expected == :discrete do
+        assert {:error, _} = Value.encode(type, max, true)
+        assert {:error, _} = Value.decode(type, raw, true)
+      end
+
+      if type in 0x18..0x1F, do: assert({:error, _} = Value.encode(type, :null))
+    end
+  end
+
+  test "a 64-bit integer preserves every bit above JavaScript number precision" do
+    raw = <<1, 0, 0, 0, 0, 0, 0, 128>>
+    assert {:ok, 9_223_372_036_854_775_809, ^raw, ""} = Value.decode(0x27, raw)
+    assert {:ok, -9_223_372_036_854_775_807, ^raw, ""} = Value.decode(0x2F, raw)
+    assert {:ok, ^raw} = Value.encode(0x2F, -9_223_372_036_854_775_807)
+    assert {:ok, ^raw} = Value.encode(0x27, 9_223_372_036_854_775_809)
+  end
+
   test "integer bounds, forbidden booleans, unknown types and policy errors do not wrap or coerce" do
     for {type, invalid} <- [
           {0x20, -1},

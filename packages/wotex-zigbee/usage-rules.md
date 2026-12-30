@@ -26,7 +26,10 @@ parts are implemented.
 - Treat frames, manufacturer names and security flags as untrusted input.
 - Keep `:null` values, read failures and undecoded bytes; do not turn them into
   zero or false. Pass full-range attribute IDs to `ZCL.decode_attributes/3` only
-  when the cluster definition uses the full range.
+  when the cluster definition uses the full range for integers.
+- Decode bitmaps as flags in the cluster definition. Preserve unknown bits
+  and enum codes. Apply the declared multiplier, divisor and unit before
+  comparing a meter total with a previous reading.
 
 ## Devices and routes
 

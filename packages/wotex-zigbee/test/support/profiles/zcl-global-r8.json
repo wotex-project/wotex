@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "source": {
     "organization": "Zigbee Alliance",
     "document": "07-5123",
@@ -7,7 +7,7 @@
     "release": "December 2019",
     "url": "https://csa-iot.org/wp-content/uploads/2022/01/07-5123-08-Zigbee-Cluster-Library-1.pdf",
     "sha256": "ad536e1d95a40ca27532e360b124cd76a1b18d96398c1c19fd32fbf7dcdd1aa0",
-    "sections": ["2.6.2.1", "2.6.2.2", "2.6.2.5", "2.6.2.7", "2.6.2.8", "2.6.2.13", "2.6.2.14"]
+    "sections": ["2.6.2.1", "2.6.2.2", "2.6.2.5", "2.6.2.6", "2.6.2.7", "2.6.2.8", "2.6.2.9", "2.6.2.13", "2.6.2.14"]
   },
   "adoption": {
     "claim": "finite global Read Attributes Response and Report Attributes value profile; no complete ZCL or cluster conformance",
@@ -17,15 +17,36 @@
     "numeric_full_range_policy": "caller selects distinct numeric attribute IDs whose adopted definition uses the full range; never inferred from manufacturer or cluster labels",
     "types": [
       {"id": 16, "name": "bool", "octets": 1, "non_value_hex": "ff", "minimum": false, "minimum_hex": "00", "maximum": true, "maximum_hex": "01"},
+      {"id": 24, "name": "map8", "octets": 1, "minimum": 0, "minimum_hex": "00", "maximum": 255, "maximum_hex": "ff"},
+      {"id": 25, "name": "map16", "octets": 2, "minimum": 0, "minimum_hex": "0000", "maximum": 65535, "maximum_hex": "ffff"},
+      {"id": 26, "name": "map24", "octets": 3, "minimum": 0, "minimum_hex": "000000", "maximum": 16777215, "maximum_hex": "ffffff"},
+      {"id": 27, "name": "map32", "octets": 4, "minimum": 0, "minimum_hex": "00000000", "maximum": 4294967295, "maximum_hex": "ffffffff"},
+      {"id": 28, "name": "map40", "octets": 5, "minimum": 0, "minimum_hex": "0000000000", "maximum": 1099511627775, "maximum_hex": "ffffffffff"},
+      {"id": 29, "name": "map48", "octets": 6, "minimum": 0, "minimum_hex": "000000000000", "maximum": 281474976710655, "maximum_hex": "ffffffffffff"},
+      {"id": 30, "name": "map56", "octets": 7, "minimum": 0, "minimum_hex": "00000000000000", "maximum": 72057594037927935, "maximum_hex": "ffffffffffffff"},
+      {"id": 31, "name": "map64", "octets": 8, "minimum": 0, "minimum_hex": "0000000000000000", "maximum": 18446744073709551615, "maximum_hex": "ffffffffffffffff"},
       {"id": 32, "name": "uint8", "octets": 1, "non_value_hex": "ff", "full_range_non_value": 255, "minimum": 0, "minimum_hex": "00", "maximum": 254, "maximum_hex": "fe"},
       {"id": 33, "name": "uint16", "octets": 2, "non_value_hex": "ffff", "full_range_non_value": 65535, "minimum": 0, "minimum_hex": "0000", "maximum": 65534, "maximum_hex": "feff"},
+      {"id": 34, "name": "uint24", "octets": 3, "non_value_hex": "ffffff", "full_range_non_value": 16777215, "minimum": 0, "minimum_hex": "000000", "maximum": 16777214, "maximum_hex": "feffff"},
       {"id": 35, "name": "uint32", "octets": 4, "non_value_hex": "ffffffff", "full_range_non_value": 4294967295, "minimum": 0, "minimum_hex": "00000000", "maximum": 4294967294, "maximum_hex": "feffffff"},
+      {"id": 36, "name": "uint40", "octets": 5, "non_value_hex": "ffffffffff", "full_range_non_value": 1099511627775, "minimum": 0, "minimum_hex": "0000000000", "maximum": 1099511627774, "maximum_hex": "feffffffff"},
+      {"id": 37, "name": "uint48", "octets": 6, "non_value_hex": "ffffffffffff", "full_range_non_value": 281474976710655, "minimum": 0, "minimum_hex": "000000000000", "maximum": 281474976710654, "maximum_hex": "feffffffffff"},
+      {"id": 38, "name": "uint56", "octets": 7, "non_value_hex": "ffffffffffffff", "full_range_non_value": 72057594037927935, "minimum": 0, "minimum_hex": "00000000000000", "maximum": 72057594037927934, "maximum_hex": "feffffffffffff"},
+      {"id": 39, "name": "uint64", "octets": 8, "non_value_hex": "ffffffffffffffff", "full_range_non_value": 18446744073709551615, "minimum": 0, "minimum_hex": "0000000000000000", "maximum": 18446744073709551614, "maximum_hex": "feffffffffffffff"},
       {"id": 40, "name": "int8", "octets": 1, "non_value_hex": "80", "full_range_non_value": -128, "minimum": -127, "minimum_hex": "81", "maximum": 127, "maximum_hex": "7f"},
       {"id": 41, "name": "int16", "octets": 2, "non_value_hex": "0080", "full_range_non_value": -32768, "minimum": -32767, "minimum_hex": "0180", "maximum": 32767, "maximum_hex": "ff7f"},
+      {"id": 42, "name": "int24", "octets": 3, "non_value_hex": "000080", "full_range_non_value": -8388608, "minimum": -8388607, "minimum_hex": "010080", "maximum": 8388607, "maximum_hex": "ffff7f"},
+      {"id": 43, "name": "int32", "octets": 4, "non_value_hex": "00000080", "full_range_non_value": -2147483648, "minimum": -2147483647, "minimum_hex": "01000080", "maximum": 2147483647, "maximum_hex": "ffffff7f"},
+      {"id": 44, "name": "int40", "octets": 5, "non_value_hex": "0000000080", "full_range_non_value": -549755813888, "minimum": -549755813887, "minimum_hex": "0100000080", "maximum": 549755813887, "maximum_hex": "ffffffff7f"},
+      {"id": 45, "name": "int48", "octets": 6, "non_value_hex": "000000000080", "full_range_non_value": -140737488355328, "minimum": -140737488355327, "minimum_hex": "010000000080", "maximum": 140737488355327, "maximum_hex": "ffffffffff7f"},
+      {"id": 46, "name": "int56", "octets": 7, "non_value_hex": "00000000000080", "full_range_non_value": -36028797018963968, "minimum": -36028797018963967, "minimum_hex": "01000000000080", "maximum": 36028797018963967, "maximum_hex": "ffffffffffff7f"},
+      {"id": 47, "name": "int64", "octets": 8, "non_value_hex": "0000000000000080", "full_range_non_value": -9223372036854775808, "minimum": -9223372036854775807, "minimum_hex": "0100000000000080", "maximum": 9223372036854775807, "maximum_hex": "ffffffffffffff7f"},
+      {"id": 48, "name": "enum8", "octets": 1, "non_value_hex": "ff", "minimum": 0, "minimum_hex": "00", "maximum": 254, "maximum_hex": "fe"},
+      {"id": 49, "name": "enum16", "octets": 2, "non_value_hex": "ffff", "minimum": 0, "minimum_hex": "0000", "maximum": 65534, "maximum_hex": "feff"},
       {"id": 65, "name": "octstr", "non_value_hex": "ff", "minimum": "", "minimum_hex": "00"},
       {"id": 66, "name": "string", "non_value_hex": "ff", "minimum": "", "minimum_hex": "00"}
     ]
   },
-  "implementation": ["Wotex.Zigbee.ZCL"],
-  "evidence": ["test/wotex/zigbee/zcl_test.exs", "test/wotex/zigbee/interview_owner_test.exs"]
+  "implementation": ["Wotex.Zigbee.ZCL", "Wotex.Zigbee.ZCL.Value"],
+  "evidence": ["test/wotex/zigbee/zcl_test.exs", "test/wotex/zigbee/zcl_value_test.exs", "test/wotex/zigbee/zcl_configuration_test.exs", "test/wotex/zigbee/freshness_test.exs", "test/wotex/zigbee/interview_owner_test.exs"]
 }

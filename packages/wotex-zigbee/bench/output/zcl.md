@@ -63,74 +63,83 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode Check-in</td>
-    <td style="white-space: nowrap; text-align: right">20.77 M</td>
-    <td style="white-space: nowrap; text-align: right">0.0482 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3883.19%</td>
-    <td style="white-space: nowrap; text-align: right">0.0420 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">0.0840 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">24.10 M</td>
+    <td style="white-space: nowrap; text-align: right">41.50 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4390.39%</td>
+    <td style="white-space: nowrap; text-align: right">42 ns</td>
+    <td style="white-space: nowrap; text-align: right">83 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode one-attribute report</td>
-    <td style="white-space: nowrap; text-align: right">6.12 M</td>
-    <td style="white-space: nowrap; text-align: right">0.163 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4044.76%</td>
-    <td style="white-space: nowrap; text-align: right">0.125 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">0.25 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">6.35 M</td>
+    <td style="white-space: nowrap; text-align: right">157.54 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3108.47%</td>
+    <td style="white-space: nowrap; text-align: right">125 ns</td>
+    <td style="white-space: nowrap; text-align: right">250 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode 64-byte string report</td>
-    <td style="white-space: nowrap; text-align: right">4.66 M</td>
-    <td style="white-space: nowrap; text-align: right">0.21 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2841.70%</td>
-    <td style="white-space: nowrap; text-align: right">0.125 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">0.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">5.00 M</td>
+    <td style="white-space: nowrap; text-align: right">200.02 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;1923.99%</td>
+    <td style="white-space: nowrap; text-align: right">166 ns</td>
+    <td style="white-space: nowrap; text-align: right">333 ns</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">decode mixed scalar report</td>
+    <td style="white-space: nowrap; text-align: right">3.44 M</td>
+    <td style="white-space: nowrap; text-align: right">290.35 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2249.55%</td>
+    <td style="white-space: nowrap; text-align: right">250 ns</td>
+    <td style="white-space: nowrap; text-align: right">459 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode 31 write failures</td>
-    <td style="white-space: nowrap; text-align: right">3.25 M</td>
-    <td style="white-space: nowrap; text-align: right">0.31 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2343.51%</td>
-    <td style="white-space: nowrap; text-align: right">0.25 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">0.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">3.28 M</td>
+    <td style="white-space: nowrap; text-align: right">304.41 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;2019.20%</td>
+    <td style="white-space: nowrap; text-align: right">250 ns</td>
+    <td style="white-space: nowrap; text-align: right">583 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode 31-attribute report</td>
-    <td style="white-space: nowrap; text-align: right">0.78 M</td>
-    <td style="white-space: nowrap; text-align: right">1.29 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;606.56%</td>
-    <td style="white-space: nowrap; text-align: right">1.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">2.63 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.80 M</td>
+    <td style="white-space: nowrap; text-align: right">1256.29 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;393.08%</td>
+    <td style="white-space: nowrap; text-align: right">1167 ns</td>
+    <td style="white-space: nowrap; text-align: right">2208 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode 12 reporting records</td>
-    <td style="white-space: nowrap; text-align: right">0.34 M</td>
-    <td style="white-space: nowrap; text-align: right">2.97 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;219.67%</td>
-    <td style="white-space: nowrap; text-align: right">2.75 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">4.79 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.30 M</td>
+    <td style="white-space: nowrap; text-align: right">3382.89 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;200.09%</td>
+    <td style="white-space: nowrap; text-align: right">3208 ns</td>
+    <td style="white-space: nowrap; text-align: right">4958 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode 31 writes</td>
-    <td style="white-space: nowrap; text-align: right">0.23 M</td>
-    <td style="white-space: nowrap; text-align: right">4.32 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;117.95%</td>
-    <td style="white-space: nowrap; text-align: right">4.08 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">7.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.20 M</td>
+    <td style="white-space: nowrap; text-align: right">4933.12 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;72.30%</td>
+    <td style="white-space: nowrap; text-align: right">4792 ns</td>
+    <td style="white-space: nowrap; text-align: right">9041 ns</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">revalidate 31 writes</td>
-    <td style="white-space: nowrap; text-align: right">0.21 M</td>
-    <td style="white-space: nowrap; text-align: right">4.83 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;135.55%</td>
-    <td style="white-space: nowrap; text-align: right">4.50 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">9.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.187 M</td>
+    <td style="white-space: nowrap; text-align: right">5341.38 ns</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;75.49%</td>
+    <td style="white-space: nowrap; text-align: right">5208 ns</td>
+    <td style="white-space: nowrap; text-align: right">9042 ns</td>
   </tr>
 
 </table>
@@ -145,50 +154,56 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode Check-in</td>
-    <td style="white-space: nowrap;text-align: right">20.77 M</td>
+    <td style="white-space: nowrap;text-align: right">24.10 M</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode one-attribute report</td>
-    <td style="white-space: nowrap; text-align: right">6.12 M</td>
-    <td style="white-space: nowrap; text-align: right">3.39x</td>
+    <td style="white-space: nowrap; text-align: right">6.35 M</td>
+    <td style="white-space: nowrap; text-align: right">3.8x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode 64-byte string report</td>
-    <td style="white-space: nowrap; text-align: right">4.66 M</td>
-    <td style="white-space: nowrap; text-align: right">4.45x</td>
+    <td style="white-space: nowrap; text-align: right">5.00 M</td>
+    <td style="white-space: nowrap; text-align: right">4.82x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">decode mixed scalar report</td>
+    <td style="white-space: nowrap; text-align: right">3.44 M</td>
+    <td style="white-space: nowrap; text-align: right">7.0x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode 31 write failures</td>
-    <td style="white-space: nowrap; text-align: right">3.25 M</td>
-    <td style="white-space: nowrap; text-align: right">6.39x</td>
+    <td style="white-space: nowrap; text-align: right">3.28 M</td>
+    <td style="white-space: nowrap; text-align: right">7.34x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">decode 31-attribute report</td>
-    <td style="white-space: nowrap; text-align: right">0.78 M</td>
-    <td style="white-space: nowrap; text-align: right">26.72x</td>
+    <td style="white-space: nowrap; text-align: right">0.80 M</td>
+    <td style="white-space: nowrap; text-align: right">30.27x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode 12 reporting records</td>
-    <td style="white-space: nowrap; text-align: right">0.34 M</td>
-    <td style="white-space: nowrap; text-align: right">61.77x</td>
+    <td style="white-space: nowrap; text-align: right">0.30 M</td>
+    <td style="white-space: nowrap; text-align: right">81.52x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">encode 31 writes</td>
-    <td style="white-space: nowrap; text-align: right">0.23 M</td>
-    <td style="white-space: nowrap; text-align: right">89.61x</td>
+    <td style="white-space: nowrap; text-align: right">0.20 M</td>
+    <td style="white-space: nowrap; text-align: right">118.87x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">revalidate 31 writes</td>
-    <td style="white-space: nowrap; text-align: right">0.21 M</td>
-    <td style="white-space: nowrap; text-align: right">100.25x</td>
+    <td style="white-space: nowrap; text-align: right">0.187 M</td>
+    <td style="white-space: nowrap; text-align: right">128.71x</td>
   </tr>
 
 </table>
@@ -211,12 +226,17 @@ Memory Usage
     <tr>
     <td style="white-space: nowrap">decode one-attribute report</td>
     <td style="white-space: nowrap">0.70 KB</td>
-    <td>4.45x</td>
+    <td>4.5x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">decode 64-byte string report</td>
     <td style="white-space: nowrap">0.89 KB</td>
     <td>5.7x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">decode mixed scalar report</td>
+    <td style="white-space: nowrap">1.62 KB</td>
+    <td>10.35x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">decode 31 write failures</td>
@@ -225,22 +245,22 @@ Memory Usage
   </tr>
     <tr>
     <td style="white-space: nowrap">decode 31-attribute report</td>
-    <td style="white-space: nowrap">11.43 KB</td>
-    <td>73.15x</td>
+    <td style="white-space: nowrap">11.67 KB</td>
+    <td>74.7x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">encode 12 reporting records</td>
-    <td style="white-space: nowrap">8.46 KB</td>
-    <td>54.15x</td>
+    <td style="white-space: nowrap">8.16 KB</td>
+    <td>52.25x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">encode 31 writes</td>
-    <td style="white-space: nowrap">26.55 KB</td>
-    <td>169.95x</td>
+    <td style="white-space: nowrap">25.92 KB</td>
+    <td>165.9x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">revalidate 31 writes</td>
-    <td style="white-space: nowrap">23.38 KB</td>
-    <td>149.65x</td>
+    <td style="white-space: nowrap">21.26 KB</td>
+    <td>136.05x</td>
   </tr>
 </table>

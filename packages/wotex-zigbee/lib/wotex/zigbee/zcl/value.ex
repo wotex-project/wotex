@@ -2,48 +2,53 @@ defmodule Wotex.Zigbee.ZCL.Value do
   @moduledoc """
   A value of an attribute, with its type.
 
-  Supported are Boolean, unsigned numbers of 8, 16 and 32 bits, signed numbers of 8 and 16 bits, and short texts and bytes.
+  Boolean, bitmap, integer, enumeration and short string encodings follow
+  Zigbee Cluster Library revision 8. Integers and bitmaps can occupy one
+  to eight octets. Enumeration codes occupy one or two. The caller owns
+  their meaning. Text stays in bytes since devices can send invalid UTF-8.
 
-  One number of each type means "no value", such as 255 for 8 bits. Some attributes use the complete range; say so with
-  `full_range`. Texts stay bytes, because devices do not always use UTF-8.
+  Bitmaps preserve every pattern. Enumerations reserve all ones. Signed
+  and unsigned integers have a non-value unless the attribute explicitly
+  uses the complete range. Use `full_range` only for those integers.
   """
 
   import Bitwise
 
   alias Wotex.Zigbee.Error
 
-  @numeric %{
-    0x20 => {1, :unsigned},
-    0x21 => {2, :unsigned},
-    0x23 => {4, :unsigned},
-    0x28 => {1, :signed},
-    0x29 => {2, :signed}
-  }
+  # Sections 2.6.2.6–9 assign contiguous IDs in order of increasing
+  # width. Compute the inclusive limits and reserved code once per type.
+  @fixed (for type <- 0x18..0x31 do
+            width = rem(type, 8) + 1
+            high = 1 <<< (8 * width - 1)
+            mask = 2 * high - 1
+
+            cond do
+              type < 0x20 -> {width, :unsigned, 0, mask, nil}
+              type in 0x28..0x2F -> {width, :signed, -high, high - 1, -high}
+              true -> {width, :unsigned, 0, mask, mask}
+            end
+          end)
+         |> List.to_tuple()
+
+  defguardp analog(type) when type in 0x20..0x2F
 
   @doc "Says whether a type counts (analog) or only changes (discrete), for reporting."
   @spec category(byte()) :: {:ok, :analog | :discrete} | {:error, Error.t()}
-  def category(type) when is_map_key(@numeric, type), do: {:ok, :analog}
-  def category(type) when type in [0x10, 0x41, 0x42], do: {:ok, :discrete}
+  def category(type) when analog(type), do: {:ok, :analog}
+
+  def category(type) when type in 0x18..0x31 or type in [0x10, 0x41, 0x42],
+    do: {:ok, :discrete}
+
   def category(_), do: failure(:invalid_value)
 
   @doc "Writes one value. `:null` means \"no value\"."
   @spec encode(byte(), term(), boolean()) :: {:ok, binary()} | {:error, Error.t()}
   def encode(type, value, full_range \\ false)
 
-  def encode(type, value, full) when is_boolean(full) and is_map_key(@numeric, type) do
-    {width, sign} = Map.fetch!(@numeric, type)
-    {low, high, non} = limits(width, sign)
-
-    cond do
-      value == :null and not full ->
-        {:ok, pack(non, width, sign)}
-
-      is_integer(value) and value >= low and value <= high and (full or value != non) ->
-        {:ok, pack(value, width, sign)}
-
-      true ->
-        failure(:invalid_value)
-    end
+  def encode(type, value, full)
+      when type in 0x18..0x31 and (full == false or (full == true and analog(type))) do
+    encode_fixed(value, full, elem(@fixed, type - 0x18))
   end
 
   def encode(0x10, :null, false), do: {:ok, <<0xFF>>}
@@ -57,11 +62,21 @@ defmodule Wotex.Zigbee.ZCL.Value do
 
   def encode(_, _, _), do: failure(:invalid_value)
 
+  defp encode_fixed(:null, false, {width, sign, _, _, non}) when is_integer(non),
+    do: {:ok, pack(non, width, sign)}
+
+  defp encode_fixed(value, full, {width, sign, low, high, non})
+       when is_integer(value) and value >= low and value <= high and (full or value != non),
+       do: {:ok, pack(value, width, sign)}
+
+  defp encode_fixed(_, _, _), do: failure(:invalid_value)
+
   @doc """
   Reads one value and returns it with its bytes and the rest.
 
-  "No value" becomes `:null`, unless you use `full_range`. An unknown type gives `{:unsupported, type}` and all other bytes,
-  because its length is not known.
+  "No value" becomes `:null`, unless you use `full_range`. An unknown type
+  gives `{:unsupported, type}` and all remaining bytes because its length is
+  unknown.
   """
   @spec decode(byte(), binary(), boolean()) ::
           {:ok, term(), binary(), binary()} | {:error, Error.t()}
@@ -75,13 +90,13 @@ defmodule Wotex.Zigbee.ZCL.Value do
 
   def decode(_, _, _), do: failure(:invalid_frame)
 
-  defp decode_value(type, bytes, full) when is_map_key(@numeric, type) do
-    {width, sign} = Map.fetch!(@numeric, type)
+  defp decode_value(type, bytes, full)
+       when type in 0x18..0x31 and (not full or analog(type)) do
+    {width, sign, _, _, non} = elem(@fixed, type - 0x18)
 
     if byte_size(bytes) >= width do
       <<raw::binary-size(^width), tail::binary>> = bytes
       value = unpack(raw, width, sign)
-      {_, _, non} = limits(width, sign)
       {:ok, if(value == non and not full, do: :null, else: value), raw, tail}
     else
       failure(:invalid_frame)
@@ -109,18 +124,17 @@ defmodule Wotex.Zigbee.ZCL.Value do
 
   defp decode_value(_, _, _), do: failure(:invalid_frame)
 
-  defp limits(width, :unsigned), do: {0, (1 <<< (width * 8)) - 1, (1 <<< (width * 8)) - 1}
+  defp pack(value, width, :unsigned), do: <<value::little-unsigned-unit(8)-size(width)>>
+  defp pack(value, width, :signed), do: <<value::little-signed-unit(8)-size(width)>>
 
-  defp limits(width, :signed),
-    do: {-(1 <<< (width * 8 - 1)), (1 <<< (width * 8 - 1)) - 1, -(1 <<< (width * 8 - 1))}
-
-  defp pack(value, width, :unsigned), do: <<value::little-unsigned-size(width * 8)>>
-  defp pack(value, width, :signed), do: <<value::little-signed-size(width * 8)>>
-  defp unpack(raw, _, :unsigned), do: :binary.decode_unsigned(raw, :little)
+  defp unpack(raw, width, :unsigned) do
+    <<value::little-unsigned-unit(8)-size(^width)>> = raw
+    value
+  end
 
   defp unpack(raw, width, :signed) do
-    value = :binary.decode_unsigned(raw, :little)
-    if value >= 1 <<< (width * 8 - 1), do: value - (1 <<< (width * 8)), else: value
+    <<value::little-signed-unit(8)-size(^width)>> = raw
+    value
   end
 
   defp failure(kind), do: {:error, %Error{kind: kind, operation: :zcl_value}}

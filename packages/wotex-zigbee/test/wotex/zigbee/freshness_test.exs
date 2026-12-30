@@ -163,6 +163,32 @@ defmodule Wotex.Zigbee.FreshnessTest do
     assert Freshness.valid?(table)
   end
 
+  test "a bitmap or meter report requires the selected type even at the same width" do
+    for {type, raw, expected, other} <- [
+          {0x18, <<1>>, 1, 0x20},
+          {0x25, <<1, 2, 3, 4, 5, 6>>, 0x060504030201, 0x1D}
+        ] do
+      epoch = make_ref()
+      routes = routes(epoch, 10)
+      {:ok, table} = Freshness.new(epoch)
+      {:ok, table} = Freshness.arm(table, report_policy(type: type), 10)
+      reading = event(epoch, 2, 11, <<8, 7, 10, 0::16, type, raw::binary>>)
+
+      assert {:ok, %{table: table, matched: [%{receipt: eligible}]}} =
+               Freshness.observe(table, routes, reading, 11)
+
+      assert eligible.disposition == :value
+      assert [%{type: ^type, value: ^expected, raw: ^raw}] = eligible.records
+      wrong = event(epoch, 3, 35, <<8, 8, 10, 0::16, other, raw::binary>>)
+
+      assert {:ok, %{table: changed, matched: [%{receipt: %{disposition: :wrong_type}}]}} =
+               Freshness.observe(table, routes, wrong, 35)
+
+      assert {:ok, %{rows: [%{state: :late, due_at_ms: 131, eligible: ^eligible}]}} =
+               Freshness.snapshot(changed, 131)
+    end
+  end
+
   test "null renews packet cadence while full-range interpretation remains explicit" do
     {table, routes, epoch} = context()
     null = event(epoch, 2, 11, <<8, 7, 10, 0::16, 0x21, 0xFFFF::16>>)

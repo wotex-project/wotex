@@ -3,6 +3,10 @@ alias Wotex.Zigbee.ZCL.{Configuration, PollControl}
 
 report = <<8, 7, 10, 0::little-16, 0x21, 42::little-16>>
 
+mixed_report =
+  <<8, 7, 10, 0::little-16, 0x25, 4_294_967_298::little-48, 1::little-16, 0x18, 0x81, 2::little-16,
+    0x29, -415::little-signed-16, 3::little-16, 0x30, 2>>
+
 full_report =
   <<8, 7, 10>> <>
     for(id <- 1..31, into: <<>>, do: <<id::little-16, 0x20, id>>)
@@ -36,6 +40,9 @@ Benchee.run(
     end,
     "decode 31-attribute report" => fn ->
       {:ok, %{attributes: [_ | _]}} = ZCL.decode_attributes(full_report)
+    end,
+    "decode mixed scalar report" => fn ->
+      {:ok, %{attributes: [_, _, _, _]}} = ZCL.decode_attributes(mixed_report)
     end,
     "decode 64-byte string report" => fn ->
       {:ok, %{attributes: [_]}} = ZCL.decode_attributes(string_report)
