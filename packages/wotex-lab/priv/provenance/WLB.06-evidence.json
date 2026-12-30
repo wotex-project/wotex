@@ -69,7 +69,7 @@
       "status": "not_run"
     }
   ],
-  "attempt": 55,
+  "attempt": 56,
   "budgets": {
     "cpu_seconds": 8,
     "deadline_ms": 30000,
@@ -143,14 +143,14 @@
       "version": "27.2.0"
     },
     {
-      "archive": "sha256:7e467a03338a013f15bb617cf60f03c66343c222ba70a554b1e85afe0a99029d",
+      "archive": "sha256:6c3176e76cb05f437273540ae0e97fcecb50eb556f313a003f098e90b5fc6a94",
       "name": "oci-runtime-cli",
-      "version": "29.1.3"
+      "version": "29.10.2"
     },
     {
       "archive": "missing",
       "name": "container-engine",
-      "version": "29.1.3-linux-arm64-kernel-6.8.0-147-generic"
+      "version": "29.10.2-linux-arm64-kernel-7.3.7-orbstack"
     },
     {
       "archive": "sha256:5858ed10da646c8d82a049d2c8c23ccb29c4ecedeb04e96414be3253609689da",
@@ -160,7 +160,7 @@
     {
       "archive": "missing",
       "name": "bubblewrap",
-      "version": "0.8.0-2+deb12u1"
+      "version": "0.12.0-1~deb12u1"
     },
     {
       "archive": "sha256:0e2bcaef56d041a486784e54104a81aebe0da44bd03019bd70bc0401e42e4a97",
@@ -169,11 +169,11 @@
     }
   ],
   "durations": {
-    "container_concurrent_ms": 446,
-    "container_corpora_td_ms": 4461,
-    "container_corpora_tm_ms": 2436,
-    "container_isolation_ms": 199,
-    "run_ms": 18200
+    "container_concurrent_ms": 591,
+    "container_corpora_td_ms": 3151,
+    "container_corpora_tm_ms": 1579,
+    "container_isolation_ms": 219,
+    "run_ms": 19000
   },
   "fixtures": {
     "corpus:thing-description-1.1": "sha256:b1f9c259c24c7edf9faf8979204bf3105efcdf49e9b3dc69330c9475c4903154",
@@ -184,33 +184,34 @@
     "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 WOTEX_LAB_CONTAINER=1 mix test test/wotex/lab/kernel_containment_lane_test.exs --seed 1 --warnings-as-errors",
     "command:elixir bin/check_linux_containment.exs",
     "containment:darwin-sandbox-exec+linux-bubblewrap+profile-2.0.2+contained-exec-2.0.0",
-    "kernel-containment:oci-linux-namespaces-cgroup-v2+profile-1.0.0",
-    "linux-lane:image=sha256:a708b7bead1fb8a1576e14ab1f33ba539db72de762e6ba25a2d611b89fe2c7ca;log=sha256:94a80ab469e660297cf1c07ce1d11497c8a658323d8121aa3f567e6c2f84df59",
+    "kernel-containment:oci-linux-namespaces-cgroup-v2+profile-1.1.0",
+    "kernel-client:private-local-unix-context",
+    "linux-lane:image=sha256:f51850a0baad39ea0a532febd1a61d270be2e5d7a40165f43996ee6093899e40;log=sha256:a87944f71e116efda20a2c580e9730be44abd5e6663b4968816b175ece7a780d",
     "linux-lane-security:seccomp-unconfined+systempaths-unconfined+calling-user",
     "cargo-lock:sha256:c86f994b6a0399af6bfc161a21e31dd4a65337a528df538cc0e55c59e5c2784f",
     "fault-schedule:1.0.0",
     "excluded-corpus:WCF-C05-discovery-not-applicable-to-core-target",
-    "launcher-executable:sha256:d76debbe80d9162a6dc949ba16f8c9031e97c2d881b03f272d82a1be640f678e",
+    "launcher-executable:sha256:045bdddecd4d49853769d62f9ae5342227211c47485142b2aa9f44a00973458f",
     "launcher-toolchain:rustc-1.97.1",
     "exclusion-scope:one-discovery-corpus;exunit-excluded=0",
     "source:packages/wotex-lab",
-    "workspace:sha256:8cb4f3aec941af8f2bcc1661cd04df32186516a699dc64485812dc38fe414771",
-    "verification:2026-12-21-integration-lane;seed=1;manifest-integrity-checked-separately"
+    "workspace:sha256:373896e46963c104b5671361535c9fda959024a233991604885eccb80c8b048c",
+    "verification:2026-12-30-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
-  "lock_digest": "sha256:b7eaf4e7f1aed8f328cc1e1ae534746dc18366c494eb47b9ff7e88108cf50132",
+  "lock_digest": "sha256:af6d5cd1035311d5b7c8cfdbb008973964a15819a159bae9dcdbb844891de4a3",
   "outcomes": {
-    "container_test_count": 5,
+    "container_test_count": 6,
     "excluded_count": 1,
     "linux_test_count": 12,
     "test_count": 58,
     "thing_description_vectors": 16,
     "thing_model_vectors": 8
   },
-  "revision": "4539f51becfa5ea8f4eda8ae70b13f8e0333c425",
+  "revision": "79a4fba7407cfa3142d328201a727f95618a5402",
   "scenario_id": "WLB.06-evidence-conformance-and-observability",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:b648b9959aaf78a83eb72a17670d0585e795d823ce4a1abaa3c60a02a82edcf5",
+  "source_tree_digest": "sha256:745f1b8ef96845e159079d022a3bcbedb8eb2bf5327bdedc9542134c637fdc8e",
   "toolchain": {
     "backend": "Nx.BinaryBackend-and-Darwin-sandbox-exec",
     "elixir": "1.20.2",
