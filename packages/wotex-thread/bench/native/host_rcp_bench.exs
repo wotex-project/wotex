@@ -22,6 +22,8 @@ defmodule Wotex.Thread.Bench.HostRcp do
     unless match?({:unix, :linux}, :os.type()), do: Mix.raise("host_rcp requires Linux")
     workspace = System.fetch_env!("WOTEX_THREAD_BENCH_WORKSPACE")
     scratch = System.fetch_env!("WOTEX_THREAD_BENCH_SCRATCH")
+    {:ok, %{reused: true, manifest: manifest}} = Wotex.Thread.Native.Build.run(workspace)
+    %{"artifacts" => %{"build/wotex-thread-host" => host_digest}} = manifest
     rcp = build_rcp(workspace, scratch)
     storage = Path.join(scratch, "node")
     File.mkdir_p!(storage)
@@ -30,6 +32,7 @@ defmodule Wotex.Thread.Bench.HostRcp do
     options = [
       client: OpenThread,
       executable: Path.join(workspace, "build/wotex-thread-host"),
+      executable_sha256: host_digest,
       radio_url: "spinel+hdlc+forkpty://#{rcp}?forkpty-arg=7",
       interface: "wthbench",
       storage_path: Path.join(storage, "settings"),
