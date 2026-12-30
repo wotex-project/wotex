@@ -1,5 +1,45 @@
 # Zigbee installed recovery evidence
 
+## Pi 5 and Pi 3 target software checks
+
+On 2026-12-30 the [isolated guest check](../specs/WZG.03-hardware-evidence.md)
+ran for the Pi 5 reference target and the optional Pi 3 target. Each ran
+the same library archive, built with `mix pkg wotex-zigbee hex.build`
+from `packages/wotex-zigbee` in
+`18159696f08a184ba9bd4a73f6a7a6795ec30352`, package tree
+`b8f10e3da04c87a9d2c4a02c79526f7410184eb9`. Its SHA-256 was
+`d829eff6d21007dc607f7d9074429e2f99671553a69236e1bf0dff435c88105e`.
+
+The [guest runbook](https://github.com/wotex-project/wotex/blob/main/packages/wotex-zigbee/bin/nerves/README.md)
+uses `bin/check_nerves.exs` with a separate empty workspace for each
+target. Both production builds used Nerves 1.15.0, system 2.1.2, GNU
+toolchain 15.3.1, Elixir 1.20.2, ERTS 17.0.6 and Circuits.UART 1.7.0.
+The Python image was `python@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76`.
+Each isolated Linux process ran with its target runtime and driver,
+no network and no attached devices. The Pi 3 case used ARMv7 user-mode
+emulation. Both suites on each target checked the same 61 Zigbee and
+eight Circuits.UART modules and the installed driver.
+
+| Target | Runtime architecture | Pseudoterminal | Disk continuity |
+| --- | --- | ---: | ---: |
+| `rpi5` | `aarch64-buildroot-linux-gnu` | 19 passed | 13 passed |
+| `rpi3` | `arm-buildroot-linux-gnueabihf` | 19 passed | 13 passed |
+
+| Input or result | SHA-256 |
+| --- | --- |
+| Build inputs | `3df1a4101ff127a7379a533accd192e93da66670ec557be86d2e4ee206e4befc` |
+| Suite inputs | `84a5185f2eb53f004fd566b5af5f9c22368be65789b45244b5b92a451568c0c0` |
+| `rpi5` installed files | `a0ded471226eac1ee774519e4bd4dc29929da1c2ff3edc165a94c6eda2e2ef42` |
+| `rpi5` serial driver | `059617c94e92ab6ef0b5c67ddfb239f14ec40301f85e2f34b93f6b8ad0c1ff2e` |
+| `rpi3` installed files | `ee0a1b3035a3afc85f7820c734fa2ebe955c49e8abc7ed77040df57fa11b6904` |
+| `rpi3` serial driver | `a044676ed8cf82f7cc03b2ae0ef65660da8e934aab14a1ab3682bddfe20f17eb` |
+
+These results cover framing, request and report handling on a
+pseudoterminal and persistence across restarts. The guests did not
+test board startup, a physical coordinator, USB identity, power loss
+or over-the-air behavior. No particular board is required to use
+the library. The earlier Pi 4 observation below is historical.
+
 ## Manufacturer-specific responses
 
 On 2026-12-21, `packages/wotex-zigbee` at

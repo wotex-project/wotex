@@ -425,6 +425,34 @@ The `arm` platform architecture labels on `rpi4` and `qemu_aarch64`
 are less specific than those executables. Only the guest ran. Neither
 signer trust nor physical startup was tested.
 
+### Development firmware inspection and guest replay
+
+The repeat on 2026-12-30 used `packages/wotex-lab/hosts/nerves`
+in `92b4843d6d7caf26fa28c6adaf96fea4ea7a9101` and its locked
+systems. The [build guide](https://github.com/wotex-project/wotex/blob/main/packages/wotex-lab/hosts/nerves/README.md)
+describes the isolated tool installation. Each target ran
+`mix deps.get --check-locked` and `mix firmware`. Each resulting
+unsigned image passed `fwup --verify`, `fwup --metadata` and
+`bin/check_nerves_firmware.exs` with its own target and empty
+workspace. These identify individual builds. A new build needs
+its own inspection.
+
+| Target | Role | Firmware SHA-256 |
+| --- | --- | --- |
+| `rpi5` | Reference board | `9f8d2ebfc1f23c0c226197af55e367c83d3cdc60e42af6bfbd8d99619780f984` |
+| `rpi3` | Optional ARMv7 board | `f7d3debe0293dafe345a452cbc6efefd28d1538d8d3410762bf035b3a76779d2` |
+| `rpi4` | Compatibility build | `4516a1fb9a9258f4618beffae5d3b574f569b7cd270813a7476384918907ee12` |
+| `qemu_aarch64` | Isolated guest | `b8d4e2ed871d48d7330237503aeba693ad90b3536d72a9d66cee72b050919ddc` |
+
+Only `qemu_aarch64` ran. The guest check in
+`bin/check_nerves_guest.exs` used a loader with SHA-256
+`bcac25387c9ee094d10c0c2d256144004b769af7df429632ba73dc1196e058f4`.
+Two isolated runs produced the same observations. The thermal model
+proposed 22.0. The loopback Property read returned 20.0 before
+restart and 21.0 after reconnect. No Thing remained after cleanup.
+Signer trust and all physical boot assertions remain untested.
+A guest run cannot qualify USB, GPIO, power behavior or radios.
+
 ### Historical Nerves Raspberry Pi 4 source cohort
 
 Observation date: 2026-09-08. `hosts/nerves/` pins Nerves 1.15.0,
