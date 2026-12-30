@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.18.1. The catalogue is authoritative for implementation status.
+Version: 1.19.0. The catalogue is authoritative for implementation status.
 
 ## Scalar values for reporting
 
@@ -14,6 +14,13 @@ bound and 32-record limit. Firmware, enrollment, sensor semantics and
 physical behavior require their own qualification.
 
 ## M6 · Qualification tooling
+
+Extend the software peer in WZG04-T6–T7 after the scalar codecs.
+Freeze both inventory versions and worker inputs first. Exercise wrong
+sources and sequence rollover against a real driver on a disposable
+pseudo-terminal. Check both versions twice against the installed package,
+including offline recounts, evidence transplants and release. This
+exercise never opens a physical coordinator.
 
 [WZG.04](../specs/WZG.04-qualification-runner.md) uses the installed archive consumer.
 Freeze the inventory, plan and redacted result schemas and reject invalid
@@ -37,7 +44,7 @@ mix pkg wotex-zigbee run --no-start bin/qualify.exs verify "$ROOT/plan.json" "$P
 For the repeatability check, retain `installation_sha256` from the
 installation step as `$INSTALL_PIN`. This digest identifies the installation.
 The separate `$PIN` above identifies one plan. The test makes a private
-copy, injects identity failures, performs two complete simulations and
+copy, injects identity failures, performs two complete simulations per inventory and
 removes its copy on exit. The owner removes the original workspace after
 retaining the approved evidence.
 
@@ -260,7 +267,10 @@ MIX_ENV=test mix pkg wotex-zigbee run --no-start bin/check_archive.exs --uart-co
 ```
 
 Supply an absolute path in `ARCHIVE` and the retained digest in `DIGEST`.
-Require all seventeen cases with zero failures, skips or exclusions.
+Require all nineteen cases with zero failures, skips or exclusions.
+The installed consumer must include abrupt exit during an admitted request
+and selected reporting routes. Older seventeen-case receipts cover only
+their original inputs.
 Include a manufacturer-specific read in each ZCL header direction.
 Check the independent serial bytes, separate APS confirmation and exact
 response matching before using the host correlation.
