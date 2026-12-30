@@ -227,6 +227,10 @@ defmodule Wotex.Thread.OpenThread.Connection do
           not is_integer(deadline) or deadline <= now() ->
             {:reply, {:error, Error.new(:timeout)}, state}
 
+          operation == "joiner_start" and
+              Enum.any?(state.pending, fn {_, request} -> request.operation == "joiner_start" end) ->
+            {:reply, {:error, Error.new(:busy)}, state}
+
           map_size(state.pending) >= admission_limit(operation) ->
             {:reply, {:error, Error.new(:busy)}, state}
 

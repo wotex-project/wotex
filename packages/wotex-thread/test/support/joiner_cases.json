@@ -1,0 +1,50 @@
+[
+  {
+    "name": "WTH08-T1 exact admission rejects a wrong key before explicit attachment",
+    "identity": "discerner",
+    "control": "wrong",
+    "starts": 2
+  },
+  {
+    "name": "WTH08-T1 factory identity commissions without a discerner",
+    "identity": "eui64",
+    "control": "invalid",
+    "starts": 1
+  },
+  {
+    "name": "WTH08-T2 expired admission requires a new grant",
+    "identity": "eui64",
+    "control": "expire",
+    "starts": 2
+  },
+  {
+    "name": "WTH08-T2 removed admission requires a new grant",
+    "identity": "discerner",
+    "control": "remove",
+    "starts": 2
+  },
+  {
+    "name": "WTH08-T3 stop retires a single blocked attempt",
+    "identity": "discerner",
+    "control": "stop",
+    "starts": 2
+  },
+  {
+    "name": "WTH08-T4 deadline retires the submitted generation",
+    "identity": "eui64",
+    "control": "deadline",
+    "starts": 1
+  },
+  {
+    "name": "WTH08-T4 owner loss leaves the commissioner usable",
+    "identity": "discerner",
+    "control": "loss",
+    "starts": 1
+  },
+  {
+    "name": "WTH08-T5 retained credentials prevent replacement",
+    "identity": "eui64",
+    "control": "reopen",
+    "starts": 1
+  }
+]

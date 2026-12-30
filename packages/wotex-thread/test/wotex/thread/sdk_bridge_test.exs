@@ -719,6 +719,9 @@ defmodule Wotex.Thread.SdkBridgeTest do
     eventually(fn -> Enum.any?(requests(context), &(&1["operation"] == "joiner_start")) end)
     read = Task.async(fn -> Wotex.Thread.inspect_state(session, []) end)
 
+    assert {:error, %Error{code: :busy, effect: :none}} =
+             Wotex.Thread.joiner_start(session, %{pskd: "WTEST123"}, 1000)
+
     assert :ok = Wotex.Thread.joiner_stop(session, timeout: 1000)
     assert {:error, %Error{code: :cancelled, effect: :unknown}} = Task.await(joining)
     assert {:ok, %State{}} = Task.await(read)

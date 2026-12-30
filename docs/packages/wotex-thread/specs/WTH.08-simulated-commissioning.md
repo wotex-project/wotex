@@ -1,9 +1,10 @@
 # WTH.08 — Joiner commissioning and recovery on simulated radios
 
-Version: 0.1.0. Updated: 2026-12-30. Status: planned.
+Version: 0.2.0. Updated: 2026-12-30. Status: partial.
 The [existing Joiner](WTH.03-implemented-profile.md#explicit-native-sdk-implementation)
-and two-node commissioning test already exist. The extended software
-matrix below has no execution evidence.
+and two-node commissioning test remain available. Eight additional cases
+use a separate observer build in each software lane. Qualification applies
+only to a recorded platform and run.
 
 ## Scope and ownership
 
@@ -92,6 +93,15 @@ Freeze additional inputs and phase expectations in `test/support/` and
 case identities in `test/software/acceptance.json`. Keep the original
 WTH-V08, WTH-V09 and WTH-V12 checks. Use independent leader observations
 and simulated radio records alongside the public results.
+
+The test-only host samples the SDK commissioner table and peer locators
+directly. It records those observations, the number of accepted starts and
+the pending flag under the private case directory. A test gate can pause SDK
+processing while the control path remains live. The production executable
+has neither the gate nor a side file. Validate the RCP and observer digests
+before connecting. Check the observer records against
+`test/support/joiner_cases.json`. The two loss cases reopen settings only
+after the old processes and interface disappear. Both require a fresh grant.
 
 | Case | Requirements | Stimulus and falsifier | Evidence |
 | --- | --- | --- | --- |

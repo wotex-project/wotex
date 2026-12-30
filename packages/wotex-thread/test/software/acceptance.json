@@ -41,6 +41,14 @@
         {"module":"Wotex.Thread.LifecycleStressTest","name":"test WTH-C09 native peer loss fails pending use explicitly and releases resources"},
         {"module":"Wotex.Thread.LifecycleStressTest","name":"test WTH-C09 injected malformed replies close each generation without leaked owners"},
         {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH-N03 WTH-V12 real peers form, commission, join and activate a pending Dataset"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T1 exact admission rejects a wrong key before explicit attachment"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T1 factory identity commissions without a discerner"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T2 expired admission requires a new grant"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T2 removed admission requires a new grant"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T3 stop retires a single blocked attempt"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T4 deadline retires the submitted generation"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T4 owner loss leaves the commissioner usable"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T5 retained credentials prevent replacement"},
         {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH-S02 WTH-I06 a borrowed daemon serves the public Runtime and survives disconnect"},
         {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH-N03 sensor and light compose over Thread with the Wotex CoAP client"}
       ]
@@ -84,6 +92,14 @@
         {"module":"Wotex.Thread.LifecycleStressTest","name":"test WTH-C09 native peer loss fails pending use explicitly and releases resources"},
         {"module":"Wotex.Thread.LifecycleStressTest","name":"test WTH-C09 injected malformed replies close each generation without leaked owners"},
         {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH-N03 WTH-V12 real peers form, commission, join and activate a pending Dataset"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T1 exact admission rejects a wrong key before explicit attachment"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T1 factory identity commissions without a discerner"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T2 expired admission requires a new grant"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T2 removed admission requires a new grant"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T3 stop retires a single blocked attempt"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T4 deadline retires the submitted generation"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T4 owner loss leaves the commissioner usable"},
+        {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH08-T5 retained credentials prevent replacement"},
         {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH-S02 WTH-I06 a borrowed daemon serves the public Runtime and survives disconnect"},
         {"module":"Wotex.Thread.OpenThreadInteropTest","name":"test WTH-N03 sensor and light compose over Thread with the Wotex CoAP client"}
       ]

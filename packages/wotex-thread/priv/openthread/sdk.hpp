@@ -100,6 +100,9 @@ class Sdk final {
     throw SdkError("not_supported");
   }
   Commissioning &commissioning() { return *commissioning_; }
+#ifdef WOTEX_THREAD_JOINER_TESTING
+  otInstance *observed_instance() const { return instance_; }
+#endif
   JoinerOwner &joiner() { return *joiner_; }
   void form_network(const Json &parameters) {
     if (!exact_keys(parameters, {"dataset"})) throw ProtocolError();

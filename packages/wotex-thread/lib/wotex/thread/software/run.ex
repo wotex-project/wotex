@@ -306,6 +306,8 @@ defmodule Wotex.Thread.Software.Run do
     tmp = Path.join(output, "tmp-#{lane}")
     :ok = File.mkdir(tmp)
 
+    observer = if lane == "normal", do: executables.observer, else: executables.sanitized_observer
+
     env =
       [
         {"PATH", System.get_env("PATH", "/usr/bin:/bin")},
@@ -317,6 +319,9 @@ defmodule Wotex.Thread.Software.Run do
         {"WOTEX_REQUIRE_SOFTWARE", "1"},
         {"WOTEX_THREAD_HOST", host},
         {"WOTEX_THREAD_RCP", executables.rcp},
+        {"WOTEX_THREAD_RCP_SHA256", digest(executables.rcp)},
+        {"WOTEX_THREAD_OBSERVER", observer},
+        {"WOTEX_THREAD_OBSERVER_SHA256", digest(observer)},
         {"WOTEX_THREAD_DAEMON", executables.daemon},
         {"WOTEX_THREAD_COAP_PEER", executables.coap_peer},
         {"WOTEX_THREAD_DAEMON_SOCKET", fixture.daemon_socket},

@@ -1,3 +1,5 @@
+Code.require_file("../support/joiner_scenarios.ex", __DIR__)
+
 defmodule Wotex.Thread.OpenThreadInteropTest do
   @moduledoc false
 
@@ -23,6 +25,7 @@ defmodule Wotex.Thread.OpenThreadInteropTest do
   @moduletag timeout: 180_000
 
   setup do
+    started = System.monotonic_time(:millisecond)
     assert match?({:unix, :linux}, :os.type())
 
     root =
@@ -34,7 +37,18 @@ defmodule Wotex.Thread.OpenThreadInteropTest do
     File.mkdir_p!(Path.join(root, "stores"))
     File.chmod!(root, 0o700)
     on_exit(fn -> File.rm_rf!(root) end)
-    %{root: root}
+    %{root: root, started: started}
+  end
+
+  @external_resource Path.expand("../support/joiner_cases.json", __DIR__)
+  for vector <- Jason.decode!(File.read!(@external_resource)) do
+    @tag joiner_matrix: true,
+         timeout: 255_000,
+         requirements: ["WTH-S05"],
+         vectors: ["WTH-V08", "WTH-V09", "WTH-V12"]
+    test vector["name"], context do
+      Wotex.Thread.JoinerScenarios.run(context, unquote(Macro.escape(vector)), active_dataset(1))
+    end
   end
 
   @tag requirements: ["WTH-S04", "WTH-S05", "WTH-S06", "WTH-N03"],

@@ -2,6 +2,9 @@
 #include "flow.hpp"
 #include "output.hpp"
 #include "streams.hpp"
+#ifdef WOTEX_THREAD_JOINER_TESTING
+#include "joiner_observer.hpp"
+#endif
 #include <openthread/platform/logging.h>
 #include <sys/poll.h>
 #include <sys/prctl.h>
@@ -161,7 +164,18 @@ class Worker final {
                                   &loop.mErrorFdSet, &loop.mTimeout);
       if (result < 0 && errno == EINTR) continue;
       if (result < 0) return 2;
+#ifdef WOTEX_THREAD_JOINER_TESTING
+      if (sdk_) {
+        if (joining_ && observer_.blocked()) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        } else {
+          sdk_->process(loop);
+        }
+        observer_.sample(sdk_->observed_instance(), joining_.has_value());
+      }
+#else
       if (sdk_) sdk_->process(loop);
+#endif
 #ifdef WOTEX_THREAD_FLOW_TESTING
       if (streams_) source_->step(*streams_);
 #endif
@@ -303,6 +317,9 @@ class Worker final {
         if (joining_) throw SdkError("busy");
         const auto deadline = Clock::now() + std::chrono::milliseconds(command.timeout_ms);
         sdk_->joiner().start(command.parameters);
+#ifdef WOTEX_THREAD_JOINER_TESTING
+        observer_.started();
+#endif
         joining_ = Formation{
             Request{command.id, command.operation, Json::object(), command.timeout_ms}, deadline};
       } else if (command.operation == "joiner_stop") {
@@ -440,6 +457,9 @@ class Worker final {
   std::optional<StateStreams> streams_;
 #ifdef WOTEX_THREAD_FLOW_TESTING
   std::optional<FlowSource> source_;
+#endif
+#ifdef WOTEX_THREAD_JOINER_TESTING
+  JoinerObserver observer_;
 #endif
   std::unique_ptr<Sdk> sdk_;
   std::string incoming_;

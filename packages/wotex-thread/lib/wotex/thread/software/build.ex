@@ -21,7 +21,8 @@ defmodule Wotex.Thread.Software.Build do
   @pure_tests ~w(wotex-thread-protocol-test wotex-thread-storage-test wotex-thread-output-test
     wotex-thread-streams-test wotex-thread-flow-test wotex-thread-management-test
     wotex-thread-contract-driver)
-  @sdk_tests ~w(wotex-thread-dataset-seed wotex-thread-spinel-test)
+  @sdk_tests ~w(wotex-thread-dataset-seed wotex-thread-spinel-test wotex-thread-joiner-host-asan)
+  @observer "wotex-thread-joiner-host"
   @application_peer "wotex-thread-coap-peer"
   @native_tests ~w(wotex-thread-protocol-test wotex-thread-storage-test wotex-thread-output-test
     wotex-thread-streams-test wotex-thread-flow-test wotex-thread-management-test
@@ -61,6 +62,8 @@ defmodule Wotex.Thread.Software.Build do
       daemon: Path.join(bin, "ot-daemon"),
       contract_driver: Path.join(bin, "wotex-thread-contract-driver"),
       dataset_seed: Path.join(bin, "wotex-thread-dataset-seed"),
+      observer: Path.join(bin, @observer),
+      sanitized_observer: Path.join(bin, @observer <> "-asan"),
       flow_host: Path.join(bin, "wotex-thread-flow-host"),
       coap_peer: Path.join(bin, @application_peer),
       native_tests: Enum.map(@native_tests, &Path.join(bin, &1))
@@ -187,7 +190,7 @@ defmodule Wotex.Thread.Software.Build do
         "tests_configure" => tests_configure(workspace, native, tests, tools),
         "tests_targets" => @pure_tests ++ @sdk_tests,
         "flow_configure" => flow_configure(workspace, native, tests, tools),
-        "flow_targets" => ["wotex-thread-flow-host", @application_peer]
+        "flow_targets" => ["wotex-thread-flow-host", @observer, @application_peer]
       },
       "environment_allowlist" => ~w(HOME LC_ALL PATH TMPDIR)
     }
@@ -200,6 +203,7 @@ defmodule Wotex.Thread.Software.Build do
           "ot-rcp",
           "ot-daemon",
           "wotex-thread-flow-host",
+          @observer,
           @application_peer
           | @pure_tests ++ @sdk_tests
         ],
@@ -367,10 +371,20 @@ defmodule Wotex.Thread.Software.Build do
              workspace,
              :flow_compile,
              tools["cmake"].path,
-             ["--build", build, "--target", "wotex-thread-flow-host", @application_peer, "-j4"],
+             [
+               "--build",
+               build,
+               "--target",
+               "wotex-thread-flow-host",
+               @observer,
+               @application_peer,
+               "-j4"
+             ],
              1_800_000
            ) do
       with :ok <-
+             copy(Path.join(build, @observer), Path.join(workspace, "fixtures/bin/#{@observer}")),
+           :ok <-
              copy(
                Path.join(build, "wotex-thread-flow-host"),
                Path.join(workspace, "fixtures/bin/wotex-thread-flow-host")
@@ -477,6 +491,7 @@ defmodule Wotex.Thread.Software.Build do
       "ot-rcp",
       "ot-daemon",
       "wotex-thread-flow-host",
+      @observer,
       @application_peer
       | @pure_tests ++ @sdk_tests
     ]

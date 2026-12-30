@@ -3,9 +3,9 @@ spec:
   id: WTH.04
   title: "Complete OpenThread host-management software profile"
   status: accepted
-  version: 1.1.3
+  version: 1.2.0
   owner: wotex-thread
-  updated: 2026-09-21
+  updated: 2026-12-30
 ---
 
 # WTH.04 Complete OpenThread host-management software profile
@@ -273,7 +273,10 @@ Joiner start requires explicit PSKd and optional provisioning URL (UTF-8 at most
 version (each UTF-8 at most 32 bytes) and vendor data (UTF-8 at most 64 bytes),
 with no embedded NUL or control characters (library limits, additionally
 subject to SDK validation), one active attempt, and uses `otJoinerStart`'s completion
-callback. Success is final joiner completion, not a start return or radio scan.
+callback. A start submitted while another start is queued or in progress
+returns `:busy` with `effect: :none` before reaching the SDK. It cannot
+wait in the queue and start after a stop. Success requires final Joiner
+completion.
 Stop/timeout cancels with `otJoinerStop`; the callback generation must prevent
 late completion from reviving the operation. No automatic retry or credential
 logging. Existing commissioned state cannot be replaced silently.

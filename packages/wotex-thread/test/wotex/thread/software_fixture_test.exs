@@ -96,6 +96,8 @@ defmodule Wotex.Thread.SoftwareFixtureTest do
           [
             executables.host,
             executables.sanitized_host,
+            executables.observer,
+            executables.sanitized_observer,
             executables.rcp,
             executables.daemon,
             executables.coap_peer
@@ -106,6 +108,11 @@ defmodule Wotex.Thread.SoftwareFixtureTest do
     end
 
     recorded = Map.new(manifest["audit"]["binaries"], &{&1["path"], &1["sha256"]})
+    assert recorded["fixtures/bin/wotex-thread-joiner-host"] == digest(executables.observer)
+
+    assert recorded["fixtures/bin/wotex-thread-joiner-host-asan"] ==
+             digest(executables.sanitized_observer)
+
     assert recorded["fixtures/bin/ot-rcp"] == digest(executables.rcp)
     assert recorded["fixtures/bin/ot-daemon"] == digest(executables.daemon)
     assert recorded["fixtures/bin/wotex-thread-coap-peer"] == digest(executables.coap_peer)

@@ -1,6 +1,6 @@
 # Wotex Thread completion contract
 
-Plan version: 1.2.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.3.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## M5 · Simulated Joiner recovery
@@ -11,7 +11,9 @@ before adding WTH08-T1–T2 for both identities and expired or removed
 admissions. Add T3–T5 for controlled cancellation, owner loss and store
 reopen. Check both software inventories and independent leader observations.
 Keep late-callback fixture results distinct from simulated-network results.
-The additional cases are planned. Real RCPs and radios belong to M8.
+Both inventories require all eight scenarios. Only a complete, verified
+software run establishes a result for a platform. Real RCPs and radios
+belong to M8.
 
 ## Existing package contract
 
