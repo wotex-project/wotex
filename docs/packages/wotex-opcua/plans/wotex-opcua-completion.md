@@ -1,16 +1,16 @@
 # Wotex OPCUA completion contract
 
-Plan version: 1.3.0. Package baseline: 0.1.0.
+Plan version: 1.4.0. Package baseline: 0.1.0.
 
 ## M4 · Runtime Actions and Events
 
-[WOP.08](../specs/WOP.08-actions-and-events.md) has an initial secure implementation. First check
-the separately selected profile and Method calls with WOP08-T1–T3.
-Next freeze the Event capability and test native filters and delivery
-with T4–T5. Repeat through public Runtime with the secure C and independent
-Rust peers and verify installed teardown in T6. Keep unsupported peer
-features visible. Neither the old Property suites nor a successful Call
-proves Event support. Real industrial equipment is reserved for M8.
+[WOP.08](../specs/WOP.08-actions-and-events.md) covers the separately
+selected profile and Method calls in WOP08-T1–T3. T4–T5 exercise the
+Event capability, filters, delivery and loss. The secure C and independent
+Rust fixtures use the public Runtime. T6 repeats the Rust cases in the
+archive consumer. Count entries, resource release and Event contents
+independently. The [qualification runbook](qualification.md) separates
+source and installed results. Real equipment remains in M8.
 
 ## Existing package contract
 

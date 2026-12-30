@@ -5,11 +5,17 @@ use std::{
     net::TcpListener,
     path::{Path, PathBuf},
     process::ExitCode,
+    sync::{
+        atomic::{AtomicU32, Ordering},
+        Arc,
+    },
     time::Duration,
 };
 
 use opcua_crypto::SecurityPolicy;
-use opcua_nodes::{MethodBuilder, ObjectBuilder, VariableBuilder};
+use opcua_nodes::{
+    BaseEventType, Event, EventNotifier, MethodBuilder, ObjectBuilder, VariableBuilder,
+};
 use opcua_server::{
     diagnostics::NamespaceMetadata,
     node_manager::memory::{simple_node_manager, SimpleNodeManager},
@@ -17,7 +23,8 @@ use opcua_server::{
 };
 use opcua_types::{
     type_loader::ByteStringBody, Array, ByteString, DataTypeId, DateTime, ExtensionObject, Guid,
-    MessageSecurityMode, NodeId, ObjectId, ObjectTypeId, StatusCode, Variant, VariantScalarTypeId,
+    LocalizedText, MessageSecurityMode, NodeId, ObjectId, ObjectTypeId, StatusCode, Variant,
+    VariantScalarTypeId,
 };
 use tokio::io::AsyncReadExt;
 
@@ -816,6 +823,9 @@ fn populate(
     let int_array = NodeId::new(namespace, "int_array");
     let double_array = NodeId::new(namespace, "double_array");
     let int16_matrix = NodeId::new(namespace, "int16_matrix");
+    let subtract = NodeId::new(namespace, "subtract");
+    let withhold = NodeId::new(namespace, "withhold");
+    let calls = NodeId::new(namespace, "interaction_count");
     let add = NodeId::new(namespace, "add");
     let slow = NodeId::new(namespace, "slow");
 
@@ -841,6 +851,7 @@ fn populate(
             }
         }
         if !ObjectBuilder::new(&fixture, "Fixture", "Fixture")
+            .event_notifier(EventNotifier::SUBSCRIBE_TO_EVENTS)
             .has_type_definition(ObjectTypeId::BaseObjectType)
             .organized_by(ObjectId::ObjectsFolder)
             .insert(&mut *address_space)
@@ -1226,6 +1237,42 @@ fn populate(
                 return Err(format!("cannot add {name}"));
             }
         }
+        if !MethodBuilder::new(&subtract, "Subtract", "Subtract")
+            .component_of(fixture.clone())
+            .input_args(
+                &mut *address_space,
+                &NodeId::new(namespace, "subtract_inputs"),
+                &[
+                    ("Left", DataTypeId::Int32).into(),
+                    ("Right", DataTypeId::Int32).into(),
+                ],
+            )
+            .output_args(
+                &mut *address_space,
+                &NodeId::new(namespace, "subtract_outputs"),
+                &[("Difference", DataTypeId::Int32).into()],
+            )
+            .executable(true)
+            .user_executable(true)
+            .insert(&mut *address_space)
+            || !MethodBuilder::new(&withhold, "Withhold", "Withhold")
+                .component_of(fixture.clone())
+                .executable(true)
+                .user_executable(true)
+                .insert(&mut *address_space)
+            || !MethodBuilder::new(&calls, "InteractionCount", "InteractionCount")
+                .component_of(fixture.clone())
+                .output_args(
+                    &mut *address_space,
+                    &NodeId::new(namespace, "interaction_count_outputs"),
+                    &[("Count", DataTypeId::UInt32).into()],
+                )
+                .executable(true)
+                .user_executable(true)
+                .insert(&mut *address_space)
+        {
+            return Err("cannot add interaction methods".to_owned());
+        }
         if !MethodBuilder::new(&add, "Add", "Add")
             .component_of(fixture.clone())
             .input_args(
@@ -1540,6 +1587,43 @@ fn populate(
     manager.inner().add_method_callback(write_count, move |_| {
         Ok(vec![Variant::UInt32(write_handle.write_request_count())])
     });
+    let counter = Arc::new(AtomicU32::new(0));
+    let observed = counter.clone();
+    manager.inner().add_method_callback(calls, move |_| {
+        Ok(vec![Variant::UInt32(observed.load(Ordering::SeqCst))])
+    });
+    let delayed = counter.clone();
+    manager.inner().add_method_callback(withhold, move |_| {
+        delayed.fetch_add(1, Ordering::SeqCst);
+        // Keep the response out of reach until the caller has retired its Session.
+        std::thread::sleep(Duration::from_secs(3));
+        Ok(vec![])
+    });
+    let subscriptions = handle.subscriptions().clone();
+    let source = NodeId::new(namespace, "fixture");
+    manager
+        .inner()
+        .add_method_callback(subtract, move |arguments| {
+            let [Variant::Int32(left), Variant::Int32(right)] = arguments else {
+                return Err(StatusCode::BadInvalidArgument);
+            };
+            let serial = counter.fetch_add(1, Ordering::SeqCst) + 1;
+            let result = left.checked_sub(*right).ok_or(StatusCode::BadOutOfRange)?;
+            let events = [0u8, 1].map(|index| {
+                let mut id = serial.to_be_bytes().to_vec();
+                id.push(index);
+                BaseEventType::new(
+                    ObjectTypeId::BaseEventType,
+                    ByteString::from(id),
+                    LocalizedText::new("en", &format!("difference {result}")),
+                    DateTime::from(132_541_920_000_000_001_i64 + i64::from(index)),
+                )
+                .set_source_node(source.clone())
+                .set_severity(700 + u16::from(index))
+            });
+            subscriptions.notify_events(events.iter().map(|event| (event as &dyn Event, &source)));
+            Ok(vec![Variant::Int32(result)])
+        });
     manager.inner().add_method_callback(add, |arguments| {
         let [Variant::Double(left), Variant::Double(right)] = arguments else {
             return Err(StatusCode::BadInvalidArgument);

@@ -191,9 +191,9 @@ defmodule Wotex.OPCUA.InteractionsTest do
     end
   end
 
-  defp start_event do
+  defp start_event(opts \\ []) do
     assert {:ok, spec} =
-             ConsumedThing.event_subscription_child_spec(consumer(), "alarm", context(),
+             ConsumedThing.event_subscription_child_spec(consumer(opts), "alarm", context(),
                id: :alarm,
                receiver: self(),
                restart: :temporary
@@ -223,6 +223,46 @@ defmodule Wotex.OPCUA.InteractionsTest do
     assert :ok = Subscription.stop(owner)
     assert_receive {:unsubscribed, ^ref}
     assert_receive :closed
+  end
+
+  test "WOP08-T5 a refused filter closes the Session without exposing data" do
+    {_, _, _} = start_event(admission: :reject_filter)
+    assert_receive :closed, 500
+    assert_receive {:wotex_runtime, :alarm, {:error, %{code: :transport_subscribe_failed}}}, 500
+    refute_received {:wotex_runtime, :alarm, {:ok, _, _}}
+    refute_received {:unsubscribed, _}
+  end
+
+  test "WOP08-T5 one early Event binds to the owner, a repeated position retires the stream" do
+    {owner, relay, ref} = start_event(admission: {:early, @v["event"], @metadata})
+    assert_receive {:wotex_runtime, :alarm, {:ok, _, %{position: 0}}}, 500
+    monitor = Process.monitor(owner)
+    send(relay, {:wotex_opcua, ref, {:ok, @v["event"], @metadata}})
+    assert_receive {:unsubscribed, ^ref}, 500
+    assert_receive {:wotex_runtime, :alarm, {:status, :session_lost}}, 500
+    assert_receive {:DOWN, ^monitor, :process, ^owner, _}, 500
+    send(relay, {:wotex_opcua, ref, {:ok, @v["event"], Map.put(@metadata, "sequence", 2)}})
+    refute_received {:wotex_runtime, :alarm, {:ok, _, _}}
+  end
+
+  test "WOP08-T5 the smaller owner bound ends delivery before a second queued Event" do
+    {owner, relay, ref} = start_event(max_queue_length: 1)
+    :ok = :sys.suspend(owner)
+
+    try do
+      for pos <- [0, 1] do
+        send(relay, {:wotex_opcua, ref, {:ok, @v["event"], Map.put(@metadata, "position", pos)}})
+      end
+
+      assert_receive {:unsubscribed, ^ref}, 500
+      assert_receive :closed, 500
+    after
+      :sys.resume(owner)
+    end
+
+    assert_receive {:wotex_runtime, :alarm, {:ok, _, %{position: 0}}}, 500
+    assert_receive {:wotex_runtime, :alarm, {:status, :session_lost}}, 500
+    refute_received {:wotex_runtime, :alarm, {:ok, _, _}}
   end
 
   test "WOP08-T5 reject overflow, invalid types, changed namespaces and gaps" do

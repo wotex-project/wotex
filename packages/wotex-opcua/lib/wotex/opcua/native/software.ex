@@ -34,6 +34,7 @@ defmodule Wotex.OPCUA.Native.Software do
   @consumer_report "archive-consumer.json"
   @contract "priv/fixtures/native-contract-v1.json"
   @utilities ~w(dirname basename readlink uname sed tr cut head)
+  @interaction_test "test/interop/interaction_peer_test.exs"
   @rust_project "test/interop/rust_peer"
   @rust_children 40
 
@@ -345,7 +346,7 @@ defmodule Wotex.OPCUA.Native.Software do
   defp fixtures(opts) do
     root = Keyword.get(opts, :root, File.cwd!())
 
-    required = [@audit_lock, @sources, @native_sources]
+    required = [@audit_lock, @sources, @native_sources, @interaction_test]
 
     with true <- Enum.all?(required, &File.regular?(Path.join(root, &1))),
          {:ok, [_ | _]} <- rust_source_paths(root) do
@@ -701,13 +702,17 @@ defmodule Wotex.OPCUA.Native.Software do
           {"PATH", python_free_path(tools, base)},
           {"WOTEX_OPCUA_SOURCE_ROOT", root},
           {"WOTEX_OPCUA_CONSUMER_NATIVE", Path.join(base, "native")},
+          {"WOTEX_OPCUA_RUST_CONFIG", Path.join(peer_directory, "rust-config.json")},
+          {"WOTEX_OPCUA_NATIVE_EXECUTABLE",
+           Path.join(base, "native/output/bin/wotex_opcua_native")},
+          {"WOTEX_OPCUA_NATIVE_GUARDIAN", Path.join(base, "native/output/bin/wotex_opcua_custody")},
           {"WOTEX_OPCUA_INTEROP_CONFIG", Path.join(peer_directory, "config.json")}
         ]
 
     steps = [
       {"hex_build", tools.mix, ["hex.build", "--output", opcua], root, hex},
       {"unpack", fn -> unpack(archives, opcua, unpacked) end},
-      {"project", fn -> consumer_project(project, unpacked) end},
+      {"project", fn -> consumer_project(project, unpacked, root) end},
       {"deps_get", tools.mix, ["deps.get"], project, consumer_env},
       {"native_build", tools.mix,
        ["wotex.opcua.native.build", "--workspace", Path.join(base, "native")], project,
@@ -783,7 +788,7 @@ defmodule Wotex.OPCUA.Native.Software do
     end)
   end
 
-  defp consumer_project(project, unpacked) do
+  defp consumer_project(project, unpacked, root) do
     File.mkdir_p!(Path.join(project, "test"))
 
     File.write!(Path.join(project, "mix.exs"), """
@@ -809,6 +814,11 @@ defmodule Wotex.OPCUA.Native.Software do
 
     File.write!(Path.join(project, "test/test_helper.exs"), "ExUnit.start()\n")
     File.write!(Path.join(project, "test/archive_consumer_test.exs"), @consumer_test)
+
+    File.cp!(
+      Path.join(root, @interaction_test),
+      Path.join(project, "test/interaction_peer_test.exs")
+    )
   end
 
   # The Elixir and Erlang executables and the POSIX utilities their launch
@@ -863,6 +873,8 @@ defmodule Wotex.OPCUA.Native.Software do
           "wotex_runtime" => file_digest(archives.runtime),
           "wotex_opcua" => file_digest(opcua)
         },
+        "interaction_test_sha256" =>
+          file_digest(Path.join(project, "test/interaction_peer_test.exs")),
         "consumer_lock_sha256" => file_digest(Path.join(project, "mix.lock")),
         "registry_publication_asserted" => false
       }

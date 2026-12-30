@@ -14,6 +14,15 @@ resource counters and a counted next-notification fault. That fault either
 retains the withheld notification for Republish or discards it. This is not a
 general-purpose or production server profile.
 
+The interaction cases in `../interaction_peer_test.exs` use the Fixture
+object as both an EventNotifier and a Method owner. Subtract accepts ordered
+Int32 arguments and emits two BaseEventType records in one batch. The event
+ids encode the server invocation number and position. InteractionCount
+counts entries independently, including overflow and Withhold. Withhold
+delays a zero-argument reply for three seconds so a shorter client deadline
+can retire the Session. The archive lane repeats these cases against the
+same independent server with the installed client and guardian.
+
 `Cargo.lock` fixes the dependency graph. The software build copies this whole
 directory to its explicit workspace, performs one locked fetch, and then builds
 offline with warnings denied. Local `target/` output is ignored and is never
@@ -26,6 +35,11 @@ part of the copied or hashed project.
 `9ad28fc011002398f2e8a95696a50408a14531d9`. They remain licensed MPL-2.0 as
 declared by their Cargo manifests. The fixture patches:
 
+- preserve zero sampling for requested Event filters and omit the initial
+  data-change placeholder on creation of an Event monitored item in
+  `async-opcua-server/src/subscriptions/monitored_item.rs`. The client
+  rejects both nonzero revised sampling and an unsolicited data change.
+  DataChange item behavior stays unchanged.
 - implement the standard Cancel service for active asynchronous requests and
   expose aggregate Cancel, browse-continuation, subscription, MonitoredItem and
   subscription create/delete request counts to fixture methods;

@@ -55,6 +55,17 @@ resource counters; local process cleanup; and sanitizer results. Store
 machine-local logs outside tracked source. Add only durable, reviewed receipt
 summaries to executable evidence.
 
+### Method and Event checks
+
+The software run copies `test/interop/interaction_peer_test.exs` into
+the independent archive project. Confirm that all three interaction
+cases ran against the Rust server using the installed native client and
+guardian. Keep the interaction test digest with the archive report.
+A successful baseline archive case alone does not establish this result.
+The [Rust fixture notes](../../../../packages/wotex-opcua/test/interop/rust_peer/README.md)
+describe the Event-specific changes in the pinned test server. Keep the
+same-stack C result separate from the independent peer observation.
+
 ## Published artifacts and devices
 
 Registry publication, repository visibility, hosted-artifact adoption,

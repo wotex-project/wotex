@@ -55,7 +55,7 @@ defmodule Wotex.OPCUA.Native.SoftwareTest do
     bin = Path.join(base, "bin")
 
     for file <-
-          ~w(test/interop/audit-requirements.lock priv/native/CMakeLists.txt
+          ~w(test/interop/audit-requirements.lock test/interop/interaction_peer_test.exs priv/native/CMakeLists.txt
              test/interop/rust_peer/Cargo.toml test/interop/rust_peer/Cargo.lock
              test/interop/rust_peer/src/main.rs
              test/interop/rust_peer/vendor/async-opcua-server/src/lib.rs) do
@@ -175,6 +175,11 @@ defmodule Wotex.OPCUA.Native.SoftwareTest do
     project = Path.join(context.workspace, "consumer/project")
     assert File.read!(Path.join(project, "mix.exs")) =~ "consumer/deps/wotex_opcua"
     assert File.read!(Path.join(project, "test/archive_consumer_test.exs")) =~ "WOP-X-F48"
+    copied = File.read!(Path.join(project, "test/interaction_peer_test.exs"))
+    assert copied == "test/interop/interaction_peer_test.exs"
+
+    assert consumer["interaction_test_sha256"] ==
+             Base.encode16(:crypto.hash(:sha256, copied), case: :lower)
 
     assert File.read!(Path.join(context.workspace, "logs/archive_consumer.log")) =~
              "== native_build"

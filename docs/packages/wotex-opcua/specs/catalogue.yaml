@@ -67,15 +67,15 @@ specifications:
     evidence_status: "partial"
     compatibility_classification: "The sanitizer build uses the verified native compiler and Make paths. The December 2026 checks covered both runtimes on macOS and Linux arm64 plus translated Linux x86_64 using OpenSSL 3.5.10 and the refreshed Rust and audit locks. Native x86_64 remains unqualified. Earlier 3.5.8 and development build receipts remain historical. The IPC and public value contracts are unchanged. P00 through P08 are implemented: exact source admission and static build, executable identity, guardian custody, bounded framed IPC and output credit, secure Session services, cancellation, subscriptions, Browse continuations, Runtime ownership, same-stack and independent-peer matrices, audits, sanitizer tests, C09 stress and the exact-archive consumer. The profile is intentionally limited to the services in WOP.04. Fresh platform, architecture and published-artifact receipts are maintained by qualification and do not change source implementation status."
   - id: "WOP.08"
-    version: "0.2.0"
+    version: "0.3.0"
     path: "docs/specs/WOP.08-actions-and-events.md"
-    implementation_status: "partial"
+    implementation_status: "implemented"
     standards:
       - name: "OPC UA and WoT Binding"
         revision: "OPC 10000 Parts 4 and 6 1.05.07, OPC 10101 1.00"
-        claim: "Fixed Method and Event projection with the secure open62541 peer. Independent qualification pending."
+        claim: "Fixed Method and Event projection with secure open62541 and async-opcua 0.19.0 software fixtures."
     requires: ["WOP.03", "WOP.04", "WOP.06", "WOP.07", "wotex:WTX.02", "wotex_runtime:WRT.01"]
     implementation_modules: ["Wotex.OPCUA.Interactions", "Wotex.OPCUA.Events", "Wotex.OPCUA.Transport", "Wotex.OPCUA.RuntimeRelay", "Wotex.OPCUA.Open62541"]
-    executable_evidence: ["test/wotex/opcua/interactions_test.exs", "test/interop/native_runtime_stream_test.exs"]
+    executable_evidence: ["test/wotex/opcua/interactions_test.exs", "test/interop/native_runtime_stream_test.exs", "test/interop/interaction_peer_test.exs", "test/wotex/opcua/native/software_test.exs"]
     required_cases: ["WOP08-T1", "WOP08-T2", "WOP08-T3", "WOP08-T4", "WOP08-T5", "WOP08-T6"]
     compatibility_classification: "New explicit Runtime profile and versioned native Event capability. Existing modes keep their operations."

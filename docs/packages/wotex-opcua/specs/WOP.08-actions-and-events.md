@@ -1,9 +1,10 @@
 # WOP.08 — Runtime Actions and Event subscriptions
 
-Version: 0.2.0. Updated: 2026-12-30. Status: partial.
+Version: 0.3.0. Updated: 2026-12-30. Status: implemented.
 The Runtime profile and native client support Methods and Events. The
-secure open62541 fixture exercises both. Independent Rust peer and
-installed fault qualification remain open.
+secure open62541 and independent Rust fixtures exercise both. The installed
+consumer repeats the interaction cases from the Rust fixture. Each run
+qualifies only its recorded inputs and results.
 
 ## Scope and ownership
 
@@ -136,6 +137,15 @@ vectors in `priv/fixtures/interactions/` before coding. Prove native
 support for the selected EventFilter with the pinned SDK and independent
 peer. Define separate outcomes for unsupported peer features. Keep an
 unexecuted peer case open. Use the existing C and Rust fixture owners.
+
+The Rust peer accepts ordered Int32 operands. It emits two distinct event
+ids, with a call serial and a position, and two fixed DateTime tick values.
+The fixture preserves zero Event sampling and omits the initial DataChange
+placeholder for Event items. A delayed no-argument reply exercises loss
+after server entry. Compare the independent entry count and Runtime error
+class. The adapter retains the effect classification internally. Runtime
+exposes only the redacted cause. Verify both active server items and local
+custody ports before and after each termination.
 
 | Case | Requirements | Stimulus and falsifier | Evidence |
 | --- | --- | --- | --- |

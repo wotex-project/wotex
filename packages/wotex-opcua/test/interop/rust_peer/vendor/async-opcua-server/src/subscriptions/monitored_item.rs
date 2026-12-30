@@ -169,8 +169,12 @@ impl CreateMonitoredItem {
     ) -> Self {
         let (filter_res, filter) =
             FilterType::from_filter(req.requested_parameters.filter, eu_range, type_tree);
-        let sampling_interval =
-            sanitize_sampling_interval(info, req.requested_parameters.sampling_interval);
+        // Events arrive on notification. Only data changes need a polling interval.
+        let sampling_interval = if matches!(filter, Ok(FilterType::EventFilter(_))) {
+            0.0
+        } else {
+            sanitize_sampling_interval(info, req.requested_parameters.sampling_interval)
+        };
         let queue_size = sanitize_queue_size(info, req.requested_parameters.queue_size as usize);
 
         let (filter, mut status) = match filter {
@@ -337,6 +341,10 @@ impl MonitoredItem {
             any_new_notification: false,
             eu_range: request.eu_range,
         };
+        // A newly monitored EventNotifier has no initial data-change sample.
+        if matches!(v.filter, FilterType::EventFilter(_)) {
+            return v;
+        }
         let now = DateTime::now();
         if let Some(val) = request.initial_value.as_ref() {
             v.notify_data_value(val.clone(), &now, true);
