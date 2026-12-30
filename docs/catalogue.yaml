@@ -72,8 +72,8 @@ packages:
     catalogue: "docs/packages/wotex-binding-mqtt/specs/catalogue.yaml"
     specifications:
       - id: "WBM.01"
-        version: "1.1.0"
-        implementation_status: "implemented"
+        version: "1.2.0"
+        implementation_status: "partial"
         path: "docs/packages/wotex-binding-mqtt/specs/WBM.01-values-and-client-port.md"
       - id: "WBM.02"
         version: "1.1.0"

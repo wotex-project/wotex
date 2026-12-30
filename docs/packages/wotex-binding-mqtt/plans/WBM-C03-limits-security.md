@@ -24,6 +24,17 @@ when the caller supplies a longer list. It is a package admission maximum, not
 a broker capability claim; a supplied client may enforce a lower negotiated
 packet, subscription, quota, or authorization limit.
 
+## Topic errors and matching
+
+Exercise improper tails after one and 256 valid entries in
+`topic_test.exs` and `command_test.exs`. Include an invalid first entry
+and an invalid 257th entry. Test a malformed binary above the size
+limit and the same malformed sequence within the limit. Compare empty,
+leading and trailing levels, a missing level, a literal `$`, wildcard
+placement and shared filters. The reference matcher can split its
+small test inputs. The binding must also handle 65,535 separators
+without allocating a level list.
+
 ## Delivery and receiver pressure
 
 A real `Wotex.Runtime.Subscription` owner admits and decodes a sustained cohort

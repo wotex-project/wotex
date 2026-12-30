@@ -1,6 +1,6 @@
 # WBM.01: MQTT values and client port
 
-Specification `WBM.01@1.1.0`; package baseline `wotex_binding_mqtt 0.1.0`.
+Specification `WBM.01@1.2.0` for package baseline `wotex_binding_mqtt 0.1.0`.
 Requires `wotex:WTX.02`, `wotex_runtime:WRT.01`. See the package [completion plan](../plans/wotex-binding-mqtt-completion.md)
 for gates and remaining claims.
 
@@ -52,7 +52,30 @@ Topic Names and Topic Filters must be non-empty valid UTF-8 strings of at most
 65,535 bytes and cannot contain a null character. Topic Names reject `+` and
 `#`. Filters accept `+` only as a complete topic level and `#` only as the final
 complete level. MQTT 5 shared filters use `$share/{group}/{filter}` with a
-non-empty group.
+non-empty group containing neither wildcard and a non-empty inner filter.
+Apply the matching rules to the inner filter. Preserve empty levels and
+compare literal levels byte for byte. A leading wildcard cannot match a
+Topic Name beginning with `$`. A final `/#` includes its parent. A `+`
+matches one level even if empty, but cannot supply an absent level.
+
+### Topic admission and matching
+
+**WBM01-T1.** `Topic.normalize_filters/1` takes one filter or a non-empty
+proper list. Preserve order and repetitions. Check entries from the
+left. A malformed tail after up to 256 valid entries returns
+`:invalid_topic_filters`. If a 257th entry exists, report
+`:too_many_topic_filters` before inspecting it or its tail. An earlier
+invalid entry keeps its own error. Both subscription constructors
+propagate these protocol errors at phase `:topic` without including the
+input in the error or calling a client.
+
+**WBM01-T2.** Check the byte limit before scanning the string for UTF-8,
+nulls or wildcards. Reject an oversized Topic Name or Topic Filter with
+its existing code and `max_bytes` detail even if it is also malformed.
+`Topic.matches?/2` must return `false` for invalid input. Check exact,
+shared and wildcard matches at the byte boundary, including the maximum
+number of separators. Keep validation and matching linear in input
+bytes without building a list of all levels.
 
 ## JSON boundary
 

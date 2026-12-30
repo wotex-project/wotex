@@ -3,16 +3,17 @@ package: "wotex_binding_mqtt"
 completion_plan: "docs/plans/wotex-binding-mqtt-completion.md"
 specifications:
   - id: "WBM.01"
-    version: "1.1.0"
+    version: "1.2.0"
     path: "docs/specs/WBM.01-values-and-client-port.md"
-    implementation_status: "implemented"
+    implementation_status: "partial"
     standards:
       - {name: "OASIS MQTT", revision: "5.0 Standard 2019-03-07; 3.1.1 Standard 2014-10-29", claim: "selected Topic Name/Filter and QoS values; no wire/client conformance"}
       - {name: "JSON", revision: "RFC 8259, 2017-12", claim: "bounded codec adaptation only"}
     requires: ["wotex:WTX.02", "wotex_runtime:WRT.01"]
     implementation_modules: ["Wotex.Binding.MQTT.Broker", "Wotex.Binding.MQTT.Command", "Wotex.Binding.MQTT.Delivery", "Wotex.Binding.MQTT.QoS", "Wotex.Binding.MQTT.Topic", "Wotex.Binding.MQTT.JSON", "Wotex.Binding.MQTT.Client", "Wotex.Binding.MQTT.TransportConfig", "Wotex.Binding.MQTT.Error"]
     executable_evidence: ["test/wotex/binding/mqtt/broker_test.exs", "test/wotex/binding/mqtt/command_test.exs", "test/wotex/binding/mqtt/delivery_test.exs", "test/wotex/binding/mqtt/qos_test.exs", "test/wotex/binding/mqtt/topic_test.exs", "test/wotex/binding/mqtt/json_test.exs", "test/wotex/binding/mqtt/transport_config_test.exs", "test/wotex/binding/mqtt/dependency_security_test.exs", "test/wotex/binding/mqtt/limits_security_test.exs"]
-    compatibility_classification: "Reviewed 0.1 contract: immutable values, callbacks, defaults, error tuples and inspection redaction require compatibility review"
+    required_cases: ["WBM01-T1", "WBM01-T2"]
+    compatibility_classification: "Topic admission needs verification for improper list tails, byte-limit precedence and level matching. No change to the client port or command shape."
   - id: "WBM.02"
     version: "1.1.0"
     path: "docs/specs/WBM.02-form-mapping.md"
