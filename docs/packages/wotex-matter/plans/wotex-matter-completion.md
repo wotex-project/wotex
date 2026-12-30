@@ -1,6 +1,6 @@
 # Wotex Matter completion contract
 
-Plan version: 1.3.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## M2 · Independent bridge controllers
@@ -9,6 +9,9 @@ Plan version: 1.3.0. Package baseline: 0.1.0. Normative owner:
 the [installed software profile](exposed-bridge-profile.md#independent-software-controller)
 and verify the client capabilities and pins. Run WMA10-T1–T3 for
 commissioning, independent conflicts and group and scene isolation.
+Include subscription reads in the per-fabric trace. Check the last
+approved light reading before a separate source supplies feedback for
+each scene. Compare both controllers again after that observation.
 Then run T4–T5 for store reopen, fabric replacement and interrupted
 commands. Require every case in ordinary and sanitized builds, with
 both controller and bridge observations. Keep existing shared-SDK checks

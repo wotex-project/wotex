@@ -296,7 +296,7 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-matter/specs/WMA.09-exposed-bridge-server.md"
       - id: "WMA.10"
-        version: "0.1.0"
+        version: "0.2.0"
         implementation_status: "partial"
         path: "docs/packages/wotex-matter/specs/WMA.10-independent-bridge.md"
   wotex-modbus:

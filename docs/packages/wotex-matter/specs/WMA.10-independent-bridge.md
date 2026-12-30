@@ -1,6 +1,6 @@
 # WMA.10 — Independent controllers on two bridge fabrics
 
-Version: 0.1.0. Updated: 2026-12-30. Status: partial.
+Version: 0.2.0. Updated: 2026-12-30. Status: partial.
 The [controller harness](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/independent/independent-controller.md)
 includes the five selectable cases. Installed verification remains outstanding.
 The [installed results](../provenance/authenticated-bridge-2026-12.md)
@@ -67,6 +67,16 @@ Correlate subscription reports to an approved On/Off change. A heartbeat
 cannot count as a change. Cancel one subscription and prove the other
 still receives a later change.
 
+Subscription reporting can issue additional reads through the consumer
+before the invoking client sees its reply. Account for these separately
+from the one requested operation. Admit only reads for the watched light
+on a commissioned fabric with an established subscription in this bridge
+generation. Check each policy request, handler and approved observation
+by identity. Bound the total trace. Reject unrelated paths, extra commands,
+unknown principals, stale generations and duplicate deliveries. Local
+cancellation must end delivery even while the server is retiring the
+subscription. Keep the two controllers' report queues separate.
+
 **WMA10-04.** Verify refusal before installing a group key mapping.
 Provision each fabric separately. Create group 7 and scene 1 with different
 On/Off values on A and B. Use membership, view, store, recall and remove
@@ -75,6 +85,17 @@ light reading after each recall. Remove A's scene and group. B's membership
 and saved contents must survive. Fabric isolation applies to group and
 scene records. The light itself is shared.
 
+Apply the [approved state rule](WMA.09-exposed-bridge-server.md) to
+each recall. Before giving the fixture a new sample, read the shared
+light and require its previous approved value and data version. A
+successful protocol Action alone cannot change it. Then supply a fresh
+observation from the simulated light, separate from the protocol reply.
+Use the reviewed fixture sequence of off, on, off. Require independent
+scene views to agree with the sequence, the consumer to accept each
+sample and both controllers to read the new value and version. Exercise
+the case without new feedback as well. Never manufacture an observation
+inside a protocol handler.
+
 **WMA10-05.** Restart the bridge using the same store. Restore the
 controllers from their own stores and establish fresh sessions and
 subscriptions. Check endpoint stability, remaining group and scene state
@@ -82,6 +103,13 @@ and a fresh sensor baseline. Remove B, prove its old session and retained
 consumer decision unusable and commission a replacement with reused
 numeric ids and fresh identity. Require new authorization and empty
 membership. Recreate the group and verify the old scene is absent.
+
+Start the local controller network before a restored peer's first
+operation. Do not commission to repair a failed reopen. Check both
+fabric identities against the original stores and retire their old
+subscriptions. A replacement must have a different root and operational
+certificate even when its numeric identifiers match. Test denial before
+granting it a new consumer decision.
 
 ## Failure and continuation
 
@@ -108,7 +136,7 @@ Run each case against both installed builds on an isolated software network.
 | --- | --- | --- | --- |
 | WMA10-T1 | 01–02 | Alter one pin and observe no start. With valid pins require distinct principals, both denial paths and a working A. | Installed |
 | WMA10-T2 | 02–03 | Force stale then fresh writes in both directions. Count handler entries and compare actual values, versions and report recipients. | Installed |
-| WMA10-T3 | 04 | Use colliding group and scene ids. Fail on a missing-key success or cross-fabric lookup, recall or removal. | Installed |
+| WMA10-T3 | 04 | Use colliding group and scene ids. Compare both independent scene views, the read before new feedback and both reads after each separate sample. Fail on a missing-key success or cross-fabric lookup, recall or removal. | Installed |
 | WMA10-T4 | 04–05 | Reopen both stores, remove B and reuse ids. Reject inherited membership, approvals, subscriptions or missing endpoint identity. | Installed |
 | WMA10-T5 | 01, 05–06 | Interrupt an active mutation, then separately interrupt an idle peer. Only the former has an uncertain mutation. Verify teardown after a malformed record too. | Fault injection |
 
