@@ -1,6 +1,6 @@
 # Protocol-stream completion contract
 
-Version: 0.5.0. Updated: 2026-12-30. Status: accepted target.
+Version: 0.6.0. Updated: 2026-12-30. Status: accepted target.
 The [local session](../provenance/local-lifecycle-2026-12.md) is implemented.
 The [package catalogue](../specs/catalogue.yaml) records the separate protocol scopes.
 
@@ -13,6 +13,18 @@ coalesced input, then T3–T4 with a live loopback sender and withheld credit.
 For T5 repeat from an extracted package with two supervised sessions and
 independent socket counts. Verify offline callers still open no connection.
 Reserve physical cameras and deployed networks for M8.
+
+### Authenticated software peer
+
+Keep [WST.04](../specs/WST.04-protected-camera.md) independent of
+the loopback registration. Freeze the private route, trust and custody
+contract before implementing the wire grammar. Verify refusal and
+grant loss before adding the independent publisher. Then check packet
+representations, ordering, reports, credit and termination at the public
+boundary. Repeat with the extracted package and compare with a
+separate test-pattern publisher and server, pinned by version and
+digest. Keep the software experiment optional for ordinary deploys.
+Reserve physical sessions for M8.
 
 ## Existing stream profiles
 

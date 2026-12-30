@@ -42,3 +42,16 @@ specifications:
     executable_evidence: ["test/wotex/streams/live_camera_test.exs", "test/support/live_camera_consumer.exs", "test/support/live_camera.exs", "bin/check_archive.exs"]
     required_cases: ["WST03-T1", "WST03-T2", "WST03-T3", "WST03-T4", "WST03-T5"]
     compatibility_classification: "Separate live registration. Neither offline registration gains network access."
+  - id: "WST.04"
+    version: "0.1.0"
+    path: "docs/specs/WST.04-protected-camera.md"
+    implementation_status: "planned"
+    standards:
+      - name: "RTSP 1.0 over TLS 1.3, Basic, SDP and interleaved RTP"
+        revision: "RFC 2326, RFC 8446, RFC 7617, RFC 4566, RFC 3550, RFC 6184"
+        claim: "Selected client grammar and opaque packets from a software camera."
+    requires: ["WST.01", "WST.02", "WST.03"]
+    implementation_modules: []
+    executable_evidence: []
+    required_cases: ["WST04-T1", "WST04-T2", "WST04-T3", "WST04-T4", "WST04-T5"]
+    compatibility_classification: "Independent opt-in profile. Existing offline and loopback registrations keep their transport and authority limits."
