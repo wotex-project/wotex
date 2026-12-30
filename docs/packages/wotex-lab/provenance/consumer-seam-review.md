@@ -201,3 +201,30 @@ their exact source trees; WLB.06 and WLB.09 include the current catalogue.
 Contract and graph checks remain source validation only. Historical
 `source-index.json` revisions, missing dependency archives, optional external
 lanes and the WLB.06 hostile whole-tree isolation exclusion remain unchanged.
+
+## Review of the eight source owners on 2026-12-30
+
+The candidate packages at `a329d32cdd796896079062909e13891505927dcb`
+differ from the cohort at `4539f51becfa5ea8f4eda8ae70b13f8e0333c425`.
+Each of the eight digests changed. The following checks apply to the
+public interfaces used by Lab.
+
+| Owner | Change relevant to Lab | Check during renewal |
+| --- | --- | --- |
+| `wotex` | JSON diagnostics construct paths on refusal. Source string budgets include escape spelling. | Run scenario admission and the Thing Description and Thing Model corpora. |
+| `wotex-runtime` | Form selection rejects an unresolved relative base and validates a candidate once after cheaper checks. | Exercise loopback, HTTP and MQTT access through the public runtime. Keep authorization at the host. |
+| `wotex-binding-http` | Subscription tests now wait for a live receiver and allow either linked client to exit first. | Check streaming, receiver loss and shutdown. |
+| `wotex-binding-mqtt` | The public client example and tests clarify ownership of session state. | Check scripted sessions and the disposable broker, including retained samples. |
+| `wotex-directory` | Expiry preserves fractional time. Repositories must return a bounded ordered page and an exact stored value. | Run both repository adapters and the concurrent lifecycle cases. Review older stored timestamps before reuse. |
+| `wotex-continuum` | Version matching supports the full prior operator set without invoking deprecated comparisons. | Exercise compatible and refused exchanges and fault replay. |
+| `wotex-conformance` | A tested adapter example and revised module documentation describe the independent runner. | Repeat external corpus checks and distinguish local process limits from kernel isolation. |
+| `wotex-nx` | Observation validation checks host numbers before conversion and builds bounded groups of columns. | Compare the thermal, anomaly, batching and proposal cases on the configured backends. |
+
+`elixir bin/check_source_cohort.exs --print` produced the candidate after
+review. Its ordinary check matched all eight packages. The historical
+`source-index.json` remains unchanged. The source checks grant no
+archive, publication or device status. A record is current only after
+its owning tests and separate manifest check pass for the recorded
+inputs. The kernel lane uses a private Docker context for an explicitly
+selected local socket. The discovery corpus remains outside the core
+target's scope.

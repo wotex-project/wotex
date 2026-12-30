@@ -36,6 +36,12 @@ defmodule Wotex.Lab.KernelContainmentLaneTest do
     home = Path.join(tmp, "home")
     File.mkdir_p!(home)
     on_exit(fn -> File.rm_rf!(tmp) end)
+
+    if System.get_env("DOCKER_CONTEXT") not in [nil, ""] do
+      flunk("select the local Docker socket with DOCKER_HOST and unset DOCKER_CONTEXT")
+    end
+
+    prepare_client(executable, home, System.get_env("DOCKER_HOST"))
     archive = Path.join(tmp, "core-ebin.tar")
 
     :ok =
@@ -65,6 +71,43 @@ defmodule Wotex.Lab.KernelContainmentLaneTest do
         |> Enum.map(&Path.dirname(Path.dirname(&1)))
         |> Enum.uniq()
     }
+  end
+
+  # The conformance runner clears the caller's environment. Keep the local
+  # socket selection in the host CLI's disposable home, outside every mount.
+  defp prepare_client(_, _, nil), do: :ok
+
+  defp prepare_client(executable, home, endpoint) do
+    unless local_socket?(endpoint), do: flunk("DOCKER_HOST must name a local Unix socket")
+
+    config = Path.join(home, ".docker")
+    File.mkdir!(config)
+    env = [{"HOME", home}, {"DOCKER_CONFIG", nil}, {"DOCKER_HOST", nil}, {"DOCKER_CONTEXT", nil}]
+
+    for command <- [["create", "lab", "--docker", "host=" <> endpoint], ["use", "lab"]] do
+      args = ["--config", config, "context" | command]
+
+      case System.cmd(executable, args, env: env, stderr_to_stdout: true) do
+        {_, 0} -> :ok
+        _ -> flunk("could not configure the private Docker client")
+      end
+    end
+  end
+
+  defp local_socket?("unix:///" <> path) when byte_size(path) in 1..1_024 do
+    String.valid?(path) and not String.starts_with?(path, "/") and
+      not String.contains?(path, ["\"", ",", "?", "#", "\r", "\n", "\0"])
+  end
+
+  defp local_socket?(_), do: false
+
+  test "only an absolute Unix socket can select a local engine" do
+    assert local_socket?("unix:///run/user/1000/docker.sock")
+
+    for endpoint <-
+          ~w(unix://relative unix:/// unix:////host/path http://localhost tcp://localhost:2375 unix:///x,y=z unix:///x?y) do
+      refute local_socket?(endpoint)
+    end
   end
 
   test "both core corpora pass through the kernel-isolated profile", context do
@@ -97,6 +140,8 @@ defmodule Wotex.Lab.KernelContainmentLaneTest do
              )
 
     assert evidence["mechanism"] == "oci-linux-namespaces-cgroup-v2"
+    assert config.environment == %{"HOME" => context.home, "LANG" => "C", "LC_ALL" => "C"}
+    refute Enum.any?(config.args, &String.contains?(&1, [context.home, "unix://"]))
     assert {:ok, target} = External.from_map(config)
 
     for {corpus_dir, expected} <- [{"thing-description-1.1", 16}, {"thing-model-1.1", 8}] do

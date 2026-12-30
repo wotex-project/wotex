@@ -19,43 +19,43 @@
   "packages": [
     {
       "package": "wotex",
-      "files": 41,
-      "sha256": "ea537248d79c1c8c17e86dfde2f2a7f6aa899da940961089a9d36ccb3424107a"
+      "files": 44,
+      "sha256": "d7733f6d7131ab63aec2264a608bb10e64fc0f6c01183b21b5f54859357ac3ed"
     },
     {
       "package": "wotex_runtime",
-      "files": 106,
-      "sha256": "5cb41442a19cde23be33c46c2c29f24776dfb9ee08fda5f4bd2c3d7d3140e6d7"
+      "files": 108,
+      "sha256": "34f3262b35b43c37d7cdf8ea0fb6657da30dbc419020b97da42ca2176cec3872"
     },
     {
       "package": "wotex_binding_http",
-      "files": 38,
-      "sha256": "40bd59634e67cea5085f6c81ee27841200e3b4e891cc3a3f1de245b0cf2b09ff"
+      "files": 39,
+      "sha256": "8ce09c84426f8a40486dcce029e72073c59343f5b64ceea398c5dab20680d488"
     },
     {
       "package": "wotex_binding_mqtt",
-      "files": 51,
-      "sha256": "9ed91c5449d8641dc60f6f3e93808ef90b4882cfc22b7d47941f8f2eef3c601f"
+      "files": 52,
+      "sha256": "188fffae9d4b62b467cc9c4805c4073d7904bea69411b6ab4ee4f2c97e87d756"
     },
     {
       "package": "wotex_directory",
-      "files": 68,
-      "sha256": "883493aae1accf47974ec0614268603adda5b6449a7ad65ea5ee9bfba1a52318"
+      "files": 73,
+      "sha256": "d67e92004ccbda45416516c648a9a0d4a21a75c5fec339a7dd6779cb37460ec1"
     },
     {
       "package": "wotex_continuum",
-      "files": 107,
-      "sha256": "4fb46dc137bb437e7c55361bc56b2e0ae532bedb994db519a732373f9a4555ae"
+      "files": 110,
+      "sha256": "f4bafba629289fca0f0e5a0ec73e83508727f48857cd221d501113f6ffb5b660"
     },
     {
       "package": "wotex_conformance",
-      "files": 89,
-      "sha256": "d8b71679a99d4e7b047978c9781e775328b61429748a7e46d7fc3f1a895e3f4b"
+      "files": 90,
+      "sha256": "25586a229ef9f73c1c2d8b5df13c431e66646c98b09bcad74550edeb40d8e99b"
     },
     {
       "package": "wotex_nx",
-      "files": 42,
-      "sha256": "9321468902738e3cb485ea9ccc61becc53a30ca29ddac3b432693ba9e2cb970d"
+      "files": 46,
+      "sha256": "3566674c0d673ebe9fba2422583020500ed1403a56edf49a34ed319d902849ca"
     }
   ]
 }
