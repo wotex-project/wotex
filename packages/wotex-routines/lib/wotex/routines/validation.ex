@@ -19,42 +19,79 @@ defmodule Wotex.Routines.Validation do
   @doc false
   @spec bounded(term(), Limits.t()) :: checked()
   def bounded(data, limits) do
-    with {:ok, _} <- canonical(data, limits), do: :ok
+    with {:ok, _} <- check_size(data, limits, :bound), do: :ok
   end
 
   @doc false
   @spec bounded_hash(term(), Limits.t()) :: {:ok, String.t()} | {:error, Error.t()}
   def bounded_hash(data, limits) do
-    with {:ok, bytes} <- canonical(data, limits), do: {:ok, sha256(bytes)}
+    with {:ok, bytes} <- check_size(data, limits, :encode), do: {:ok, sha256(bytes)}
   end
 
-  # The node limit bounds the magnitude walk, and the magnitudes bound the
-  # decimal conversion. Keep both checks ahead of encoding, in this order.
-  defp canonical(data, %Limits{data: limits}) do
+  # Preserve structural errors before integer overflow and both before
+  # canonical size. A sufficient bound avoids allocating the encoded tree
+  # only when the caller does not need its bytes. It never refuses input.
+  defp check_size(data, %Limits{data: limits}, mode) do
     opts = json_options(limits)
 
-    with :ok <- Wotex.JSON.validate(data, opts),
-         :ok <- integer_magnitudes(data, limits["max_integer"]),
-         {:ok, bytes} <- Wotex.JSON.encode(data, opts),
-         true <- byte_size(bytes) <= limits["max_bytes"] do
-      {:ok, bytes}
-    else
-      {:error, %Error{}} = error -> error
+    case Wotex.JSON.validate(data, opts) do
+      :ok -> check_bytes(data, opts, limits, mode)
+      {:error, _} -> Error.refusal(:limit_or_json_error)
+    end
+  end
+
+  defp check_bytes(data, opts, limits, mode) do
+    max_bytes = limits["max_bytes"]
+
+    case upper_size(data, limits["max_integer"]) do
+      :overflow -> Error.refusal(:integer_overflow)
+      n when mode == :bound and is_integer(n) and n <= max_bytes -> {:ok, :within_limit}
+      _ -> exact_size(data, opts, max_bytes)
+    end
+  end
+
+  defp exact_size(data, opts, max_bytes) do
+    case Wotex.JSON.encode(data, opts) do
+      {:ok, bytes} when byte_size(bytes) <= max_bytes -> {:ok, bytes}
       _ -> Error.refusal(:limit_or_json_error)
     end
   end
 
-  defp integer_magnitudes(value, maximum) when is_integer(value) do
-    if abs(value) <= maximum, do: :ok, else: Error.refusal(:integer_overflow)
+  # The JSON walk has already checked the shape and UTF-8. Each source
+  # byte costs at most six escaped bytes. Allow a comma after every item,
+  # a colon per field and the sign of a 64-bit integer. Floats always
+  # take the exact path so we need no assumptions about their rendering.
+  defp upper_size(value, max) when is_integer(value) and abs(value) > max, do: :overflow
+  defp upper_size(value, _) when is_integer(value), do: 20
+  defp upper_size(value, _) when is_binary(value), do: string_bound(value)
+  defp upper_size(value, _) when is_float(value), do: :exact
+  defp upper_size(value, _) when is_boolean(value) or is_nil(value), do: 5
+
+  defp upper_size(value, max) when is_map(value) do
+    :maps.fold(
+      fn
+        _, _, :overflow -> :overflow
+        key, child, count -> combine(count, upper_size(child, max), string_bound(key) + 2)
+      end,
+      2,
+      value
+    )
   end
 
-  defp integer_magnitudes(values, maximum) when is_list(values),
-    do: each(values, &integer_magnitudes(&1, maximum))
+  defp upper_size(values, max), do: array_size(values, max, 2)
 
-  defp integer_magnitudes(value, maximum) when is_map(value),
-    do: each(Map.values(value), &integer_magnitudes(&1, maximum))
+  defp array_size([], _, size), do: size
+  defp array_size(_, _, :overflow), do: :overflow
 
-  defp integer_magnitudes(_, _), do: :ok
+  defp array_size([value | rest], max, size),
+    do: array_size(rest, max, combine(size, upper_size(value, max), 1))
+
+  defp string_bound(value), do: 2 + 6 * byte_size(value)
+
+  defp combine(_, :overflow, _), do: :overflow
+  defp combine(:exact, _, _), do: :exact
+  defp combine(_, :exact, _), do: :exact
+  defp combine(total, value, overhead), do: total + value + overhead
 
   @doc false
   @spec json_options(map()) :: keyword(pos_integer())

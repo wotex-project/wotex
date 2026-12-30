@@ -66,29 +66,29 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">compile a routine</td>
-    <td style="white-space: nowrap; text-align: right">1210.21</td>
-    <td style="white-space: nowrap; text-align: right">0.83 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;12.02%</td>
-    <td style="white-space: nowrap; text-align: right">0.82 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.03 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.57 K</td>
+    <td style="white-space: nowrap; text-align: right">637.06 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;19.91%</td>
+    <td style="white-space: nowrap; text-align: right">625.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1020.13 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">report without a trigger</td>
-    <td style="white-space: nowrap; text-align: right">860.88</td>
-    <td style="white-space: nowrap; text-align: right">1.16 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;15.96%</td>
-    <td style="white-space: nowrap; text-align: right">1.17 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.47 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.21 K</td>
+    <td style="white-space: nowrap; text-align: right">826.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;15.30%</td>
+    <td style="white-space: nowrap; text-align: right">809.85 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1173.46 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">report that proposes an Action</td>
-    <td style="white-space: nowrap; text-align: right">823.37</td>
-    <td style="white-space: nowrap; text-align: right">1.21 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;12.08%</td>
-    <td style="white-space: nowrap; text-align: right">1.17 ms</td>
-    <td style="white-space: nowrap; text-align: right">1.49 ms</td>
+    <td style="white-space: nowrap; text-align: right">1.19 K</td>
+    <td style="white-space: nowrap; text-align: right">840.06 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;17.81%</td>
+    <td style="white-space: nowrap; text-align: right">835.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1218.67 &micro;s</td>
   </tr>
 
 </table>
@@ -103,20 +103,20 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">compile a routine</td>
-    <td style="white-space: nowrap;text-align: right">1210.21</td>
+    <td style="white-space: nowrap;text-align: right">1.57 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">report without a trigger</td>
-    <td style="white-space: nowrap; text-align: right">860.88</td>
-    <td style="white-space: nowrap; text-align: right">1.41x</td>
+    <td style="white-space: nowrap; text-align: right">1.21 K</td>
+    <td style="white-space: nowrap; text-align: right">1.3x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">report that proposes an Action</td>
-    <td style="white-space: nowrap; text-align: right">823.37</td>
-    <td style="white-space: nowrap; text-align: right">1.47x</td>
+    <td style="white-space: nowrap; text-align: right">1.19 K</td>
+    <td style="white-space: nowrap; text-align: right">1.32x</td>
   </tr>
 
 </table>
@@ -133,17 +133,17 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">compile a routine</td>
-    <td style="white-space: nowrap">1.41 MB</td>
+    <td style="white-space: nowrap">761.51 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">report without a trigger</td>
-    <td style="white-space: nowrap">1.87 MB</td>
-    <td>1.33x</td>
+    <td style="white-space: nowrap">962.82 KB</td>
+    <td>1.26x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">report that proposes an Action</td>
-    <td style="white-space: nowrap">1.96 MB</td>
-    <td>1.39x</td>
+    <td style="white-space: nowrap">1008.75 KB</td>
+    <td>1.32x</td>
   </tr>
 </table>

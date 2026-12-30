@@ -11,8 +11,7 @@ defmodule Wotex.Routines.InputValidationTest do
   end
 
   test "an undefined function inside the producer is not reported as a missing package" do
-    absent = :wotex_routines_absent_module
-    broken = fn -> absent.read() end
+    broken = Function.capture(:wotex_routines_absent_module, :read, 0)
 
     assert {:error, %Error{code: :invalid_input}} =
              InputValidation.reader(:erlang, :apply, [broken, []])

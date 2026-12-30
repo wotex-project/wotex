@@ -22,11 +22,44 @@ defmodule Wotex.Routines.ValidationTest do
   test "a bounded digest is the digest of the canonical bytes", %{limits: limits} do
     for data <- [nil, 1000, -1000, "é\n", [], %{}, %{"b" => [1, true], "a" => %{"c" => 1.5}}] do
       {:ok, bytes} = Wotex.JSON.encode(data)
-      digest = "sha256:" <> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
+      digest = digest(bytes)
 
       assert Validation.bounded(data, limits) == :ok
       assert Validation.bounded_hash(data, limits) == {:ok, digest}
       assert Validation.hash(data, limits) == {:ok, digest}
+    end
+  end
+
+  test "the exact byte limit includes escapes, keys, delimiters and signs", %{limits: limits} do
+    max = 9_223_372_036_854_775_807
+
+    for data <- [
+          %{"\0" => ["é\\\n\"", nil, false, true]},
+          %{"\t" => %{"a" => [], "b" => %{}, "c" => ""}},
+          [max, -max, 0],
+          [0.0, -0.5, 1.0e120],
+          String.duplicate(<<1>>, 16)
+        ] do
+      {:ok, bytes} = Wotex.JSON.encode(data)
+      exact = %{limits.data | "max_bytes" => byte_size(bytes), "max_integer" => max}
+      {:ok, fits} = Limits.new(exact)
+      {:ok, short} = Limits.new(%{exact | "max_bytes" => byte_size(bytes) - 1})
+
+      assert Validation.bounded(data, fits) == :ok
+      assert Validation.bounded_hash(data, fits) == {:ok, digest(bytes)}
+      assert {:error, %Error{code: :limit_or_json_error} = error} = Validation.bounded(data, short)
+      assert Validation.bounded_hash(data, short) == {:error, error}
+    end
+  end
+
+  test "a float still checks later integers before falling back to exact encoding", %{
+    limits: limits
+  } do
+    {:ok, tiny} = Limits.new(%{limits.data | "max_bytes" => 2})
+
+    for data <- [[1.0, 1001, nil], [1001, 1.0], %{"a" => 1.0, "b" => [-1001]}] do
+      assert {:error, %Error{code: :integer_overflow} = error} = Validation.bounded(data, tiny)
+      assert Validation.bounded_hash(data, tiny) == {:error, error}
     end
   end
 
@@ -49,4 +82,6 @@ defmodule Wotex.Routines.ValidationTest do
       assert Validation.bounded_hash(data, limits) == {:error, error}
     end
   end
+
+  defp digest(bytes), do: "sha256:" <> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
 end

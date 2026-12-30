@@ -220,8 +220,8 @@ defmodule Wotex.Routines.Check.DecisionConsumers do
        "Map.take(Map.merge(body, %{\"profile\" => profile.data, \"json_limits\" => limits.data}), [\"profile\", \"json_limits\"])"},
       {"certificate_output", "decision.ex", ":ok <- Validation.bounded(data, limits)",
        ":ok <- Validation.bounded(Map.take(data, [\"format\"]), limits)"},
-      {"encoded_bytes", "validation.ex", "true <- byte_size(bytes) <= limits[\"max_bytes\"]",
-       "true <- 0 * byte_size(bytes) <= limits[\"max_bytes\"]"}
+      {"encoded_bytes", "validation.ex", "when byte_size(bytes) <= max_bytes",
+       "when 0 * byte_size(bytes) <= max_bytes"}
     ] ++ bounds
   end
 

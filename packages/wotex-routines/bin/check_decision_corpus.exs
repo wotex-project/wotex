@@ -48,8 +48,7 @@ defmodule Wotex.Routines.DecisionCorpus do
       {"decision", ":ok <- Validation.bounded(data, limits)",
        ":ok <- Validation.bounded(Map.take(data, [\"format\"]), limits)"},
     "encoded_bytes" =>
-      {"validation", "true <- byte_size(bytes) <= limits[\"max_bytes\"]",
-       "true <- 0 * byte_size(bytes) <= limits[\"max_bytes\"]"},
+      {"validation", "when byte_size(bytes) <= max_bytes", "when 0 * byte_size(bytes) <= max_bytes"},
     "depth_selection" => {"validation", :max_depth, 64},
     "node_selection" => {"validation", :max_nodes, 2_000_000},
     "string_selection" => {"validation", :max_string_bytes, 65_536},
