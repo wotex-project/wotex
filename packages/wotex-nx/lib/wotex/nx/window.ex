@@ -123,13 +123,14 @@ defmodule Wotex.Nx.Window do
     with :ok <- Options.validate(opts, @resample_options, :invalid_window_input, :window),
          true <- Schema.valid?(schema),
          true <- valid?(window),
+         true <- not List.improper?(observations),
          max_observations = Keyword.get(opts, :max_observations, 10_000),
          max_work = Keyword.get(opts, :max_work, 5_000_000),
          feature_count = length(schema.features),
          observation_count = length(observations),
          work = observation_count + window.count * feature_count * log2_ceil(observation_count),
          :ok <- validate_limits(max_observations, max_work),
-         :ok <- validate_observation_count(observations, max_observations),
+         :ok <- validate_observation_count(observation_count, max_observations),
          :ok <- validate_row_count(window, schema),
          :ok <- validate_work(work, max_work),
          :ok <- validate_observations(observations) do
@@ -147,14 +148,9 @@ defmodule Wotex.Nx.Window do
 
   @doc false
   @spec valid?(term()) :: boolean()
-  def valid?(%__MODULE__{} = window) do
-    new(
-      start: window.start,
-      step: window.step,
-      count: window.count,
-      strategy: window.strategy,
-      max_age: window.max_age
-    ) == {:ok, window}
+  def valid?(%__MODULE__{} = window) when map_size(window) == length(@enforce_keys) + 1 do
+    options = Map.to_list(Map.from_struct(window))
+    new(options) == {:ok, window}
   end
 
   def valid?(_), do: false
@@ -168,14 +164,12 @@ defmodule Wotex.Nx.Window do
     {:error, Error.new(:invalid_window_limit, :limit, "window limits must be positive")}
   end
 
-  defp validate_observation_count(observations, max_observations)
-       when length(observations) <= max_observations,
-       do: :ok
+  defp validate_observation_count(count, maximum) when count <= maximum, do: :ok
 
-  defp validate_observation_count(observations, max_observations) do
+  defp validate_observation_count(count, max_observations) do
     {:error,
      Error.new(:observation_limit_exceeded, :limit, "observation limit exceeded", %{
-       count: length(observations),
+       count: count,
        max_observations: max_observations
      })}
   end

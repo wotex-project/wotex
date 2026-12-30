@@ -16,6 +16,7 @@ defmodule Wotex.Nx.Encoder do
 
   alias Wotex.Nx.{
     DataSchemaValidator,
+    Dtype,
     Encoded,
     Error,
     Feature,
@@ -40,6 +41,9 @@ defmodule Wotex.Nx.Encoder do
       cond do
         not Schema.valid?(schema) ->
           {:error, Error.new(:invalid_encoder_input, :encoding, "encoder schema is invalid")}
+
+        List.improper?(rows) ->
+          {:error, Error.new(:invalid_encoder_input, :encoding, "rows must be a proper list")}
 
         rows == [] ->
           {:error, Error.new(:empty_rows, :encoding, "at least one row is required")}
@@ -335,7 +339,7 @@ defmodule Wotex.Nx.Encoder do
       {:ok, numerical}
     end
   rescue
-    _ in [ArgumentError, FunctionClauseError] ->
+    _ in [ArgumentError, FunctionClauseError, ArithmeticError] ->
       {:error,
        Error.new(:tensor_construction_failed, :encoding, "tensor construction failed", %{
          feature: feature.name
@@ -343,10 +347,7 @@ defmodule Wotex.Nx.Encoder do
   end
 
   defp validate_integer_range(value, {class, bits}) when class in [:s, :u] do
-    minimum = if class == :s, do: -Bitwise.bsl(1, bits - 1), else: 0
-    maximum = Bitwise.bsl(1, if(class == :s, do: bits - 1, else: bits)) - 1
-
-    if within_integer_range?(value, minimum, maximum) do
+    if Dtype.fits_integer?(value, {class, bits}) do
       :ok
     else
       {:error,
@@ -355,12 +356,6 @@ defmodule Wotex.Nx.Encoder do
   end
 
   defp validate_integer_range(_, _), do: :ok
-
-  defp within_integer_range?(values, minimum, maximum) when is_list(values),
-    do: Enum.all?(values, &within_integer_range?(&1, minimum, maximum))
-
-  defp within_integer_range?(value, minimum, maximum),
-    do: is_integer(value) and value >= minimum and value <= maximum
 
   defp validate_shape(numerical, feature) do
     if Nx.shape(numerical) == feature.shape do
@@ -383,32 +378,13 @@ defmodule Wotex.Nx.Encoder do
   defp validate_finite(_, %Feature{allow_non_finite?: true}), do: :ok
 
   defp validate_finite(converted, %Feature{dtype: dtype}) do
-    flattened = List.flatten(List.wrap(converted))
-
-    if Enum.all?(flattened, &finite_in?(&1, dtype)) do
+    if Dtype.finite?(converted, dtype) do
       :ok
     else
       {:error,
        Error.new(:non_finite_value, :encoding, "dtype conversion produced a non-finite value")}
     end
   end
-
-  # Host-side check: a float that would overflow the target dtype rounds to
-  # infinity on every backend, so it is rejected before any tensor exists.
-  defp finite_in?(value, _) when value in [:nan, :infinity, :neg_infinity], do: false
-  defp finite_in?(value, {class, _}) when class in [:s, :u] and is_number(value), do: true
-  defp finite_in?(value, {:f, 64}) when is_number(value), do: true
-
-  defp finite_in?(value, {:f, 32}) when is_number(value),
-    do: match?(<<_::float-32>>, <<value * 1.0::float-32>>)
-
-  defp finite_in?(value, {:f, 16}) when is_number(value),
-    do: match?(<<_::float-16>>, <<value * 1.0::float-16>>)
-
-  defp finite_in?(value, {:bf, 16}) when is_number(value),
-    do: abs(value) <= 3.389_531_389_251_535_5e38
-
-  defp finite_in?(_, _), do: false
 
   defp booleans_to_numbers(values) when is_list(values),
     do: Enum.map(values, &booleans_to_numbers/1)

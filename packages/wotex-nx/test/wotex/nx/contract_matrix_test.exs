@@ -194,6 +194,29 @@ defmodule Wotex.Nx.ContractMatrixTest do
     end
   end
 
+  test "unknown false and nil keys cannot pass keyword validation" do
+    for key <- [false, nil] do
+      assert {:error, %Error{phase: :construction, code: :invalid_observation_options}} =
+               Observation.new([{key, 3} | observation_options()])
+
+      assert {:error, %Error{phase: :encoding, code: :invalid_encoder_input}} =
+               Encoder.encode([TestFactory.row(8, %{})], TestFactory.schema(), [{key, false}])
+    end
+  end
+
+  test "each absent or substituted output field returns an output error" do
+    {:ok, schema} = OutputSchema.new(output_options())
+
+    for field <- Map.keys(Map.from_struct(schema)) do
+      invalid = Map.delete(schema, field)
+
+      for broken <- [invalid, Map.put(invalid, :other, true)] do
+        assert {:error, %Error{phase: :output, code: :invalid_decoder_input}} =
+                 Decoder.decode(Nx.tensor(0.5), broken)
+      end
+    end
+  end
+
   defp observation_options do
     [
       id: "observation",

@@ -305,8 +305,10 @@ defmodule WotexNx.CheckArchive do
         assert Nx.default_backend() == {Nx.BinaryBackend, []}
         number = data_schema(%{"type" => "number"})
 
+        dtypes = [:f8, :bf16, :f16, :f32, :f64]
+
         features =
-          for dtype <- [:bf16, :f16, :f32, :f64] do
+          for dtype <- dtypes do
             feature(Atom.to_string(dtype), number,
               dtype: dtype,
               normalization: {:z_score, 0, 3},
@@ -314,10 +316,10 @@ defmodule WotexNx.CheckArchive do
             )
           end
 
-        {:ok, schema} = Schema.new(features: features, max_features: 4)
+        {:ok, schema} = Schema.new(features: features, max_features: length(dtypes))
 
         observations =
-          for dtype <- [:bf16, :f16, :f32, :f64] do
+          for dtype <- dtypes do
             observation(Atom.to_string(dtype), 0.1, unit: nil)
           end
 
@@ -331,9 +333,9 @@ defmodule WotexNx.CheckArchive do
 
         mathematical_reference = 0.1 / 3
 
-        bounds = %{bf16: 0.00014, f16: 0.00001, f32: 0.000000002, f64: 0.0}
+        bounds = %{f8: 0.0021, bf16: 0.00014, f16: 0.00001, f32: 0.000000002, f64: 0.0}
 
-        for {tensor, dtype} <- Enum.zip(Tuple.to_list(values), [:bf16, :f16, :f32, :f64]) do
+        for {tensor, dtype} <- Enum.zip(Tuple.to_list(values), dtypes) do
           actual = tensor |> Nx.to_flat_list() |> hd()
           independently_cast = mathematical_reference |> Nx.tensor(type: dtype) |> Nx.to_number()
 

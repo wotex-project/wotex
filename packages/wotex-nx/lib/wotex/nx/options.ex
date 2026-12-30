@@ -23,8 +23,8 @@ defmodule Wotex.Nx.Options do
       duplicate_keys?(options) ->
         invalid(code, phase, nil, "option keys must be unique")
 
-      unknown = Enum.find(Keyword.keys(options), &(&1 not in allowed)) ->
-        invalid(code, phase, unknown, "option is not supported")
+      pair = Enum.find(options, fn {name, _} -> name not in allowed end) ->
+        invalid(code, phase, elem(pair, 0), "option is not supported")
 
       true ->
         :ok

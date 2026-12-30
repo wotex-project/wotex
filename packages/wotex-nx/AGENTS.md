@@ -36,6 +36,7 @@ only numerical semantics. Repository-wide rules are in the root `AGENTS.md`.
   `data_schema_validator.ex` and `data_schema_contract.ex` (hidden) map the
   supported DataSchema subset.
 - `lib/wotex/nx/window.ex`: deterministic resampling and selection.
+- `lib/wotex/nx/dtype.ex`: host-side integer range and floating-point checks.
 - `lib/wotex/nx/encoder.ex`, `encoded.ex`, `encoded/lazy_container.ex`: rows to
   a lazy `Nx.Batch`, masks and quality vectors.
 - `lib/wotex/nx/output_schema.ex`, `decoder.ex`: the accepted output contract
@@ -74,7 +75,8 @@ Tests by area, under `test/wotex/nx/` unless noted:
   accessors: `window_encoder_test.exs`; selection equivalence properties:
   `window_selection_property_test.exs`.
 - Integer endpoints, normalization and dtype overflow, rounding:
-  `numerical_integrity_test.exs`; fixed shapes: `shape_property_test.exs`.
+  `numerical_integrity_test.exs`; batch splits and conversion order:
+  `batch_layout_test.exs`; fixed shapes: `shape_property_test.exs`.
 - Decoder admission and inert output kinds: `decoder_test.exs`.
 - Closed options, forged structs and the public error matrix:
   `contract_matrix_test.exs`.

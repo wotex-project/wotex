@@ -77,14 +77,9 @@ defmodule Wotex.Nx.Schema do
 
   @doc false
   @spec valid?(term()) :: boolean()
-  def valid?(%__MODULE__{} = schema) do
-    new(
-      features: schema.features,
-      max_rows: schema.max_rows,
-      max_features: schema.max_features,
-      max_width: schema.max_width,
-      batch_key: schema.batch_key
-    ) == {:ok, schema}
+  def valid?(%__MODULE__{} = schema) when map_size(schema) == length(@enforce_keys) + 1 do
+    options = Map.to_list(Map.from_struct(schema))
+    new(options) == {:ok, schema}
   end
 
   def valid?(_), do: false
@@ -99,7 +94,7 @@ defmodule Wotex.Nx.Schema do
   defp validate_features(features, max_features, max_width)
        when is_list(features) and features != [] do
     cond do
-      not Enum.all?(features, &Feature.valid?/1) ->
+      List.improper?(features) or not Enum.all?(features, &Feature.valid?/1) ->
         {:error,
          Error.new(:invalid_features, :construction, "schema features must contain Feature values")}
 

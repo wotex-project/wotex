@@ -151,21 +151,13 @@ defmodule Wotex.Nx.Feature do
 
   @doc false
   @spec valid?(term()) :: boolean()
-  def valid?(%__MODULE__{} = feature) do
-    options = [
-      name: feature.name,
-      thing_id: feature.thing_id,
-      affordance_type: feature.affordance_type,
-      affordance_name: feature.affordance_name,
-      data_schema: feature.data_schema,
-      dtype: feature.dtype,
-      shape: feature.shape,
-      unit: feature.unit,
-      accepted_quality: MapSet.to_list(feature.accepted_quality),
-      missing: feature.missing,
-      normalization: feature.normalization,
-      allow_non_finite?: feature.allow_non_finite?
-    ]
+  def valid?(%__MODULE__{accepted_quality: %MapSet{} = quality} = feature)
+      when map_size(feature) == length(@enforce_keys) + 1 do
+    options =
+      feature
+      |> Map.from_struct()
+      |> Map.put(:accepted_quality, MapSet.to_list(quality))
+      |> Map.to_list()
 
     new(options) == {:ok, feature}
   rescue
@@ -203,8 +195,7 @@ defmodule Wotex.Nx.Feature do
   defp accepted_quality(opts) do
     qualities = Keyword.get(opts, :accepted_quality, [:good, :uncertain])
 
-    if is_list(qualities) and qualities != [] and
-         Enum.all?(qualities, &(&1 in Observation.qualities())) do
+    if valid_qualities?(qualities) do
       {:ok, MapSet.new(qualities)}
     else
       {:error,
@@ -215,6 +206,11 @@ defmodule Wotex.Nx.Feature do
        )}
     end
   end
+
+  defp valid_qualities?([_ | _] = qualities),
+    do: not List.improper?(qualities) and Enum.all?(qualities, &(&1 in Observation.qualities()))
+
+  defp valid_qualities?(_), do: false
 
   defp missing_policy(:error), do: {:ok, :error}
 

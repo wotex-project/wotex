@@ -14,7 +14,7 @@ defmodule Wotex.Nx.OutputSchema do
   """
 
   alias Wotex.DataSchema
-  alias Wotex.Nx.{DataSchemaContract, Error, NumericalSchema, Options}
+  alias Wotex.Nx.{DataSchemaContract, Dtype, Error, NumericalSchema, Options}
 
   @kinds [:observation, :prediction, :anomaly, :action_proposal]
   @options [
@@ -154,26 +154,9 @@ defmodule Wotex.Nx.OutputSchema do
 
   @doc false
   @spec valid?(term()) :: boolean()
-  def valid?(%__MODULE__{} = schema) do
-    options = [
-      kind: schema.kind,
-      thing_id: schema.thing_id,
-      affordance_type: schema.affordance_type,
-      affordance_name: schema.affordance_name,
-      data_schema: schema.data_schema,
-      dtype: schema.dtype,
-      shape: schema.shape,
-      max_width: schema.max_width,
-      unit: schema.unit,
-      threshold: schema.threshold,
-      anomaly_rule: schema.anomaly_rule,
-      metadata: schema.metadata,
-      allow_non_finite?: schema.allow_non_finite?
-    ]
-
+  def valid?(%__MODULE__{} = schema) when map_size(schema) == length(@enforce_keys) + 1 do
+    options = Map.to_list(Map.from_struct(schema))
     new(options) == {:ok, schema}
-  rescue
-    _ in [ArgumentError, FunctionClauseError] -> false
   end
 
   def valid?(_), do: false
@@ -271,13 +254,24 @@ defmodule Wotex.Nx.OutputSchema do
      )}
   end
 
-  defp threshold(:anomaly, value, {:f, 64}) when is_number(value), do: {:ok, value * 1.0}
+  defp threshold(:anomaly, value, {class, _} = dtype)
+       when class in [:s, :u] and is_number(value) do
+    if Dtype.fits_integer?(value, dtype), do: {:ok, value}, else: invalid_threshold()
+  end
+
+  defp threshold(:anomaly, value, {:f, 64}) when is_number(value) do
+    {:ok, value * 1.0}
+  rescue
+    ArithmeticError -> invalid_threshold()
+  end
 
   defp threshold(:anomaly, value, {:f, 32}) when is_number(value) do
     case <<value * 1.0::float-32>> do
       <<rounded::float-32>> -> {:ok, rounded}
       _ -> invalid_threshold()
     end
+  rescue
+    ArithmeticError -> invalid_threshold()
   end
 
   defp threshold(:anomaly, value, dtype) when is_number(value) do
@@ -292,7 +286,7 @@ defmodule Wotex.Nx.OutputSchema do
       invalid_threshold()
     end
   rescue
-    _ in [ArgumentError, RuntimeError, FunctionClauseError] ->
+    _ in [ArgumentError, ArithmeticError, RuntimeError, FunctionClauseError] ->
       invalid_threshold()
   end
 

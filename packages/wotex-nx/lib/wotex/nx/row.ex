@@ -28,7 +28,9 @@ defmodule Wotex.Nx.Row do
   derives the provenance map from observation IDs and rejects all other values.
   """
   @spec new(integer(), map()) :: {:ok, t()} | {:error, Error.t()}
-  def new(timestamp, observations) when is_integer(timestamp) and is_map(observations) do
+  def new(timestamp, observations)
+      when is_integer(timestamp) and is_map(observations) and
+             not is_map_key(observations, :__struct__) do
     if Enum.all?(observations, &valid_observation_entry?/1) do
       provenance =
         Map.new(observations, fn
@@ -58,8 +60,12 @@ defmodule Wotex.Nx.Row do
 
   @doc false
   @spec valid?(term()) :: boolean()
-  def valid?(%__MODULE__{} = row) do
-    new(row.timestamp, row.observations) == {:ok, row}
+  def valid?(%__MODULE__{timestamp: time, observations: cells, provenance: ids} = row)
+      when map_size(row) == length(@enforce_keys) + 1 and is_integer(time) and
+             not is_map_key(cells, :__struct__) and map_size(cells) == map_size(ids) do
+    Enum.all?(cells, fn {name, value} = entry ->
+      valid_observation_entry?(entry) and Map.fetch(ids, name) == {:ok, value && value.id}
+    end)
   end
 
   def valid?(_), do: false

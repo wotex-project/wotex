@@ -62,7 +62,7 @@ defmodule Wotex.Nx.DataSchemaValidator do
     minimum = Map.get(schema, "minItems")
     maximum = Map.get(schema, "maxItems")
 
-    if (is_nil(minimum) or length(values) >= minimum) and
+    if not List.improper?(values) and (is_nil(minimum) or length(values) >= minimum) and
          (is_nil(maximum) or length(values) <= maximum) do
       :ok
     else

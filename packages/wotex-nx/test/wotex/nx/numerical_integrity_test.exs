@@ -57,6 +57,19 @@ defmodule Wotex.Nx.NumericalIntegrityTest do
     assert values(encoded) == [:infinity]
   end
 
+  test "an integer that would overflow host float conversion is rejected before tensor creation" do
+    for dtype <- [:f8, :f16, :bf16, :f32, :f64], sign <- [1, -1] do
+      feature = feature(%{"type" => "number"}, dtype: dtype)
+      value = sign * Integer.pow(2, 1024)
+      assert {:error, %Error{code: :non_finite_value}} = encode(value, feature)
+    end
+  end
+
+  test "a malformed array tail is refused before shape validation or conversion" do
+    vector = feature(array_schema(%{"type" => "integer"}), dtype: :s16)
+    assert {:error, %Error{code: :data_schema_shape_mismatch}} = encode([1 | 2], vector)
+  end
+
   test "finite policy covers missing fills and values returned by a unit converter" do
     feature = feature(%{"type" => "number"}, dtype: :f32, missing: {:fill, 1.0e100})
     row = TestFactory.row(100, %{})
@@ -130,8 +143,44 @@ defmodule Wotex.Nx.NumericalIntegrityTest do
     assert prediction.value == 2
   end
 
+  test "finite and overflowing short floats match independently cast values" do
+    for {dtype, finite, overflow} <- [{:f8, 65_519.0, 65_520.0}, {:bf16, 3.4e38, 3.41e38}],
+        sign <- [-1, 1] do
+      feature = feature(%{"type" => "number"}, dtype: dtype)
+      expected = Nx.to_number(Nx.tensor(sign * finite, type: dtype))
+      assert is_float(expected)
+      assert {:ok, encoded} = encode(sign * finite, feature)
+      assert values(encoded) === [expected]
+      assert Nx.to_number(Nx.tensor(sign * overflow, type: dtype)) in [:infinity, :neg_infinity]
+      assert {:error, %Error{code: :non_finite_value}} = encode(sign * overflow, feature)
+    end
+  end
+
+  test "integer thresholds never truncate, change sign or wrap" do
+    for class <- [:s, :u], bits <- [2, 4, 8, 16, 32, 64] do
+      low = if class == :s, do: -Integer.pow(2, bits - 1), else: 0
+      high = low + Integer.pow(2, bits) - 1
+
+      for threshold <- [low, high] do
+        assert {:ok, %{threshold: ^threshold}} = threshold("integer", {class, bits}, threshold)
+      end
+
+      for value <- [low - 1, high + 1, 0.5] do
+        assert {:error, %Error{code: :invalid_threshold}} =
+                 threshold("integer", {class, bits}, value)
+      end
+    end
+  end
+
+  test "unrepresentable floating thresholds fail at construction" do
+    for dtype <- [:f8, :bf16, :f16, :f32, :f64], sign <- [-1, 1] do
+      assert {:error, %Error{code: :invalid_threshold}} =
+               threshold("number", dtype, sign * Integer.pow(2, 1024))
+    end
+  end
+
   test "anomaly comparisons use the threshold rounded into the declared dtype" do
-    for dtype <- [:f16, :bf16, :f32],
+    for dtype <- [:f8, :f16, :bf16, :f32],
         {rule, anomalous?} <- [{:above, false}, {:at_or_above, true}] do
       assert {:ok, schema} =
                OutputSchema.new(
@@ -157,6 +206,20 @@ defmodule Wotex.Nx.NumericalIntegrityTest do
       assert anomaly.threshold === rounded
       assert anomaly.anomalous? == anomalous?
     end
+  end
+
+  defp threshold(type, dtype, value) do
+    OutputSchema.new(
+      kind: :anomaly,
+      thing_id: "urn:example:thing:1",
+      affordance_type: :event,
+      affordance_name: "vibration",
+      data_schema: TestFactory.data_schema(%{"type" => type}),
+      dtype: dtype,
+      unit: nil,
+      threshold: value,
+      anomaly_rule: :above
+    )
   end
 
   defp feature(schema, options \\ []) do
