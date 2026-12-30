@@ -1,6 +1,6 @@
 # Exposed bridge software profile
 
-Version: 1.39.1. Finite WMA.09 implementation target. The
+Version: 1.40.0. Finite WMA.09 implementation target. The
 [catalogue](../specs/catalogue.yaml) records implementation separately.
 Model generation, native storage, internal SDK server lifecycle and dynamic
 endpoint bindings, bounded BEAM consumer execution and explicit BEAM process
@@ -78,6 +78,25 @@ its child namespace and the live bridge's namespace. Match the clock type
 and inode in each procfs link. This binds the two readers to the same
 kernel clock for this fixture. A missing procfs entry cannot select a
 different clock.
+
+### Independent output admission
+
+Keep one writer and the existing per-class capacities. Serialize only
+publishers sharing a class. A caller in an SDK callback must never wait
+for another producer to release a lock. Atomic sequence allocation keeps
+the order of accepted work and refuses wrap. Close, terminal delivery
+and destruction must synchronize with all publishers. Keep the wake
+descriptor alive until every potential notifier has finished.
+
+In the native output test, hold each producer separately and admit work
+in both other classes. Force independent producers to compete at the last
+identity. Check that only one wins, the remainder report exhaustion,
+nothing wraps and the refused request owns no bytes. Preserve the existing
+writer, capacity, ordering, cancellation and terminal tests. In the
+[installed two-controller cases](../specs/WMA.10-independent-bridge.md),
+request immediate reporting so an approved change can race its receipt.
+Record any bridge exit as a failure. Do not retry the command or defer
+a report to avoid testing the overlap.
 
 ### Independent software controller
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.43.1-target.
+Version: 0.44.0-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -373,8 +373,15 @@ Outbound request delivery MUST use an explicitly started, exclusively owned
 writer, separate from the SDK callback and input reader. SDK output admission
 MUST copy bounded frame bytes without waiting for a queue mutex or descriptor.
 Selecting, writing or retiring another frame MUST NOT make a free slot
-busy. Concurrent producers may refuse admission without waiting. Reusing an
-earlier slot during selection MUST NOT let a later request overtake it.
+busy. Concurrent producers of the same class may refuse admission
+without waiting. Holding a request, control or observation publisher
+MUST NOT by itself block or refuse a free slot in either other class.
+This applies while an observation triggers immediate subscription reads
+and while the input owner serves a clock probe. Preserve one total order
+for admitted identities across the three classes. Refuse exhaustion before
+wrapping an identity, including when producers race for the final one.
+Reusing an earlier slot during selection MUST NOT let a later request
+overtake it.
 A frame published between the writer's empty scan and its idle wait MUST
 leave a wake pending. Wake notifications may coalesce and MUST NOT
 carry frame bytes or consume frame credit. Failure to create the wake

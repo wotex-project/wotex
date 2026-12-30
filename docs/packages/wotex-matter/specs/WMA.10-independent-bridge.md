@@ -1,6 +1,6 @@
 # WMA.10 — Independent controllers on two bridge fabrics
 
-Version: 0.2.0. Updated: 2026-12-30. Status: partial.
+Version: 0.3.0. Updated: 2026-12-30. Status: partial.
 The [controller harness](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/independent/independent-controller.md)
 includes the five selectable cases. Installed verification remains outstanding.
 The [installed results](../provenance/authenticated-bridge-2026-12.md)
@@ -63,6 +63,9 @@ B submits StartUpOnOff (attribute `0x4003`) with V. Require
 `DataVersionMismatch` and no write handler. Read again before an explicitly
 new authorized write with the current version and enum value 2. Require
 one handler call and matching readback. Repeat with roles reversed.
+The second fresh write of the same enum value must preserve the data
+version. Check that this no-op reached its handler once. Request a
+minimum reporting interval of zero on both subscriptions.
 Correlate subscription reports to an approved On/Off change. A heartbeat
 cannot count as a change. Cancel one subscription and prove the other
 still receives a later change.
@@ -110,6 +113,14 @@ fabric identities against the original stores and retire their old
 subscriptions. A replacement must have a different root and operational
 certificate even when its numeric identifiers match. Test denial before
 granting it a new consumer decision.
+
+Check the authenticated commissioned-fabric count through A before
+removal, after removal and after replacement (2, 1, 2). Before removal
+require a successful exchange on B's current session. After the removal
+receipt require a negative bounded probe on that same session, no B
+policy or handler activity and a working A. Never let a probe reconnect
+or commission. A timeout alone supplies no evidence of removal. Disable
+the retired peer and join its controller before reusing its local port.
 
 ## Failure and continuation
 

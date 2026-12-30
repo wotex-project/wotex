@@ -1,9 +1,15 @@
 # Wotex Matter completion contract
 
-Plan version: 1.4.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.5.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## M2 · Independent bridge controllers
+
+Start with [output admission](exposed-bridge-profile.md#independent-output-admission)
+in both native builds. Verify that observation publication and clock
+probes cannot block a report read. Exercise all three output classes,
+including the last identity. Repeat the two-subscriber case with
+immediate reporting in the installed consumer.
 
 [WMA.10](../specs/WMA.10-independent-bridge.md) has a selectable harness. Start with
 the [installed software profile](exposed-bridge-profile.md#independent-software-controller)
