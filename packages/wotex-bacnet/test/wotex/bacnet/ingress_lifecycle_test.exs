@@ -147,9 +147,13 @@ defmodule Wotex.BACnet.IngressLifecycleTest do
       packet = packet(row["input"]["datagram_bytes"])
       started = System.monotonic_time(:millisecond)
 
-      for _ <- 1..row["input"]["datagram_count"] do
-        assert :ok = :gen_udp.send(peer, destination, packet)
-      end
+      # Timing the sender also charges the stack for packets sent after it closed.
+      sender =
+        Task.async(fn ->
+          Enum.each(1..row["input"]["datagram_count"], fn _ ->
+            :ok = :gen_udp.send(peer, destination, packet)
+          end)
+        end)
 
       assert_receive {:ingress_stop, measurements, %{reason: :slow_consumer}}, 1100
       assert measurements.peak == row["expectation"]["value"]["max_admitted_packet_references"]
@@ -158,8 +162,12 @@ defmodule Wotex.BACnet.IngressLifecycleTest do
       assert measurements.kernel_drops == :unavailable
       assert Enum.all?(measurements.receive_buffers, &(is_integer(&1) and &1 > 0))
       assert {:error, %{code: :slow_consumer, effect: :none}} = Task.await(task, 1100)
-      assert_closed(handle, group, destination)
-      assert System.monotonic_time(:millisecond) - started < 1200
+
+      assert_closed(handle, group, destination, fn ->
+        assert System.monotonic_time(:millisecond) - started < 1200
+        assert :ok = Task.await(sender, 10_000)
+      end)
+
       refute_receive {:ingress_stop, _, _}, 10
     end
   end
@@ -371,7 +379,7 @@ defmodule Wotex.BACnet.IngressLifecycleTest do
     IngressTransport.stats(transport)
   end
 
-  defp assert_closed(handle, group, {_, port}) do
+  defp assert_closed(handle, group, {_, port}, on_closed \\ fn -> :ok end) do
     assert_receive {:ingress_cleanup, cleanup_worker}, 1100
     assert eventually(fn -> not Process.alive?(cleanup_worker) end, 1100)
 
@@ -382,8 +390,14 @@ defmodule Wotex.BACnet.IngressLifecycleTest do
     ]
 
     assert eventually(fn -> Enum.all?(pids, &(not Process.alive?(&1))) end, 1100)
-    assert {:ok, socket} = :gen_udp.open(port, [:binary])
-    :gen_udp.close(socket)
+    # Hold the port passively until the last send so no later test receives the tail.
+    assert {:ok, socket} = :gen_udp.open(port, [:binary, active: false])
+
+    try do
+      on_closed.()
+    after
+      :gen_udp.close(socket)
+    end
   end
 
   defp eventually(predicate, budget \\ 100),
