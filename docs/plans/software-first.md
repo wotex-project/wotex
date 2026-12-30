@@ -1,6 +1,6 @@
 # Software first, devices last
 
-Plan version: 1.1.0. Updated: 2026-12-30. Status: in progress.
+Plan version: 1.2.0. Updated: 2026-12-30. Status: in progress.
 
 Start with a room that a developer can operate on one machine. Use real
 protocol exchanges with disposable software peers throughout M1–M7. M8
@@ -31,6 +31,36 @@ experiment. Repeat it with M1 as a final demonstration, keeping the three
 protocol peers separate from the metrics services. Stop collection and
 confirm that an already running room can still read and close. A monitoring
 failure must never grant or repeat an Action.
+
+## Software qualification before M8
+
+Use the following order for the next software pass. A row is an acceptance
+target. The owning specification and catalogue distinguish source, executed
+cases and adoption. Keep the existing profiles available throughout.
+
+| Step | Scope | Independent check |
+| --- | --- | --- |
+| 1 | [Lab firmware](../packages/wotex-lab/specs/WLB.08-distribution-and-compatibility.md) | Make Pi 5 the reference target. Assemble Pi 3 and Pi 4 compatibility builds separately. Check the bundle identity for each. Exercise startup and reconnect in a separate AArch64 guest. No software result marks a board as booted. |
+| 2 | [Lab scenarios](../packages/wotex-lab/plans/wotex-lab-completion.md) | Supply interchangeable bindings and input traces. Combine motion, ambient light, manual input and separate lamp state. Repeat with a different device arrangement. Include meter, environmental, position and media feedback where available. A disabled or missing capability grants no substitute authority. |
+| 3 | [Mixed room](../packages/wotex-lab/specs/WLB.13-multi-protocol-room.md) | Select routes independently under host policy. Exercise real HTTP, MQTT and Modbus peers in isolation, including peer replacement, missing feedback and stale approvals. Retain the loopback defaults. |
+| 4 | [Matter](../packages/wotex-matter/specs/WMA.10-independent-bridge.md) and [Thread](../packages/wotex-thread/specs/WTH.08-simulated-commissioning.md) | Compare separate controller and bridge traces for both fabrics and recoveries. Keep installation, simulated attachment, and independent physical commissioning as separate results. |
+| 5 | [Zigbee](../packages/wotex-zigbee/specs/WZG.04-qualification-runner.md) and [BLE](../packages/wotex-ble/plans/qualification.md) | Rehearse plan execution, observation collection, missing evidence, disruption and cleanup with isolated software endpoints. Reject any attempt to promote a simulation to a physical pass. |
+| 6 | [Streaming](../packages/wotex-streams/plans/wotex-streams-completion.md) | Use a separate synthetic publisher and server. Check authenticated session setup, source and timing changes, bounded delivery, loss and teardown. Keep the recorded and loopback readers usable independently. |
+| 7 | [OPC UA](../packages/wotex-opcua/plans/qualification.md) and [Lab](../packages/wotex-lab/plans/qualification.md) | Recheck dependency and installation constraints, isolated collection, Chromium accessibility and recovery. Do not waive failed checks or require a dashboard, remote design service or additional browser engine. |
+
+Use capability and operation identifiers supplied by the consumer. An
+example layout does not define the set of Things, supported profiles or
+transport bindings. Keep real device mappings and model-specific policies
+in the consumer's custody. A test installation can omit, replace or split
+devices without changing a protocol package. A replacement must establish
+its own baseline and invalidate any decision bound to the former source.
+
+Measure the package benchmarks against a recorded revision. Check the
+cost of both successful and refused work, memory and reductions where
+available. Repeat candidate changes under comparable conditions, preserving
+ordering, limits and failure behavior. Review oversized modules by
+responsibility and cover the extracted behavior before refactoring. Keep
+optional software peers and firmware builds outside normal CI and deployment.
 
 ## Before implementing each milestone
 

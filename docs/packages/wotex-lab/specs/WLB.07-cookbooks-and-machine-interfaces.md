@@ -1,6 +1,6 @@
 # WLB.07: Executable cookbooks and machine interfaces
 
-Specification version: 0.10.0. Contract: accepted. Source status: the sixteen
+Specification version: 0.10.1. Contract: accepted. Source status: the sixteen
 executable cookbooks under `priv/cookbooks/`, the `Wotex.Lab.Cookbook`
 catalogue, the runner evidence in `test/wotex/lab/cookbook_test.exs`, the
 `Wotex.Lab.Graph` generator with its nine representations and the
@@ -12,7 +12,7 @@ caller's existing room, and the three run mutations described in
 [HTTP control mutations](#http-control-mutations) additionally require host
 opt-in. Fifteen notebooks have executable workspace source evidence,
 including Axon/EXLA training and formal-control vectors; `nerves-and-mcp`
-retains partial evidence because its checked-in rpi4 host has no released
+retains partial evidence because its reference firmware has no released
 firmware or on-device record. This does not promote notebook installation to
 artifact acceptance and does not make the implemented notebook, host or MCP
 source partial. The zero-runtime-dependency `@wotex/lab-client` source,
@@ -20,6 +20,11 @@ declarations, schema-drift gate, Node tests and npm archive-content check are
 implemented under `clients/typescript/`; publication and installed-artifact
 adoption remain separate. WLB.12 owns the generated ecosystem documentation
 and public static site.
+
+Version 0.10.1 uses the WLB.08 Pi 5 reference in the Nerves notebook.
+Identify a notebook run as host-only. Refer to the selected firmware
+separately and leave device assertions unrun. The scenario descriptor,
+API and runner remain unchanged.
 
 ## Cookbook catalogue
 

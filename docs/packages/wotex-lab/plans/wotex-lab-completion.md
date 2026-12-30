@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.47.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.48.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -18,6 +18,21 @@ Use the [qualification runbook](qualification.md) for recording results.
 The new browser cases run explicitly in Chromium only. They add no CI
 matrix or deployment prerequisite. Hardware qualification is reserved
 for M8.
+
+## Reference firmware and guest
+
+Version 1.48.0 makes [Pi 5](../specs/WLB.08-distribution-and-compatibility.md)
+the WLB-C10 reference. A Pi 4 is never a prerequisite. WLB-C07 updates
+the [notebook](../specs/WLB.07-cookbooks-and-machine-interfaces.md) and
+preserves the host-only record. Check these cases separately.
+
+| Case | Expected observation |
+| --- | --- |
+| C10-A | With no target or archive, host tests run. Runtime overrides cannot change the compiled identity. Reject an unknown build target. |
+| C10-B | Each firmware target selects its own exact system, ABI, template and lock. Match the root artifact inventory and the firmware metadata. Verify the archive without applying it to media. |
+| C10-C | An isolated AArch64 guest reports two complete runs. Kill a stalled guest and reject wrong-target output. No result can qualify a board. |
+| C10-D | The source bundle contains all required files. Distribution accepts one current or historical source name and rejects omission, repetition and ambiguity. |
+| C10-E | M8 alone verifies the chosen board, installed firmware, offline boot, smoke, reconnect and cleanup. No board inherits another's result. |
 
 ## Earlier contract revisions
 

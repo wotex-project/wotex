@@ -52,7 +52,12 @@ A small green ribbon-cable board, multiple bagged modules, a black clamp/fixture
 
 A Pi 5 is not required for the first generic hardware bench. Pi 3 has Ethernet, Wi-Fi, USB and BLE and is suitable for a Raspberry Pi OS Linux/BlueZ host.
 
-The current accepted `wotex-lab` Nerves reference host is Raspberry Pi 4. Therefore a Pi 3 Linux run is useful hardware/interoperability evidence but is not evidence for the existing Pi 4 Nerves target. Add a Pi 3 Nerves target only if the project intentionally admits it.
+Use Raspberry Pi 5 for the [Nerves reference run](plans/qualification.md#optional-nerves-hardware-qualification).
+A Pi 3 Model B or B+ can also run the separate `rpi3` firmware. Keep the
+Linux/BlueZ and Nerves runs separate, using dedicated media and independent
+results for each. Existing Pi 4 installations can still select `rpi4`.
+The [host guide](../../../packages/wotex-lab/hosts/nerves/README.md)
+also covers an isolated guest that requires no board.
 
 The Pi should own BlueZ, the `wotex-ble` native host/guardian, Lab scenarios, USB serial fixtures and host-selected local HTTP/MQTT peers.
 

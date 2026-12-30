@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.12.1. Contract: accepted. Source status: the workspace
+Specification version: 0.13.0. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -16,11 +16,19 @@ public Hex/image adoption; the default build still requires its Hex dependencies
 Published npm/Hex/container adoption, hosted
 deployment and on-device evidence are qualification states governed by the
 [qualification runbook](../plans/qualification.md), not missing source. The
-rpi4 firmware project, exact Nerves
+original firmware project, exact Nerves
 system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.13.0 selects Raspberry Pi 5 as the reference board. The
+ordinary host build still needs no firmware toolchain. A separate
+emulated system exercises the startup path with no radio or network.
+Existing Pi 4 firmware and historical results keep their original
+identities. Host-only smoke records now name the host in the scenario
+and boot assertion as well as the inputs and outcomes. Compare the
+target field before comparing results across revisions.
 
 Version 0.12.1 records the Mix target at compile time. The smoke tests
 the numerical result and the two loopback reads. It cannot observe
@@ -477,7 +485,7 @@ audit disable. `kino_explorer` is not an admitted new required dependency.
 Chart wrappers cannot introduce a client-side renderer/dialect or widen the
 native descriptor to external URLs, arbitrary expressions or raw JavaScript.
 
-Nerves source must name the supported target (`rpi4` baseline), pin the Nerves
+Nerves source must name the supported target (`rpi5` reference), pin the Nerves
 system/firmware/toolchain, build a bootable image with integrity/license
 information, and supply the offline/start/reconnect and smoke procedures.
 Physical execution and prebuilt-image adoption follow the qualification
@@ -488,22 +496,47 @@ Build instructions accompany the image; no embedded compiler is required to
 try it. Real hardware availability is an evidence prerequisite, not a fabricated
 result or removal from scope.
 
-`hosts/nerves/` names only the `rpi4` target and pins Nerves 1.15.0,
-`nerves_system_rpi4` 2.1.2 and its aarch64 15.3.1 toolchain closure. The prior
-2.1.1 cross-compilation record does not qualify this system; refreshed
-firmware and device evidence are still required. Firmware
+The operator supplies one Mix target. An unset target selects `host`.
+Reject other targets before bootstrap or dependency installation. Use
+Nerves and nerves_bootstrap 1.15.0, nerves_system_br 1.34.4, and the
+GNU toolchains at 15.3.1 with glibc. Use a separate build directory per
+target and never fall back to another system.
+
+| Target | System | Toolchain | Evidence boundary |
+| --- | --- | --- | --- |
+| `rpi5` | `nerves_system_rpi5` 2.1.2 | AArch64 | Reference board |
+| `rpi3` | `nerves_system_rpi3` 2.1.2 | ARMv7 hard float | Optional Model B or B+ |
+| `rpi4` | `nerves_system_rpi4` 2.1.2 | AArch64 | Existing compatibility target |
+| `qemu_aarch64` | `nerves_system_qemu_aarch64` 0.4.2 | AArch64 | Disposable virtual machine only |
+| `host` | None | Host | Ordinary source tests only |
+
+Use `source/wotex-lab-nerves.tar` for the common source. Accept the old
+`source/wotex-lab-nerves-rpi4.tar` in a distribution v1 inventory for
+compatibility. Require exactly one of the two names. Neither file
+establishes a firmware build. Historical 2.1.1 observations apply only
+to those inputs. Firmware
 boot starts one eight-child Lab instance but no experiment, listener,
 discovery, model or effect. `WotexLabNerves.Smoke.run/0` is operator-invoked:
 it runs the BinaryBackend thermal baseline and reads a simulated Property
 through two separately owned loopback Thing processes, returning a public
 evidence record without invoking an Action. The smoke records its compiled target,
-`hardware: "not-run"` and `:not_run` for `WLB-C10:rpi4-boot`. A host
-test changes the runtime setting to `:rpi4` and checks that the build
+`hardware: "not-run"` and `:not_run` for `WLB-C10:<target>-boot`.
+Use `nerves-<target>-smoke` as its scenario id. Replace underscores with
+hyphens only in those two identifiers. A host test changes the runtime
+setting for each firmware target and checks that the build
 identity and both outcomes stay unchanged. Only a separate physical
 qualification record can report a successful boot. Bind that observation
 to the tested board and firmware digest in the qualification runbook. Released
 package resolution, firmware adoption, offline boot, physical reconnect and a
 recorded on-target smoke remain separate qualification claims.
+
+For the guest use a new regular disk image, the system's matching
+loader, a local serial console and no network, USB or host directories.
+Bound startup and command time. Require two complete smoke observations
+in one boot with no leftover Things, thermal proposal 22.0 and separate
+reads of 20.0 then 21.0. Refuse mismatched targets, missing or malformed
+observations, timeouts and unconfirmed process exits. Stop the guest and
+remove the temporary disk on all outcomes. Never write to block devices.
 
 Maude licensing, binary provenance and platform support follow WLB.09. The
 native containment distributions follow WLB.06 profile 2.0.2: ship reviewed

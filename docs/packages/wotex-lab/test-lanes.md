@@ -112,7 +112,7 @@ Neither command publishes, uploads, deploys, tags or changes visibility.
 The reference hosts are separate Mix projects inside this package, run from
 their own directories with their own `README.md`: `hosts/workbench/` (the
 Phoenix LiveView Workbench, gate `WOTEX_PATH_DEPS=1 mix check --no-retry`) and
-`hosts/nerves/` (Raspberry Pi 4 firmware source, host-cohort gate
+`hosts/nerves/` (Raspberry Pi 5 reference firmware and compatible targets, host-cohort gate
 `WOTEX_PATH_DEPS=1 MIX_TARGET=host mix check --no-retry`). The full gate runs
 both as its `workbench` and `nerves_host` tools;
 `mix pkg wotex-lab check --no-retry --only workbench` runs one alone. The fast

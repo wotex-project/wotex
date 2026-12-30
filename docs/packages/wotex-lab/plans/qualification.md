@@ -207,7 +207,8 @@ this runbook.
 
 ## Optional Nerves hardware qualification
 
-Build the declared `rpi4` firmware from released or verified candidate
+Use `rpi5` for the reference run. Select `rpi3` or `rpi4` separately
+when qualifying a compatibility target. Build from released or verified candidate
 dependencies. Record the Nerves system and toolchain, firmware digest, licenses
 and `fwup` result. On named hardware, test offline boot, the inert startup
 contract, operator-invoked smoke, reconnect behavior and cleanup.
@@ -218,8 +219,9 @@ proposal cannot establish that the board booted.
 
 Host-target tests and firmware assembly are source or artifact evidence. They
 do not claim a physical boot. This additional deployment qualification is
-outside the default simulated Lab. Absence of an rpi4 device does not block
-Lab source implementation or simulator qualification.
+outside the default simulated Lab. A guest run uses `qemu_aarch64` and
+an isolated disposable disk. Check both readings on two runs and keep
+the boot assertion unrun. No board is required to exercise the guest.
 
 ## Release and API decisions
 
