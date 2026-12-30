@@ -92,6 +92,17 @@ defmodule Wotex.Lab.Test.HttpServer do
     |> super(controller)
   end
 
+  get "/temperature" do
+    %{test_pid: owner} = state = Agent.get(conn.assigns.controller, & &1)
+    send(owner, {:http_get, conn.request_path})
+    json(conn, 200, Map.get(state, :temperature, "21.5"))
+  end
+
+  get "/temperature/events" do
+    send(Agent.get(conn.assigns.controller, & &1.test_pid), {:http_get, conn.request_path})
+    temperature_stream(conn)
+  end
+
   get "/properties/temperature" do
     json(conn, 200, "21.5")
   end
@@ -143,6 +154,10 @@ defmodule Wotex.Lab.Test.HttpServer do
   end
 
   get "/properties/temperature/observe" do
+    temperature_stream(conn)
+  end
+
+  defp temperature_stream(conn) do
     controller = conn.assigns.controller
     handler = self()
     Agent.update(controller, &Map.put(&1, :stream, handler))

@@ -1,7 +1,8 @@
 # WLB.13: Multi-protocol simulated room
 
-Specification version: 0.1.0. Updated: 2026-12-30. Status: planned.
-Implementation and evidence are absent for this combined room.
+Specification version: 0.1.0. Updated: 2026-12-30. Status: implemented.
+The Workbench includes the optional profile, host tests and Chromium journey.
+Qualification evidence is partial. See the [simulator guide](../labs/simulators.md).
 
 ## Scope and ownership
 
@@ -95,7 +96,7 @@ busy endpoints, stale inputs, lost transport, expired approval and
 unconfirmed cleanup. Preserve the binding's effect classification. Never
 expose raw peer failures, secrets or topic payloads in diagnostics.
 
-Before implementation freeze the three TD 1.1 documents, sample sequence,
+Keep the three frozen TD 1.1 documents, sample sequence,
 decision inputs and independent wire expectations under
 `hosts/workbench/test/support/mixed_room/`. Keep server secrets ephemeral.
 Use Elixir host tests and a Chromium journey under `hosts/workbench/test/e2e/`.

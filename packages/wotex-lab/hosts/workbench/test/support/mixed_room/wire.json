@@ -1,0 +1,35 @@
+{
+  "get": [
+    "/temperature",
+    "/temperature/events"
+  ],
+  "temperature": [
+    21.5,
+    23,
+    21.5
+  ],
+  "topic": "lab/zone/power",
+  "qos": 1,
+  "boot_id": "0123456789abcdef0123456789abcdef",
+  "power": [
+    {
+      "sequence": 1,
+      "watts": 420
+    },
+    {
+      "sequence": 2,
+      "watts": 460
+    },
+    {
+      "sequence": 4,
+      "watts": 410
+    }
+  ],
+  "target": 21,
+  "proposed": 22.5,
+  "read_pdu": "0300000002",
+  "write_pdu": "10000000020441b40000",
+  "writes_before": 0,
+  "writes_after": 1,
+  "active_after_close": 0
+}

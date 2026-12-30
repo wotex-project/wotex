@@ -31,6 +31,7 @@ defmodule WotexLabWorkbench.CheckRunner do
 
     Enum.each(@checks, fn {name, executable, command, environment} ->
       Mix.shell().info("=> running #{name}")
+      command = arguments(name, command)
       options = [cd: root, env: [{"MIX_ENV", Atom.to_string(environment)}], stderr_to_stdout: true]
 
       if name in @audits and System.get_env("WOTEX_ADVISORIES") == "warn",
@@ -40,6 +41,25 @@ defmodule WotexLabWorkbench.CheckRunner do
 
     Mix.shell().info("=> all #{length(@checks)} workbench checks passed")
   end
+
+  # MixAudit combines the Gun and Cowboy ranges. Apply Lab's reviewed exception
+  # only to the same Gun archive, and never when Cowboy is in the host lock.
+  defp arguments(:mix_audit, command) do
+    lock = Mix.Dep.Lock.read()
+    lab = Mix.Dep.Lock.read("../../mix.lock")
+
+    case lock[:gun] do
+      {:hex, :gun, "2.9.0", _, _, _, _, _} = gun when not is_map_key(lock, :cowboy) ->
+        if gun == lab[:gun],
+          do: command ++ ["--ignore-file", "../../.mix_audit.ignore"],
+          else: command
+
+      _ ->
+        command
+    end
+  end
+
+  defp arguments(_, command), do: command
 
   defp check(name, executable, command, options) do
     {_, status} = System.cmd(executable, command, [into: IO.stream(:stdio, :line)] ++ options)

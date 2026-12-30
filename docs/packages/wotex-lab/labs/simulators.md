@@ -15,6 +15,38 @@ enter the Lab package archive or production application.
 | MQTT energy meter | Lab's MQTT fixture publishes device values through the disposable Mosquitto broker. |
 | Modbus zone controller | Independent PyModbus 3.16.1 server; Elixir Testcontainers 2.4.0 owns each disposable device. |
 
+## Mixed room
+
+The [mixed room](../specs/WLB.13-multi-protocol-room.md) combines all three
+peers. In Workbench development or test configuration, set `:mixed_rooms`
+to a list of maps. Each entry supplies `:id`, `:title`, `:http_port`,
+`:mqtt_port`, `:modbus_port` and `:unit_id`. All peers listen on IPv4
+loopback. Set `:mixed_credentials` to a one-argument function that resolves
+the room id to `{:ok, {:password, username, password}}` at operation time.
+Restrict that broker identity to `lab/<id>/power`. Keep credentials outside
+source control. Only development and test builds select the TCP MQTT client.
+
+Open the Board menu and start the configured room. Choose **Inspect** on
+the thermostat or meter, then **Read** or **Observe**. **Stop** ends the
+stream. A gap requires an explicit read. A new meter boot requires a new
+room. Run **Smart room** to read all three Things, review the proposal and
+either cancel or approve it once. The acknowledgement and subsequent target
+read have separate meanings. A lost acknowledgement leaves the effect unknown.
+
+Run the following from the repository root with Docker, Workbench assets
+and Chromium available. The tests own the peers and their credentials.
+
+```sh
+WOTEX_LAB_SIMULATORS=1 WOTEX_LAB_E2E=1 MIX_ENV=test \
+  mix pkg wotex-lab cmd --cd hosts/workbench mix test \
+  test/wotex_lab_workbench/mixed_rooms_test.exs test/e2e/mixed_rooms_test.exs
+```
+
+The broker uses the digest in `test/support/mqtt_broker.ex`. The PyModbus
+image uses a pinned Python base, a hash-checked wheel and a tag derived
+from all three build inputs. The fault peer records the register requests
+and can drop a reply after accepting a write.
+
 ## Zone controller
 
 The device has four independent Modbus tables: coils, discrete inputs, holding

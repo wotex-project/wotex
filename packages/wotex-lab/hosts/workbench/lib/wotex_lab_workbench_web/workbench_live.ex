@@ -937,6 +937,15 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
           )
 
         socket =
+          if Enum.any?(socket.assigns.things, &get_in(&1, [:stats, :samples])),
+            do:
+              WotexLabWorkbenchWeb.WorkbenchLive.Observations.refresh_thing_stats(
+                socket,
+                scope.room
+              ),
+            else: socket
+
+        socket =
           if socket.assigns.live_action == :run and socket.assigns.run_view == :review,
             do: assign(socket, :run_clock, System.monotonic_time(:millisecond)),
             else: socket

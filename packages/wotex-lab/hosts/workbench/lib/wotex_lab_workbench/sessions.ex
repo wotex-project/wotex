@@ -20,7 +20,7 @@ defmodule WotexLabWorkbench.Sessions do
   @commands ~w(start_room run cancel approve read observe configure register query export verify ask)a
   @themes ~w(system light dark contrast)
   @token_bytes 32
-  @option_keys ~w(lab ttl_ms sweep_ms max_sessions name room_profiles)a
+  @option_keys ~w(lab ttl_ms sweep_ms max_sessions name room_profiles mixed_rooms mixed_credentials)a
 
   @type session :: %{
           id: String.t(),
@@ -128,7 +128,7 @@ defmodule WotexLabWorkbench.Sessions do
 
   @impl GenServer
   def init(opts) do
-    {:ok, profiles} = RoomProfiles.new(Keyword.get(opts, :room_profiles, []))
+    {:ok, profiles} = RoomProfiles.from_options(opts)
 
     state = %{
       profiles: profiles,
@@ -622,7 +622,7 @@ defmodule WotexLabWorkbench.Sessions do
     keys = Keyword.keys(opts)
 
     if unique_known_keys?(keys) and valid_required_options?(opts) and
-         match?({:ok, _}, RoomProfiles.new(Keyword.get(opts, :room_profiles, []))) do
+         match?({:ok, _}, RoomProfiles.from_options(opts)) do
       :ok
     else
       invalid_options()

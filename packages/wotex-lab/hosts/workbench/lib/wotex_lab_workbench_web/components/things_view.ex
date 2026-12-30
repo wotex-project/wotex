@@ -139,6 +139,7 @@ defmodule WotexLabWorkbenchWeb.Components.ThingsView do
             <div class="wl-inspector-reading">
               <strong>{if reading, do: inspect(reading.value), else: "—"}</strong><span>{property.unit}</span>
             </div>
+            <.history :if={@selected.stats[:samples] != nil} stats={@selected.stats} />
             <p :if={reading} class="wl-muted wl-receipt-time">
               <time datetime={reading.read_at} title={reading.read_at}>{ThingReadings.time(reading)}</time>
             </p>
@@ -171,7 +172,9 @@ defmodule WotexLabWorkbenchWeb.Components.ThingsView do
                 phx-value-property={property.name}
                 aria-describedby={if error, do: error_id}
               >
-                {if watching, do: "Pause", else: "Observe"}
+                {if watching,
+                  do: if(@selected.stats[:samples], do: "Stop", else: "Pause"),
+                  else: "Observe"}
               </button>
             </div>
             <%!-- A manual read already has a post-submit status. A second,
@@ -224,6 +227,63 @@ defmodule WotexLabWorkbenchWeb.Components.ThingsView do
           <p>Observe and propose</p><.link patch="/experiments?experiment=smart_room">Configure experiment</.link>
       <% end %>
     </aside>
+    """
+  end
+
+  defp history(%{stats: %{samples: []}} = assigns) do
+    ~H"""
+    <p class="wl-muted">{if @stats.gap, do: "Gap · read again", else: "No samples"}</p>
+    """
+  end
+
+  defp history(assigns) do
+    samples = assigns.stats.samples
+    {low, high} = Enum.min_max(Enum.map(samples, & &1.value))
+
+    points =
+      samples
+      |> Enum.reverse()
+      |> Enum.with_index(fn point, i ->
+        {point, 4 + 232 * i / max(1, length(samples) - 1),
+         44 - (point.value - low) * 40 / max(1, high - low)}
+      end)
+
+    assigns = assign(assigns, points: points, latest: hd(samples))
+
+    ~H"""
+    <figure class="wl-mixed-history">
+      <svg
+        viewBox="0 0 240 48"
+        role="img"
+        aria-label={"#{@latest.property} history, #{length(@points)} readings"}
+      >
+        <g :for={{sample, x, y} <- @points}>
+          <line
+            :if={sample.gap_before}
+            x1={x}
+            x2={x}
+            y1="0"
+            y2="48"
+            stroke="currentColor"
+            stroke-dasharray="2 2"
+          />
+          <circle
+            cx={x}
+            cy={y}
+            r="2"
+            fill={if sample.fresh, do: "currentColor", else: "none"}
+            stroke="currentColor"
+          >
+            <title>{sample.sequence} · {sample.value} {sample.unit}</title>
+          </circle>
+        </g>
+      </svg>
+      <figcaption class="wl-muted">
+        {if @latest.fresh, do: "Fresh", else: "Stale"} · sample {@latest.sequence}
+        <span :if={@stats.gap}> · Gap · read again</span>
+        <span :if={@stats.retired}> · Meter restarted · start a new room</span>
+      </figcaption>
+    </figure>
     """
   end
 

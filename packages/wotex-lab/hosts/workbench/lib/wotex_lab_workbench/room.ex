@@ -43,6 +43,7 @@ defmodule WotexLabWorkbench.Room do
     Experiments,
     Formal,
     Metrics,
+    MixedThing,
     ModbusThing,
     Provenance,
     RoomProfiles,
@@ -73,14 +74,14 @@ defmodule WotexLabWorkbench.Room do
       id: {__MODULE__, Keyword.fetch!(opts, :id)},
       start: {__MODULE__, :start_link, [opts]},
       restart: :temporary,
-      shutdown: 5_000,
+      shutdown: if(match?(%{mqtt_port: _}, opts[:profile]), do: 2_000, else: 5_000),
       type: :worker
     }
   end
 
   @doc "Starts a room with `:id`, `:lab`, optional admitted `:profile` and owning `:registry`."
   @spec start_link(keyword()) :: GenServer.on_start()
-  def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
+  def start_link(opts), do: GenServer.start_link(__MODULE__, opts, timeout: 5_000)
 
   @doc "Runs an admitted experiment with admitted parameters."
   @spec start_run(pid(), String.t(), keyword()) :: {:ok, Run.t()} | {:error, Error.t()}
@@ -269,6 +270,7 @@ defmodule WotexLabWorkbench.Room do
       {:ok,
        %{
          id: Keyword.fetch!(opts, :id),
+         mixed: is_map(profile) and Map.has_key?(profile, :mqtt_port),
          registry_ref: registry_ref,
          owned_monitors: take_owned(:room_owned_monitors),
          lab: lab,
@@ -441,6 +443,17 @@ defmodule WotexLabWorkbench.Room do
         {:reply, {:error, Error.new(:not_approvable, :dispatch, "run has no pending decision")},
          state}
 
+      {:error, error} when state.mixed ->
+        case fetch_run_state(state, id) do
+          {:ok, %Run{status: :awaiting_approval} = run} ->
+            Policy.revoke(state.policy, run.decision["id"])
+            failed = %{run | status: :failed, review_id: nil, error: error_view(error)}
+            {:reply, {:error, error}, put_in(state.runs[id], with_record(failed, state))}
+
+          _ ->
+            {:reply, {:error, error}, state}
+        end
+
       {:error, error} ->
         {:reply, {:error, error}, state}
     end
@@ -457,7 +470,7 @@ defmodule WotexLabWorkbench.Room do
           key: key,
           id: thing.id,
           title: thing.document["title"],
-          document: thing.document,
+          document: display_document(thing),
           transport: scheme,
           consumable: true,
           owner: "session #{state.id}; Lab instance workbench, role things",
@@ -531,7 +544,10 @@ defmodule WotexLabWorkbench.Room do
              ConsumedThing.read_property(
                consumed,
                name,
-               Wotex.Runtime.Context.new!(request_id: "read:#{name}:#{now}", deadline: now + 5_000)
+               Wotex.Runtime.Context.new!(
+                 request_id: "read:#{name}:#{now}",
+                 deadline: now + if(state.mixed, do: 1_000, else: 5_000)
+               )
              ) do
         {:ok,
          %{
@@ -576,7 +592,7 @@ defmodule WotexLabWorkbench.Room do
                id: id,
                receiver: receiver,
                restart: :temporary,
-               max_queue_length: 128,
+               max_queue_length: if(state.mixed, do: 32, else: 128),
                overflow: :stop
              ),
            {:ok, pid} <- DynamicSupervisor.start_child(state.observations, spec) do
@@ -786,6 +802,7 @@ defmodule WotexLabWorkbench.Room do
             assertions: result.assertions,
             proposal: result.proposal,
             decision: result[:decision],
+            basis: result[:basis],
             review_id:
               if(result[:decision],
                 do: Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
@@ -906,9 +923,37 @@ defmodule WotexLabWorkbench.Room do
   defp error_code(list) when is_list(list), do: :invalid
   defp error_code(_), do: :error
 
+  defp display_document(%{backend: MixedThing, document: document}) do
+    Enum.reduce(["actions", "properties"], document, fn key, doc ->
+      Map.update!(doc, key, fn entries ->
+        Map.new(entries, fn {name, entry} ->
+          {name,
+           Map.update!(entry, "forms", fn forms ->
+             Enum.map(
+               forms,
+               &Map.put(Map.drop(&1, ["mqv:filter"]), "href", "urn:wotex:lab:private")
+             )
+           end)}
+        end)
+      end)
+    end)
+  end
+
+  defp display_document(thing), do: thing.document
+
   defp start_things(lab, _, specs, profile) when is_map(profile) do
+    generation = Base.url_encode64(:crypto.strong_rand_bytes(16), padding: false)
+
     Enum.reduce_while(specs, {:ok, %{}}, fn spec, {:ok, acc} ->
-      case managed(lab, :things, {ModbusThing, owner: self()}) do
+      {backend, _} =
+        child =
+        if Map.has_key?(profile, :mqtt_port) do
+          {MixedThing, owner: self(), generation: generation, thing: spec.id, key: spec.key}
+        else
+          {ModbusThing, owner: self()}
+        end
+
+      case managed(lab, :things, child) do
         {:ok, pid} ->
           thing = %{
             key: spec.key,
@@ -919,7 +964,7 @@ defmodule WotexLabWorkbench.Room do
             id: spec.id,
             document: ThingDescription.to_map(spec.td),
             scheme: spec.scheme,
-            backend: ModbusThing
+            backend: backend
           }
 
           {:cont, {:ok, Map.put(acc, spec.key, thing)}}
@@ -990,8 +1035,8 @@ defmodule WotexLabWorkbench.Room do
 
   defp bind_policy(things, policy) do
     Enum.reduce_while(things, :ok, fn
-      {_, %{backend: ModbusThing, pid: pid}}, :ok ->
-        case ModbusThing.bind_policy(pid, policy) do
+      {_, %{backend: backend, pid: pid}}, :ok when backend in [ModbusThing, MixedThing] ->
+        case backend.bind_policy(pid, policy) do
           :ok -> {:cont, :ok}
           error -> {:halt, error}
         end
@@ -1001,13 +1046,19 @@ defmodule WotexLabWorkbench.Room do
     end)
   end
 
+  defp consume(%{backend: MixedThing} = thing, profile), do: MixedThing.consume(thing, profile)
+
+  defp consume(thing, _) do
+    ConsumedThing.new(thing.td,
+      profiles: [Wotex.Modbus.profile()],
+      transports: %{modbus: {ModbusThing, thing.pid}},
+      credentials: {Wotex.Lab.Adapters.Runtime.NoSec, nil}
+    )
+  end
+
   defp consume_things(_, _, things, _, _, profile) when is_map(profile) do
     Enum.reduce_while(things, {:ok, %{}}, fn {_, thing}, {:ok, acc} ->
-      case ConsumedThing.new(thing.td,
-             profiles: [Wotex.Modbus.profile()],
-             transports: %{modbus: {ModbusThing, thing.pid}},
-             credentials: {Wotex.Lab.Adapters.Runtime.NoSec, nil}
-           ) do
+      case consume(thing, profile) do
         {:ok, consumed} -> {:cont, {:ok, Map.put(acc, thing.id, consumed)}}
         error -> {:halt, error}
       end

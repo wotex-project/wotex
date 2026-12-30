@@ -7,6 +7,14 @@ defmodule WotexLabWorkbench.CheckRunnerTest do
 
   alias WotexLabWorkbench.CheckRunner
 
+  test "the host's locked Gun rejects invalid headers before sending" do
+    for value <- ["value\r\ninvalid: true", "value\ninvalid: true"] do
+      error = assert_raise ErlangError, fn -> :gun.get(self(), "/", [{"x-check", value}]) end
+      assert {:invalid_request_header, "x-check", _} = error.original
+      refute_received {:"$gen_cast", _}
+    end
+  end
+
   test "an audit with findings becomes a warning" do
     output =
       capture_io(fn ->

@@ -818,17 +818,23 @@ specifications:
   - id: "WLB.13"
     version: "0.1.0"
     path: "docs/specs/WLB.13-multi-protocol-room.md"
-    implementation_status: "planned"
-    evidence_status: missing
-    adoption_status: no_reference
+    implementation_status: implemented
+    evidence_status: partial
+    adoption_status: reference_available
     standards:
       - name: "Lab simulated room"
         revision: "TD 1.1, WLB.04 1.4.2, WLB.05 1.6.0, WLB.11 0.37.26"
-        claim: "Planned HTTP, MQTT and Modbus composition in an isolated Workbench room."
+        claim: "HTTP, MQTT and Modbus composition in an isolated Workbench room."
     requires: ["WLB.04", "WLB.05", "WLB.11"]
     completion_items: ["WLB-C04", "WLB-C06", "WLB-C13"]
-    implementation_modules: []
-    executable_evidence: []
+    implementation_modules:
+      - "WotexLabWorkbench.RoomProfiles"
+      - "WotexLabWorkbench.MixedSamples"
+      - "WotexLabWorkbench.MixedThing"
+      - "WotexLabWorkbench.Runs.SmartRoom"
+    executable_evidence:
+      - "hosts/workbench/test/wotex_lab_workbench/mixed_rooms_test.exs"
+      - "hosts/workbench/test/e2e/mixed_rooms_test.exs"
     required_cases: ["WLB13-T1", "WLB13-T2", "WLB13-T3", "WLB13-T4", "WLB13-T5"]
     compatibility_classification: "Optional host profile. Existing room profiles and approval requirements remain unchanged."
   - id: "WLB.14"

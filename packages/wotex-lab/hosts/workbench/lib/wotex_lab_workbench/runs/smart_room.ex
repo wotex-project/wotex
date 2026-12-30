@@ -24,6 +24,8 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
   @doc "Observes, exchanges, infers and decides; never dispatches."
   @spec run(keyword(), map()) :: {:ok, map()} | {:error, term()}
   def run(params, room) do
+    params = if room[:mixed], do: Keyword.put(params, :meter, true), else: params
+
     with {:ok, sources} <- sources(room, Keyword.fetch!(params, :meter)) do
       run_cycle(params, room, sources)
     end
@@ -32,15 +34,18 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
   defp run_cycle(params, room, sources) do
     now = System.monotonic_time(:millisecond)
     meter? = Keyword.fetch!(params, :meter)
+    deadline = if room[:mixed], do: now + 3_000
 
     {outcome, elapsed} =
       Runs.measure(fn ->
-        with {:ok, temperature} <- observe(sources.temperature, "Cel", now),
-             {:ok, power} <- meter(sources.power, meter?, now),
+        with {:ok, temperature, temp_sample} <- observe(sources.temperature, "Cel", now, deadline),
+             {:ok, power, watt_sample} <- meter(sources.power, meter?, now, deadline),
+             {:ok, basis} <- capture(room, sources, temp_sample, watt_sample, deadline),
              {:ok, deliveries} <- exchange(room, [temperature, power]),
              {:ok, encoded, proposal} <- infer(sources, temperature, power, params, now) do
           {:ok,
            %{
+             basis: basis,
              temperature: temperature,
              power: power,
              deliveries: deliveries,
@@ -60,6 +65,7 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
       {:ok,
        %{
          duration_ms: elapsed,
+         basis: cycle.basis,
          backend: inspect(@backend),
          summary:
            [
@@ -94,7 +100,10 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
          },
          inputs:
            [
-             "fixture:loopback/thing-description.json",
+             if(room[:mixed],
+               do: "mixed-room:" <> Connections.digest(room.connections),
+               else: "fixture:loopback/thing-description.json"
+             ),
              "room:" <> room.id,
              "connections:" <> Connections.digest(room.connections)
            ] ++ Connections.inputs(room.connections, Map.values(room.things)),
@@ -110,6 +119,7 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
     now = System.monotonic_time(:millisecond)
 
     with :ok <- match(decision, approval),
+         :ok <- current(room, run.basis),
          {:ok, target} <- fetch(room, "proposal"),
          {:ok, outcome} <-
            Policy.dispatch(
@@ -121,7 +131,7 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
                  target.consumed,
                  decision["action_name"],
                  decision["input"],
-                 context("decision:" <> decision["id"], now)
+                 operation_context("decision:" <> decision["id"], now, room)
                )
              end
            ) do
@@ -148,7 +158,11 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
            {:ok, _} <- Channel.send_value(room.channel, "edge", "cloud", result),
            :ok <- successful_dispatch(outcome),
            {:ok, effect} <-
-             ConsumedThing.read_property(target.consumed, "target", context("effect", now)) do
+             ConsumedThing.read_property(
+               target.consumed,
+               "target",
+               operation_context("effect", now, room)
+             ) do
         %{status: :dispatched, effect: effect.payload, error: nil}
       else
         {:error, reason} ->
@@ -163,7 +177,17 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
       end
 
     {status, result} = outcome
-    Map.put(completed, :dispatch, [Atom.to_string(status), Runs.plain(result)])
+    receipt = Runs.plain(result)
+
+    receipt =
+      if room[:mixed] and status == :error do
+        actor = room.things["actuator"]
+        Map.put(receipt, "effect", to_string(actor.backend.stats(actor.pid).write_effect || :none))
+      else
+        receipt
+      end
+
+    Map.put(completed, :dispatch, [Atom.to_string(status), receipt])
   end
 
   defp wire_outcome({:ok, %Result{payload: :written} = result}),
@@ -213,28 +237,92 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
     end
   end
 
-  defp observe(source, unit, now) do
+  defp observe(source, unit, now, deadline) do
     with {:ok, reading} <-
            ConsumedThing.read_property(
              source.consumed,
              source.affordance,
-             context("observe:" <> source.affordance, now)
+             read_context("observe:" <> source.affordance, now, deadline)
+           ),
+         {:ok, observation} <-
+           Observation.new(
+             id: "room-#{source.affordance}-#{now}",
+             thing_id: source.thing_id,
+             affordance_type: :property,
+             affordance_name: source.affordance,
+             observed_at: now,
+             value: reading.payload,
+             unit: unit,
+             quality: :good
            ) do
-      Observation.new(
-        id: "room-#{source.affordance}-#{now}",
-        thing_id: source.thing_id,
-        affordance_type: :property,
-        affordance_name: source.affordance,
-        observed_at: now,
-        value: reading.payload,
-        unit: unit,
-        quality: :good
-      )
+      {:ok, observation, reading.metadata[:sample]}
     end
   end
 
-  defp meter(_, false, _), do: {:ok, nil}
-  defp meter(source, true, now), do: observe(source, "W", now)
+  defp meter(_, false, _, _), do: {:ok, nil, nil}
+  defp meter(source, true, now, deadline), do: observe(source, "W", now, deadline)
+
+  defp capture(_, _, _, _, nil), do: {:ok, nil}
+
+  defp capture(room, sources, temperature, power, deadline) do
+    with {:ok, target} <-
+           ConsumedThing.read_property(
+             sources.proposal.consumed,
+             "target",
+             read_context("target", System.monotonic_time(:millisecond), deadline)
+           ),
+         true <- System.monotonic_time(:millisecond) <= deadline do
+      basis = %{
+        revision: room.connections.revision,
+        samples: %{
+          "thermostat" => temperature,
+          "meter" => power,
+          "actuator" => target.metadata[:sample]
+        }
+      }
+
+      with :ok <- current(room, basis), do: {:ok, basis}
+    else
+      false -> stale()
+      error -> error
+    end
+  end
+
+  defp current(%{mixed: true} = room, %{revision: revision, samples: samples}) do
+    valid =
+      revision == room.connections.revision and
+        Enum.all?(samples, fn {key, expected} ->
+          case WotexLabWorkbench.MixedThing.stats(room.things[key].pid) do
+            %{gap: false, retired: false, samples: [%{fresh: true} = sample | _]} ->
+              Map.delete(sample, :fresh) === expected
+
+            _ ->
+              false
+          end
+        end)
+
+    if valid, do: :ok, else: stale()
+  end
+
+  defp current(%{mixed: true}, _), do: stale()
+  defp current(_, _), do: :ok
+
+  defp stale,
+    do: {:error, Error.new(:stale_inputs, :dispatch, "Room inputs changed or expired. Run again.")}
+
+  defp operation_context(label, now, %{mixed: true}),
+    do: read_context(label, now, System.monotonic_time(:millisecond) + 1_000)
+
+  defp operation_context(label, now, _), do: context(label, now)
+
+  defp read_context(label, now, nil), do: context(label, now)
+
+  defp read_context(label, now, deadline),
+    do:
+      Context.new!(
+        request_id: "room:#{label}:#{now}",
+        deadline: min(deadline, System.monotonic_time(:millisecond) + 1_000)
+      )
 
   defp source_value(room, source, value, unit) do
     title = Canvas.title(Map.fetch!(room.things, source.thing))

@@ -43,7 +43,9 @@ defmodule WotexLabWorkbench.Application do
        ttl_ms: Keyword.fetch!(env, :session_ttl_ms),
        sweep_ms: Keyword.fetch!(env, :session_sweep_ms),
        max_sessions: Keyword.fetch!(env, :max_sessions),
-       room_profiles: Keyword.get(env, :room_profiles, [])},
+       room_profiles: Keyword.get(env, :room_profiles, []),
+       mixed_rooms: Keyword.get(env, :mixed_rooms, []),
+       mixed_credentials: Keyword.get(env, :mixed_credentials)},
       Wotex.Lab.child_spec(
         id: "workbench",
         name: lab,
@@ -53,7 +55,7 @@ defmodule WotexLabWorkbench.Application do
       {WotexLabWorkbench.Formal, lab: lab, engine: Keyword.get(env, :formal_engine)}
     ]
 
-    with {:ok, _} <- RoomProfiles.new(Keyword.get(env, :room_profiles, [])),
+    with {:ok, _} <- RoomProfiles.from_options(env),
          {:ok, observability} <- observability(env),
          {:ok, control} <- control(Keyword.get(env, :control_mutations, false)),
          {:ok, otlp} <- otlp(Keyword.get(env, :metrics_otlp, false)) do

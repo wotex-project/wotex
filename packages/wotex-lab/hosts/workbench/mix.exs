@@ -72,6 +72,9 @@ defmodule WotexLabWorkbench.MixProject do
       {:bandit, "~> 1.14.1"},
       {:jason, "~> 1.4"},
       {:req, "~> 0.5"},
+      # The mixed simulator uses TCP only. Keep QUIC and its native build out of the host.
+      {:emqtt, "~> 1.15", only: [:dev, :test], system_env: [{"BUILD_WITHOUT_QUIC", "1"}]},
+      {:quicer, "0.2.15", only: [:dev, :test], compile: false, app: false, override: true},
       {:testcontainers, "== 2.4.0", only: :test, runtime: false},
       # Testcontainers 2.4 still requests Hackney 1.x; use the qualified fixed
       # client cohort also selected by the Lab's independent device suite.

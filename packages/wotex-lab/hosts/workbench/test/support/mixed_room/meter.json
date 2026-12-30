@@ -1,0 +1,46 @@
+{
+  "@context": "https://www.w3.org/2022/wot/td/v1.1",
+  "id": "urn:wotex:lab:mixed:zone:meter",
+  "title": "Zone · Meter",
+  "properties": {
+    "power": {
+      "type": "number",
+      "unit": "W",
+      "observable": true,
+      "readOnly": true,
+      "minimum": 0,
+      "maximum": 100000,
+      "forms": [
+        {
+          "href": "mqtt://127.0.0.1:1883",
+          "contentType": "application/json",
+          "mqv:filter": "lab/zone/power",
+          "mqv:qos": 1,
+          "op": "readproperty",
+          "mqv:retain": true
+        },
+        {
+          "href": "mqtt://127.0.0.1:1883",
+          "contentType": "application/json",
+          "mqv:filter": "lab/zone/power",
+          "mqv:qos": 1,
+          "op": [
+            "observeproperty",
+            "unobserveproperty"
+          ]
+        }
+      ]
+    }
+  },
+  "actions": {},
+  "events": {},
+  "security": [
+    "broker"
+  ],
+  "securityDefinitions": {
+    "broker": {
+      "scheme": "basic",
+      "in": "header"
+    }
+  }
+}

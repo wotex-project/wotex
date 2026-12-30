@@ -1,0 +1,41 @@
+{
+  "@context": "https://www.w3.org/2022/wot/td/v1.1",
+  "id": "urn:wotex:lab:mixed:zone:thermostat",
+  "title": "Zone · Thermostat",
+  "properties": {
+    "temperature": {
+      "type": "number",
+      "unit": "Cel",
+      "observable": true,
+      "readOnly": true,
+      "minimum": -40,
+      "maximum": 125,
+      "forms": [
+        {
+          "href": "http://127.0.0.1:8001/temperature",
+          "contentType": "application/json",
+          "op": "readproperty"
+        },
+        {
+          "href": "http://127.0.0.1:8001/temperature/events",
+          "contentType": "application/json",
+          "subprotocol": "sse",
+          "op": [
+            "observeproperty",
+            "unobserveproperty"
+          ]
+        }
+      ]
+    }
+  },
+  "actions": {},
+  "events": {},
+  "security": [
+    "none"
+  ],
+  "securityDefinitions": {
+    "none": {
+      "scheme": "nosec"
+    }
+  }
+}

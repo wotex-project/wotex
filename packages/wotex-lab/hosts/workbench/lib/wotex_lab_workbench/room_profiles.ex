@@ -25,6 +25,50 @@ defmodule WotexLabWorkbench.RoomProfiles do
 
   def new(_), do: invalid()
 
+  @doc "Validates all configured routes together without resolving credentials."
+  @spec from_options(keyword()) :: {:ok, map()} | {:error, Error.t()}
+  def from_options(opts) do
+    mixed = Keyword.get(opts, :mixed_rooms, [])
+    lookup = Keyword.get(opts, :mixed_credentials)
+
+    with {:ok, profiles} <- new(Keyword.get(opts, :room_profiles, [])),
+         true <- is_list(mixed) and length(mixed) + map_size(profiles) <= 4,
+         true <- mixed == [] or is_function(lookup, 1) do
+      Enum.reduce_while(mixed, {:ok, profiles}, fn raw, {:ok, profiles} ->
+        with {:ok, profile} <- mixed_profile(raw, lookup),
+             false <- Map.has_key?(profiles, profile.id),
+             ports <- Enum.flat_map([profile | Map.values(profiles)], &endpoints/1),
+             true <- Enum.uniq(ports) == ports do
+          {:cont, {:ok, Map.put(profiles, profile.id, profile)}}
+        else
+          _ -> {:halt, invalid()}
+        end
+      end)
+    else
+      _ -> invalid()
+    end
+  end
+
+  defp mixed_profile(
+         %{http_port: http, mqtt_port: mqtt, modbus_port: port, id: id, title: name, unit_id: u} =
+           entry,
+         lookup
+       )
+       when map_size(entry) == 6 and not is_struct(entry) and
+              http in 1..65_535 and mqtt in 1..65_535 do
+    with {:ok, base} <-
+           admit(%{id: id, title: name, host: {127, 0, 0, 1}, port: port, unit_id: u}) do
+      {:ok, Map.merge(base, %{http_port: http, mqtt_port: mqtt, lookup: lookup})}
+    end
+  end
+
+  defp mixed_profile(_, _), do: invalid()
+
+  defp endpoints(%{http_port: http, mqtt_port: mqtt} = p),
+    do: Enum.map([http, mqtt, p.port], &{p.host, &1})
+
+  defp endpoints(p), do: [{p.host, p.port}]
+
   @doc "Returns display-only choices; a busy endpoint remains unavailable to another room."
   @spec choices(map(), map(), pid() | nil) :: [map()]
   def choices(profiles, leases, room) do
@@ -71,7 +115,7 @@ defmodule WotexLabWorkbench.RoomProfiles do
                 Map.merge(spec, %{
                   td: td,
                   id: ThingDescription.id(td),
-                  scheme: "modbus+tcp",
+                  scheme: scheme(profile, spec.key),
                   state: %{}
                 })
                 | acc
@@ -115,6 +159,39 @@ defmodule WotexLabWorkbench.RoomProfiles do
 
   defp ipv4?(_), do: false
 
+  defp scheme(%{http_port: _}, "thermostat"), do: "http"
+  defp scheme(%{mqtt_port: _}, "meter"), do: "mqtt"
+  defp scheme(_, _), do: "modbus+tcp"
+
+  defp document(%{http_port: _} = profile, spec) do
+    original = ThingDescription.to_map(spec.td)
+    {name, min, max, forms} = mixed_forms(profile, spec.key)
+
+    schema =
+      Map.merge(original["properties"][name], %{
+        "forms" => forms,
+        "minimum" => min,
+        "maximum" => max,
+        "readOnly" => true
+      })
+
+    {security, definition} =
+      if spec.key == "meter",
+        do: {"broker", %{"scheme" => "basic", "in" => "header"}},
+        else: {"none", %{"scheme" => "nosec"}}
+
+    %{
+      "@context" => Wotex.td_context_1_1(),
+      "id" => "urn:wotex:lab:mixed:#{profile.id}:#{spec.key}",
+      "title" => profile.title <> " · " <> String.capitalize(spec.key),
+      "properties" => %{name => schema},
+      "security" => [security],
+      "securityDefinitions" => %{security => definition},
+      "actions" => actions(profile, original, spec.key),
+      "events" => %{}
+    }
+  end
+
   defp document(profile, spec) do
     original = ThingDescription.to_map(spec.td)
 
@@ -144,6 +221,39 @@ defmodule WotexLabWorkbench.RoomProfiles do
     |> Map.put("events", %{})
     |> Map.put("actions", actions(profile, original, spec.key))
   end
+
+  defp mixed_forms(profile, "thermostat") do
+    url = "http://127.0.0.1:#{profile.http_port}/temperature"
+
+    {"temperature", -40, 125,
+     [
+       %{"href" => url, "contentType" => "application/json", "op" => "readproperty"},
+       %{
+         "href" => url <> "/events",
+         "contentType" => "application/json",
+         "subprotocol" => "sse",
+         "op" => ["observeproperty", "unobserveproperty"]
+       }
+     ]}
+  end
+
+  defp mixed_forms(profile, "meter") do
+    base = %{
+      "href" => "mqtt://127.0.0.1:#{profile.mqtt_port}",
+      "contentType" => "application/json",
+      "mqv:filter" => "lab/#{profile.id}/power",
+      "mqv:qos" => 1
+    }
+
+    {"power", 0, 100_000,
+     [
+       Map.merge(base, %{"op" => "readproperty", "mqv:retain" => true}),
+       Map.put(base, "op", ["observeproperty", "unobserveproperty"])
+     ]}
+  end
+
+  defp mixed_forms(profile, "actuator"),
+    do: {"target", 5, 35, [form(profile, "HoldingRegister", 1, ["readproperty"])]}
 
   defp actions(profile, original, "actuator") do
     action =

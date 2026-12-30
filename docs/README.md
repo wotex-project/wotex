@@ -10,7 +10,7 @@ name into a claim of complete protocol support, interoperability or
 certification. Each protocol section states its current boundary and links to
 the package specification and completion plan.
 
-The [software-first plan](plans/software-first.md) orders seven planned
+The [software-first plan](plans/software-first.md) orders seven
 extensions across Lab, Matter, Streams, OPC UA, Thread and Zigbee.
 It lists the acceptance cases for each software milestone and reserves
 all physical-device work for the final milestone.

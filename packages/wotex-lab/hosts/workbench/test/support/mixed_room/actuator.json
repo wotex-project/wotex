@@ -1,0 +1,54 @@
+{
+  "@context": "https://www.w3.org/2022/wot/td/v1.1",
+  "id": "urn:wotex:lab:mixed:zone:actuator",
+  "title": "Zone · Actuator",
+  "properties": {
+    "target": {
+      "type": "number",
+      "unit": "Cel",
+      "minimum": 5,
+      "maximum": 35,
+      "readOnly": true,
+      "forms": [
+        {
+          "href": "modbus+tcp://127.0.0.1:5020/1/1?quantity=2",
+          "modv:entity": "HoldingRegister",
+          "modv:type": "xsd:float",
+          "op": [
+            "readproperty"
+          ]
+        }
+      ]
+    }
+  },
+  "actions": {
+    "setTarget": {
+      "input": {
+        "type": "number",
+        "unit": "Cel",
+        "minimum": 5,
+        "maximum": 35
+      },
+      "forms": [
+        {
+          "href": "modbus+tcp://127.0.0.1:5020/1/1?quantity=2",
+          "modv:entity": "HoldingRegister",
+          "modv:type": "xsd:float",
+          "op": [
+            "invokeaction"
+          ],
+          "modv:function": "writeMultipleHoldingRegisters"
+        }
+      ]
+    }
+  },
+  "events": {},
+  "security": [
+    "none"
+  ],
+  "securityDefinitions": {
+    "none": {
+      "scheme": "nosec"
+    }
+  }
+}

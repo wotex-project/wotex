@@ -1,6 +1,10 @@
 Code.require_file("../tools/documentation/browser_fixture_support.exs", __DIR__)
 Code.require_file("../../../test/support/child_environment.ex", __DIR__)
 Code.require_file("../../../test/support/modbus_simulator.ex", __DIR__)
+Code.require_file("../../../test/support/http_server.ex", __DIR__)
+Code.require_file("../../../test/support/mqtt_broker.ex", __DIR__)
+
+Code.require_file("support/mixed_room/peers.exs", __DIR__)
 
 grafana = if System.get_env("WOTEX_LAB_GRAFANA") == "1", do: [], else: [grafana: true]
 greptime = if System.get_env("WOTEX_LAB_GREPTIME") == "1", do: [], else: [greptime: true]

@@ -3,7 +3,7 @@
 Plan version: 1.45.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
-## Planned software extensions
+## Software extensions
 
 These additions use the existing work packages. Their acceptance is
 independent of prior source and archive results and of C15–C16 design
@@ -538,7 +538,7 @@ every environment or historical artifact has been requalified.
 | C13 | Backend-owned rooms, Things, experiments, metrics, pins, captures and evidence | The [Workbench checks](../provenance/workbench-validation-2026-12.md) record the browser matrix and bounded Orca journeys. Broader device and assistive-technology coverage remains separate. |
 | C14 | Documentation collections, API member projection, search, hosted reader and static export | Local archives passed on the earlier reader. Repeat the archive and full route comparisons with the updated navigation. |
 | C15–C16 | Earlier brand and Lab exports, recovered editable briefs, shared themes and linked local components | Check original artwork, file links, page states and native Play against the three private inputs named in the [design contract](brand-and-lab-design.md). Manual visual fine-tuning is deferred. |
-| WLB.13 and WLB.14 | Separate software peers, protected scrape listener and dashboard import exist | The combined room, external collector and rendered Grafana checks are planned. |
+| WLB.13 and WLB.14 | Separate software peers, protected scrape listener and dashboard import exist | The mixed room has host and Chromium checks. External collection and rendered Grafana verification are planned. |
 
 The Workbench additionally requires backend-owned Mix seed definitions,
 deterministic generated data checks and an empty initial browser with no

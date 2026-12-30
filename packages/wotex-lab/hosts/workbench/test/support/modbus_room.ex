@@ -11,14 +11,18 @@ defmodule WotexLabWorkbench.Test.ModbusRoom do
 
   @doc false
   @spec configure([map()]) :: :ok
-  def configure(profiles) do
+  def configure(profiles), do: configure_options(room_profiles: profiles)
+
+  @doc false
+  @spec configure_options(keyword()) :: :ok
+  def configure_options(overrides) do
     supervisor = WotexLabWorkbench.Supervisor
     {:ok, original} = :supervisor.get_childspec(supervisor, Sessions)
     {module, function, [options]} = original.start
 
     configured = %{
       original
-      | start: {module, function, [Keyword.put(options, :room_profiles, profiles)]}
+      | start: {module, function, [Keyword.merge(options, overrides)]}
     }
 
     replace(supervisor, configured)

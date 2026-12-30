@@ -1,6 +1,6 @@
 # Software first, devices last
 
-Plan version: 1.0.0. Updated: 2026-12-30. Status: planned.
+Plan version: 1.0.0. Updated: 2026-12-30. Status: in progress.
 
 Start with a room that a developer can operate on one machine. Use real
 protocol exchanges with disposable software peers throughout M1–M7. M8
