@@ -10,17 +10,15 @@ defmodule Wotex.Streams.LiveCamera do
   and close even after stopping. Reopening requires a new producer and epochs.
   """
 
-  alias Wotex.Streams.{Descriptor, Schema}
-  alias Wotex.Streams.LiveCamera.{Producer, Receiver}
+  alias Wotex.Streams.LiveCamera.{Producer, Profile, Receiver}
+  alias Wotex.Streams.Schema
 
   @schema Path.expand("../../../priv/schemas/live-camera.json", __DIR__)
   @vector Path.expand("../../../priv/vectors/live-camera.json", __DIR__)
   @external_resource @schema
   @external_resource @vector
-  @bytes File.read!(@schema)
-  @rules JSON.decode!(@bytes)
-  @id @rules["id"]
-  @sources ~w(live_camera/producer.ex live_camera/wire.ex live_camera/receiver.ex rtsp/message.ex rtp/packet.ex)
+  @sources ~w(live_camera/profile.ex live_camera/producer.ex live_camera/socket.ex live_camera/wire.ex
+              live_camera/receiver.ex rtsp/message.ex rtp/packet.ex)
   for source <- @sources do
     @external_resource Path.join(__DIR__, source)
   end
@@ -28,28 +26,9 @@ defmodule Wotex.Streams.LiveCamera do
   @implementation [
     File.read!(__ENV__.file) | Enum.map(@sources, &File.read!(Path.join(__DIR__, &1)))
   ]
-  ref = fn name, bytes ->
-    %{
-      "id" => if(name == "", do: @id, else: @id <> ":" <> name),
-      "version" => @rules["version"],
-      "sha256" => :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
-    }
-  end
-
-  @contracts ~w(parameter_schema security_contract timing_contract resource_contract lifecycle_contract)
-  @registration Map.take(@rules, ~w(directions operations roles))
-                |> Map.merge(Map.new(@contracts, &{&1, ref.(&1, @bytes)}))
-                |> Map.merge(%{
-                  "profile" => ref.("", @bytes),
-                  "implementation_ref" => ref.("implementation", @implementation),
-                  "vector_ref" => ref.("vectors", File.read!(@vector)),
-                  "format_contracts" => [ref.("h264", @bytes)]
-                })
-  @format hd(@registration["format_contracts"])
-  @profile_ref @registration["profile"]
-  @role hd(@registration["roles"])
-  @rate @rules["timing_contract"]["rate"]
-  @maximum @rules["resource_contract"]["max_payload_bytes"]
+  @contract Profile.build(File.read!(@schema), File.read!(@vector), @implementation)
+  @registration @contract.registration
+  @id @registration["profile"]["id"]
 
   @doc "Returns the exact registration, including the implementation and vector digests."
   @spec registration() :: Wotex.Streams.RTP.registration()
@@ -57,17 +36,14 @@ defmodule Wotex.Streams.LiveCamera do
 
   @doc "Returns the private guard identity of a validated descriptor and camera route."
   @spec basis(map(), map()) :: binary()
-  def basis(descriptor, route),
-    do: :crypto.hash(:sha256, :erlang.term_to_binary({descriptor, route}, [:deterministic]))
+  defdelegate basis(descriptor, route), to: Profile
 
   @doc "Admits an exact pinned receiver without opening a socket or starting a process."
   @spec install(term(), term(), term(), term()) :: {:ok, map()} | {:error, Wotex.Streams.error()}
   def install(pin, descriptor, limits, route) do
-    with :ok <- check_pin(pin),
-         {:ok, descriptor} <- Descriptor.new(descriptor, limits),
-         :ok <- track(descriptor),
+    with {:ok, profile} <- Profile.admit(@contract, pin, descriptor, limits),
          {:ok, _} <- endpoint(route) do
-      {:ok, %{binding: {Receiver, {pin, route}}, profile: profile(descriptor)}}
+      {:ok, %{binding: {Receiver, {pin, route}}, profile: profile}}
     end
   end
 
@@ -85,32 +61,25 @@ defmodule Wotex.Streams.LiveCamera do
   @doc false
   @spec check(map()) :: :ok | {:error, map()}
   def check(%{binding: {Receiver, {pin, route}}} = o) do
-    with {:ok, installed} <- install(pin, o.descriptor, o.limits, route),
-         true <- installed.profile === o.profile,
-         true <- o.basis === basis(o.descriptor, route),
-         true <- o.producer not in [o.owner, o.receiver] do
-      :ok
-    else
-      false -> Schema.error("stale_basis")
-      error -> error
-    end
+    Profile.check(o, route, install(pin, o.descriptor, o.limits, route))
   end
 
-  def check(%{binding: {Receiver, _}}), do: Schema.error("unsupported_profile")
   def check(%{descriptor: %{"profile" => %{"id" => @id}}}), do: Schema.error("unsupported_profile")
-  def check(_), do: :ok
+  def check(other), do: Wotex.Streams.SecureCamera.check(other)
 
   @doc false
   @spec attach(map()) :: {:ok, map()} | {:error, map()}
-  def attach(%{binding: {Receiver, {_, route}}} = o) do
+  def attach(%{binding: {Receiver, {_, route}}} = o), do: bind(o, route)
+  def attach(%{binding: {Receiver, {:secure, _, route}}} = o), do: bind(o, route)
+  def attach(o), do: {:ok, o}
+
+  defp bind(o, route) do
     token = make_ref()
 
     with :ok <- Producer.bind(o, route, token) do
       {:ok, %{o | binding: {Receiver, {o.producer, token, route}}}}
     end
   end
-
-  def attach(o), do: {:ok, o}
 
   @doc false
   @spec endpoint(term()) :: {:ok, 1..65_535} | {:error, Wotex.Streams.error()}
@@ -134,31 +103,4 @@ defmodule Wotex.Streams.LiveCamera do
 
   def endpoint(_), do: Schema.error("invalid_input")
   defp segment?(s), do: Regex.match?(~r/\A[A-Za-z0-9][A-Za-z0-9._~=-]{0,63}\z/, s)
-
-  defp profile(d) do
-    %{descriptor: d, operations: @registration["operations"] -- ["renew"], flags: ["discontinuity"]}
-  end
-
-  defp check_pin(pin) when pin === @registration, do: :ok
-  defp check_pin(%{"profile" => %{"id" => @id}}), do: Schema.error("stale_basis")
-  defp check_pin(_), do: Schema.error("unsupported_profile")
-
-  defp track(%{"profile" => ref}) when ref !== @profile_ref,
-    do: Schema.error("unsupported_profile")
-
-  defp track(%{
-         "direction" => "receive",
-         "requires" => [],
-         "tracks" => [
-           %{
-             "role" => @role,
-             "format_ref" => @format,
-             "maximum_frame_bytes" => @maximum,
-             "clock" => %{"rate_n" => @rate, "rate_d" => 1}
-           }
-         ]
-       }),
-       do: :ok
-
-  defp track(_), do: Schema.error("unsupported_format")
 end

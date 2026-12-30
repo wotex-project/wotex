@@ -6,15 +6,17 @@ A camera or sensor can send faster than your program can work. This package hand
 frame at a time, waits until you are done with it, and counts what was lost. It stops when
 your permission ends or a process disappears.
 
-The live camera profile connects only to a loopback simulator after an authorized open.
-For the other profiles your application owns the connection. The library never plays,
-records or decodes media.
+The two camera profiles connect only after an authorized open. Use the cleartext
+profile on loopback or the separately pinned TLS profile for an approved server.
+Your application owns connections for the other profiles. The library never
+plays, records or decodes media.
 
 ## What it can read
 
 | Source | Module | Tested with |
 | --- | --- | --- |
 | Loopback RTSP camera | `Wotex.Streams.LiveCamera` | One H.264 single-NAL track over interleaved TCP at 90 kHz |
+| RTSP over TLS 1.3 | `Wotex.Streams.SecureCamera` | One interleaved H.264 track with single units, aggregates and fragments |
 | Recorded RTP packets, not encrypted | `Wotex.Streams.RTP` | Payload type 96 at 48 kHz |
 | Binary messages on a WebRTC data channel | `Wotex.Streams.WebRTC` | Firefox ESR 153.9.0 and aiortc 1.14.0 |
 | A Sendspin audio player stream | `Wotex.Streams.Sendspin` | aiosendspin 10.0.2 |
@@ -77,6 +79,47 @@ promptly. Withheld credit ends reception after one second. Send `stop` after the
 last release for a confirmed TEARDOWN, then `close` for local cleanup. On failure,
 retire both children and use fresh identities for any new session. There is no
 automatic retry. A session lasts at most ten seconds.
+
+## Receive a protected camera stream
+
+Use the same ownership and session steps as the loopback example. Replace
+each call to `LiveCamera` with its `SecureCamera` equivalent, including
+the registration, installation and basis. Keep both the producer and the
+Session private. Bind a single receive track from that registration at
+90,000 ticks per second with a maximum frame size of 1,488 bytes.
+
+Pass the configured route to the owner. For example, given the approved
+anchor, leaf digest and a zero-argument credential resolver, use
+
+```elixir
+camera_route = fn ca_der, leaf_sha256, resolve ->
+  %{
+    "uri" => "rtsps://192.0.2.1:8322/video",
+    "track" => "trackID=0",
+    "offer" => "avp",
+    "ca_der" => ca_der,
+    "certificate_sha256" => leaf_sha256,
+    "credentials" => resolve
+  }
+end
+```
+
+The IP must match a certificate subject alternative name. Pin the leaf
+as 64 lowercase hexadecimal characters. The producer calls `resolve`
+after certificate verification for each authorized request. Return
+`{:ok, username, password}` for that request only. Keep the route,
+credentials and callbacks out of logs.
+
+Select `"avp"` for an AVP description. Use `"tls-interleaved"` only
+when the approved server also offers separate secure media and explicitly
+accepts all media inside the same authenticated TLS connection. Both
+options require TLS for every byte. Neither provides SRTP.
+
+Release each token promptly. A frame carries one RTP payload. A payload
+can hold several NAL units or a fragment of one. Use the sequence and
+timing observations for loss and ordering. Never infer a picture or a
+trusted capture time from them. Recheck the source after a lost reply.
+Close locally and start a fresh session for any new attempt.
 
 ## Read recorded RTP packets
 
@@ -279,6 +322,7 @@ mix pkg wotex-streams check --no-retry
 | Read | For |
 | --- | --- |
 | [Sessions and values](../../docs/packages/wotex-streams/specs/WST.01-stream-values-and-lifecycle.md) | Every rule for sessions, frames and commands |
+| [Loopback camera](../../docs/packages/wotex-streams/specs/WST.03-live-camera.md) · [Protected camera](../../docs/packages/wotex-streams/specs/WST.04-protected-camera.md) | Session limits, packet forms and [optional simulator](https://github.com/wotex-project/wotex/blob/main/packages/wotex-streams/bin/support/camera.md) |
 | [Supported sources](../../docs/packages/wotex-streams/specs/WST.02-protocol-profile-allocation.md) | What each source must do |
 | [WebRTC](../../docs/packages/wotex-streams/specs/data-channel-v1.md) · [Sendspin](../../docs/packages/wotex-streams/specs/sendspin-player-v1.md) · [RTSP](../../docs/packages/wotex-streams/specs/rtsp-control-v1.md) | Exact versions and checks |
 

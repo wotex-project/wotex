@@ -147,9 +147,16 @@ defmodule Wotex.Streams.LiveCamera.Wire do
   defp number(_, _), do: error()
 
   @doc false
-  @spec packet(binary()) :: :more | {:ok, :rtp | :rtcp, binary(), binary()} | {:error, map()}
-  def packet(<<36, channel, size::16, rest::binary>>)
-      when (channel == 0 and size in 13..1200) or (channel == 1 and size in 1..1200) do
+  @spec packet(binary()) ::
+          :more | {:ok, :rtp | :rtcp, nonempty_binary(), binary()} | {:error, Wotex.Streams.error()}
+  def packet(bytes), do: packet(bytes, 1200)
+
+  @doc false
+  @spec packet(binary(), 1200 | 1500) ::
+          :more | {:ok, :rtp | :rtcp, nonempty_binary(), binary()} | {:error, Wotex.Streams.error()}
+  def packet(<<36, channel, size::16, rest::binary>>, max)
+      when (channel == 0 and size >= 13 and size <= max) or
+             (channel == 1 and size >= 1 and size <= max) do
     case rest do
       <<value::binary-size(^size), tail::binary>> ->
         {:ok, if(channel == 0, do: :rtp, else: :rtcp), value, tail}
@@ -159,13 +166,13 @@ defmodule Wotex.Streams.LiveCamera.Wire do
     end
   end
 
-  def packet(<<>>), do: :more
-  def packet(<<36>>), do: :more
+  def packet(<<>>, _), do: :more
+  def packet(<<36>>, _), do: :more
 
-  def packet(<<36, channel, rest::binary>>) when channel in [0, 1] and byte_size(rest) < 2,
+  def packet(<<36, channel, rest::binary>>, _) when channel in [0, 1] and byte_size(rest) < 2,
     do: :more
 
-  def packet(_), do: error()
+  def packet(_, _), do: error()
 
   defp error, do: Schema.error("protocol_error")
 end

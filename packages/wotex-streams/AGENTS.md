@@ -43,5 +43,7 @@ type changed.
 
 Before changing a public function, list its callers with
 `mix refs Wotex.Streams fun` and the tests to run with
-`mix impact Wotex.Streams fun`. This package has no native build, software
-profile or container lane.
+`mix impact Wotex.Streams fun`. This package has no native build. The
+[optional camera comparison](bin/support/camera.md) uses Docker with
+two pinned images. Run it explicitly after preparing the images. Ordinary
+checks use a private TLS peer and need no container runtime.

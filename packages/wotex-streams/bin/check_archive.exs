@@ -1,7 +1,9 @@
+Code.require_file("support/camera_containers.exs", __DIR__)
+
 defmodule Wotex.Streams.Check.Archive do
   @moduledoc """
   Builds a package archive or reads an explicitly pinned archive and exercises it
-  through six isolated Mix consumers with no live source path dependency.
+  through seven isolated Mix consumers with no live source path dependency.
   """
 
   @prefix "wotex-streams-archive."
@@ -16,7 +18,13 @@ defmodule Wotex.Streams.Check.Archive do
     File.mkdir!(workspace)
 
     try do
-      bytes = read_archive!(System.argv(), workspace)
+      {camera?, arguments} =
+        case System.argv() do
+          ["--camera" | rest] -> {true, rest}
+          rest -> {false, rest}
+        end
+
+      bytes = read_archive!(arguments, workspace)
       members = inspect_archive!(bytes)
       extracted = Path.join(workspace, "extracted")
 
@@ -32,6 +40,7 @@ defmodule Wotex.Streams.Check.Archive do
             {"waveform", 6},
             {"rtsp", 6},
             {"live_camera", 14},
+            {"secure_camera", 17},
             {"webrtc", 7},
             {"sendspin", 7}
           ] do
@@ -49,6 +58,14 @@ defmodule Wotex.Streams.Check.Archive do
 
         unless File.read!(Path.join(consumer, "suite-count")) == Integer.to_string(count),
           do: raise("incomplete #{name} consumer suite")
+
+        if camera? and name == "secure_camera" do
+          Wotex.Streams.Check.CameraContainers.run!(
+            consumer,
+            extracted,
+            identities(name, extracted)
+          )
+        end
 
         IO.puts("#{name} consumer sha256=#{digest("test/support/#{name}_consumer.exs")}")
       end
@@ -147,7 +164,8 @@ defmodule Wotex.Streams.Check.Archive do
 
   defp identities("live_camera", extracted) do
     files =
-      ~w(live_camera.ex live_camera/producer.ex live_camera/wire.ex live_camera/receiver.ex rtsp/message.ex rtp/packet.ex)
+      ~w(live_camera.ex live_camera/profile.ex live_camera/producer.ex live_camera/socket.ex
+         live_camera/wire.ex live_camera/receiver.ex rtsp/message.ex rtp/packet.ex)
 
     implementation = Enum.map(files, &File.read!(Path.join([extracted, "lib/wotex/streams", &1])))
 
@@ -156,6 +174,22 @@ defmodule Wotex.Streams.Check.Archive do
       "peer" => digest("test/support/live_camera.exs"),
       "schema" => digest(Path.join(extracted, "priv/schemas/live-camera.json")),
       "vectors" => digest(Path.join(extracted, "priv/vectors/live-camera.json"))
+    }
+  end
+
+  defp identities("secure_camera", extracted) do
+    files = ~w(secure_camera.ex live_camera/profile.ex secure_camera/route.ex secure_camera/tls.ex
+               secure_camera/wire.ex secure_camera/presentation.ex secure_camera/media.ex
+               live_camera.ex live_camera/producer.ex live_camera/socket.ex live_camera/wire.ex
+               live_camera/receiver.ex)
+    implementation = Enum.map(files, &File.read!(Path.join([extracted, "lib/wotex/streams", &1])))
+
+    %{
+      "implementation" => sha256(implementation),
+      "peer" => digest("test/support/secure_camera.exs"),
+      "client" => digest("test/support/secure_camera_client.exs"),
+      "schema" => digest(Path.join(extracted, "priv/schemas/secure-camera.json")),
+      "vectors" => digest(Path.join(extracted, "priv/vectors/secure-camera.json"))
     }
   end
 
@@ -246,6 +280,16 @@ defmodule Wotex.Streams.Check.Archive do
       File.mkdir!(Path.join(consumer, "support"))
       File.cp!("test/support/live_camera.exs", Path.join(consumer, "support/live_camera.exs"))
       IO.puts("loopback camera sha256=#{pins["peer"]}")
+    end
+
+    if name == "secure_camera" do
+      File.mkdir!(Path.join(consumer, "support"))
+
+      for input <- ~w(secure_camera.exs secure_camera_client.exs) do
+        File.cp!("test/support/#{input}", Path.join(consumer, "support/#{input}"))
+      end
+
+      IO.puts("TLS camera peer sha256=#{pins["peer"]} client sha256=#{pins["client"]}")
     end
 
     if name == "rtsp" do

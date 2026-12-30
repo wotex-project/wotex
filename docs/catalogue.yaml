@@ -476,8 +476,8 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-streams/specs/WST.03-live-camera.md"
       - id: "WST.04"
-        version: "0.1.0"
-        implementation_status: "planned"
+        version: "0.1.1"
+        implementation_status: "implemented"
         path: "docs/packages/wotex-streams/specs/WST.04-protected-camera.md"
   wotex-thread:
     app: "wotex_thread"

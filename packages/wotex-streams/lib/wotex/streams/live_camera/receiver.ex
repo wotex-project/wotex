@@ -4,6 +4,7 @@ defmodule Wotex.Streams.LiveCamera.Receiver do
 
   alias Wotex.Streams.{Authority, Binding, Delivery, Ledger, Schema, Worker}
   alias Wotex.Streams.RTP.Packet
+  alias Wotex.Streams.SecureCamera.{Media, Route}
 
   @peer <<0::128>>
   @max 18_446_744_073_709_551_615
@@ -14,7 +15,7 @@ defmodule Wotex.Streams.LiveCamera.Receiver do
      %{
        producer: producer,
        camera_token: token,
-       source: Map.put(route, "peer", @peer),
+       source: source(route),
        sequence: nil,
        ticks: nil,
        report: nil,
@@ -22,9 +23,16 @@ defmodule Wotex.Streams.LiveCamera.Receiver do
      }}
   end
 
+  defp source(%Route{}), do: %{"peer" => @peer, "protected" => true, "ssrc" => nil}
+  defp source(route), do: Map.put(route, "peer", @peer)
+
   @impl Binding
   def open(handle, _, context) do
-    with :ok <- request(handle, "open", context), do: {:ok, handle}
+    case request(handle, "open", context) do
+      :ok -> {:ok, handle}
+      {:ok, ssrc} -> {:ok, put_in(handle, [:source, "ssrc"], ssrc)}
+      error -> error
+    end
   end
 
   @impl Binding
@@ -57,7 +65,8 @@ defmodule Wotex.Streams.LiveCamera.Receiver do
   @spec credit(map(), :ack | :release) :: :ok
   def credit(%{handle: %{camera_token: token, producer: pid}} = state, reason) do
     limits = state.options.limits
-    maximum = min(19_008, min(limits["max_stream_queue_bytes"], limits["max_total_queue_bytes"]))
+    cap = if state.handle.source["protected"], do: 23_808, else: 19_008
+    maximum = min(cap, min(limits["max_stream_queue_bytes"], limits["max_total_queue_bytes"]))
 
     free =
       if map_size(state.pending) < min(16, limits["max_pending_events"]),
@@ -86,6 +95,9 @@ defmodule Wotex.Streams.LiveCamera.Receiver do
 
   def receive_item(state, _), do: {:ok, state}
 
+  defp deliver(%{handle: %{source: %{"protected" => true}}} = state, :rtcp, bytes, receipt, _),
+    do: Media.report(state, bytes, receipt)
+
   defp deliver(state, :rtcp, bytes, receipt, _) do
     [stream] = state.status["streams"]
     packet = {:packet, :rtcp, bytes, @peer, stream["stream_epoch"], receipt}
@@ -107,8 +119,8 @@ defmodule Wotex.Streams.LiveCamera.Receiver do
     at = String.to_integer(receipt["monotonic_us"])
     [stream] = state.status["streams"]
 
-    with true <- ssrc == h.source["ssrc"] and (first == nil or first == {seq, ticks}),
-         <<0::1, _::2, nal::5, _::binary>> when nal in 1..23 <- payload,
+    with true <- ssrc == h.source["ssrc"] and baseline?(h.source, first, seq, ticks),
+         true <- allowed_payload?(h.source, payload),
          true <- at <= state.time and (h.last == nil or at >= h.last),
          {:ok, sequence, step} <- extend(seq, h.sequence, 65_536, 3000),
          {:ok, timestamp, _} <- extend(ticks, h.ticks, 4_294_967_296, 900_000) do
@@ -142,6 +154,21 @@ defmodule Wotex.Streams.LiveCamera.Receiver do
   end
 
   defp deliver(_, _, _, _, _), do: Schema.error("protocol_error")
+
+  defp baseline?(_, nil, _, _), do: true
+
+  # RFC 2326 `12.33 maps rtptime to the range origin. The first
+  # sequence is exact but its packet can have a different timestamp.
+  defp baseline?(%{"protected" => true}, {seq, origin}, seq, ticks) do
+    distance = abs(origin - ticks)
+    min(distance, 4_294_967_296 - distance) <= 900_000
+  end
+
+  defp baseline?(_, first, seq, ticks), do: first == {seq, ticks}
+
+  defp allowed_payload?(%{"protected" => true}, bytes), do: Media.payload?(bytes)
+  defp allowed_payload?(_, <<0::1, _::2, nal::5, _::binary>>) when nal in 1..23, do: true
+  defp allowed_payload?(_, _), do: false
 
   defp current(%{at: at} = report, now) when now - at < 5_000_000, do: report
   defp current(_, _), do: nil

@@ -1,6 +1,6 @@
 # Protocol-stream completion contract
 
-Version: 0.6.0. Updated: 2026-12-30. Status: accepted target.
+Version: 0.6.1. Updated: 2026-12-30. Status: accepted target.
 The [local session](../provenance/local-lifecycle-2026-12.md) is implemented.
 The [package catalogue](../specs/catalogue.yaml) records the separate protocol scopes.
 
@@ -16,14 +16,14 @@ Reserve physical cameras and deployed networks for M8.
 
 ### Authenticated software peer
 
-Keep [WST.04](../specs/WST.04-protected-camera.md) independent of
-the loopback registration. Freeze the private route, trust and custody
-contract before implementing the wire grammar. Verify refusal and
-grant loss before adding the independent publisher. Then check packet
+[WST.04](../specs/WST.04-protected-camera.md) provides a separate
+registration for a private route with explicit trust and credential
+custody. Verify refusal and grant loss. Then check packet
 representations, ordering, reports, credit and termination at the public
 boundary. Repeat with the extracted package and compare with a
 separate test-pattern publisher and server, pinned by version and
 digest. Keep the software experiment optional for ordinary deploys.
+Use the [container runbook](https://github.com/wotex-project/wotex/blob/main/packages/wotex-streams/bin/support/camera.md).
 Reserve physical sessions for M8.
 
 ## Existing stream profiles

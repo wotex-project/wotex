@@ -28,8 +28,16 @@ says which parts are implemented.
   and bind the exact descriptor and route with `LiveCamera.basis/2`.
 - Supervise a fresh temporary producer and session for each play. Open before starting.
   Release each frame token once. Stop only after all releases and always close locally.
-- Treat H.264 payloads as individual NAL units. Neither marker bits nor RTCP give
-  verified pictures or a trusted wall clock.
+- For a verified TLS 1.3 connection, pin `SecureCamera.registration/0` separately.
+  Use its descriptor, maximum of 1,488 bytes and `SecureCamera.basis/2`. Supply
+  a private IPv4 route, its matching trust anchor and leaf pin, an explicit
+  offer and a credential resolver. Resolve only in response to an authorized
+  producer request. Protect the owner, callbacks and route from disclosure.
+- Keep media interleaved in the verified connection. Neither offer provides SRTP.
+  Never fall back to a different route or offer after failure.
+- Each frame holds one RTP payload. Loopback carries individual H.264 NAL
+  units. The protected profile also permits STAP-A aggregates and FU-A
+  fragments. Neither marker bits nor RTCP give verified pictures or a trusted clock.
 
 ## RTP
 
