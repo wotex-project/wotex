@@ -121,12 +121,7 @@ defmodule Wotex.Matter.BridgeConnectionObservationTest do
   test "64 unacknowledged observations retain credit until explicit joined close", context do
     connection = start(context, "")
 
-    tags =
-      for _ <- 1..64 do
-        tag = make_ref()
-        send(connection, {:"$gen_call", {self(), tag}, {:observe, @observation, 1500}})
-        tag
-      end
+    tags = fill_observation_credit(connection, context.directory)
 
     assert {:error, %Error{code: :busy}} = Connection.observe(connection, @observation, 1500)
     assert {:ok, %{observations: 64, pending: 0}} = Connection.status(connection)
@@ -184,12 +179,7 @@ defmodule Wotex.Matter.BridgeConnectionObservationTest do
         worker
       end
 
-    tags =
-      for _ <- 1..64 do
-        tag = make_ref()
-        send(connection, {:"$gen_call", {self(), tag}, {:observe, @observation, 1500}})
-        tag
-      end
+    tags = fill_observation_credit(connection, context.directory)
 
     assert {:error, %Error{code: :busy}} = Connection.observe(connection, @observation, 1500)
     assert {:ok, %{observations: 64, pending: 16}} = Connection.status(connection)
@@ -202,6 +192,24 @@ defmodule Wotex.Matter.BridgeConnectionObservationTest do
 
     assert Enum.all?(workers, &(not Process.alive?(&1)))
     refute Enum.any?(BridgeProcessFixture.input(context.directory), &(&1["type"] == "result"))
+  end
+
+  # The fixture consumes frames but withholds all receipts. Bound each burst
+  # below the Port's busy threshold so the test fills protocol credit without
+  # depending on the host's pipe capacity or the peer's scheduling.
+  defp fill_observation_credit(connection, directory) do
+    for id <- 1..64 do
+      tag = make_ref()
+      send(connection, {:"$gen_call", {self(), tag}, {:observe, @observation, 1500}})
+
+      if rem(id, 8) == 0 do
+        expected = Integer.to_string(id)
+        frames = wait_input(directory, id)
+        assert %{"type" => "observation", "id" => ^expected} = List.last(frames)
+      end
+
+      tag
+    end
   end
 
   test "missing receipt times out and closes the generation with one pending reply", context do
