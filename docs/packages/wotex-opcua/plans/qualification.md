@@ -33,6 +33,21 @@ digest-checked SDK patches, compile the C helper and same-stack peer, build the
 independent Rust peer from its exact lock offline after the allowed fetch, and
 write `software-build.json`.
 
+### OpenSSL release constraint
+
+The [source contract](../specs/WOP.07-native-executable.md) pins OpenSSL
+3.5.10 and rejects prerelease headers. [CVE-2026-72896](https://osv.dev/vulnerability/CVE-2026-72896)
+affects the pinned source. A passing Method, Event or installed consumer
+test cannot clear this audit. The [upstream advisory](https://openssl-library.org/news/secadv/20261229.txt)
+recommends 3.5.11 and schedules the release for 26 January 2027.
+
+When a fixed release is available, verify its tag, commit and archive
+digest. Update the source manifest, both artifact descriptors, source
+directory, CMake and C version checks, their tests and the specification
+pins together. Rebuild in a fresh workspace and repeat all nine checks
+below. Keep the existing audit policy and preserve earlier receipts with
+their original inputs.
+
 ## Run
 
 ```console
