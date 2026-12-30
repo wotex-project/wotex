@@ -107,7 +107,7 @@ defmodule Wotex.Zigbee.QualificationTest do
     assert {1, %{"cases" => rows}} = Evidence.verdict(context)
     assert Enum.all?(rows, &(&1["status"] == "not_run"))
 
-    for {checks, ordinal} <- Enum.with_index([2, 2, 1, "mains", "sleepy", 5, 13], 1) do
+    for {checks, ordinal} <- Enum.with_index([2, 2, 1, "mains", "sleepy", 6, 13], 1) do
       data = example(plan, checks)
       record = Evidence.record(context, ordinal, 100, data, "released")
       assert Evidence.retain!(context, record, data)

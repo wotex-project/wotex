@@ -224,6 +224,10 @@ def run(master, scenario):
         second = frame(b"\x45\x85", bytes.fromhex("78 56 84 78 56 00"))
         noise = bytes.fromhex("00 01 02 fe 00 45 85 00")
         emit(master, noise + first + second + first + frame(b"\x65\x05", b"\x00"))
+    elif scenario == "abrupt_exit":
+        # Exit while the command is pending, bypassing normal peer teardown.
+        expect(sys.stdin.fileno(), b"+")
+        os._exit(17)
     elif scenario == "disconnect":
         expect(sys.stdin.fileno(), b"+")
         print("hangup")

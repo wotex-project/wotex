@@ -3,7 +3,7 @@ defmodule Wotex.Zigbee.Check.Qualification.Evidence do
 
   alias Wotex.Zigbee.Check.Qualification.Contract, as: C
 
-  @checks %{"negotiate" => 2, "interview" => 2, "reset" => 1, "loss" => 5, "offline" => 13}
+  @checks %{"negotiate" => 2, "interview" => 2, "reset" => 1, "loss" => 6, "offline" => 13}
   @sequence ~w(outside outside unrelated reports reports repeated reports reports)
 
   @spec record(map(), pos_integer(), integer(), map(), String.t()) :: map()

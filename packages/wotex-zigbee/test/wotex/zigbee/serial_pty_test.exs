@@ -398,6 +398,19 @@ defmodule Wotex.Zigbee.SerialPtyTest do
   end
 
   @tag qualification: "loss"
+  test "abrupt coordinator exit interrupts an admitted request and retires the handle" do
+    peer = peer("abrupt_exit")
+    {handle, monitors} = open(peer)
+    work = pending_request(peer, handle)
+    assert Port.command(peer, "+")
+    assert_receive {^peer, {:exit_status, 17}}, 3_000
+    assert {:error, %Error{kind: :coordinator_lost}} = Task.await(work)
+    assert_released(monitors)
+    assert_lost(handle)
+    refute_received {:opening, _, _}
+  end
+
+  @tag qualification: "loss"
   test "abrupt owner death also releases the private UART and slave" do
     peer = peer("owner_exit")
     {handle, monitors} = open(peer)
@@ -631,7 +644,10 @@ defmodule Wotex.Zigbee.SerialPtyTest do
   defp released(peer, monitors, notice \\ "released") do
     expect_line(peer, notice)
     assert_receive {^peer, {:exit_status, 0}}, 3_000
+    assert_released(monitors)
+  end
 
+  defp assert_released(monitors) do
     for {pid, {ref, allowed}} <- monitors do
       assert_receive {:DOWN, ^ref, :process, ^pid, reason}, 3_000
       assert reason in allowed
