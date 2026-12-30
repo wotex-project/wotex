@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.52.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.52.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -21,11 +21,11 @@ for M8.
 
 ## Named header credentials
 
-Version 1.52.0 extends WLB-C04 with [WLB04-T1–T3](../specs/WLB.04-runtime-and-network-adapters.md#https-header-api-keys).
-Also require [WLB04-T4](../specs/WLB.04-runtime-and-network-adapters.md#sse-owner-lifetime).
-Test owner cleanup during and after a handshake before adding more
-credential-bearing streams. Check scheme selection and lookup first. Then add finite and streaming
-HTTP support with the same destination, header and redaction rules.
+Version 1.52.1 delivers WLB-C04 with [WLB04-T1–T3](../specs/WLB.04-runtime-and-network-adapters.md#https-header-api-keys).
+It also covers [WLB04-T4](../specs/WLB.04-runtime-and-network-adapters.md#sse-owner-lifetime).
+Test owner cleanup during and after a handshake. Check scheme selection
+and lookup before testing the destination, header and redaction rules
+on finite exchanges and streams.
 Use a real TLS listener and separate audiences. Test a read, a rejected
 handshake, an Event, loss, re-resolution and owner cleanup. Verify that
 the base install needs no HTTP adapter. Compare short and maximum fields
@@ -597,7 +597,7 @@ every environment or historical artifact has been requalified.
 
 | Scope | Built | Remaining acceptance |
 | --- | --- | --- |
-| C01–C06, C09 | Isolated Lab instances, runner, numerical lanes, Runtime/transport adapters, stores, smart-room decision flow and optional formal verification | See the catalogue for the verified cohort. C04 needs the new header and owner tests. |
+| C01–C06, C09 | Isolated Lab instances, runner, numerical lanes, Runtime/transport adapters, stores, smart-room decision flow and optional formal verification | See the catalogue for the verified cohort. Use the [transport lane](../test-lanes.md#https-keys-and-sse-receivers) for C04. |
 | Software devices / C04 | HTTP/SSE thermostat, MQTT energy meter and independent Testcontainers Modbus controller; typed reads, writes, Action, bounds, reconnect/reset, exceptions, isolation and cleanup | The independent controller also backs the selectable WLB.11 Modbus room profile. It models register behavior rather than a thermal plant. Physical hardware is outside the default baseline. |
 | C07, C08, C10–C12 | Evidence/containment, cookbooks/graph, artifact builders, compatibility inputs, metrics/history and optional investigations | Catalogue evidence remains partial; historical manifests do not establish new source/artifact or hosted adoption. Release/API decisions remain with the maintainer. |
 | C13 | Backend-owned rooms, Things, experiments, metrics, pins, captures and evidence | The [Workbench checks](../provenance/workbench-validation-2026-12.md) record the browser matrix and bounded Orca journeys. Broader device and assistive-technology coverage remains separate. |

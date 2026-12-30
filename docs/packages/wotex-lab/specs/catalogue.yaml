@@ -94,9 +94,9 @@ specifications:
       - "test/wotex/lab/wlb03_evidence_manifest_test.exs"
     compatibility_classification: Documentation aligns the unchanged numerical seam with owning WNX.01 1.2.0. Room experiment 2.0.0 fixes future-input identity and replaces raw native-resource terms with Nx-serialized parameters; prior artifacts must be regenerated. All six required local lanes now have a fixed-seed content-bound evidence record. Optional profiles and inert outputs remain; artifact adoption is separate.
   - id: WLB.04
-    version: "1.5.0"
+    version: "1.5.1"
     path: docs/specs/WLB.04-runtime-and-network-adapters.md
-    implementation_status: partial
+    implementation_status: implemented
     evidence_status: partial
     adoption_status: reference_available
     evidence_manifest: priv/provenance/WLB.04-evidence.json
@@ -124,6 +124,7 @@ specifications:
       - "Wotex.Lab.Adapters.Runtime.NoSec"
       - "Wotex.Lab.Adapters.Runtime.StaticRef"
       - "Wotex.Lab.Reference.Thing"
+      - "Wotex.Lab.Adapters.HTTP.HeaderKey"
       - "Wotex.Lab.Adapters.HTTP.ReqClient"
       - "Wotex.Lab.Adapters.HTTP.SSE.Session"
       - "Wotex.Lab.Adapters.HTTP.SSE.Parser"
@@ -135,6 +136,7 @@ specifications:
       - "test/wotex/lab/loopback_test.exs"
       - "test/wotex/lab/http_test.exs"
       - "test/wotex/lab/http_destination_test.exs"
+      - "test/wotex/lab/http_header_key_test.exs"
       - "test/wotex/lab/sse_session_test.exs"
       - "test/wotex/lab/sse_parser_test.exs"
       - "test/wotex/lab/mqtt_test.exs"
@@ -142,7 +144,7 @@ specifications:
       - "test/wotex/lab/mqtt_sample_admission_test.exs"
       - "test/wotex/lab/modbus_simulator_test.exs"
       - "test/wotex/lab/evidence_manifest_test.exs"
-    compatibility_classification: Version 1.5.0 specifies an optional HTTPS header key provider and owner monitoring for pending and open streams. Existing local and hosted HTTP, MQTT and independent Modbus simulator configurations remain usable. T1–T4 need new evidence. Artifact adoption is separate.
+    compatibility_classification: Version 1.5.1 provides an optional HTTPS header key provider with an 8192-byte Form href limit and owner monitoring for pending and open streams. Existing local and hosted HTTP, MQTT and independent Modbus simulator configurations remain usable. T1–T4 use disposable listeners. Artifact adoption is separate.
   - id: WLB.05
     version: "1.6.0"
     path: docs/specs/WLB.05-directory-continuum-and-smart-room.md

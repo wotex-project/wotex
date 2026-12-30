@@ -5,8 +5,9 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     @moduledoc """
     A process that receives one stream of events.
 
-    `open/4` starts it, linked to the subscription, and waits for the first answer. After that, each event goes to the
-    subscription.
+    `open/4` starts a process linked to the caller. The receiver may be a
+    separate process. If it exits, the connection closes even while the
+    server is still preparing its first answer.
 
     If the server stops or sends something wrong, the process ends, and the subscription reports `:transport_down`. It does not
     connect again: your supervisor decides that, and then the password is asked for again. The process does not keep it.
@@ -19,7 +20,18 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     @spec open(keyword(), pid(), keyword(), timeout()) ::
             {:ok, pid(), non_neg_integer(), [{String.t(), String.t()}]} | {:error, term()}
     def open(request_options, owner, parser_options, timeout) when is_pid(owner) do
+      if node(owner) == node() and not Process.alive?(owner) do
+        {:error, :owner_down}
+      else
+        start(request_options, owner, parser_options, timeout)
+      end
+    end
+
+    # Req can block waiting for the first response. The caller covers this
+    # interval while the session's own monitor covers all subsequent reads.
+    defp start(request_options, owner, parser_options, timeout) do
       parent = self()
+      receiver = Process.monitor(owner)
       session = spawn_link(fn -> connect(parent, owner, request_options, parser_options) end)
       monitor = Process.monitor(session)
 
@@ -27,18 +39,20 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
         receive do
           {:sse_handshake, ^session, {:ok, status, headers}} -> {:ok, session, status, headers}
           {:sse_handshake, ^session, {:error, reason}} -> {:error, reason}
+          {:DOWN, ^receiver, :process, ^owner, _} -> give_up(session, monitor, :owner_down)
           {:DOWN, ^monitor, :process, ^session, _} -> {:error, :connect_failed}
         after
-          timeout -> give_up(session, monitor)
+          timeout -> give_up(session, monitor, :timeout)
         end
 
+      Process.demonitor(receiver, [:flush])
       Process.demonitor(monitor, [:flush])
       result
     end
 
     # The answer can arrive just before the session is stopped. It must not stay in the
     # mailbox of the caller.
-    defp give_up(session, monitor) do
+    defp give_up(session, monitor, reason) do
       Process.unlink(session)
       Process.exit(session, :kill)
 
@@ -52,7 +66,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
         0 -> :ok
       end
 
-      {:error, :timeout}
+      {:error, reason}
     end
 
     @doc "Stops receiving and ends the session. A session that has ended already is no error."
@@ -73,21 +87,26 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     end
 
     defp connect(parent, owner, request_options, parser_options) do
+      recipient = {owner, Process.monitor(owner)}
+      {private, parser_options} = Keyword.pop(parser_options, :private_header)
+
       case Req.request(Keyword.put(request_options, :into, :self)) do
         {:ok,
          %Req.Response{status: status, headers: headers, body: %Req.Response.Async{}} =
              response} ->
-          send(parent, {:sse_handshake, self(), {:ok, status, flatten(headers)}})
+          send(parent, {:sse_handshake, self(), {:ok, status, flatten(headers, private)}})
 
           if status == 200 do
-            loop(response, owner, Parser.new(parser_options))
+            # Parsing and cancellation need only the async body. Drop the
+            # handshake headers, including any echo of a private field.
+            loop(%Req.Response{body: response.body}, recipient, Parser.new(parser_options))
           else
             _ = Req.cancel_async_response(response)
             exit(:normal)
           end
 
         {:ok, %Req.Response{status: status, headers: headers}} ->
-          send(parent, {:sse_handshake, self(), {:ok, status, flatten(headers)}})
+          send(parent, {:sse_handshake, self(), {:ok, status, flatten(headers, private)}})
           exit(:normal)
 
         {:error, %{reason: :timeout}} ->
@@ -100,8 +119,12 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
       end
     end
 
-    defp loop(response, owner, parser) do
+    defp loop(response, {owner, monitor} = recipient, parser) do
       receive do
+        {:DOWN, ^monitor, :process, ^owner, _} ->
+          _ = Req.cancel_async_response(response)
+          :ok
+
         {:close, from} ->
           _ = Req.cancel_async_response(response)
           send(from, {:closed, self()})
@@ -109,22 +132,22 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
 
         message ->
           case Req.parse_message(response, message) do
-            {:ok, chunks} -> handle_chunks(chunks, response, owner, parser)
-            :unknown -> loop(response, owner, parser)
+            {:ok, chunks} -> handle_chunks(chunks, response, recipient, parser)
+            :unknown -> loop(response, recipient, parser)
             {:error, _} -> exit({:shutdown, :stream_failed})
           end
       end
     end
 
-    defp handle_chunks([], response, owner, parser), do: loop(response, owner, parser)
+    defp handle_chunks([], response, recipient, parser), do: loop(response, recipient, parser)
 
-    defp handle_chunks([{:data, bytes} | rest], response, owner, parser) do
+    defp handle_chunks([{:data, bytes} | rest], response, {owner, _} = recipient, parser) do
       Telemetry.event(:sse, :parse, %{bytes: byte_size(bytes)}, %{profile: :http})
 
       case Parser.feed(parser, bytes) do
         {:ok, events, next_parser} ->
           Enum.each(events, &send(owner, {:wotex_transport_frame, &1}))
-          handle_chunks(rest, response, owner, next_parser)
+          handle_chunks(rest, response, recipient, next_parser)
 
         {:error, error} ->
           Telemetry.event(:sse, :subscription, %{dropped: 1}, %{profile: :http})
@@ -138,11 +161,14 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
       exit({:shutdown, :stream_ended})
     end
 
-    defp handle_chunks([_ | rest], response, owner, parser),
-      do: handle_chunks(rest, response, owner, parser)
+    defp handle_chunks([_ | rest], response, recipient, parser),
+      do: handle_chunks(rest, response, recipient, parser)
 
-    defp flatten(headers) when is_map(headers) do
-      Enum.flat_map(headers, fn {name, values} -> Enum.map(List.wrap(values), &{name, &1}) end)
+    defp flatten(headers, private) when is_map(headers) do
+      for {name, values} <- headers,
+          String.downcase(name, :ascii) != private,
+          value <- List.wrap(values),
+          do: {name, value}
     end
   end
 end

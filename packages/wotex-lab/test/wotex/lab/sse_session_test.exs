@@ -36,6 +36,52 @@ defmodule Wotex.Lab.SSESessionTest do
     assert_receive :connection_closed, 2_000
   end
 
+  test "an owner that has already stopped is refused before connecting" do
+    owner = start_owner()
+    stop_owner(owner)
+    {:ok, listener} = :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}])
+    {:ok, port} = :inet.port(listener)
+
+    assert {:error, :owner_down} =
+             ReqClient.subscribe(stream("http://127.0.0.1:#{port}/events"), nil, owner, %{
+               handshake_timeout: 500
+             })
+
+    assert :gen_tcp.accept(listener, 0) == {:error, :timeout}
+    :ok = :gen_tcp.close(listener)
+  end
+
+  test "the owner can stop during a pending handshake while the caller remains alive" do
+    owner = start_owner()
+    {url, server} = serve(nil)
+
+    caller =
+      Task.async(fn ->
+        result = ReqClient.subscribe(stream(url), nil, owner, %{handshake_timeout: 10_000})
+        {result, Process.info(self(), [:messages, :monitors])}
+      end)
+
+    send(server, {:report_request, self()})
+    assert_receive :request_received, 2_000
+    stop_owner(owner)
+    assert {{:error, :owner_down}, [messages: [], monitors: []]} = Task.await(caller, 2_000)
+    send(server, {:report_close, self()})
+    assert_receive :connection_closed, 2_000
+  end
+
+  test "a normal owner exit closes an idle stream independently of the caller" do
+    owner = start_owner()
+    {url, server} = serve(@head <> "\r\n")
+    assert {:ok, session, _} = ReqClient.subscribe(stream(url), nil, owner, %{})
+    monitor = Process.monitor(session)
+    stop_owner(owner)
+    assert_receive {:DOWN, ^monitor, :process, ^session, :normal}, 2_000
+    send(server, {:report_close, self()})
+    assert_receive :connection_closed, 2_000
+    assert :ok = ReqClient.close(session, %{})
+    assert Process.info(self(), :messages) == {:messages, []}
+  end
+
   test "an oversize line after a valid field closes the stream without waiting for more data" do
     {url, server} = serve(@head <> "\r\n")
     assert {:ok, session, 200, _} = Session.open([url: url, retry: false], self(), @parser, 2_000)
@@ -86,6 +132,20 @@ defmodule Wotex.Lab.SSESessionTest do
 
     send(server, {:report_close, self()})
     assert_receive :connection_closed, 2_000
+  end
+
+  defp start_owner do
+    spawn_link(fn ->
+      receive do
+        :finish -> :ok
+      end
+    end)
+  end
+
+  defp stop_owner(owner) do
+    monitor = Process.monitor(owner)
+    send(owner, :finish)
+    assert_receive {:DOWN, ^monitor, :process, ^owner, :normal}, 2_000
   end
 
   defp stream(url) do
@@ -148,6 +208,10 @@ defmodule Wotex.Lab.SSESessionTest do
 
   defp await_command(socket) do
     receive do
+      {:report_request, test} ->
+        send(test, if(socket, do: :request_received, else: :no_request))
+        await_command(socket)
+
       {:chunk, bytes} ->
         :ok =
           :gen_tcp.send(socket, [Integer.to_string(byte_size(bytes), 16), "\r\n", bytes, "\r\n"])

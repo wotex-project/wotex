@@ -13,7 +13,9 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     ## Passwords
 
     A credential is `nil`, `{:bearer, token}`, `{:basic, user, password}`, or a map from the name of a security scheme to one
-    of these. It is used for one request and not stored.
+    of these. For a named API key over HTTPS, use
+    `Wotex.Lab.Adapters.HTTP.HeaderKey` directly as the credential provider.
+    Each credential is used for one request.
 
     ## Profiles
 
@@ -30,6 +32,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     @behaviour Wotex.Binding.HTTP.Client
 
     alias Wotex.Binding.HTTP.{Headers, Request, Response}
+    alias Wotex.Lab.Adapters.HTTP.HeaderKey
     alias Wotex.Lab.Adapters.HTTP.SSE.Session
     alias Wotex.Lab.Network.Destination
     alias Wotex.Lab.Telemetry
@@ -49,7 +52,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
       with {:ok, config} <- normalize_config(config),
            {:ok, destination} <- Destination.admit(Request.uri(request), config),
            {:ok, method} <- method(Request.method(request)),
-           {:ok, headers} <- authorize(Request.headers(request), credential),
+           {:ok, headers, private} <- client_headers(request, credential, config, destination),
            {:ok, budget} <- budget(request, config) do
         limit = Request.max_response_bytes(request)
 
@@ -69,30 +72,34 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
         Telemetry.span(:http, :request, %{operation: method, profile: :http}, fn ->
           options
           |> Req.request()
-          |> finite_response()
+          |> finite_response(private)
         end)
       end
     end
 
-    defp finite_response({:ok, %Req.Response{body: :too_large}}), do: {:error, :response_too_large}
+    defp finite_response({:ok, %Req.Response{body: :too_large}}, _),
+      do: {:error, :response_too_large}
 
-    defp finite_response({:ok, %Req.Response{status: status, headers: headers, body: body}})
+    defp finite_response(
+           {:ok, %Req.Response{status: status, headers: headers, body: body}},
+           private
+         )
          when is_binary(body) do
-      with {:ok, fields} <- response_fields(headers) do
+      with {:ok, fields} <- response_fields(headers, private) do
         Response.new(status, fields, body)
       end
     end
 
-    defp finite_response({:ok, %Req.Response{}}), do: {:error, :unexpected_body}
-    defp finite_response({:error, %{reason: :timeout}}), do: {:error, :timeout}
-    defp finite_response({:error, _}), do: {:error, :transport_failed}
+    defp finite_response({:ok, %Req.Response{}}, _), do: {:error, :unexpected_body}
+    defp finite_response({:error, %{reason: :timeout}}, _), do: {:error, :timeout}
+    defp finite_response({:error, _}, _), do: {:error, :transport_failed}
 
     @impl Wotex.Binding.HTTP.Client
     def subscribe(%Request{} = request, credential, owner, config) when is_pid(owner) do
       with {:ok, config} <- normalize_config(config),
            {:ok, destination} <- Destination.admit(Request.uri(request), config),
            {:ok, method} <- method(Request.method(request)),
-           {:ok, headers} <- authorize(Request.headers(request), credential),
+           {:ok, headers, private} <- client_headers(request, credential, config, destination),
            {:ok, budget} <- budget(request, config) do
         options =
           [
@@ -106,6 +113,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
           ] ++ connection(config, destination, budget)
 
         parser = [
+          private_header: private,
           max_line_bytes: config.max_line_bytes,
           max_event_bytes: Request.max_event_bytes(request)
         ]
@@ -156,6 +164,17 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
       end
     end
 
+    defp client_headers(request, credential, config, destination) do
+      case HeaderKey.attach(credential, request, config, destination.origin) do
+        :not_applicable ->
+          with {:ok, headers} <- authorize(Request.headers(request), credential),
+               do: {:ok, headers, nil}
+
+        result ->
+          result
+      end
+    end
+
     defp authorize(headers, nil), do: {:ok, headers}
 
     defp authorize(headers, {:bearer, token}) when is_binary(token),
@@ -164,7 +183,7 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     defp authorize(headers, {:basic, user, password}) when is_binary(user) and is_binary(password),
       do: {:ok, [{"authorization", "Basic " <> Base.encode64(user <> ":" <> password)} | headers]}
 
-    defp authorize(headers, credentials) when is_map(credentials) do
+    defp authorize(headers, credentials) when is_map(credentials) and not is_struct(credentials) do
       Enum.reduce_while(credentials, {:ok, headers}, fn {_, credential}, {:ok, acc} ->
         case authorize(acc, credential) do
           {:ok, next} -> {:cont, {:ok, next}}
@@ -207,9 +226,9 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
 
     # Cookies are never used here, and `Headers` refuses them. A field that a server sends more
     # than once means the same as one field with commas (RFC 9110, section 5.3).
-    defp response_fields(headers) do
+    defp response_fields(headers, private \\ nil) do
       headers
-      |> Enum.reject(fn {name, _} -> name == "set-cookie" end)
+      |> Enum.reject(fn {name, _} -> String.downcase(name, :ascii) in ["set-cookie", private] end)
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
       |> Enum.map(fn {name, values} -> {name, Enum.join(List.flatten(values), ", ")} end)
       |> Headers.new(:response)

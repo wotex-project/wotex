@@ -115,6 +115,29 @@ defmodule Wotex.Lab.Test.HttpServer do
     |> json(200, "21.5")
   end
 
+  # Echo the private field to exercise response filtering on success,
+  # restart, denial and redirect. These values belong to the fixture.
+  get "/key/:resource" do
+    fields = get_req_header(conn, "x-sensor-key")
+    owner = Agent.get(conn.assigns.controller, & &1.test_pid)
+    send(owner, {:key_request, resource, fields})
+    key_response(conn, resource, fields)
+  end
+
+  defp key_response(conn, resource, [key]) do
+    conn = put_resp_header(conn, "x-sensor-key", key)
+
+    case {resource, key} do
+      {_, "denied-fixture"} -> send_resp(conn, 401, "")
+      {"reading", _} -> json(conn, 200, "21.5")
+      {"events", _} -> temperature_stream(conn)
+      {"redirect", _} -> send_resp(put_resp_header(conn, "location", "/key/reading"), 302, "")
+      _ -> send_resp(conn, 404, "")
+    end
+  end
+
+  defp key_response(conn, _, _), do: send_resp(conn, 401, "")
+
   get "/properties/large" do
     json(conn, 200, Jason.encode!(String.duplicate("x", 4_096)))
   end

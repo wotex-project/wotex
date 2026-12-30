@@ -46,6 +46,13 @@ Without them, those features return an error that names what is missing. If you 
 `emqtt`, set `BUILD_WITHOUT_QUIC=1` when you compile, unless you want it to build its
 QUIC library.
 
+For a Thing with one named HTTPS header key, supply
+`Wotex.Lab.Adapters.HTTP.HeaderKey` as the Runtime credential provider.
+Set the same HTTPS origin on the provider and on
+`Wotex.Lab.Adapters.HTTP.ReqClient`. Resolve the key on demand with
+your own lookup function. The provider documentation has a complete
+configuration example.
+
 ## Your first experiment
 
 ```elixir

@@ -15,6 +15,7 @@ defmodule Wotex.Lab.EvidenceManifestTest do
     "mix.exs",
     "priv/provenance/source-cohort.json",
     "docs/specs/WLB.04-runtime-and-network-adapters.md",
+    "lib/wotex/lab/adapters/http/header_key.ex",
     "lib/wotex/lab/adapters/http/req_client.ex",
     "lib/wotex/lab/adapters/http/sse/parser.ex",
     "lib/wotex/lab/adapters/http/sse/session.ex",
@@ -36,11 +37,14 @@ defmodule Wotex.Lab.EvidenceManifestTest do
     "test/support/mqtt_thing.ex",
     "test/wotex/lab/evidence_manifest_test.exs",
     "test/wotex/lab/http_destination_test.exs",
+    "test/wotex/lab/http_header_key_test.exs",
     "test/wotex/lab/http_test.exs",
     "test/wotex/lab/loopback_test.exs",
     "test/wotex/lab/mqtt_broker_test.exs",
     "test/wotex/lab/mqtt_sample_admission_test.exs",
-    "test/wotex/lab/mqtt_test.exs"
+    "test/wotex/lab/mqtt_test.exs",
+    "test/wotex/lab/sse_parser_test.exs",
+    "test/wotex/lab/sse_session_test.exs"
   ]
 
   test "the WLB.04 run record is public, complete and bound to its exact inputs" do

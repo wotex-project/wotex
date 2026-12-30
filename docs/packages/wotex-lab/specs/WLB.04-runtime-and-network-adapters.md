@@ -1,10 +1,11 @@
 # WLB.04: Runtime and real reference transports
 
-Specification version: 1.5.0. Contract: accepted. Source status: partial.
+Specification version: 1.5.1. Contract: accepted. Source status: implemented.
 
-Version 1.5.0 adds an optional provider for a single HTTPS header key
-and requires SSE cleanup across the entire owner lifetime. T1–T4 are
-pending verification. Earlier evidence covers the following adapters.
+Version 1.5.1 provides a single HTTPS header key for finite exchanges
+and Event streams. It bounds unresolved Form addresses at 8192 bytes
+in this profile and monitors the receiver before the SSE handshake.
+The catalogue tracks evidence for the selected source cohort.
 
 The loopback transport, simulated Thing host, NoSec and StaticRef credential
 adapters, bounded Req/SSE client, hosted destination policy and EMQTT client
@@ -127,7 +128,7 @@ to reopen. Check both phases against a loopback socket.
 
 ### HTTPS header API keys
 
-The optional `HeaderKey` credential provider for the Lab HTTP adapter
+The optional `Wotex.Lab.Adapters.HTTP.HeaderKey` credential provider
 uses the `apikey` security scheme from [Thing Description 1.1, section 5.3.3.7](https://www.w3.org/TR/2023/REC-wot-thing-description11-20231205/#apikeysecurityscheme).
 This Lab profile selects one named key in an explicit header.
 The consumer configures a `keys` map by security scheme name and
@@ -137,13 +138,14 @@ the Thing Description and the Form contain no key bytes.
 
 **WLB04-T1.** Require exactly one selected name (1–128 UTF-8 bytes). Before lookup, check
 the named definition, an explicit `in` of `header`, case-insensitive field match,
-the configured HTTPS audience (up to 2048 bytes) and the Form destination. A relative
-Form may use that origin. Refuse an inconsistent absolute or
+the configured HTTPS audience (up to 2048 bytes) and the Form's
+unresolved `href` (1–8192 bytes). A relative Form may use that origin.
+Refuse user information and fragments. Refuse an inconsistent absolute or
 network-path reference. Select fields of 1–64 ASCII bytes using letters,
 digits and single internal hyphens, beginning with a letter. Allow
 `apikey` and extension names ending in `-key` or `-token`. Keep
-connection, framing, routing, cookie and standard authentication fields and reserved `proxy-` and `sec-` names
-outside this profile. Use the consumer's matching reference once per
+connection, framing, routing, cookie and standard authentication fields
+outside this profile. Reserve `proxy-` and `sec-` names. Use the consumer's matching reference once per
 resolution. A missing reference, exception or unsuitable result fails
 with a fixed error. A key is 1–4096 visible ASCII bytes without spaces.
 
@@ -239,8 +241,8 @@ not imply the artifact-verification claim owned by WLB.08.
 
 ## Acceptance
 
-`test/wotex/lab/sse_session_test.exs` covers T4. The TLS header key
-suite covers T1–T3. `test/wotex/lab/http_test.exs` covers the HTTP/SSE lane over a disposable
+`test/wotex/lab/sse_session_test.exs` covers T4.
+`test/wotex/lab/http_header_key_test.exs` covers T1–T3. `test/wotex/lab/http_test.exs` covers the HTTP/SSE lane over a disposable
 Bandit server: read/write/Action with status mapping and bounds, oversized,
 slow (deadline), redirected, mistyped and unauthorized exchanges with retry
 classes and no credential leakage, incremental SSE parsing with CRLF, split

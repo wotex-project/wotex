@@ -51,6 +51,7 @@ defmodule Wotex.Lab.Check.OptionalDepsTest do
     Wotex.Lab.Adapters.Directory.EtsRepository,
     Wotex.Lab.Adapters.Directory.Identifier,
     Wotex.Lab.Adapters.Directory.SqliteRepository,
+    Wotex.Lab.Adapters.HTTP.HeaderKey,
     Wotex.Lab.Adapters.HTTP.ReqClient,
     Wotex.Lab.Adapters.HTTP.SSE.Parser,
     Wotex.Lab.Adapters.HTTP.SSE.Session,

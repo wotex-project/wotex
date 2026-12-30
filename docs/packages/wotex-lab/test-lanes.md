@@ -75,6 +75,27 @@ overrides. Unset `DOCKER_CONTEXT` so the same engine handles every probe and
 cleanup command. The socket stays on the client side. The container receives
 neither the context nor the endpoint.
 
+## HTTPS keys and SSE receivers
+
+Run the following command at the repository root.
+
+```sh
+BUILD_WITHOUT_QUIC=1 mix pkg wotex-lab test \
+  test/wotex/lab/http_header_key_test.exs \
+  test/wotex/lab/http_destination_test.exs \
+  test/wotex/lab/http_test.exs \
+  test/wotex/lab/sse_session_test.exs \
+  test/wotex/lab/sse_parser_test.exs --warnings-as-errors
+```
+
+[WLB.04](specs/WLB.04-runtime-and-network-adapters.md#https-header-api-keys)
+uses disposable loopback listeners and the package's test CA. The tests
+include a deliberate TLS trust failure, an echoed header, a refused
+subscription and an explicit reopen with fresh credentials. A separate
+peer withholds its first response so owner loss can be tested without
+waiting for a production timeout. No external service or local secret is
+needed. The broker and simulator lanes have separate prerequisites.
+
 ## Brokers, databases and Maude
 
 Each broker test starts a disposable broker on an ephemeral loopback port,
