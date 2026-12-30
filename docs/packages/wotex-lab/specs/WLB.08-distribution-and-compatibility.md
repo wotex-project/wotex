@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.13.0. Contract: accepted. Source status: the workspace
+Specification version: 0.14.0. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,12 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.14.0 adds offline inspection of a locally built firmware
+archive. Match each target to its own root inventory entry. Check the
+packaged runtime independently of the archive's architecture label.
+Host builds, firmware builds, guest runs and physical boot remain
+separate evidence.
 
 Version 0.13.0 selects Raspberry Pi 5 as the reference board. The
 ordinary host build still needs no firmware toolchain. A separate
@@ -509,6 +515,43 @@ target and never fall back to another system.
 | `rpi4` | `nerves_system_rpi4` 2.1.2 | AArch64 | Existing compatibility target |
 | `qemu_aarch64` | `nerves_system_qemu_aarch64` 0.4.2 | AArch64 | Disposable virtual machine only |
 | `host` | None | Host | Ordinary source tests only |
+
+Use one root artifact profile per non-host target, named `nerves-`
+followed by the target with underscores changed to hyphens. Bind the
+configuration, sources, VM arguments template, lock, product, system,
+GNU toolchain, ABI and production image path. Reject hosted output as
+firmware. A developer image remains development evidence even if it
+passes the checks below.
+
+#### Offline firmware inspection
+
+Inspect a locally built archive only on explicit request. Require a
+known non-host target, a nonempty regular file of at most 256 MiB
+and a new private workspace at absolute paths. Work on a copy.
+Check integrity with `fwup --verify` before inspection. Require
+one matching platform, product (`wotex_lab_nerves`), version and
+architecture in `fwup --metadata`. The pinned `rpi5` image declares
+`aarch64`. The other three declare `arm` even where the installed
+runtime is 64-bit. Verify the following independently.
+
+1. Stream only `data/rootfs.img` into a new regular file, up to 128 MiB.
+   Read the system name, system version and `nerves_system_br` version
+   from the embedded `etc/os-release`. Reject missing or duplicate values
+   and mismatches with the selected target.
+2. Require exactly one packaged `beam.smp` in the runtime directory.
+   Check its little-endian ELF class, machine and single interpreter
+   segment. Require ARM and `/lib/ld-linux-armhf.so.3` for `rpi3` and
+   AArch64 and `/lib/ld-linux-aarch64.so.1` otherwise. Reject truncated
+   tables and ambiguous paths. Bound the runtime to 32 MiB, listings
+   and metadata to 512 KiB per command and each tool to 60 seconds.
+3. Return only the selected target, checked system and ABI, digests
+   of the archive and runtime, integrity outcome and the unrun signing
+   and hardware outcomes. Join children and remove private output on
+   success, refusal and timeout. Never apply firmware, run image code
+   or access a block device during inspection. These checks do not
+   establish signer trust, deployment or device behavior.
+
+#### Source distribution and startup
 
 Use `source/wotex-lab-nerves.tar` for the common source. Accept the old
 `source/wotex-lab-nerves-rpi4.tar` in a distribution v1 inventory for
