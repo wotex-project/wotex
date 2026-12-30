@@ -1,6 +1,6 @@
 # External profile-reader completion contract
 
-Version: 0.2.8. Updated: 2026-12-19. Status: accepted target.
+Version: 0.3.0. Updated: 2026-12-30. Status: accepted target.
 Implementation: bounded v1 reader/compiler/interpreter. Evidence: focused suites
 and two independent archive consumers; authoring v1 and the public Proposal
 representation are implemented. The qualified scalar routine join is owned by
@@ -47,6 +47,12 @@ Consumer admission remains separate. See the
    dimensions/shapes honestly. Reader use never depends on the routine engine.
 8. Run focused mechanism tests and changed-package milestones; actual device,
    publisher/update custody and consumer authority gates are separate.
+9. Add ordered batch interpretation for several Reports against one
+   Projection. Compare each proposal with `Interpreter.project/3`,
+   including repeated channels and missing or stale measurements. Check
+   input and output limits independently, count basis validations and
+   verify refusal without partial results in both archive consumers.
+   Benchmark one, eight and 32 channels against the single-report loop.
 
 The owning [WPF.01](../specs/WPF.01-external-profile-language.md) and
 [WPF.02](../specs/WPF.02-profile-interpretation.md) and

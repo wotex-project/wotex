@@ -1,7 +1,8 @@
 # WPF.02 — Bounded profile compilation and interpretation
 
-Version: 0.2.9. Updated: 2026-12-19. Status: accepted target.
+Version: 0.3.0. Updated: 2026-12-30. Status: accepted target.
 Implementation: bounded v1 compiler, capture and report interpretation.
+Ordered batch interpretation is planned.
 Evidence: independent identity/math/domain vectors and focused tests;
 archive correspondence is retained in owning provenance.
 
@@ -196,6 +197,43 @@ invalid_input; selected envelope/numeric limits retain input_limit/numeric_limit
 Executed Proposal and qualified-join checks are retained in
 [the cross-package software evidence](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-routines/provenance/profile-inputs-2026-10.md).
 
+**WPF02-06 — Ordered report batch.** `Interpreter.project_many/3` takes
+one Projection, a nonempty proper list of decoded Reports and the
+same Limits used for compilation. This is a convenience for several
+measurements from one model capture. Each Report retains its own
+source, sequence, time and quality. Input order is significant even
+for repeated channel IDs. There is no implicit deduplication, sorting,
+time alignment or substitution for an absent measurement.
+
+1. Validate Limits. Stop the list check at the first element beyond
+   `max_channels`. An empty list, another term or an improper tail
+   within that bound returns `invalid_input` at `/reports`. Excess
+   count returns `input_limit` there. Admit the complete input list
+   as a single WPF value, including its list node and JSON delimiters,
+   under the same byte, depth, node and numeric limits. Preserve a
+   refusal code for this envelope at `/reports`.
+2. Revalidate the complete Projection and its selected binding once
+   per call. Check the same profile, closure, limits, capture and
+   compiled data as `project/3`. Return basis errors unchanged. A
+   private channel index may exist only during this call. No cached
+   plan, process or caller-provided validation flag may skip checks.
+3. In list order, apply 03–05 in full. Return `{:ok, proposals}` only
+   if each entry would have returned that exact proposal alone. A
+   reported invalid reading can yield a null proposal as usual.
+   The first per-report error instead returns `{:error, error}` with
+   its original code and path `/reports/N` for zero-based position N.
+   Keep the known suffix of a `/report` path. Never include a supplied
+   channel ID, foreign field name, value or partial list in a failure.
+4. Admit the completed proposal list under the same aggregate limits.
+   Report an aggregate output refusal at `/proposals`. A smaller
+   selection can be supplied explicitly. Never split the input or
+   retry it automatically.
+
+The single-report API retains its existing limits and errors. The
+batch creates no new serialized contract, compiler identity or
+authority. Its output makes no assertion of simultaneous capture,
+freshness, physical consistency or atomic application.
+
 ## Changes and implementation entry
 
 Replacing profile, definition, binding/codec/compiler, source/capture epoch or
@@ -220,6 +258,7 @@ stream profile; the 64-KiB C02 output is not an unbounded blob escape.
 | WPF02-T4 | 04 | Independent rational vectors, dimensions versus quantity kinds, extrema/inexact/overflow and nested schemas | Exact value or bounded error, no rounding/clipping |
 | WPF02-T5 | 01–05 | Replace/revoke basis between compile/project/use; large selected closure and unrelated catalogue | No stale acceptance, no catalogue scan/hidden fetch |
 | WPF02-T6 | 01–05 | Transfer a reviewed measurement between a live software peer and a second installed decoder | Reject an unsupported operator before adapter load. Both interpretations agree on value, unit, quality, time and invalid inputs. |
+| WPF02-T7 | 03–06 | Compare one batch with individual projections in reversed and repeated channel order. Change an epoch, an optional channel, the compiled data or a value. Exercise malformed lists and exact list budgets. | Same ordered proposals or a bounded refusal with no partial output. Demonstrate one basis check per call and repeat through an installed archive. |
 
 **Installed measurement transfer.** Run each consumer in a fresh VM with
 application startup disabled. Give both the same reviewed profile and
