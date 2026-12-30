@@ -7,7 +7,7 @@ defmodule Wotex.Directory.ReferenceConsumerContract do
   alias Wotex.Directory.{Context, Error, Event, Page, Query, RepositoryProbe, Service}
   alias Wotex.Directory.{ReferenceAuthorization, ReferenceClock, ReferenceIdentifier}
 
-  @now ~U[2026-09-02 10:00:00Z]
+  @now ~U[2026-09-02 10:00:00.900123Z]
   @id "urn:example:reference:1"
 
   @spec __using__(Macro.t()) :: Macro.t()

@@ -9,7 +9,7 @@ defmodule Wotex.Directory.Page do
   directory checks it: the order, the number of entries, and whether none has expired.
   """
 
-  alias Wotex.Directory.{Cursor, Entry, Error, Query}
+  alias Wotex.Directory.{Cursor, Entry, Error, OrderedEntries, Query, Timestamps}
 
   @enforce_keys [:entries, :collection_revision]
   defstruct [:entries, :next_cursor, :collection_revision]
@@ -52,9 +52,18 @@ defmodule Wotex.Directory.Page do
 
   @doc "Validates a repository page against its query and activity time."
   @spec validate(t(), Query.t(), DateTime.t()) :: :ok | {:error, Error.t()}
-  def validate(%__MODULE__{} = page, %Query{} = query, %DateTime{} = active_at) do
-    if base_valid?(page) do
-      validate_contents(page, query, active_at)
+  def validate(
+        %__MODULE__{entries: entries, collection_revision: revision, next_cursor: _} = page,
+        %Query{limit: limit, profile: :listing, format: format, cursor: _} = query,
+        %DateTime{} = active_at
+      )
+      when format in [:array, :collection] do
+    if valid_revision?(revision) and Timestamps.valid?(active_at) and
+         OrderedEntries.valid?(entries, limit, &Entry.active?(&1, active_at)) do
+      with :ok <- validate_continuation(page, query),
+           :ok <- validate_next_cursor(page) do
+        check_retrieval_times(entries, active_at)
+      end
     else
       invalid()
     end
@@ -79,7 +88,9 @@ defmodule Wotex.Directory.Page do
   defp build(entries, collection_revision, more?) do
     page = %__MODULE__{entries: entries, collection_revision: collection_revision}
 
-    with true <- base_valid?(page) and is_boolean(more?),
+    with true <- is_boolean(more?) and valid_revision?(collection_revision),
+         true <- is_list(entries) and not List.improper?(entries),
+         true <- Enum.all?(entries, &Entry.valid?/1),
          {:ok, next_cursor} <- next_cursor(page, more?) do
       {:ok, %{page | next_cursor: next_cursor}}
     else
@@ -99,33 +110,19 @@ defmodule Wotex.Directory.Page do
     end
   end
 
-  defp base_valid?(%__MODULE__{} = page) do
-    is_list(page.entries) and Enum.all?(page.entries, &Entry.valid?/1) and
-      is_binary(page.collection_revision) and page.collection_revision != "" and
-      (is_nil(page.next_cursor) or Cursor.valid?(page.next_cursor))
-  end
+  defp valid_revision?(value), do: is_binary(value) and value != "" and String.valid?(value)
 
   defp valid_options?(options) do
     allowed = [:entries, :collection_revision, :more?]
     Keyword.keyword?(options) and Enum.all?(Keyword.keys(options), &(&1 in allowed))
   end
 
-  defp validate_contents(page, query, active_at) do
-    with :ok <- validate_entries(page, query, active_at),
-         :ok <- validate_continuation(page, query) do
-      validate_next_cursor(page)
+  defp check_retrieval_times([], _), do: :ok
+
+  defp check_retrieval_times([entry | rest], now) do
+    with :ok <- Timestamps.check_order(entry.registration.modified, now, :list) do
+      check_retrieval_times(rest, now)
     end
-  end
-
-  defp validate_entries(page, query, active_at) do
-    identifiers = Enum.map(page.entries, & &1.identifier)
-
-    valid? =
-      length(page.entries) <= query.limit and identifiers == Enum.sort(identifiers) and
-        length(identifiers) == length(Enum.uniq(identifiers)) and
-        Enum.all?(page.entries, &Entry.active?(&1, active_at))
-
-    if valid?, do: :ok, else: invalid()
   end
 
   defp validate_continuation(%__MODULE__{}, %Query{cursor: nil}), do: :ok
@@ -137,7 +134,10 @@ defmodule Wotex.Directory.Page do
         {:error, Error.new(:collection_changed, :listing, :list)}
 
       {:ok, %Cursor{last_identifier: last}} ->
-        if Enum.all?(page.entries, &(&1.identifier > last)), do: :ok, else: invalid()
+        case page.entries do
+          [first | _] when first.identifier <= last -> invalid()
+          _ -> :ok
+        end
 
       {:error, _} ->
         invalid()

@@ -56,7 +56,7 @@ defmodule Wotex.Directory.Query do
 
   @doc "Validates a query against a maximum page limit."
   @spec validate(t(), pos_integer()) :: :ok | {:error, Error.t()}
-  def validate(%__MODULE__{} = query, max_limit)
+  def validate(%__MODULE__{profile: _, limit: _, format: _, cursor: _} = query, max_limit)
       when is_integer(max_limit) and max_limit > 0 do
     cond do
       query.profile != :listing ->

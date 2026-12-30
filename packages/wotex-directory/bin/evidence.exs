@@ -139,7 +139,7 @@ defmodule DirectoryEvidence do
         "check_execution" => "all configured release checks completed successfully",
         "specification" => %{
           "id" => "WTD.01",
-          "version" => "1.1.0",
+          "version" => "1.1.1",
           "target_revision" => "2023-12-05"
         },
         "claims" => %{

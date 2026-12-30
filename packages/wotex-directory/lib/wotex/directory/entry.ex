@@ -41,9 +41,7 @@ defmodule Wotex.Directory.Entry do
       version = Keyword.get(options, :version, 1)
       state = Keyword.get(options, :state, :active)
 
-      if Identifier.valid?(identifier) and valid_thing_description?(thing_description, identifier) and
-           Registration.valid?(registration) and is_integer(version) and version > 0 and
-           state in [:active, :expired] do
+      if valid_fields?(identifier, thing_description, registration, version, state) do
         {:ok,
          %__MODULE__{
            identifier: identifier,
@@ -65,21 +63,27 @@ defmodule Wotex.Directory.Entry do
   end
 
   @spec valid?(term()) :: boolean()
-  @doc "Reports whether an entry satisfies the complete value invariant."
-  def valid?(%__MODULE__{} = entry) do
-    case new(
-           entry.identifier,
-           entry.thing_description,
-           entry.registration,
-           version: entry.version,
-           state: entry.state
-         ) do
-      {:ok, normalized} -> normalized == entry
-      {:error, _} -> false
-    end
+  @doc "Checks a stored entry, including the absence of response-only retrieval metadata."
+  def valid?(
+        %__MODULE__{
+          identifier: id,
+          thing_description: td,
+          registration: %Registration{retrieved: nil} = registration,
+          version: version,
+          state: state
+        } = entry
+      )
+      when map_size(entry) == 6 do
+    valid_fields?(id, td, registration, version, state)
   end
 
   def valid?(_), do: false
+
+  defp valid_fields?(identifier, td, registration, version, state) do
+    is_integer(version) and version > 0 and state in [:active, :expired] and
+      Identifier.valid?(identifier) and Registration.valid?(registration) and
+      valid_thing_description?(td, identifier)
+  end
 
   @spec active?(t(), DateTime.t()) :: boolean()
   @doc "Says whether an entry is active at this time."
@@ -125,7 +129,12 @@ defmodule Wotex.Directory.Entry do
     Keyword.keyword?(options) and Enum.all?(Keyword.keys(options), &(&1 in [:version, :state]))
   end
 
-  defp valid_thing_description?(%Wotex.ThingDescription{} = thing_description, identifier) do
+  defp valid_thing_description?(
+         %Wotex.ThingDescription{document: document, source: source, changed?: changed} =
+           thing_description,
+         identifier
+       )
+       when is_map(document) and (is_nil(source) or is_binary(source)) and is_boolean(changed) do
     case Wotex.ThingDescription.validate(thing_description) do
       {:ok, _} ->
         ThingDescriptions.id(thing_description) == identifier and

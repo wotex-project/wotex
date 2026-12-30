@@ -62,6 +62,9 @@ identifier ports. Repository-wide rules are in the root `AGENTS.md`.
   request context, stored entry, Discovery registration information and
   operation results.
 - `lib/wotex/directory/{query,cursor,page}.ex`: bounded keyset listing.
+- `lib/wotex/directory/repository_calls.ex`: checked repository replies.
+  `ordered_entries.ex` checks page and batch limits before revalidation.
+  `timestamps.ex` checks clocks and retrieval order.
 - `lib/wotex/directory/event.ex`: `thing_created`, `thing_updated`,
   `thing_deleted` values from a mutation.
 - `lib/wotex/directory/introduction.ex`: the well-known Introduction value.
@@ -108,6 +111,7 @@ Tests by area, all under `test/wotex/directory/`:
 
 - Public operations end to end: `directory_test.exs`.
 - Registration times, ttl and expiry precedence: `registration_test.exs`.
+- Malformed batches, storage replies and clock edges: `batch_validation_test.exs`.
 - Merge Patch: `merge_patch_test.exs`. Events: `event_test.exs`.
 - Service configuration and the system clock: `service_test.exs`.
 - Values (identifier, context, Introduction, cursor, page):

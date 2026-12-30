@@ -268,8 +268,13 @@ complete old list. The result must still be a valid Thing Description. A patch c
 
 ## Remove expired entries
 
-An entry with a `ttl` or `expires` disappears from results when its time is over. To also
-remove it from storage, call `expire/3` regularly from your own job:
+The Directory stops returning an entry at its exact deadline. A `ttl` of one second
+from `12:00:00.900123Z` expires at `12:00:01.900123Z`. Keep the fractional
+seconds in storage. If you have older records with deadlines rounded down to
+whole seconds, check them against `modified` and `ttl` before upgrading.
+Reading an entry leaves stored timestamps unchanged.
+
+Call `expire/3` regularly from your own job to remove expired entries from storage.
 
 ```elixir
 {:ok, %{entries: []}} = Directory.expire(directory, admin, limit: 100)

@@ -17,6 +17,8 @@ says which parts are implemented.
 - Sort by identifier and continue after the cursor's last identifier. Do not use offsets.
 - Move the collection revision once for each successful change. An entry that only
   expired does not change it.
+- Return the exact submitted entry from a successful insert or replacement.
+- Preserve fractional seconds in `modified` and `expires`. Keep `retrieved` out of storage.
 - Handle your own exceptions.
 
 ## Changes

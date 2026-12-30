@@ -32,8 +32,10 @@ defmodule Wotex.Directory do
     Page,
     Query,
     Registration,
+    RepositoryCalls,
     Service,
-    ThingDescriptions
+    ThingDescriptions,
+    Timestamps
   }
 
   @type result(value) :: {:ok, value} | {:error, Error.t()}
@@ -89,9 +91,10 @@ defmodule Wotex.Directory do
     with :ok <- valid_context(context, :get),
          :ok <- valid_identifier(identifier, :get),
          :ok <- authorize(service, context, :get, {:entry, identifier}),
-         {:ok, entry} <- fetch(service, identifier, context, :get),
+         {:ok, entry} <- RepositoryCalls.fetch(service, identifier, context, :get),
          {:ok, now} <- now(service, :get),
-         :ok <- active(entry, now, :get) do
+         :ok <- active(entry, now, :get),
+         :ok <- Timestamps.check_order(entry.registration.modified, now, :get) do
       {:ok, Entry.mark_retrieved(entry, now)}
     end
   end
@@ -127,7 +130,7 @@ defmodule Wotex.Directory do
          :ok <- valid_identifier(identifier, :replace),
          :ok <- valid_options(options, [:if_version, :registration], :replace),
          :ok <- authorize(service, context, :replace, {:entry, identifier}),
-         {:ok, existing} <- fetch(service, identifier, context, :replace),
+         {:ok, existing} <- RepositoryCalls.fetch(service, identifier, context, :replace),
          {:ok, now} <- now(service, :replace),
          :ok <- active(existing, now, :replace),
          {:ok, expected_version} <- expected_version(existing, options, :replace),
@@ -148,7 +151,7 @@ defmodule Wotex.Directory do
              state: :active
            ),
          {:ok, stored} <-
-           replace_entry(service, replacement, expected_version, context, :replace) do
+           RepositoryCalls.replace(service, replacement, expected_version, context, :replace) do
       {:ok, %Mutation{operation: :replace, status: :replaced, entry: stored}}
     end
   end
@@ -174,7 +177,7 @@ defmodule Wotex.Directory do
          :ok <- valid_options(options, [:if_version], :patch),
          :ok <- valid_patch(merge_patch),
          :ok <- authorize(service, context, :patch, {:entry, identifier}),
-         {:ok, existing} <- fetch(service, identifier, context, :patch),
+         {:ok, existing} <- RepositoryCalls.fetch(service, identifier, context, :patch),
          {:ok, now} <- now(service, :patch),
          :ok <- active(existing, now, :patch),
          {:ok, expected_version} <- expected_version(existing, options, :patch),
@@ -194,7 +197,7 @@ defmodule Wotex.Directory do
              state: :active
            ),
          {:ok, stored} <-
-           replace_entry(service, replacement, expected_version, context, :patch) do
+           RepositoryCalls.replace(service, replacement, expected_version, context, :patch) do
       {:ok, %Mutation{operation: :patch, status: :patched, entry: stored}}
     end
   end
@@ -217,9 +220,9 @@ defmodule Wotex.Directory do
          :ok <- valid_identifier(identifier, :delete),
          :ok <- valid_options(options, [:if_version], :delete),
          :ok <- authorize(service, context, :delete, {:entry, identifier}),
-         {:ok, existing} <- fetch(service, identifier, context, :delete),
+         {:ok, existing} <- RepositoryCalls.fetch(service, identifier, context, :delete),
          {:ok, expected_version} <- expected_version(existing, options, :delete),
-         :ok <- delete_entry(service, identifier, expected_version, context) do
+         :ok <- RepositoryCalls.delete(service, identifier, expected_version, context) do
       {:ok, %Mutation{operation: :delete, status: :deleted, entry: existing}}
     end
   end
@@ -263,8 +266,7 @@ defmodule Wotex.Directory do
          {:ok, cursor} <- listing_cursor(query),
          :ok <- authorize(service, context, :list, :collection),
          {:ok, active_at} <- now(service, :list),
-         {:ok, page} <- list_entries(service, query, cursor, active_at, context),
-         :ok <- Page.validate(page, query, active_at) do
+         {:ok, page} <- RepositoryCalls.list(service, query, cursor, active_at, context) do
       {:ok, Page.mark_retrieved(page, active_at)}
     end
   end
@@ -288,8 +290,7 @@ defmodule Wotex.Directory do
          {:ok, strategy} <- expiry_strategy(service, options),
          :ok <- authorize(service, context, :expire, :collection),
          {:ok, cutoff} <- now(service, :expire),
-         {:ok, entries} <- expire_entries(service, cutoff, limit, strategy, context),
-         :ok <- valid_expiry_entries(entries, cutoff, limit, strategy) do
+         {:ok, entries} <- RepositoryCalls.expire(service, cutoff, limit, strategy, context) do
       {:ok, %Expiry{strategy: strategy, cutoff: cutoff, entries: entries}}
     end
   end
@@ -317,7 +318,7 @@ defmodule Wotex.Directory do
        ) do
     with {:ok, registration} <- Registration.create(now, registration_input, :register),
          {:ok, entry} <- Entry.new(identifier, thing_description, registration),
-         {:ok, stored} <- insert_entry(service, entry, context, :register) do
+         {:ok, stored} <- RepositoryCalls.insert(service, entry, context) do
       {:ok, %Mutation{operation: :register, status: :created, entry: stored}}
     end
   end
@@ -331,11 +332,11 @@ defmodule Wotex.Directory do
          now,
          context
        ) do
-    case fetch_optional(service, identifier, context, :register) do
+    case RepositoryCalls.fetch_optional(service, identifier, context, :register) do
       :not_found ->
         with {:ok, registration} <- Registration.create(now, registration_input, :register),
              {:ok, entry} <- Entry.new(identifier, thing_description, registration),
-             {:ok, stored} <- insert_entry(service, entry, context, :register) do
+             {:ok, stored} <- RepositoryCalls.insert(service, entry, context) do
           {:ok, %Mutation{operation: :register, status: :created, entry: stored}}
         end
 
@@ -348,7 +349,7 @@ defmodule Wotex.Directory do
                  state: :active
                ),
              {:ok, stored} <-
-               replace_entry(service, entry, existing.version, context, :register) do
+               RepositoryCalls.replace(service, entry, existing.version, context, :register) do
           {:ok, %Mutation{operation: :register, status: :replaced, entry: stored}}
         end
 
@@ -503,9 +504,13 @@ defmodule Wotex.Directory do
     {module, state} = service.clock
 
     case module.now(state) do
-      {:ok, %DateTime{} = now} -> {:ok, now}
-      {:error, _} -> {:error, Error.new(:clock_failure, :clock, operation)}
-      _ -> {:error, Error.new(:clock_failure, :clock, operation)}
+      {:ok, now} ->
+        if Timestamps.valid?(now),
+          do: {:ok, now},
+          else: {:error, Error.new(:clock_failure, :clock, operation)}
+
+      _ ->
+        {:error, Error.new(:clock_failure, :clock, operation)}
     end
   end
 
@@ -528,132 +533,8 @@ defmodule Wotex.Directory do
     end
   end
 
-  defp fetch(service, identifier, context, operation) do
-    case fetch_optional(service, identifier, context, operation) do
-      {:ok, entry} ->
-        {:ok, entry}
-
-      :not_found ->
-        {:error, Error.new(:not_found, :repository, operation, identifier: identifier)}
-
-      {:error, %Error{} = error} ->
-        {:error, error}
-    end
-  end
-
-  defp fetch_optional(service, identifier, context, operation) do
-    {module, state} = service.repository
-
-    case module.fetch(state, identifier, context.repository) do
-      {:ok, %Entry{} = entry} -> validate_repository_entry(entry, identifier, operation)
-      :not_found -> :not_found
-      {:error, :not_found} -> :not_found
-      {:error, _} -> repository_error(operation, identifier)
-      _ -> repository_error(operation, identifier)
-    end
-  end
-
-  defp insert_entry(service, entry, context, operation) do
-    {module, state} = service.repository
-    storage_entry = Entry.for_storage(entry)
-
-    case module.insert(state, storage_entry, context.repository) do
-      {:ok, %Entry{} = stored} -> validate_stored_entry(stored, storage_entry, operation)
-      {:error, :already_exists} -> conflict(operation, entry.identifier)
-      {:error, :conflict} -> conflict(operation, entry.identifier)
-      {:error, _} -> repository_error(operation, entry.identifier)
-      _ -> repository_error(operation, entry.identifier)
-    end
-  end
-
-  defp replace_entry(service, entry, expected_version, context, operation) do
-    {module, state} = service.repository
-    storage_entry = Entry.for_storage(entry)
-
-    case module.replace(state, storage_entry, expected_version, context.repository) do
-      {:ok, %Entry{} = stored} ->
-        validate_stored_entry(stored, storage_entry, operation)
-
-      {:error, :conflict} ->
-        conflict(operation, entry.identifier)
-
-      {:error, :not_found} ->
-        {:error, Error.new(:not_found, :repository, operation, identifier: entry.identifier)}
-
-      {:error, _} ->
-        repository_error(operation, entry.identifier)
-
-      _ ->
-        repository_error(operation, entry.identifier)
-    end
-  end
-
-  defp delete_entry(service, identifier, expected_version, context) do
-    {module, state} = service.repository
-
-    case module.delete(state, identifier, expected_version, context.repository) do
-      :ok ->
-        :ok
-
-      {:error, :conflict} ->
-        conflict(:delete, identifier)
-
-      {:error, :not_found} ->
-        {:error, Error.new(:not_found, :repository, :delete, identifier: identifier)}
-
-      {:error, _} ->
-        repository_error(:delete, identifier)
-
-      _ ->
-        repository_error(:delete, identifier)
-    end
-  end
-
   defp listing_cursor(%Query{cursor: nil}), do: {:ok, nil}
   defp listing_cursor(%Query{cursor: cursor}), do: Cursor.decode(cursor)
-
-  defp list_entries(service, query, cursor, active_at, context) do
-    {module, state} = service.repository
-
-    case module.list(state, query, cursor, active_at, context.repository) do
-      {:ok, %Page{} = page} ->
-        {:ok, page}
-
-      {:error, :collection_changed} ->
-        {:error, Error.new(:collection_changed, :listing, :list)}
-
-      {:error, _} ->
-        repository_error(:list, nil)
-
-      _ ->
-        repository_error(:list, nil)
-    end
-  end
-
-  defp expire_entries(service, cutoff, limit, strategy, context) do
-    {module, state} = service.repository
-
-    case module.expire_due(state, cutoff, limit, strategy, context.repository) do
-      {:ok, entries} when is_list(entries) -> {:ok, entries}
-      {:error, _} -> repository_error(:expire, nil)
-      _ -> repository_error(:expire, nil)
-    end
-  end
-
-  defp validate_repository_entry(entry, identifier, operation) do
-    if Entry.valid?(entry) and entry.identifier == identifier do
-      {:ok, entry}
-    else
-      repository_error(operation, identifier)
-    end
-  end
-
-  defp validate_stored_entry(stored, expected, operation) do
-    case validate_repository_entry(stored, expected.identifier, operation) do
-      {:ok, valid} when valid == expected -> {:ok, valid}
-      _ -> repository_error(operation, expected.identifier)
-    end
-  end
 
   defp expiry_limit(service, options) do
     limit = Keyword.get(options, :limit, service.default_expiry_batch_limit)
@@ -670,42 +551,6 @@ defmodule Wotex.Directory do
       strategy when strategy in [:purge, :retain] -> {:ok, strategy}
       _ -> {:error, Error.new(:invalid_request, :validation, :expire)}
     end
-  end
-
-  defp valid_expiry_entries(entries, cutoff, limit, strategy) do
-    identifiers =
-      Enum.map(entries, fn
-        %Entry{identifier: identifier} -> identifier
-        _ -> nil
-      end)
-
-    valid? =
-      length(entries) <= limit and identifiers == Enum.sort(identifiers) and
-        length(identifiers) == length(Enum.uniq(identifiers)) and
-        Enum.all?(entries, &valid_expiry_entry?(&1, cutoff, strategy))
-
-    if valid?, do: :ok, else: repository_error(:expire, nil)
-  end
-
-  defp valid_expiry_entry?(%Entry{} = entry, cutoff, strategy) do
-    case validate_repository_entry(entry, entry.identifier, :expire) do
-      {:ok, valid} ->
-        Registration.expired?(valid.registration, cutoff) and
-          (strategy == :purge or valid.state == :expired)
-
-      {:error, _} ->
-        false
-    end
-  end
-
-  defp valid_expiry_entry?(_, _, _), do: false
-
-  defp conflict(operation, identifier) do
-    {:error, Error.new(:conflict, :repository, operation, identifier: identifier)}
-  end
-
-  defp repository_error(operation, identifier) do
-    {:error, Error.new(:repository_failure, :repository, operation, identifier: identifier)}
   end
 
   defp target_identifier({:entry, identifier}), do: identifier

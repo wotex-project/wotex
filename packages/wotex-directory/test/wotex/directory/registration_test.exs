@@ -7,6 +7,34 @@ defmodule Wotex.Directory.RegistrationTest do
 
   @now ~U[2026-09-02 10:00:00Z]
 
+  test "relative expiry preserves precision for create, refresh and patch" do
+    for now <- [@now, ~U[1969-12-31 23:59:59.125Z], ~U[2026-09-02 10:00:00.900123Z]],
+        ttl <- [0, 1, 4_294_967_295] do
+      input = {:present, %{"ttl" => ttl}}
+      assert {:ok, first} = Registration.create(now, input, :register)
+      assert first.expires === DateTime.add(now, ttl)
+      assert Registration.valid?(first)
+
+      next = DateTime.add(now, 1)
+      assert {:ok, updated} = Registration.refresh(first, next, :absent, :replace)
+      assert updated.expires === DateTime.add(next, ttl)
+
+      assert {:ok, patched} =
+               Registration.from_patch(first, next, %{"ttl" => ttl}, :patch)
+
+      assert patched.expires === updated.expires
+      assert Registration.expired?(patched, patched.expires)
+      refute Registration.expired?(patched, DateTime.add(patched.expires, -1, :microsecond))
+    end
+
+    assert {:error, %Error{code: :invalid_request}} =
+             Registration.create(
+               ~U[9999-12-31 23:59:59.999999Z],
+               {:present, %{"ttl" => 1}},
+               :register
+             )
+  end
+
   test "assigns server times and gives ttl precedence over absolute expiry" do
     input =
       {:present,

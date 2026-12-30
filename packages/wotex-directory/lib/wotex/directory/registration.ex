@@ -13,7 +13,7 @@ defmodule Wotex.Directory.Registration do
   clock is earlier than the last change, the new change is refused. Other members are kept.
   """
 
-  alias Wotex.Directory.{Error, MergePatch}
+  alias Wotex.Directory.{Error, MergePatch, Timestamps}
 
   @maximum_ttl 4_294_967_295
   @server_fields ~w(created modified retrieved)
@@ -36,7 +36,8 @@ defmodule Wotex.Directory.Registration do
   @spec create(DateTime.t(), input(), atom()) :: {:ok, t()} | {:error, Error.t()}
   @doc "Creates server-assigned registration information from registration input."
   def create(%DateTime{} = now, input, operation) do
-    with {:ok, values} <- parse_input(input, operation, reject_server_fields?: true),
+    with :ok <- check_time(now, operation),
+         {:ok, values} <- parse_input(input, operation, reject_server_fields?: true),
          {:ok, expires} <- expiry(now, values.ttl, values.expires, operation) do
       {:ok,
        %__MODULE__{
@@ -110,8 +111,12 @@ defmodule Wotex.Directory.Registration do
 
   @spec valid?(term()) :: boolean()
   @doc "Reports whether registration information satisfies its value invariant."
-  def valid?(%__MODULE__{} = registration) do
-    valid_datetime?(registration.created) and valid_datetime?(registration.modified) and
+  def valid?(
+        %__MODULE__{created: _, modified: _, expires: _, ttl: _, retrieved: _, extensions: _} =
+          registration
+      )
+      when map_size(registration) == 7 do
+    Timestamps.valid?(registration.created) and Timestamps.valid?(registration.modified) and
       valid_optional_datetime?(registration.expires) and
       valid_optional_datetime?(registration.retrieved) and valid_ttl?(registration.ttl) and
       is_map(registration.extensions) and
@@ -217,7 +222,12 @@ defmodule Wotex.Directory.Registration do
   defp parse_ttl(_, operation), do: invalid(operation, "/registration/ttl")
 
   defp parse_datetime(nil, _), do: {:ok, nil}
-  defp parse_datetime(%DateTime{} = value, _), do: {:ok, value}
+
+  defp parse_datetime(%DateTime{} = value, operation) do
+    if Timestamps.valid?(value),
+      do: {:ok, value},
+      else: invalid(operation, "/registration/expires")
+  end
 
   defp parse_datetime(value, operation) when is_binary(value) do
     case DateTime.from_iso8601(value) do
@@ -229,29 +239,32 @@ defmodule Wotex.Directory.Registration do
   defp parse_datetime(_, operation), do: invalid(operation, "/registration/expires")
 
   defp expiry(now, ttl, _, operation) when is_integer(ttl) do
-    seconds = DateTime.to_unix(now, :second) + ttl
+    deadline = DateTime.to_unix(now, :microsecond) + ttl * 1_000_000
 
-    case DateTime.from_unix(seconds, :second) do
-      {:ok, expires} -> {:ok, expires}
+    case DateTime.from_unix(deadline, :microsecond) do
+      {:ok, expires} -> {:ok, %{expires | microsecond: now.microsecond}}
       {:error, _} -> invalid(operation)
     end
   end
 
   defp expiry(_, nil, expires, _), do: {:ok, expires}
 
-  defp ensure_clock(%__MODULE__{modified: modified}, now, operation) do
-    if DateTime.compare(now, modified) == :lt do
-      {:error, Error.new(:clock_regression, :clock, operation)}
-    else
-      :ok
+  defp ensure_clock(registration, now, operation) do
+    with :ok <- check_time(now, operation) do
+      if valid?(registration) do
+        Timestamps.check_order(registration.modified, now, operation)
+      else
+        invalid(operation)
+      end
     end
   end
 
-  defp valid_datetime?(%DateTime{}), do: true
-  defp valid_datetime?(_), do: false
+  defp check_time(now, operation) do
+    if Timestamps.valid?(now), do: :ok, else: invalid(operation)
+  end
 
   defp valid_optional_datetime?(nil), do: true
-  defp valid_optional_datetime?(value), do: valid_datetime?(value)
+  defp valid_optional_datetime?(value), do: Timestamps.valid?(value)
 
   defp valid_ttl?(nil), do: true
   defp valid_ttl?(value), do: is_integer(value) and value >= 0 and value <= @maximum_ttl

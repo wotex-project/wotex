@@ -44,7 +44,7 @@ defmodule Wotex.Directory.Cursor do
   @doc "Reads a cursor: the revision and the last ID."
   @spec decode(term()) :: {:ok, t()} | {:error, Error.t()}
   def decode(cursor) when is_binary(cursor) do
-    with [@prefix, revision_segment, identifier_segment] <- String.split(cursor, "."),
+    with [@prefix, revision_segment, identifier_segment] <- String.split(cursor, ".", parts: 4),
          {:ok, collection_revision} <- Base.url_decode64(revision_segment, padding: false),
          {:ok, last_identifier} <- Base.url_decode64(identifier_segment, padding: false),
          true <- valid_revision?(collection_revision) and Identifier.valid?(last_identifier) do
