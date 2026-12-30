@@ -1,5 +1,5 @@
 # The host cohort's gate: `WOTEX_PATH_DEPS=1 MIX_TARGET=host mix check --no-retry`.
-# The rpi4 firmware build needs the Nerves toolchain and stays an explicit lane.
+# Firmware and guest builds need the Nerves toolchain and stay explicit.
 [
   parallel: false,
   retry: false,

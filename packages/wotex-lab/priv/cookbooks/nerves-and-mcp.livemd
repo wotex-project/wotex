@@ -4,7 +4,7 @@
 
 Show what the checked-in Nerves target and assistant (MCP) surface share with
 every other Lab entry point: neutral design tokens, schema-versioned evidence
-and inert scenario descriptors. The rpi4 source host and bounded MCP server are
+and inert scenario descriptors. The Pi 5 reference host and bounded MCP server are
 implemented, but a released bootable firmware, on-target smoke and the
 notebook's installed-artifact execution remain unavailable. The cells below
 run only the packaged foundation; artifact/hardware steps are documentation
@@ -34,7 +34,7 @@ no device is contacted and no assistant is started.
 | Design tokens and scoped CSS | `wotex_lab` (implemented) | `Wotex.Lab.DesignSystem` |
 | Evidence record schema, digests, public-content scan | `wotex_lab` (implemented) | `Wotex.Lab.Evidence.Record`, `Digest` |
 | Scenario descriptors as data | `wotex_lab` (implemented) | `Wotex.Lab.Scenario` |
-| Nerves rpi4 source and inert smoke | `hosts/nerves` (implemented source) | `WotexLabNerves.Smoke` |
+| Nerves reference source and inert smoke | `hosts/nerves` (implemented source) | `WotexLabNerves.Smoke` |
 | Firmware image and on-target smoke | WLB.08 artifact lane | not yet evidenced |
 | MCP resources, tools, transports, quotas | `wotex_lab` (implemented source) | `Wotex.Lab.MCP.*` |
 | Publishing firmware, images, packages | maintainer only | never an agent or a notebook |
@@ -113,7 +113,7 @@ record_fields = %{
     %{id: "WLB-C10:nerves-reconnect", status: :not_run},
     %{id: "WLB-C08:mcp-resources", status: :not_run}
   ],
-  outcomes: %{target: "rpi4", hardware: "unavailable", note: "planned lane; host-only record"},
+  outcomes: %{target: "host", hardware: "not-run", note: "host-only record"},
   durations: %{},
   cleanup: %{status: :ok, details: %{}}
 }
@@ -145,7 +145,7 @@ Elixir cell and is not executed):
 
 ```text
 # Planned (WLB.08 artifact/hardware evidence for the implemented Nerves source):
-#   MIX_TARGET=rpi4 mix firmware   # pinned Nerves system, toolchain and firmware digest
+#   MIX_TARGET=rpi5 mix firmware   # reference board, optional targets in hosts/nerves
 #   mix burn / mix upload          # maintainer action; the image ships with license and integrity data
 #   on-target smoke: boot, Wotex.Lab.Examples.Thermal.run/0, loopback reconnect, evidence record
 # Protocol expansion is handled separately; this notebook does not start or widen the implemented

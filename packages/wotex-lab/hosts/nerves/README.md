@@ -1,72 +1,95 @@
-# WoTEx Lab Nerves host
+# WoTEx Lab on Nerves
 
-This is the explicit Raspberry Pi 4 firmware source owned by WLB.08. It pins
-Nerves 1.15.0, `nerves_system_rpi4` 2.1.2 and the aarch64 toolchain closure in
-`mix.lock`. Boot starts one bounded `Wotex.Lab` instance and nothing else: no
-experiment, listener, device discovery, model, database or physical effect.
+Raspberry Pi 5 is the reference board. Select the target explicitly when
+building firmware. You can run the host tests and a separate ARM virtual
+machine without a board. Each target starts one bounded `Wotex.Lab` instance.
+Boot starts no experiment, listener, discovery, model or Action.
 
-The ordinary host cohort uses workspace dependencies and does not claim a
-firmware boot:
+| `MIX_TARGET` | Use | System | Toolchain |
+| --- | --- | --- | --- |
+| `host` (default) | Local development | None | Host |
+| `rpi5` | Raspberry Pi 5 | `nerves_system_rpi5` 2.1.2 | AArch64 |
+| `rpi3` | Raspberry Pi 3 Model B or B+ | `nerves_system_rpi3` 2.1.2 | ARMv7 hard float |
+| `rpi4` | Existing Raspberry Pi 4 installations | `nerves_system_rpi4` 2.1.2 | AArch64 |
+| `qemu_aarch64` | Offline guest | `nerves_system_qemu_aarch64` 0.4.2 | AArch64 |
+
+The firmware systems share Nerves 1.15.0, `nerves_system_br` 1.34.4 and
+GNU toolchains at 15.3.1. The board and guest images are separate. A
+64-bit Linux installation on a Pi 3 uses a different environment from
+the `rpi3` firmware.
+
+## Check the host
+
+Run the following commands in `hosts/nerves`. These checks require no
+firmware tools or board.
 
 ```sh
-WOTEX_PATH_DEPS=1 MIX_TARGET=host mix deps.get
-WOTEX_PATH_DEPS=1 MIX_TARGET=host mix test
+WOTEX_PATH_DEPS=1 MIX_TARGET=host mix deps.get --check-locked
+WOTEX_PATH_DEPS=1 MIX_TARGET=host mix check --no-retry
 ```
 
-Its gate, `WOTEX_PATH_DEPS=1 MIX_TARGET=host mix check --no-retry`, checks the
-locked and unused dependencies, compiles with warnings as errors and runs the
-format check, strict Credo and the host test (`.check.exs`). It needs no
-Nerves toolchain. The Lab's full gate (`mix pkg wotex-lab check --no-retry`)
-runs it as its `nerves_host` tool.
+The normal Lab gate runs this check. It includes compilation, dependency
+checks, formatting, strict Credo and the host tests.
 
-An rpi4 source build requires the operator-installed Nerves host prerequisites,
-including `fwup`, SquashFS, coreutils, xz and pkg-config
-([Nerves installation](https://hexdocs.pm/nerves/1.15.0/installation.html)),
-and the pinned `nerves_bootstrap` archive:
+## Assemble and inspect one target
+
+Install the [Nerves build prerequisites](https://hexdocs.pm/nerves/1.15.0/installation.html),
+including fwup, SquashFS, coreutils, xz and pkg-config. Use the pinned
+bootstrap archive in the selected build environment. Set `target` to
+one value from the table. These commands create a development bundle
+and inspect it without applying it to media.
 
 ```sh
 mix archive.install hex nerves_bootstrap 1.15.0
-WOTEX_PATH_DEPS=1 MIX_TARGET=rpi4 mix deps.get
-WOTEX_PATH_DEPS=1 MIX_TARGET=rpi4 mix firmware
+target=rpi5
+WOTEX_PATH_DEPS=1 MIX_TARGET="$target" mix deps.get --check-locked
+WOTEX_PATH_DEPS=1 MIX_TARGET="$target" mix firmware
+image="_build/${target}_dev/nerves/images/wotex_lab_nerves.fw"
+fwup --verify -i "$image"
+fwup --metadata -i "$image"
 ```
 
-The project requires and starts `nerves_bootstrap` 1.15.0 only for firmware
-targets; the ordinary host gate needs no bootstrap archive. The supplied
-`rel/vm.args.eex` selects the supported Elixir CLI startup, strict code paths,
-idle scheduler behavior and the Nerves runtime heartbeat. It loads no extra
-console script. Both the source archive and its input digest include that file.
+Check `meta-product=wotex_lab_nerves` and the selected `meta-platform`.
+Keep the firmware digest and the system's `legal-info` directory with
+the build record. Archive integrity, a trusted signature and a successful
+boot are separate checks. Production builds resolve released dependencies
+with `WOTEX_PATH_DEPS` unset. The VM startup template is included in both
+the source archive and the smoke's input digest.
 
-Verify a built bundle without applying it to media:
+## Run an isolated guest
+
+Repeat the assembly with `target=qemu_aarch64`. Install
+`qemu-system-aarch64` and use the loader from the matching Nerves system.
+From the repository root, run the following against your own trusted build.
+Supply absolute paths and a workspace that does not exist yet.
 
 ```sh
-fwup --verify -i _build/rpi4_dev/nerves/images/wotex_lab_nerves.fw
-fwup --metadata -i _build/rpi4_dev/nerves/images/wotex_lab_nerves.fw
+host="$PWD/packages/wotex-lab/hosts/nerves"
+artifacts="${NERVES_ARTIFACTS_DIR:-$HOME/.nerves/artifacts}"
+mix pkg wotex-lab run --no-start bin/check_nerves_guest.exs \
+  --firmware "$host/_build/qemu_aarch64_dev/nerves/images/wotex_lab_nerves.fw" \
+  --loader "$artifacts/nerves_system_qemu_aarch64-portable-0.4.2/images/little_loader.elf" \
+  --workspace "${TMPDIR:-/tmp}/wotex-nerves-guest-$$"
 ```
 
-These checks establish archive integrity, not a trusted signature or a boot.
-Workspace mode is source evidence only. A publishable production firmware must
-resolve released WoTEx Hex packages with `WOTEX_PATH_DEPS` unset and record the
-resulting archive and firmware digests. Burning media and uploading firmware are
-destructive/deployment actions and remain manual.
+The command checks the loader digest, archive and target. It creates a
+temporary regular disk file, boots one CPU with 384 MiB of RAM and no
+network, and reads two records over the serial console. Allow 120 seconds
+for startup and 30 seconds for each smoke. The checker compares the source,
+lock and fixture digests with the checkout, checks the assertions, stops
+the guest and removes its workspace. It prints a JSON report only after
+both runs and cleanup succeed. It never writes to media.
 
-After boot, an attached operator explicitly runs:
+## Record board results separately
 
-```elixir
-WotexLabNerves.Smoke.run()
-```
+An operator on an explicitly selected board runs `WotexLabNerves.Smoke.run()`.
+The smoke uses `Nx.BinaryBackend`, proposes 22.0 and reads a simulated
+Property from two separate loopback Things, first 20.0 then 21.0. It opens
+no socket and invokes no Action. It records the compiled target even if a
+runtime setting changes. The boot assertion stays `:not_run` and the
+hardware outcome stays `"not-run"` on every target.
 
-The smoke uses `Nx.BinaryBackend`, returns an inert thermal Action proposal and
-reads a simulated Property through two separately owned loopback Thing
-processes. It invokes no Action and opens no socket. Its evidence carries the
-compiled target, source/lock digests, dependency archive checksums where present
-and cleanup state. The smoke always leaves the boot assertion at
-`:not_run` and the hardware outcome at `"not-run"`. This includes an
-`:rpi4` build running in a guest. A runtime configuration change cannot
-alter the recorded build target. Record physical boot separately with
-the board identity, firmware digest and observed startup result.
-
-The checked-in target source and host test do not claim a prebuilt image,
-offline boot, physical reconnect or on-device result. Those require a released
-artifact and Raspberry Pi 4 evidence. The explicit source cross-build assembles
-the firmware bundle after the documented host prerequisites are provisioned.
-Neither assembly nor archive integrity establishes physical execution.
+Record observed startup, board identity, firmware digest, offline behavior,
+reconnect and cleanup separately. Keep the unmodified smoke record with
+those observations. Installing firmware and testing devices are manual
+qualification steps.

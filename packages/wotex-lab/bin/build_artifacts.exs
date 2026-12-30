@@ -67,7 +67,7 @@ defmodule Wotex.Lab.BuildArtifacts do
     SourceArchive.create!(
       Path.join(root, "hosts/nerves"),
       SourceArchive.nerves_patterns(),
-      Path.join(source, "wotex-lab-nerves-rpi4.tar")
+      Path.join(source, "wotex-lab-nerves.tar")
     )
 
     npm!(client, npm, generated)

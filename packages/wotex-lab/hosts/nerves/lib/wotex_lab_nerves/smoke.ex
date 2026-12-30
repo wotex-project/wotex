@@ -1,6 +1,6 @@
 defmodule WotexLabNerves.Smoke do
   @moduledoc """
-  A short test that you run on the Raspberry Pi 4.
+  A short test for the host, a guest or a selected board.
 
   It calculates the thermal example and reads a simulated Thing twice, with a restart in between. It
   does no Action and looks for no devices.
@@ -17,6 +17,7 @@ defmodule WotexLabNerves.Smoke do
   alias Wotex.Runtime.{BindingProfile, ConsumedThing, Context, Result}
 
   @target Mix.target()
+  @id String.replace(Atom.to_string(@target), "_", "-")
   @fixture "priv/fixtures/thermal/thing-description.json"
   @source_root Path.expand("../..", __DIR__)
   @source_files [
@@ -128,7 +129,7 @@ defmodule WotexLabNerves.Smoke do
     fixture = Application.app_dir(:wotex_lab, @fixture)
 
     Record.new(%{
-      scenario_id: "nerves-rpi4-smoke",
+      scenario_id: "nerves-#{@id}-smoke",
       revision: "source",
       attempt: 1,
       source_tree_digest: @source_tree_digest,
@@ -140,7 +141,7 @@ defmodule WotexLabNerves.Smoke do
       budgets: %{deadline_ms: 5_000, max_children: 8},
       inputs: ["fixture:thermal/thing-description.json", "target:#{@target}"],
       assertions: [
-        %{id: "WLB-C10:rpi4-boot", status: :not_run},
+        %{id: "WLB-C10:#{@id}-boot", status: :not_run},
         %{id: "WLB-C03:thermal-binary", status: assertion(thermal.proposal.input == 22.0)},
         %{
           id: "WLB-C10:loopback-reconnect",

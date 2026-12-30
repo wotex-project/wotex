@@ -1,6 +1,6 @@
 defmodule WotexLabNerves.Application do
   @moduledoc """
-  Starts the Lab on the Raspberry Pi 4.
+  Starts one Lab for the selected Nerves system or the local host.
 
   Nothing else starts: no experiment, network client or Thing. To test the device, call
   `WotexLabNerves.Smoke.run/0` yourself.
@@ -8,11 +8,13 @@ defmodule WotexLabNerves.Application do
 
   use Application
 
+  @id "nerves-" <> String.replace(Atom.to_string(Mix.target()), "_", "-")
+
   @impl Application
   def start(_, _) do
     children = [
       Wotex.Lab.child_spec(
-        id: "nerves-rpi4",
+        id: @id,
         name: WotexLabNerves.Lab,
         max_children: 8
       )

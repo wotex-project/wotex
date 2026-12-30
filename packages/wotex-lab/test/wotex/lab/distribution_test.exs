@@ -64,7 +64,7 @@ defmodule Wotex.Lab.DistributionTest do
     base =
       hex ++
         ~w(source/wotex-lab-workbench.tar source/wotex-lab-oci-context.tar
-           source/wotex-lab-nerves-rpi4.tar npm/wotex-lab-client-0.1.0.tgz)
+           source/wotex-lab-nerves.tar npm/wotex-lab-client-0.1.0.tgz)
 
     assert length(hex) == 21
     assert length(base) == 25
@@ -84,6 +84,9 @@ defmodule Wotex.Lab.DistributionTest do
     end
 
     assert :ok = Distribution.validate_candidate_paths(base, false)
+    without_nerves = List.delete(base, "source/wotex-lab-nerves.tar")
+    legacy = "source/wotex-lab-nerves-rpi4.tar"
+    assert :ok = Distribution.validate_candidate_paths([legacy | without_nerves], false)
     assert {:error, :invalid_candidate_layout} = Distribution.validate_candidate_paths(base, true)
 
     release =
@@ -96,6 +99,9 @@ defmodule Wotex.Lab.DistributionTest do
     assert :ok = Distribution.validate_candidate_paths(release, true)
 
     for changed <- [
+          without_nerves,
+          [legacy | base],
+          ["source/wotex-lab-nerves.tar" | base],
           ["unknown" | base],
           [hd(base) | base],
           List.delete(base, hd(base)),

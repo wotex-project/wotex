@@ -225,7 +225,7 @@ specifications:
   - id: WLB.07
     version: "0.10.1"
     path: docs/specs/WLB.07-cookbooks-and-machine-interfaces.md
-    implementation_status: partial
+    implementation_status: implemented
     evidence_status: partial
     adoption_status: reference_available
     standards:
@@ -336,6 +336,8 @@ specifications:
       - "clients/typescript/test/client.test.mjs"
       - "bin/check_oci_source.exs"
       - "bin/check_nerves_source.exs"
+      - "bin/check_nerves_guest.exs"
+      - "test/wotex/lab/nerves_guest_test.exs"
       - "bin/build_artifacts.exs"
       - "bin/support/client_archive.exs"
       - "test/wotex/lab/client_archive_test.exs"

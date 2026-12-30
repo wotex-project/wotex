@@ -3,9 +3,14 @@ defmodule WotexLabNerves.MixProject do
 
   @app :wotex_lab_nerves
   @version "0.1.0"
+  @targets [:host, :rpi5, :rpi3, :rpi4, :qemu_aarch64]
 
   @spec project() :: keyword()
   def project do
+    unless Mix.target() in @targets do
+      Mix.raise("Choose MIX_TARGET from #{Enum.join(@targets, ", ")}")
+    end
+
     [
       app: @app,
       version: @version,
@@ -33,7 +38,10 @@ defmodule WotexLabNerves.MixProject do
       {:nerves, "1.15.0", runtime: false},
       {:shoehorn, "~> 0.9.1"},
       {:nerves_runtime, "~> 0.13.0"},
+      {:nerves_system_rpi5, "2.1.2", runtime: false, targets: :rpi5},
+      {:nerves_system_rpi3, "2.1.2", runtime: false, targets: :rpi3},
       {:nerves_system_rpi4, "2.1.2", runtime: false, targets: :rpi4},
+      {:nerves_system_qemu_aarch64, "0.4.2", runtime: false, targets: :qemu_aarch64},
       wotex_dependency(:wotex, "wotex"),
       wotex_dependency(:wotex_nx, "wotex-nx"),
       wotex_dependency(:wotex_runtime, "wotex-runtime"),

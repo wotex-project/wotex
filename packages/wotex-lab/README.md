@@ -94,7 +94,8 @@ The Workbench can also answer questions about a run with a language model
 you configure. The model can read measurements but cannot control anything.
 
 [`hosts/nerves`](https://github.com/wotex-project/wotex/tree/main/packages/wotex-lab/hosts/nerves)
-is a similar starting point for a Raspberry Pi 4. It has not been tested on a device yet.
+uses a Raspberry Pi 5 as the reference board. You can also select a Pi 3 B/B+,
+Pi 4 or an isolated AArch64 guest. Device qualification is separate.
 
 ## Run your own experiments
 

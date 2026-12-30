@@ -29,8 +29,8 @@ defmodule Wotex.Lab.Check.Distribution do
     {:wotex_lab, "wotex-lab"}
   ]
   @hex_packages Enum.map(@packages, fn {app, _} -> Atom.to_string(app) end)
-  @source_paths ~w(source/wotex-lab-workbench.tar source/wotex-lab-oci-context.tar
-                   source/wotex-lab-nerves-rpi4.tar)
+  @source_paths ~w(source/wotex-lab-workbench.tar source/wotex-lab-oci-context.tar)
+  @nerves_sources ~w(source/wotex-lab-nerves.tar source/wotex-lab-nerves-rpi4.tar)
   @npm ~r{\Anpm/wotex-lab-client-\d+\.\d+\.\d+\.tgz\z}
   @static "static/wotex-lab-documentation.tar.gz"
   @release ~r{\Arelease/wotex-lab-workbench-[a-zA-Z0-9_.-]+\.tar\.gz\z}
@@ -103,6 +103,7 @@ defmodule Wotex.Lab.Check.Distribution do
          true <- Enum.all?(paths, &candidate_path?/1),
          true <- Enum.all?(@hex_packages, &(hex_count(paths, &1) == 1)),
          true <- Enum.all?(@source_paths, &(&1 in paths)),
+         true <- Enum.count(paths, &(&1 in @nerves_sources)) == 1,
          true <- Enum.count(paths, &Regex.match?(@npm, &1)) == 1,
          true <- static_paths?(paths, require_release?),
          true <- valid_release_paths?(releases, require_release?) do
@@ -153,7 +154,8 @@ defmodule Wotex.Lab.Check.Distribution do
   defp safe_relative?(_), do: false
 
   defp candidate_path?(path) when is_binary(path) do
-    path in @source_paths or path in [@release_source, @static] or Regex.match?(@npm, path) or
+    path in @source_paths or path in @nerves_sources or path in [@release_source, @static] or
+      Regex.match?(@npm, path) or
       Regex.match?(@release, path) or Enum.any?(@hex_packages, &hex_path?(path, &1))
   end
 
