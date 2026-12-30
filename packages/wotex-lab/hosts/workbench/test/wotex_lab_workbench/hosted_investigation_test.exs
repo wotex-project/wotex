@@ -12,12 +12,21 @@ defmodule WotexLabWorkbench.HostedInvestigationTest do
 
   alias WotexLabWorkbenchWeb.Endpoint
 
+  # Prepare the isolated build before starting the interaction clock.
+  # Interrupting an active compiler can strand its private build tree.
+  setup_all do
+    root = temporary_directory()
+    on_exit(fn -> File.rm_rf!(root) end)
+    {artifact, runtime} = acquire!(root)
+    {:ok, artifact: artifact, runtime: runtime}
+  end
+
   @tag :reference_large_file
   @tag timeout: 180_000
-  test "a verified one-request VM reaches only active loopback capabilities" do
-    root = temporary_directory()
-    {artifact, runtime} = acquire!(root)
-    on_exit(fn -> File.rm_rf!(root) end)
+  test "a verified one-request VM reaches only active loopback capabilities", %{
+    artifact: artifact,
+    runtime: runtime
+  } do
     configure_providers()
 
     manifest_path = Path.join(artifact, "native-build.json")
@@ -223,7 +232,7 @@ defmodule WotexLabWorkbench.HostedInvestigationTest do
     path =
       Path.join(
         System.tmp_dir!(),
-        "wotex-hosted-investigation-test-#{System.unique_integer([:positive])}"
+        "wotex-hosted-investigation-test-#{Base.url_encode64(:crypto.strong_rand_bytes(12), padding: false)}"
       )
 
     File.mkdir!(path)
