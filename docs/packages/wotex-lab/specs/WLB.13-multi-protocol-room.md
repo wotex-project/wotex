@@ -1,14 +1,15 @@
 # WLB.13: Multi-protocol simulated room
 
-Specification version: 0.1.0. Updated: 2026-12-30. Status: implemented.
-The Workbench includes the optional profile, host tests and Chromium journey.
+Specification version: 0.2.0. Updated: 2026-12-30. Status: partial.
+The Workbench includes loopback rooms, host tests and a Chromium journey.
+Independent peer routes and mismatched feedback are planned.
 Qualification evidence is partial. See the [simulator guide](../labs/simulators.md).
 
 ## Scope and ownership
 
 A Workbench operator starts one disposable room, inspects live temperature
 and power, runs the smart-room experiment and approves or cancels a proposed
-target. The simulator supplies three Things on real local transports.
+target. The simulator supplies three Things on independently selected transports.
 The browser selects a room by id. It cannot choose a host, topic, register,
 credential, clock, command payload or approval policy.
 
@@ -23,8 +24,8 @@ The room owns only its clients, subscriptions and experiment state.
 ## Inputs and results
 
 **WLB13-01.** Add a Workbench option `mixed_rooms`, default `[]`.
-Allow at most four configured rooms in total across both profile lists.
-Require unique ids and distinct endpoint pairs across both lists. A mixed
+Allow at most four configured rooms across all profile lists.
+Require unique ids and distinct endpoint pairs across all lists. A mixed
 entry is a plain atom-keyed map with exactly `id`, `title`, `http_port`,
 `mqtt_port`, `modbus_port` and `unit_id`. Reuse WLB.11 id, title, port
 and unit rules. All three hosts are fixed to IPv4 loopback. Reject unknown
@@ -89,6 +90,67 @@ retry, including on readback failure. A later manual read cannot settle the
 earlier write or prove a change of room temperature. Cancel before dispatch
 sends nothing. Browser reconnect cannot resubmit a pending command.
 
+## Individually configured peers
+
+**WLB13-06.** The Workbench host may also supply `:routed_rooms` in
+development or test. Default to an empty list. This option is separate
+from `:mixed_rooms`, whose input stays closed and loopback only. No
+browser field, registered Thing Description or runtime discovery may
+supply or replace any route. Reject a nonempty routed list
+outside the development and test builds before starting the host.
+The reference policy applies only to this host.
+
+Each entry must be a plain map with exactly `:id`, `:title`, `:unit_id`,
+`:thermostat`, `:meter` and `:actuator`. Apply the same id, title, unit
+and credential rules as WLB13-01. The operator chooses each route independently.
+
+| Key | Accepted tuple | Transport |
+| --- | --- | --- |
+| `:thermostat` | `{:https, ipv4, port, ca_file}` or `{:http, {127, 0, 0, 1}, port}` | GET and SSE. No redirect, retry or ambient credentials. |
+| `:meter` | `{:mqtts, ipv4, port, ca_file}` or `{:mqtt, {127, 0, 0, 1}, port}` | Authenticated MQTT 5. Keep the configured topic, clean session and receive limits. |
+| `:actuator` | `{:isolated_tcp, ipv4, port}` | Modbus TCP. The operator must isolate this path or terminate an authenticated tunnel at loopback. TCP supplies no device identity or confidentiality. |
+
+Require an integer port from 1 through 65,535 and a four-octet integer
+tuple. Accept only `{127, 0, 0, 1}` or the private ranges in
+[RFC 1918 §3](https://www.rfc-editor.org/rfc/rfc1918#section-3).
+Require an absolute, normalized, valid UTF-8 CA file path of 1–1,024
+bytes with no control characters. Keep the CA and IP independent for
+each binding. Never open a file or socket during listing, admission,
+mount or room selection. Use the existing verified TLS clients with
+the literal IP as the expected identity. Refuse an unreadable CA, an
+untrusted chain or a different identity at the operation. Do not retry
+in plaintext. A missing credential never selects another scheme.
+
+**WLB13-07.** Admit all three lists together, rejecting duplicate option
+keys and more than four rooms in total. Compare actual IP and port
+pairs, including across transports and profile kinds. Equal ports on
+different addresses are distinct. Reserve a room and its three routes
+as one unit. Retiring or replacing a peer requires ending the room and
+starting a fresh generation. A different meter boot retires its sample
+ledger. After that change, a new review requires a new room. Identify
+routes by room and transport name. Keep addresses, paths and secrets
+out of the page, exported report, labels and errors.
+
+Apply WLB13-02–05 to every selection. Compare a successful target
+readback with the proposal rounded to the transmitted IEEE 754 binary32
+value. An acknowledgement followed by missing or different feedback
+ends the attempt without confirmation. Show a differing readback
+separately. Never retry or report a verified target in either case.
+
+These choices do not define allowed consumer profiles or topologies.
+For example, the inputs below use the same test port on two different
+private addresses and a loopback Modbus proxy. They describe a static
+admission vector only. Software checks open loopback sockets exclusively.
+
+```elixir
+%{
+  id: "zone", title: "Zone", unit_id: 1,
+  thermostat: {:https, {10, 0, 0, 2}, 2443, "/test/http-ca.pem"},
+  meter: {:mqtts, {10, 0, 0, 3}, 2443, "/test/mqtt-ca.pem"},
+  actuator: {:isolated_tcp, {127, 0, 0, 1}, 5020}
+}
+```
+
 ## Failure and acceptance
 
 Use the host's structured Lab errors. Distinguish invalid configuration,
@@ -110,6 +172,9 @@ fixture, requests, subscriptions, server register log and cleanup counts.
 | WLB13-T3 | 04–05 | Start at 21.5 Cel, 420 W and 21 Cel with the existing smart-room fixture. Compare the proposed 22.5 Cel with the independent register reader before and after approval. Require zero writes before and exactly one after. | Three peers and Chromium |
 | WLB13-T4 | 03–05 | Cancel, expire, change a sample or replace the room during review. Repeat with a lost write response and a page reload. Count zero sends for refusals and one uncertain send after loss. | Host and fault peer |
 | WLB13-T5 | 02–05 | End one of two rooms during observation. Verify both releases, reject late frames, keep the other room live and start a fresh first room without old history. | Loopback and Chromium |
+| WLB13-T6 | 01, 06–07 | Project three independent Forms. Exercise exact tuple and path limits, endpoint aliases, shared budgets, malformed options and wrong transport roles. Assert zero I/O on admission and no route disclosure. | Host |
+| WLB13-T7 | 02–07 | Use separate test CAs, a loopback HTTPS/SSE sensor and MQTTS broker. Check the trusted path and cross the CAs. Change the broker boot before approval. End and restart the room. No downgrade, carried review or retained input history. | Isolated peers |
+| WLB13-T8 | 04–07 | Acknowledge one wire write, then lose its readback or report a different target. Separate the receipt from the actual response. Reject repeated approval and count a single wire write. | Fault peer |
 
 Record the commit, package path, locks, environment and per-case outcomes
 under the [Lab qualification rules](../plans/qualification.md). This is a

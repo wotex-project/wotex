@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.49.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.50.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -11,7 +11,7 @@ review. Neither extension requires physical devices.
 
 | Milestone | Work packages and order | Required acceptance |
 | --- | --- | --- |
-| M1 · [Multi-protocol room](../specs/WLB.13-multi-protocol-room.md) | C04 admits and isolates three local clients. C06 binds observations to a decision. C13 exposes inspection, review and readback. | WLB13-T1–T5. Compare peer traffic and Chromium state, including stale review, ambiguous writes and disposal. Preserve both older room profiles. |
+| M1 · [Multi-protocol room](../specs/WLB.13-multi-protocol-room.md) | C04 admits each route and isolates three clients. C06 binds fresh observations to a decision. C13 separates acknowledgement from readback. | WLB13-T1–T8. Compare traffic with Chromium state. Test independent TLS roots, changed identity, lost or conflicting feedback and cleanup. Keep the existing room inputs usable. |
 | M7 · [External collector](../specs/WLB.14-external-collector.md) | C12 verifies one writer, samples and recovery with a local receiver. C13 offers separate dashboard compatibility checks. | WLB14-T1, T2, T4 and T5 cover delivery, gaps and isolation without dashboard software. T3 and the viewer part of T4 apply only to the optional browser profile. |
 
 Use the [qualification runbook](qualification.md) for recording results.
