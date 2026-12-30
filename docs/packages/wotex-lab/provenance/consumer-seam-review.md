@@ -228,3 +228,21 @@ its owning tests and separate manifest check pass for the recorded
 inputs. The kernel lane uses a private Docker context for an explicitly
 selected local socket. The discovery corpus remains outside the core
 target's scope.
+
+## MQTT Topic Filter review on 2026-12-30
+
+Only `wotex-binding-mqtt` changed among the eight source owners between
+`a329d32cdd796896079062909e13891505927dcb` and
+`e60a1ddc9b221ebca959cc0068a22244eb1d9f96`. Topic Filter normalization now reports a
+protocol error for improper tails. A string longer than the MQTT limit
+reports its byte limit before any encoding error. The matcher scans
+levels without making a list and preserves the literal, wildcard and
+shared subscription rules used by the Lab consumer.
+
+At `packages/wotex-binding-mqtt`, the 100 package tests and six
+installed-consumer cases passed on both supported toolchains. The Lab
+adapter, local broker and room tests passed with the revised binding.
+Recheck sample admission, delivery order, reconnects and cleanup when
+renewing the Lab records. No broker, hardware or deployment status
+follows from the source comparison. The historical source index stays
+unchanged.

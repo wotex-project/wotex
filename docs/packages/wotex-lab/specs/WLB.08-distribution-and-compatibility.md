@@ -27,8 +27,8 @@ and the repository's advisory reporting script. Run the tests on
 extracted projects in an isolated directory. Preserve the relative
 layout needed to find the script within that directory. Check both the
 source and the staged copy against the original digest. Include the
-digest in the reference record. A missing, replaced or linked script
-cannot satisfy the check. Keep these test inputs out of the shipped
+digest in the reference record. A missing script, a symbolic link or a
+different digest fails the check. Keep these test inputs out of the shipped
 libraries and reference host.
 
 In development and tests the Workbench selects its existing TCP

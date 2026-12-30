@@ -101,8 +101,9 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
 
     admitted = local ++ public
     native = admit_native_artifacts(work, host_source)
+    :ok = ReferenceInputs.stage_audit(Path.expand("../..", root), work, identities.audit)
     lab_consumer = lab_consumer!(work, root, local)
-    {workbench_archive, workbench_consumer} = workbench_consumer!(work, host_source)
+    {workbench_archive, workbench_consumer} = workbench_consumer!(work, host_source, lab_consumer)
     registry = ArchiveRepository.build_registry!(work, tarballs)
     {httpd, port} = ArchiveRepository.serve!(work, registry)
 
@@ -124,6 +125,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         inspect_graph!(workbench_consumer, admitted, workbench_graph, local_names)
 
       compile!(workbench_consumer, environment, "Workbench")
+      check_mqtt_build!(workbench_consumer, environment)
       frontend!(workbench_consumer, environment)
 
       worker_env = [
@@ -160,7 +162,9 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       formal = formal_suite!(runner, workbench_consumer, environment, work, engine)
       lab_summary = ReferenceSummary.parse(lab_result.output)
       workbench_summary = ReferenceSummary.parse(workbench_result.output)
-      unchanged? = identities == source_identities(root, host_source) and source_cohort?()
+
+      unchanged? = unchanged_source?(identities, root, host_source, work)
+
       elapsed = elapsed_ms(started)
 
       evidence =
@@ -191,7 +195,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
           }
         )
 
-      cleanup(work, tarballs, lab_consumer, workbench_consumer, registry)
+      cleanup(work, tarballs, registry)
       IO.puts("evidence retained at #{evidence}")
 
       (successful?(lab_result, lab_summary) and
@@ -230,7 +234,8 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
   defp lab_consumer!(work, root, local) do
     archive = Enum.find_value(local, fn item -> if item.name == "wotex_lab", do: item.path end)
     archive || abort("the Lab archive is absent")
-    consumer = Path.join(work, "lab-consumer")
+    consumer = Path.join(work, "packages/lab-consumer")
+    File.mkdir!(Path.dirname(consumer))
     unpack_hex!(archive, consumer, work)
 
     harness =
@@ -270,10 +275,10 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     reject_symlinks!(consumer)
   end
 
-  defp workbench_consumer!(work, source) do
+  defp workbench_consumer!(work, source, lab_consumer) do
     archive = Path.join(work, "wotex-lab-workbench-reference.tar")
     SourceArchive.create!(source, @workbench_patterns, archive)
-    consumer = Path.join(work, "lab-consumer/hosts/workbench")
+    consumer = Path.join(lab_consumer, "hosts/workbench")
     File.mkdir_p!(consumer)
 
     case :erl_tar.extract(String.to_charlist(archive), cwd: String.to_charlist(consumer)) do
@@ -440,6 +445,35 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     end)
 
     resolved
+  end
+
+  # The host overrides the TCP build options omitted from Hex metadata.
+  # Check the resolved version against Lab's actual archived requirement.
+  defp check_mqtt_build!(consumer, env) do
+    lock = ArchiveRepository.read_lock!(Path.join(consumer, "mix.lock"))
+    {:hex, :wotex_lab, _, _, _, dependencies, _, _} = Map.fetch!(lock, :wotex_lab)
+    {:emqtt, requirement, _} = List.keyfind(dependencies, :emqtt, 0)
+    {:hex, :emqtt, version, _, _, _, _, _} = Map.fetch!(lock, :emqtt)
+    Version.match?(version, requirement) || abort("the MQTT client disagrees with the Lab archive")
+
+    builds = Path.join(consumer, "_build/test/lib")
+    File.regular?(Path.join(builds, "emqtt/ebin/emqtt.beam")) || abort("missing test MQTT client")
+    File.regular?(Path.join(builds, "quicer/ebin/quicer.beam")) && abort("unexpected QUIC build")
+
+    production =
+      consumer
+      |> ArchiveRepository.run!(
+        List.keystore(env, "MIX_ENV", 0, {"MIX_ENV", "prod"}),
+        ["deps.tree", "--only", "prod"],
+        "Workbench production dependency graph",
+        @deadline_ms
+      )
+      |> active_packages()
+
+    "wotex_lab" in production || abort("the production host omitted the Lab")
+
+    Enum.any?(production, &(&1 in ~w(emqtt quicer))) &&
+      abort("test MQTT selection leaked to production")
   end
 
   defp active_packages(tree) do
@@ -620,6 +654,11 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       |> to_string()
   end
 
+  defp unchanged_source?(original, root, host_source, work) do
+    original == source_identities(root, host_source) and
+      ReferenceInputs.audit_digest(work) == {:ok, original.audit} and source_cohort?()
+  end
+
   defp source_identities(root, host_source) do
     {:ok, lab} = ReferenceInputs.digest(root)
     {:ok, workbench} = Digest.tree(host_source, @workbench_patterns)
@@ -632,7 +671,8 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         ~w(lib/**/* test/**/* priv/**/* mix.exs mix.lock README.md CHANGELOG.md LICENSE NOTICE usage-rules.md)
       )
 
-    %{lab: lab, workbench: workbench, modbus: modbus}
+    {:ok, audit} = ReferenceInputs.audit_digest(Path.expand("../..", root))
+    %{lab: lab, workbench: workbench, modbus: modbus, audit: audit}
   end
 
   defp source_cohort? do
@@ -668,7 +708,9 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     } = result
 
     source_tree_digest =
-      Digest.bytes(Enum.join([identities.lab, identities.workbench, identities.modbus], "\n"))
+      Digest.bytes(
+        Enum.join([identities.lab, identities.workbench, identities.modbus, identities.audit], "\n")
+      )
 
     {:ok, lock_digest} = Digest.tree(root, ["mix.lock", "hosts/workbench/mix.lock"])
     lab_passed? = successful?(lab_result, lab_summary)
@@ -696,6 +738,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
 
     assertions = [
       %{id: "WLB-C10:reference-consumer:checkout-tests", status: :pass},
+      %{id: "WLB-C10:reference-consumer:mqtt-test-build", status: :pass},
       %{id: "WLB-C10:reference-consumer:lab-suite", status: suite_status(lab_passed?)},
       %{
         id: "WLB-C10:reference-consumer:workbench-suite",
@@ -742,6 +785,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         },
         inputs: [
           "modbus-source:#{identities.modbus}",
+          "audit-warning:#{identities.audit}",
           "hosted-manifest:#{result.manifest}",
           "storybook-manifest:#{result.checkout.storybook}",
           "runner:#{runner.digest}",
@@ -805,15 +849,15 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     }
   end
 
-  defp cleanup(work, tarballs, lab_consumer, workbench_consumer, registry) do
+  defp cleanup(work, tarballs, registry) do
     String.contains?(work, ".archive-check.reference-") ||
       abort("refusing unsafe reference cleanup")
 
     Enum.each(
       [
         tarballs,
-        lab_consumer,
-        workbench_consumer,
+        Path.join(work, "packages"),
+        Path.join(work, "tooling"),
         registry,
         Path.join(work, "hosted"),
         Path.join(work, "storybook"),

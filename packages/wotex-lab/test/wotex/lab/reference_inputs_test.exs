@@ -21,6 +21,8 @@ defmodule Wotex.Lab.ReferenceInputsTest do
              bin/check_workbench_archive.exs bin/check_oci_source.exs bin/check_oci_runtime.exs
              bin/support/oci_runtime.exs
              bin/support/archive_repository.exs bin/support/child_environment.exs
+             bin/support/guest_console.exs bin/support/nerves_guest.exs
+             bin/support/firmware_runtime.exs bin/support/nerves_firmware.exs
              bin/generate_typescript_client.exs bin/support/typescript_client.exs bin/support/client_archive.exs
              bin/check_control_client.exs bin/support/control_client.mts
              clients/typescript/LICENSE clients/typescript/README.md clients/typescript/package.json
@@ -70,6 +72,38 @@ defmodule Wotex.Lab.ReferenceInputsTest do
     end
 
     assert ReferenceInputs.digest(root) == {:ok, original}
+  end
+
+  @tag :tmp_dir
+  test "the audit helper stays in the test workspace and keeps its identity", %{tmp_dir: root} do
+    helper = "tooling/advisory-warning.sh"
+    work = Path.join(root, "attempt")
+    File.mkdir!(work)
+    assert {:error, :invalid_audit_script} = ReferenceInputs.audit_digest(root)
+    put_file(root, helper, "original")
+    source = Path.join(root, helper)
+    assert {:error, :invalid_audit_script} = ReferenceInputs.audit_digest(root)
+    File.chmod!(source, 0o755)
+    assert {:ok, digest} = ReferenceInputs.audit_digest(root)
+    assert :ok = ReferenceInputs.stage_audit(root, work, digest)
+    assert {:ok, ^digest} = ReferenceInputs.audit_digest(work)
+    refute source in ReferenceInputs.files(root)
+    refute Path.join(work, helper) in ReferenceInputs.files(work)
+
+    put_file(work, helper, "changed")
+    refute ReferenceInputs.audit_digest(work) == {:ok, digest}
+    assert {:ok, ^digest} = ReferenceInputs.audit_digest(root)
+    assert {:error, :invalid_audit_script} = ReferenceInputs.stage_audit(root, work, digest)
+    assert File.read!(Path.join(work, helper)) == "changed"
+
+    put_file(root, helper, "changed")
+    second = Path.join(root, "second")
+    File.mkdir!(second)
+    assert {:error, :invalid_audit_script} = ReferenceInputs.stage_audit(root, second, digest)
+    refute File.exists?(Path.join(second, helper))
+    File.rm!(source)
+    File.ln_s!(Path.join(work, helper), source)
+    assert {:error, :invalid_audit_script} = ReferenceInputs.audit_digest(root)
   end
 
   defp put_file(root, relative, content) do

@@ -18,6 +18,8 @@ defmodule Wotex.Lab.Check.ReferenceInputs do
                bin/check_workbench_archive.exs bin/check_oci_source.exs bin/check_oci_runtime.exs
                bin/support/oci_runtime.exs
                bin/support/archive_repository.exs bin/support/child_environment.exs
+               bin/support/guest_console.exs bin/support/nerves_guest.exs
+               bin/support/firmware_runtime.exs bin/support/nerves_firmware.exs
                bin/generate_typescript_client.exs bin/support/typescript_client.exs bin/support/client_archive.exs
                bin/check_control_client.exs bin/support/control_client.mts
                clients/typescript/LICENSE clients/typescript/README.md clients/typescript/package.json
@@ -30,6 +32,37 @@ defmodule Wotex.Lab.Check.ReferenceInputs do
                bin/support/reference_summary.exs
                bin/support/work_directory.exs .check.exs .formatter.exs mix.exs mix.lock
                README.md LICENSE NOTICE CHANGELOG.md SECURITY.md CONTRIBUTING.md)
+
+  # The Workbench audit tests use one checkout-relative script. Keep it
+  # outside both extracted projects and bind it separately in the record.
+  @audit_script "tooling/advisory-warning.sh"
+
+  @spec audit_digest(Path.t()) :: {:ok, String.t()} | {:error, :invalid_audit_script}
+  def audit_digest(workspace) do
+    script = Path.join(workspace, @audit_script)
+
+    with {:ok, %File.Stat{type: :regular, mode: mode}} <- File.lstat(script),
+         true <- Bitwise.band(mode, 0o111) != 0,
+         {:ok, digest} <- Digest.file(script) do
+      {:ok, digest}
+    else
+      _ -> {:error, :invalid_audit_script}
+    end
+  end
+
+  @spec stage_audit(Path.t(), Path.t(), String.t()) :: :ok | {:error, :invalid_audit_script}
+  def stage_audit(workspace, attempt, digest) do
+    target = Path.join(attempt, @audit_script)
+
+    with {:ok, ^digest} <- audit_digest(workspace),
+         :ok <- File.mkdir(Path.dirname(target)),
+         :ok <- File.cp(Path.join(workspace, @audit_script), target),
+         {:ok, ^digest} <- audit_digest(attempt) do
+      :ok
+    else
+      _ -> {:error, :invalid_audit_script}
+    end
+  end
 
   @spec digest(Path.t()) :: {:ok, String.t()} | {:error, File.posix()}
   def digest(root), do: Digest.tree(root, @patterns)

@@ -35,7 +35,7 @@
     {
       "package": "wotex_binding_mqtt",
       "files": 52,
-      "sha256": "188fffae9d4b62b467cc9c4805c4073d7904bea69411b6ab4ee4f2c97e87d756"
+      "sha256": "15e7c9a2ad1d6392f41f8832940305071079ed4811f60d7a93da65c0e98dc3ba"
     },
     {
       "package": "wotex_directory",
