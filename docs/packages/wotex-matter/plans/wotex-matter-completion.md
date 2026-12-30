@@ -1,6 +1,6 @@
 # Wotex Matter completion contract
 
-Plan version: 1.5.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.6.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## M2 · Independent bridge controllers
@@ -18,8 +18,12 @@ commissioning, independent conflicts and group and scene isolation.
 Include subscription reads in the per-fabric trace. Check the last
 approved light reading before a separate source supplies feedback for
 each scene. Compare both controllers again after that observation.
+Exercise immediate and delayed scene recall directly on the registered
+cluster. Check that no recalled target can publish its own observation.
 Then run T4–T5 for store reopen, fabric replacement and interrupted
-commands. Require every case in ordinary and sanitized builds, with
+commands. Verify loss of the old session before local retirement,
+then prove the replacement requires separate authorization.
+Require every case in ordinary and sanitized builds, with
 both controller and bridge observations. Keep existing shared-SDK checks
 and the single-controller baseline separate. Real controllers and devices
 belong to M8.

@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.44.0-target.
+Version: 0.45.0-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -1012,6 +1012,16 @@ execution owns physical effects, including delayed effects and scene transitions
 Normal shutdown and endpoint removal MUST cancel owned cluster/scene timers and
 detach handlers before releasing their borrowed state. StartUpOnOff configuration
 MUST retain persist-before-publication behavior and strict restart validation.
+
+A light's scene handler MUST check the endpoint, cluster and stored
+OnOff target. Recall MUST leave the observed value, its data version
+and persistence untouched until a distinct, approved change arrives.
+The handler MUST NOT schedule an SDK timer to publish the target later.
+This includes a delayed recall. The consumer owns that transition.
+Exercise both recall forms in the direct SDK fixture. Compare the
+registered cluster version before recall, after the transition window
+and after independent feedback. Retain the lighting command and timer
+cases separately.
 
 The [command rendering record](../provenance/bridge-command-rendering-2026-10.md)
 binds its direct SDK/pipe corpus and qualification limits. It MUST NOT establish

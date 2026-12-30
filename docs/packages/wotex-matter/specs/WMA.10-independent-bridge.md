@@ -1,6 +1,6 @@
 # WMA.10 — Independent controllers on two bridge fabrics
 
-Version: 0.3.0. Updated: 2026-12-30. Status: partial.
+Version: 0.4.0. Updated: 2026-12-30. Status: partial.
 The [controller harness](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/independent/independent-controller.md)
 includes the five selectable cases. Installed verification remains outstanding.
 The [installed results](../provenance/authenticated-bridge-2026-12.md)
@@ -119,8 +119,12 @@ removal, after removal and after replacement (2, 1, 2). Before removal
 require a successful exchange on B's current session. After the removal
 receipt require a negative bounded probe on that same session, no B
 policy or handler activity and a working A. Never let a probe reconnect
-or commission. A timeout alone supplies no evidence of removal. Disable
-the retired peer and join its controller before reusing its local port.
+or commission. A timeout alone supplies no evidence of removal.
+Only after the negative probe, disable the retired peer and retire its
+local session with the controller's peer-loss API. Check that the peer
+has no live session. Join its controller without creating another
+interaction before reusing its local port. Local shutdown supplies no
+evidence of removal.
 
 ## Failure and continuation
 

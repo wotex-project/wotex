@@ -1,6 +1,6 @@
 # Exposed bridge software profile
 
-Version: 1.40.0. Finite WMA.09 implementation target. The
+Version: 1.41.0. Finite WMA.09 implementation target. The
 [catalogue](../specs/catalogue.yaml) records implementation separately.
 Model generation, native storage, internal SDK server lifecycle and dynamic
 endpoint bindings, bounded BEAM consumer execution and explicit BEAM process
@@ -53,6 +53,9 @@ Each light owns SDK lighting controls/timers and a distinct scene handler. Publi
 OnOff and scene snapshots read only approved observations; command/timer OnOff
 writes are volatile protocol bookkeeping and are never persisted. Approved changes
 advance the registered cluster version and invalidate stale scene validity.
+Keep the registered version stable across both immediate and delayed
+scene recall. Use the command fixture to compare it against a fresh
+observation. Retain its no-feedback and volatile-state checks.
 StartUpOnOff remains durable configuration. Consumer execution owns physical and
 delayed effects. Native timers establish no installed clock-rate or physical result.
 The [command rendering record](../provenance/bridge-command-rendering-2026-10.md)
