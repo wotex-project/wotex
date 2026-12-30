@@ -1,8 +1,8 @@
 # WPF.02 — Bounded profile compilation and interpretation
 
-Version: 0.3.1. Updated: 2026-12-30. Status: accepted target.
+Version: 0.3.2. Updated: 2026-12-30. Status: accepted target.
 Implementation: bounded v1 compiler, capture and report interpretation.
-Ordered batch interpretation and stricter checks of retained plans are planned.
+Ordered batch interpretation and exact checks of retained plans are implemented.
 Evidence: independent identity/math/domain vectors and focused tests;
 archive correspondence is retained in owning provenance.
 

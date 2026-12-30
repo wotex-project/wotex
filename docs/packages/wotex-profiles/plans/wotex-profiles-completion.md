@@ -1,6 +1,6 @@
 # External profile-reader completion contract
 
-Version: 0.3.1. Updated: 2026-12-30. Status: accepted target.
+Version: 0.3.2. Updated: 2026-12-30. Status: accepted target.
 Implementation: bounded v1 reader/compiler/interpreter. Evidence: focused suites
 and two independent archive consumers; authoring v1 and the public Proposal
 representation are implemented. The qualified scalar routine join is owned by
@@ -12,7 +12,9 @@ The independent optional package is registered. WPF.01 reader constructors,
 limits, numeric admission, offline schemas and independent identity fixtures
 are implemented. Exact bounded Unit.convert/4 and installed Binding constructors
 are implemented. Bounded selected-closure compilation, explicit capture matching
-and report interpretation are implemented. Contract export, draft finalization,
+and report interpretation are implemented. Ordered batches reuse a checked
+projection within one call. Retained limits and plans require exact types.
+Contract export, draft finalization,
 shared validation and explicit CLI adapters are implemented.
 The archive lane exercises reader, exact units, multi-channel compilation and
 report interpretation in two independent consumers. Each compiles the extracted

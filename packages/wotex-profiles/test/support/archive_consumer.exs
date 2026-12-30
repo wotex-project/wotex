@@ -160,6 +160,22 @@ defmodule Wotex.Profiles.ArchiveConsumerTest do
     }
 
     assert {:ok, proposal} = Interpreter.project(projection, report, limits)
+    sample = %{report | "channel_id" => "sample", "continuity" => "replayed"}
+    assert {:ok, first} = Interpreter.project(projection, sample, limits)
+
+    assert {:ok, [^first, ^proposal, ^first]} =
+             Interpreter.project_many(projection, [sample, report, sample], limits)
+
+    stale = %{report | "capture_epoch" => String.duplicate("a", 32)}
+
+    assert {:error, %Wotex.Profiles.Error{code: :stale_basis, path: "/reports/1"}} =
+             Interpreter.project_many(projection, [sample, stale], limits)
+
+    changed = put_in(projection.inputs["limits"]["max_channels"], limits["max_channels"] * 1.0)
+
+    assert {:error, %Wotex.Profiles.Error{code: :stale_basis, path: "/projection"}} =
+             Interpreter.project_many(changed, [sample], limits)
+
     assert {:ok, references} = Compiler.references(profile, closure, limits)
     assert Enum.any?(references, &(&1 == channel["semantic"]))
     assert proposal["normalized_value"] == expected
@@ -170,11 +186,7 @@ defmodule Wotex.Profiles.ArchiveConsumerTest do
     assert Wotex.Profiles.Proposal.identity()["id"] == "urn:wotex:profiles:proposal"
 
     assert {:error, %Wotex.Profiles.Error{code: :stale_basis}} =
-             Interpreter.project(
-               projection,
-               Map.put(report, "capture_epoch", String.duplicate("a", 32)),
-               limits
-             )
+             Interpreter.project(projection, stale, limits)
   end
 
   test "manual authoring, pure reports and actual CLI exit codes agree across archived consumers" do

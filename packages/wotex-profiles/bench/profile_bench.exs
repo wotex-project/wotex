@@ -8,29 +8,9 @@ bytes = Fixtures.bytes("compiler-profile")
 profile = Fixtures.json("compiler-profile")
 capture = Fixtures.json("capture")
 
-closure = %{
-  "definitions" => [Fixtures.definition()],
-  "bindings" => [Fixtures.json("installed-binding")],
-  "contracts" => Fixtures.json("installed-contracts")
-}
-
+closure = Fixtures.closure()
 {:ok, projection} = Compiler.compile(profile, closure, capture, limits)
-
-report = %{
-  "channel_id" => "sample",
-  "profile_sha256" => projection.data["profile_sha256"],
-  "binding" => projection.data["binding"],
-  "capture_epoch" => projection.data["capture_epoch"],
-  "source_ref" => "synthetic-source",
-  "source_epoch" => String.duplicate("e", 32),
-  "sequence" => nil,
-  "source_time" => nil,
-  "receipt_time" => %{"epoch" => String.duplicate("f", 32), "monotonic_us" => "1"},
-  "continuity" => "baseline",
-  "quality" => "usable",
-  "quality_reason" => nil,
-  "value" => %{"type" => "sint", "value" => "25"}
-}
+report = Fixtures.report(projection)
 
 sentinel = put_in(report, ["value", "value"], "-1")
 stale = %{report | "capture_epoch" => String.duplicate("a", 32)}

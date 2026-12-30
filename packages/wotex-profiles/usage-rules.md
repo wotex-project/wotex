@@ -25,6 +25,10 @@ says which parts are implemented.
 
 ## Values
 
+- Use `Interpreter.project/3` for one report. For several readings
+  from the same capture, `Interpreter.project_many/3` checks the
+  profile once and keeps input order. Check the list limits and
+  handle a refusal of the whole batch.
 - Expect `%{"type" => "null"}` for invalid or missing values, and keep the `quality`
   with it.
 - Do not round, clip or convert a value yourself after a refusal.

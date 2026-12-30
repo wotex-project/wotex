@@ -26,10 +26,10 @@ defmodule Wotex.Profiles.Projection do
              "/projection"
            ),
          {:ok, _, _} <- Grammar.admit(data, limits),
-         true <- inputs["limits"] == limits.data,
+         true <- inputs["limits"] === limits.data,
          {:ok, projection} <-
            Compiler.compile(inputs["profile"], inputs["closure"], inputs["capture"], limits),
-         true <- data == projection.data do
+         true <- data === projection.data do
       {:ok, projection.data}
     else
       false -> Error.refusal(:stale_basis, "/projection")

@@ -32,6 +32,27 @@ defmodule Wotex.Profiles.CompilerTest do
     assert {:error, %Error{code: :invalid_input}} = Projection.to_map(serialized, F.limits())
   end
 
+  test "retained limits and regenerated plans require the same numeric types" do
+    limits = F.limits()
+    assert {:ok, checked} = Compiler.check(profile(), closure(), limits)
+    assert {:ok, projection} = Compiler.compile(profile(), closure(), F.json("capture"), limits)
+
+    for {module, value, path} <- [
+          {Checked, checked, "/checked"},
+          {Projection, projection, "/projection"}
+        ] do
+      changed_limit = put_in(value.inputs["limits"]["max_channels"], 1024.0)
+      selector = [Access.key!(:data), "channel_plans", Access.at(0), "selector", "register"]
+      changed_data = put_in(value, selector, 4.0)
+
+      for input <- [changed_limit, changed_data] do
+        assert input == value
+        refute input === value
+        assert {:error, %Error{code: :stale_basis, path: ^path}} = module.to_map(input, limits)
+      end
+    end
+  end
+
   test "unrelated valid entries do not change the selected closure identity" do
     assert {:ok, first} = Compiler.check(profile(), closure(), F.limits())
     expanded = put_in(closure(), ["definitions"], [F.json("research-definition"), F.definition()])

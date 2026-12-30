@@ -14,14 +14,14 @@ specifications:
     executable_evidence: ["test/wotex/profiles_test.exs", "test/support/archive_consumer.exs", "test/wotex/reader_test.exs", "test/wotex/schema_test.exs", "test/wotex/structural_schema_test.exs", "bin/check_archive.exs", "docs/provenance/standalone-identities-2026-12.md", "docs/provenance/reader-2026-10.md", "docs/provenance/exact-units-2026-10.md", "docs/provenance/installed-binding-2026-10.md", "docs/provenance/compilation-2026-10.md"]
     compatibility_classification: "The reader declares OTP crypto directly for identity calculation without Routines. The profile grammar, digest inputs and bounded generic units are unchanged."
   - id: "WPF.02"
-    version: "0.3.1"
+    version: "0.3.2"
     path: "docs/specs/WPF.02-profile-interpretation.md"
-    implementation_status: "partial"
+    implementation_status: "implemented"
     standards: []
     requires: ["WPF.01", "wotex_runtime:WRT.06"]
     implementation_modules: ["Wotex.Profiles.Unit", "Wotex.Profiles.Binding", "Wotex.Profiles.Capture", "Wotex.Profiles.Compiler", "Wotex.Profiles.Checked", "Wotex.Profiles.Projection", "Wotex.Profiles.Interpreter", "Wotex.Profiles.Proposal"]
-    executable_evidence: ["test/wotex/unit_conversion_test.exs", "test/wotex/binding_test.exs", "test/wotex/capture_test.exs", "test/wotex/compiler_test.exs", "test/wotex/instance_test.exs", "test/wotex/interpreter_test.exs", "test/wotex/proposal_test.exs", "priv/vectors/unit-conversion.json", "priv/vectors/installed-binding.json", "bin/check_archive.exs", "docs/provenance/exact-units-2026-10.md", "docs/provenance/installed-binding-2026-10.md", "docs/provenance/compilation-2026-10.md", "docs/provenance/closure-references-2026-10.md"]
-    compatibility_classification: "Ordered report batches and exact numeric type checks on retained limits and plans are planned. Valid single reports, compiler identity, proposal format and the installed measurement comparison remain unchanged."
+    executable_evidence: ["test/wotex/unit_conversion_test.exs", "test/wotex/binding_test.exs", "test/wotex/capture_test.exs", "test/wotex/compiler_test.exs", "test/wotex/instance_test.exs", "test/wotex/interpreter_test.exs", "test/wotex/report_batch_test.exs", "test/support/archive_consumer.exs", "test/wotex/proposal_test.exs", "priv/vectors/unit-conversion.json", "priv/vectors/installed-binding.json", "bin/check_archive.exs", "docs/provenance/exact-units-2026-10.md", "docs/provenance/installed-binding-2026-10.md", "docs/provenance/compilation-2026-10.md", "docs/provenance/closure-references-2026-10.md"]
+    compatibility_classification: "Optional ordered batches share one projection check and bound both lists. A numeric type substitution in a retained limit or plan now refuses as stale. Valid single reports, compiler identity, proposal format and the installed measurement comparison remain unchanged."
   - id: "WPF.03"
     version: "0.1.2"
     path: "docs/specs/WPF.03-profile-authoring-contract.md"

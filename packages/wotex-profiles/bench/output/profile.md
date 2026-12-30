@@ -15,7 +15,7 @@ Benchmark suite executing on the following system:
     <td style="white-space: nowrap">Apple M5 Pro</td>
   </tr><tr>
     <th style="white-space: nowrap">Number of Available Cores</th>
-    <td style="white-space: nowrap">18</td>
+    <td style="white-space: nowrap">2</td>
   </tr><tr>
     <th style="white-space: nowrap">Available Memory</th>
     <td style="white-space: nowrap">48 GB</td>
@@ -63,47 +63,47 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">parse profile</td>
-    <td style="white-space: nowrap; text-align: right">20.06 K</td>
-    <td style="white-space: nowrap; text-align: right">49.85 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;9.85%</td>
-    <td style="white-space: nowrap; text-align: right">50.25 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">60.71 &micro;s</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">refuse stale capture</td>
-    <td style="white-space: nowrap; text-align: right">3.12 K</td>
-    <td style="white-space: nowrap; text-align: right">320.75 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;5.28%</td>
-    <td style="white-space: nowrap; text-align: right">318.46 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">372.86 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">18.30 K</td>
+    <td style="white-space: nowrap; text-align: right">54.64 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;17.91%</td>
+    <td style="white-space: nowrap; text-align: right">56.58 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">78.29 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">compile with capture</td>
-    <td style="white-space: nowrap; text-align: right">3.02 K</td>
-    <td style="white-space: nowrap; text-align: right">330.94 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;8.11%</td>
-    <td style="white-space: nowrap; text-align: right">329.92 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">384.14 &micro;s</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">interpret missing sentinel</td>
-    <td style="white-space: nowrap; text-align: right">2.04 K</td>
-    <td style="white-space: nowrap; text-align: right">491.25 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.52%</td>
-    <td style="white-space: nowrap; text-align: right">490.73 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">542.87 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.58 K</td>
+    <td style="white-space: nowrap; text-align: right">387.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;20.82%</td>
+    <td style="white-space: nowrap; text-align: right">393.25 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">727.49 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">interpret sample</td>
-    <td style="white-space: nowrap; text-align: right">1.99 K</td>
-    <td style="white-space: nowrap; text-align: right">502.52 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;6.43%</td>
-    <td style="white-space: nowrap; text-align: right">501.58 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">569.22 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2.30 K</td>
+    <td style="white-space: nowrap; text-align: right">435.62 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.79%</td>
+    <td style="white-space: nowrap; text-align: right">432.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">516.08 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">refuse stale capture</td>
+    <td style="white-space: nowrap; text-align: right">2.03 K</td>
+    <td style="white-space: nowrap; text-align: right">492.02 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;68.12%</td>
+    <td style="white-space: nowrap; text-align: right">418.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">2089.20 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">interpret missing sentinel</td>
+    <td style="white-space: nowrap; text-align: right">1.81 K</td>
+    <td style="white-space: nowrap; text-align: right">553.15 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.38%</td>
+    <td style="white-space: nowrap; text-align: right">571.08 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">680.35 &micro;s</td>
   </tr>
 
 </table>
@@ -118,32 +118,32 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">parse profile</td>
-    <td style="white-space: nowrap;text-align: right">20.06 K</td>
+    <td style="white-space: nowrap;text-align: right">18.30 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">refuse stale capture</td>
-    <td style="white-space: nowrap; text-align: right">3.12 K</td>
-    <td style="white-space: nowrap; text-align: right">6.43x</td>
-  </tr>
-
-  <tr>
     <td style="white-space: nowrap">compile with capture</td>
-    <td style="white-space: nowrap; text-align: right">3.02 K</td>
-    <td style="white-space: nowrap; text-align: right">6.64x</td>
-  </tr>
-
-  <tr>
-    <td style="white-space: nowrap">interpret missing sentinel</td>
-    <td style="white-space: nowrap; text-align: right">2.04 K</td>
-    <td style="white-space: nowrap; text-align: right">9.86x</td>
+    <td style="white-space: nowrap; text-align: right">2.58 K</td>
+    <td style="white-space: nowrap; text-align: right">7.09x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">interpret sample</td>
-    <td style="white-space: nowrap; text-align: right">1.99 K</td>
-    <td style="white-space: nowrap; text-align: right">10.08x</td>
+    <td style="white-space: nowrap; text-align: right">2.30 K</td>
+    <td style="white-space: nowrap; text-align: right">7.97x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">refuse stale capture</td>
+    <td style="white-space: nowrap; text-align: right">2.03 K</td>
+    <td style="white-space: nowrap; text-align: right">9.0x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">interpret missing sentinel</td>
+    <td style="white-space: nowrap; text-align: right">1.81 K</td>
+    <td style="white-space: nowrap; text-align: right">10.12x</td>
   </tr>
 
 </table>
@@ -160,27 +160,27 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">parse profile</td>
-    <td style="white-space: nowrap">75.73 KB</td>
+    <td style="white-space: nowrap">72.73 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">refuse stale capture</td>
-    <td style="white-space: nowrap">668.58 KB</td>
-    <td>8.83x</td>
-  </tr>
-    <tr>
     <td style="white-space: nowrap">compile with capture</td>
-    <td style="white-space: nowrap">605.66 KB</td>
-    <td>8.0x</td>
-  </tr>
-    <tr>
-    <td style="white-space: nowrap">interpret missing sentinel</td>
-    <td style="white-space: nowrap">813.99 KB</td>
-    <td>10.75x</td>
+    <td style="white-space: nowrap">571.05 KB</td>
+    <td>7.85x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">interpret sample</td>
-    <td style="white-space: nowrap">828.77 KB</td>
-    <td>10.94x</td>
+    <td style="white-space: nowrap">783.16 KB</td>
+    <td>10.77x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">refuse stale capture</td>
+    <td style="white-space: nowrap">709.32 KB</td>
+    <td>9.75x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">interpret missing sentinel</td>
+    <td style="white-space: nowrap">769.25 KB</td>
+    <td>10.58x</td>
   </tr>
 </table>

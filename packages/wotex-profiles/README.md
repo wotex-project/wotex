@@ -82,10 +82,22 @@ report = %{
 
 {:ok, proposal} = Wotex.Profiles.Interpreter.project(projection, report, limits)
 %{"type" => "sint", "value" => "25"} = proposal["normalized_value"]
+
+next = %{report | "value" => %{"type" => "sint", "value" => "26"}}
+{:ok, [^proposal, second]} =
+  Wotex.Profiles.Interpreter.project_many(projection, [report, next], limits)
+%{"type" => "sint", "value" => "26"} = second["normalized_value"]
 ```
 
 `compile/4` checks that the device in the capture matches the profile. Use
 `Wotex.Profiles.Compiler.check/3` to check a profile without a device.
+
+Use `project_many/3` to share the profile check across one set of readings.
+It preserves the order of your list, including repeated channels. Supply
+one to `max_channels` reports. The full input and output lists must each
+fit your limits. A bad second reading can return an error at
+`/reports/1/value`. A list that exceeds the budget returns an error at
+`/reports` or `/proposals`. Neither case returns a partial result.
 
 If the raw value is one of the profile's `invalid_values`, `normalized_value` is
 `%{"type" => "null"}` and `quality` is `"invalid"`. If the device sent no timestamp, `source_time` stays `nil`; the package does

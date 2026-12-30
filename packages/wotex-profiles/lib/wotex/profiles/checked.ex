@@ -27,9 +27,9 @@ defmodule Wotex.Profiles.Checked do
              "/checked"
            ),
          {:ok, _, _} <- Grammar.admit(data, limits),
-         true <- inputs["limits"] == limits.data,
+         true <- inputs["limits"] === limits.data,
          {:ok, checked} <- Compiler.check(inputs["profile"], inputs["closure"], limits),
-         true <- data == checked.data do
+         true <- data === checked.data do
       {:ok, checked.data}
     else
       false -> Error.refusal(:stale_basis, "/checked")

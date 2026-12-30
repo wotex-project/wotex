@@ -2,39 +2,17 @@ defmodule Wotex.Profiles.InterpreterTest do
   @moduledoc false
 
   use ExUnit.Case, async: true
+
+  import Wotex.Profiles.Test.Fixtures, only: [closure: 0, report: 1]
+
   alias Wotex.Profiles.{Compiler, Definition, Error, Interpreter}
   alias Wotex.Profiles.Test.Fixtures, as: F
-
-  defp closure,
-    do: %{
-      "definitions" => [F.definition()],
-      "bindings" => [F.json("installed-binding")],
-      "contracts" => F.json("installed-contracts")
-    }
 
   defp projection do
     {:ok, value} =
       Compiler.compile(F.json("compiler-profile"), closure(), F.json("capture"), F.limits())
 
     value
-  end
-
-  defp report(projection) do
-    %{
-      "channel_id" => "sample",
-      "profile_sha256" => projection.data["profile_sha256"],
-      "binding" => projection.data["binding"],
-      "capture_epoch" => projection.data["capture_epoch"],
-      "source_ref" => "synthetic-source",
-      "source_epoch" => String.duplicate("e", 32),
-      "sequence" => nil,
-      "source_time" => nil,
-      "receipt_time" => %{"epoch" => String.duplicate("f", 32), "monotonic_us" => "1"},
-      "continuity" => "baseline",
-      "quality" => "usable",
-      "quality_reason" => nil,
-      "value" => %{"type" => "sint", "value" => "25"}
-    }
   end
 
   defp specialized(definition, binding, conversion) do
