@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.14.1. Contract: accepted. Source status: the workspace
+Specification version: 0.14.2. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,21 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.14.2 binds the reference test harness to its firmware readers
+and the repository's advisory reporting script. Run the tests on
+extracted projects in an isolated directory. Preserve the relative
+layout needed to find the script within that directory. Check both the
+source and the staged copy against the original digest. Include the
+digest in the reference record. A missing, replaced or linked script
+cannot satisfy the check. Keep these test inputs out of the shipped
+libraries and reference host.
+
+In development and tests the Workbench selects its existing TCP
+build of the optional MQTT client even with the Lab installed from
+a registry. The selected requirement must agree with the Lab. Its
+build options must not add the client or its QUIC dependency to the
+production host.
 
 Version 0.14.1 supplies the [firmware inspection procedure](../plans/qualification.md#offline-nerves-inspection)
 and separate artifact descriptors for the three boards and guest.

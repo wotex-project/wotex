@@ -100,6 +100,32 @@ Source-cohort snapshots, external services, native tools and
 cookbook execution refresh evidence; separate release gates do not claim
 OCI runtime, hosted or hardware evidence.
 
+## Extracted test sources and MQTT dependency selection
+
+The [archive checks](specs/WLB.08-distribution-and-compatibility.md)
+apply to the packaged library and the extracted test consumer separately.
+Build the test harness with the guest console, guest supervisor, firmware
+inventory and runtime readers required by the two firmware test files.
+Check that each helper contributes to the reference digest. A missing
+helper must fail before the hardware-free tests can count as executed.
+Do not add those test files or helpers to the published Lab library.
+
+The Workbench selects the TCP-only MQTT client in development and tests.
+Use the same version requirement as the Lab. The Workbench must supply
+its own build environment when it installs Lab through Hex. Check that the
+client resolves in the extracted consumer, the QUIC dependency stays
+disabled, and the host's production graph stays free of this test selection.
+The package consumer must build with Git absent. Validate with a local
+broker. Use an isolated network. Verify that physical devices, accounts and
+dashboards are unnecessary.
+
+The Workbench's checks of dependency audit reporting use
+`tooling/advisory-warning.sh`. Place a verified copy outside both
+extracted projects, under the disposable directory. Include its digest
+in the source identity and recheck both copies before accepting the
+results. A failed audit without a finding must still fail. The reporting
+script is a test input. It belongs to neither archive.
+
 ## Build release candidates
 
 The builder writes only to a new absolute directory. Its default mode creates

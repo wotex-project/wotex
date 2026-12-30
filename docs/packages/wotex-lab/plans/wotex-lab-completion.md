@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.51.2. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.51.3. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -31,6 +31,16 @@ the independent feedback and peer trace. C13 supplies a session-scoped
 view, keyboard operation and a clean reset. Run WLB15-T1–T5 and retain
 the normal host, opt-in peer and benchmark results separately. The
 examples add no sibling dependency, profile requirement or device access.
+
+## Extracted reference tests
+
+Version 1.51.3 adds the [test inputs](../test-lanes.md#extracted-test-sources-and-mqtt-dependency-selection)
+to WLB-C10. Exercise the [reference consumer](../specs/WLB.08-distribution-and-compatibility.md)
+from a clean source revision. Verify firmware helper changes affect the
+digest. Check both dependency audit outcomes and inspect the script in
+the disposable harness. Compare production and test dependency graphs
+after installing the Workbench. A successful checkout test does not
+replace an extracted test.
 
 ## Reference firmware and guest
 
