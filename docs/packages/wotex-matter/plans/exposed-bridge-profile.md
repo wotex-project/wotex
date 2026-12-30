@@ -1,6 +1,6 @@
 # Exposed bridge software profile
 
-Version: 1.41.0. Finite WMA.09 implementation target. The
+Version: 1.41.1. Finite WMA.09 implementation target. The
 [catalogue](../specs/catalogue.yaml) records implementation separately.
 Model generation, native storage, internal SDK server lifecycle and dynamic
 endpoint bindings, bounded BEAM consumer execution and explicit BEAM process
@@ -24,6 +24,10 @@ custody, consumer denial and root fabric removal. The
 also cover competing writes, cross-fabric reports and replacement of a
 controller after removal. Matter.js independently exercised commissioning,
 reads, reports, commands and policy refusal on the two endpoint types.
+The [two-fabric check](../provenance/two-fabric-bridge-2026-12.md)
+used separate Matter.js controllers for conditional writes, immediate
+reports, overlapping group and scene identifiers, store recovery,
+fabric replacement and interruption in both bridge builds.
 Household controllers and deployment approval remain separate. The
 [command and fabric record](../provenance/bridge-command-fabrics-2026-10.md)
 binds the executed shared-SDK scope and exact identities.

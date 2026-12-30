@@ -1,9 +1,14 @@
 # Wotex Matter completion contract
 
-Plan version: 1.6.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.6.1. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## M2 · Independent bridge controllers
+
+The [two-fabric record](../provenance/two-fabric-bridge-2026-12.md)
+identifies the installed inputs and results for WMA10-T1–T5. It also
+records a timeout on the first attempt at the separate SDK runtime matrix
+and the subsequent full run. Use the following procedure to repeat M2.
 
 Start with [output admission](exposed-bridge-profile.md#independent-output-admission)
 in both native builds. Verify that observation publication and clock

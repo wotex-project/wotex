@@ -2,7 +2,7 @@
 
 ## Status
 
-Version: 0.45.0-target.
+Version: 0.45.1-target.
 
 Target contract. The package catalogue records implementation status separately.
 Existing WMA.01-WMA.08 remain controller-side and MUST NOT be cited as
@@ -1056,6 +1056,11 @@ The [installed server results](../provenance/authenticated-bridge-2026-12.md)
 cover the live software cohort above, including the independent controller.
 They identify the archive, binary, runtime and trust inputs and distinguish
 the command coverage of each client.
+
+The [two-fabric run](../provenance/two-fabric-bridge-2026-12.md)
+checks independent output admission and the separation between a recalled
+scene and an observed light value. It records both SDK build modes and
+the installed Matter.js runs separately.
 
 CSA certification is outside ordinary package conformance and must never be implied by passing WMA tests.
 
