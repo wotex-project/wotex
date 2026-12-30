@@ -56,7 +56,7 @@
     # locks; they inherit WOTEX_PATH_DEPS=1 from this gate. Workbench owns its
     # Phoenix Storybook development route and qualifies it in the same gate.
     # The Nerves host runs its host cohort (MIX_TARGET=host) and never needs
-    # the rpi4 toolchain.
+    # a firmware toolchain.
     {:workbench, command: "mix check --no-retry", cd: "hosts/workbench"},
     {:nerves_host,
      command: "mix do deps.get --check-locked + check --no-retry",

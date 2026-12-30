@@ -205,6 +205,17 @@ headers, health result, browser cohort and rollback result. Repository
 visibility changes are manual user-only actions and are never performed by
 this runbook.
 
+## Offline Nerves inspection
+
+Select one of `rpi5`, `rpi3`, `rpi4` or `qemu_aarch64`. Compare its
+supported cell in `mix native.plan --package wotex-lab` with the selected
+lock, ABI and Mix target. Use [the firmware inspector](https://github.com/wotex-project/wotex/blob/main/packages/wotex-lab/hosts/nerves/README.md#check-the-runtime-inside-a-firmware-archive)
+on that locally assembled image. Keep the two digests, the tool
+versions and the corresponding system's legal information. Reject
+missing, duplicate or wrong-target fields and any nonzero exit. Never
+substitute a host archive, another system or a development build for
+a production image.
+
 ## Optional Nerves hardware qualification
 
 Use `rpi5` for the reference run. Select `rpi3` or `rpi4` separately

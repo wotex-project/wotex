@@ -406,7 +406,26 @@ dynamic without a browser chart compiler. Pan/zoom is neither implemented nor
 claimed. Real-browser and packaged-artifact evidence remain separate WLB.08
 obligations.
 
-### Nerves Raspberry Pi 4 source cohort
+### Nerves firmware systems
+
+The reference is [Raspberry Pi 5](https://hexdocs.pm/nerves_system_rpi5/readme.html).
+The [Pi 3](https://hexdocs.pm/nerves_system_rpi3/readme.html) and
+[Pi 4](https://hexdocs.pm/nerves_system_rpi4/readme.html) are separate
+targets. The [AArch64 guest](https://hexdocs.pm/nerves_system_qemu_aarch64/readme.html)
+runs only under emulation.
+
+On 2026-12-30 the source at `packages/wotex-lab/hosts/nerves` in
+`909746d15ba8ff68e5dde18c3e7a030b358e796e` produced four unsigned
+development images with `mix firmware`. The lock selects Nerves
+1.15.0, `nerves_system_br` 1.34.4, the three board systems at 2.1.2
+and the guest system at 0.4.2. The GNU toolchains are 15.3.1.
+`fwup --verify` accepted each archive. The packaged BEAM executable
+is 32-bit ARM hard float on `rpi3` and AArch64 on the other systems.
+The `arm` platform architecture labels on `rpi4` and `qemu_aarch64`
+are less specific than those executables. Only the guest ran. Neither
+signer trust nor physical startup was tested.
+
+### Historical Nerves Raspberry Pi 4 source cohort
 
 Observation date: 2026-09-08. `hosts/nerves/` pins Nerves 1.15.0,
 `nerves_system_rpi4` 2.1.1 and

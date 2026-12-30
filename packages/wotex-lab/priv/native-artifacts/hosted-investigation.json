@@ -8,7 +8,10 @@
     {"name": "hosted-linux-x86-64", "status": "supported"},
     {"name": "hosted-linux-aarch64", "status": "supported"},
     {"name": "hosted-darwin-aarch64", "status": "supported"},
-    {"name": "nerves-rpi4", "status": "unsupported", "reason": "hosted investigations run outside firmware on an operator-provisioned host"}
+    {"name": "nerves-rpi5", "status": "unsupported", "reason": "hosted investigations run outside firmware on an operator-provisioned host"},
+    {"name": "nerves-rpi3", "status": "unsupported", "reason": "hosted investigations run outside firmware on an operator-provisioned host"},
+    {"name": "nerves-rpi4", "status": "unsupported", "reason": "hosted investigations run outside firmware on an operator-provisioned host"},
+    {"name": "nerves-qemu-aarch64", "status": "unsupported", "reason": "hosted investigations run outside firmware on an operator-provisioned host"}
   ],
   "sources": {
     "first_party": [

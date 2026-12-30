@@ -56,6 +56,29 @@ boot are separate checks. Production builds resolve released dependencies
 with `WOTEX_PATH_DEPS` unset. The VM startup template is included in both
 the source archive and the smoke's input digest.
 
+## Check the runtime inside a firmware archive
+
+To inspect your local build without writing to media, install `fwup`,
+`unzip` and `unsquashfs`. From the repository root, select the same
+target and an unused absolute directory. The check creates and removes
+that directory.
+
+```sh
+target=rpi5
+host="$PWD/packages/wotex-lab/hosts/nerves"
+mix pkg wotex-lab run --no-start bin/check_nerves_firmware.exs \
+  --target "$target" \
+  --firmware "$host/_build/${target}_dev/nerves/images/wotex_lab_nerves.fw" \
+  --workspace "$PWD/.firmware-inspection"
+```
+
+Compare the two returned digests with the build record. The check
+reads the system revision inside the root filesystem and validates
+the packaged BEAM executable and its dynamic loader. The archive label
+alone cannot distinguish every ARM target. A successful inspection
+leaves signing trust and hardware untested. Run it only on an archive
+you built locally.
+
 ## Run an isolated guest
 
 Repeat the assembly with `target=qemu_aarch64`. Install

@@ -11,6 +11,16 @@ defmodule Wotex.Lab.Check.GuestConsole do
     run!(dir, tool, args, fn port -> output!(port, :exit, deadline(timeout), "") end)
   end
 
+  @doc "Streams bounded tool output into a fresh regular file in the private workspace."
+  @spec capture!(Path.t(), String.t(), [String.t()], String.t(), pos_integer()) :: :ok
+  def capture!(dir, tool, args, name, limit) when limit in 1..134_217_728 do
+    name == Path.basename(name) || raise "expected a file name"
+
+    File.open!(Path.join(dir, name), [:write, :exclusive, :raw, :binary], fn file ->
+      run!(dir, tool, args, &copy!(&1, file, deadline(60_000), limit))
+    end)
+  end
+
   @spec observe!(Path.t(), [String.t()], [String.t()]) :: [binary()]
   def observe!(dir, args, commands) do
     run!(dir, "qemu-system-aarch64", args, fn port ->
@@ -50,15 +60,33 @@ defmodule Wotex.Lab.Check.GuestConsole do
       result
     after
       if Port.info(port), do: terminate!(port)
+      discard_output(port)
+    end
+  end
+
+  defp copy!(port, file, deadline, limit) do
+    case next!(port, deadline) do
+      :exit ->
+        :ok
+
+      chunk when byte_size(chunk) <= limit ->
+        :ok = :file.write(file, chunk)
+        copy!(port, file, deadline, limit - byte_size(chunk))
+
+      _ ->
+        raise "guest file output limit exceeded"
     end
   end
 
   defp output!(port, until, deadline, data) do
-    remaining = deadline - System.monotonic_time(:millisecond)
-    if remaining <= 0, do: raise("guest command timed out")
+    case next!(port, deadline) do
+      :exit when until == :exit ->
+        data
 
-    receive do
-      {^port, {:data, chunk}} when byte_size(data) + byte_size(chunk) <= @limit ->
+      :exit ->
+        raise "guest command exited before the prompt"
+
+      chunk when byte_size(data) + byte_size(chunk) <= @limit ->
         buffer = data <> chunk
 
         if until != :exit and matched?(buffer, until, byte_size(data)) do
@@ -67,14 +95,19 @@ defmodule Wotex.Lab.Check.GuestConsole do
           output!(port, until, deadline, buffer)
         end
 
-      {^port, {:data, _}} ->
+      _ ->
         raise "guest console output limit exceeded"
+    end
+  end
 
-      {^port, {:exit_status, 0}} when until == :exit ->
-        data
+  defp next!(port, deadline) do
+    remaining = deadline - System.monotonic_time(:millisecond)
+    if remaining <= 0, do: raise("guest command timed out")
 
-      {^port, {:exit_status, status}} ->
-        raise "guest command exited unexpectedly (#{status})"
+    receive do
+      {^port, {:data, chunk}} -> chunk
+      {^port, {:exit_status, 0}} -> :exit
+      {^port, {:exit_status, status}} -> raise "guest command exited unexpectedly (#{status})"
     after
       remaining -> raise "guest command timed out"
     end
@@ -100,7 +133,12 @@ defmodule Wotex.Lab.Check.GuestConsole do
   defp terminate!(port) do
     case Port.info(port, :os_pid) do
       {:os_pid, pid} ->
-        System.cmd("kill", ["-KILL", Integer.to_string(pid)], env: ChildEnvironment.cleared())
+        # A short-lived writer can exit just as we hit a size limit.
+        # The exit status below confirms termination in either case.
+        System.cmd("kill", ["-KILL", Integer.to_string(pid)],
+          env: ChildEnvironment.cleared(),
+          stderr_to_stdout: true
+        )
 
       nil ->
         :ok
@@ -110,6 +148,15 @@ defmodule Wotex.Lab.Check.GuestConsole do
       {^port, {:exit_status, _}} -> :ok
     after
       5_000 -> raise "could not confirm guest command termination"
+    end
+  end
+
+  defp discard_output(port) do
+    receive do
+      {^port, {:data, _}} -> discard_output(port)
+      {^port, {:exit_status, _}} -> :ok
+    after
+      0 -> :ok
     end
   end
 

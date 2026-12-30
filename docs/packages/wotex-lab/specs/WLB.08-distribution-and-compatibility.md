@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.14.0. Contract: accepted. Source status: the workspace
+Specification version: 0.14.1. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,9 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.14.1 supplies the [firmware inspection procedure](../plans/qualification.md#offline-nerves-inspection)
+and separate artifact descriptors for the three boards and guest.
 
 Version 0.14.0 adds offline inspection of a locally built firmware
 archive. Match each target to its own root inventory entry. Check the

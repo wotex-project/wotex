@@ -83,8 +83,17 @@ native_artifact:
     matter-linux-amd64:
       identity: "node-24-bookworm-gcc-12.2.0-gn-v1"
       inputs: ["tooling/native/docker/matter-sdk.Dockerfile", "packages/wotex-matter/test/support/software/sources.json"]
+    nerves-rpi5:
+      identity: "nerves-rpi5-2.1.2-gnu-toolchain-15.3.1"
+      inputs: ["packages/wotex-lab/hosts/nerves/mix.exs", "packages/wotex-lab/hosts/nerves/mix.lock"]
+    nerves-rpi3:
+      identity: "nerves-rpi3-2.1.2-gnueabihf-toolchain-15.3.1"
+      inputs: ["packages/wotex-lab/hosts/nerves/mix.exs", "packages/wotex-lab/hosts/nerves/mix.lock"]
     nerves-rpi4:
-      identity: "nerves-rpi4-2.1.1-toolchain-15.3.1"
+      identity: "nerves-rpi4-2.1.2-gnu-toolchain-15.3.1"
+      inputs: ["packages/wotex-lab/hosts/nerves/mix.exs", "packages/wotex-lab/hosts/nerves/mix.lock"]
+    nerves-qemu-aarch64:
+      identity: "nerves-qemu-aarch64-0.4.2-gnu-toolchain-15.3.1"
       inputs: ["packages/wotex-lab/hosts/nerves/mix.exs", "packages/wotex-lab/hosts/nerves/mix.lock"]
   systems:
     host-linux:
@@ -97,8 +106,17 @@ native_artifact:
     matter-sdk:
       identity: "connectedhomeip-250a9e6c50ee2068107f3c4808b680f5f2925415"
       inputs: ["packages/wotex-matter/test/support/software/sources.json"]
-    nerves-rpi4-2-1-1:
-      identity: "nerves-system-rpi4-2.1.1-buildroot-1.34.1"
+    nerves-rpi5-2-1-2:
+      identity: "nerves-system-rpi5-2.1.2-buildroot-1.34.4"
+      inputs: ["packages/wotex-lab/hosts/nerves/mix.lock", "packages/wotex-lab/hosts/nerves/config"]
+    nerves-rpi3-2-1-2:
+      identity: "nerves-system-rpi3-2.1.2-buildroot-1.34.4"
+      inputs: ["packages/wotex-lab/hosts/nerves/mix.lock", "packages/wotex-lab/hosts/nerves/config"]
+    nerves-rpi4-2-1-2:
+      identity: "nerves-system-rpi4-2.1.2-buildroot-1.34.4"
+      inputs: ["packages/wotex-lab/hosts/nerves/mix.lock", "packages/wotex-lab/hosts/nerves/config"]
+    nerves-qemu-aarch64-0-4-2:
+      identity: "nerves-system-qemu-aarch64-0.4.2-buildroot-1.34.4"
       inputs: ["packages/wotex-lab/hosts/nerves/mix.lock", "packages/wotex-lab/hosts/nerves/config"]
   targets:
     linux-x86-64:
@@ -165,14 +183,38 @@ native_artifact:
       abi: gnu
       toolchain: matter-linux-amd64
       system: matter-sdk
+    nerves-rpi5:
+      operating_system: linux
+      architecture: aarch64
+      endianness: little
+      libc: glibc
+      abi: gnu
+      toolchain: nerves-rpi5
+      system: nerves-rpi5-2-1-2
+    nerves-rpi3:
+      operating_system: linux
+      architecture: arm
+      endianness: little
+      libc: glibc
+      abi: gnueabihf
+      toolchain: nerves-rpi3
+      system: nerves-rpi3-2-1-2
     nerves-rpi4:
       operating_system: linux
       architecture: aarch64
       endianness: little
-      libc: musl
-      abi: nerves
+      libc: glibc
+      abi: gnu
       toolchain: nerves-rpi4
-      system: nerves-rpi4-2-1-1
+      system: nerves-rpi4-2-1-2
+    nerves-qemu-aarch64:
+      operating_system: linux
+      architecture: aarch64
+      endianness: little
+      libc: glibc
+      abi: gnu
+      toolchain: nerves-qemu-aarch64
+      system: nerves-qemu-aarch64-0-4-2
   smoke:
     - {package: wotex-ble, profile: production, target: linux-x86-64}
     - {package: wotex-coap, profile: production, target: linux-x86-64}
@@ -1245,7 +1287,10 @@ packages:
       - wotex-modbus
     native: true
     native_artifacts:
+      - {profile: nerves-rpi5, descriptor: priv/native-artifacts/nerves-rpi5.json}
+      - {profile: nerves-rpi3, descriptor: priv/native-artifacts/nerves-rpi3.json}
       - {profile: nerves-rpi4, descriptor: priv/native-artifacts/nerves-rpi4.json}
+      - {profile: nerves-qemu-aarch64, descriptor: priv/native-artifacts/nerves-qemu-aarch64.json}
       - {profile: hosted-investigation, descriptor: priv/native-artifacts/hosted-investigation.json}
     native_bench:
       # A crate of its own: the launcher has binary targets only, so the
@@ -1268,7 +1313,7 @@ packages:
           10 ms supervision tick performs (`accounting.rs`: libproc on macOS,
           `/proc` on Linux).
     # The reference hosts; the Nerves host builds for the host target, never
-    # the rpi4 firmware.
+    # firmware for any board or guest.
     hosts:
       - path: hosts/workbench
       - path: hosts/nerves

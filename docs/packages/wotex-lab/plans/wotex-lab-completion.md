@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.51.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.51.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -33,6 +33,11 @@ the normal host, opt-in peer and benchmark results separately. The
 examples add no sibling dependency, profile requirement or device access.
 
 ## Reference firmware and guest
+
+Version 1.51.1 maps WLB-C10-B to
+`test/wotex/workspace/native_artifact/nerves_test.exs` at the root,
+`test/wotex/lab/nerves_firmware_test.exs` in the package and
+`bin/check_nerves_firmware.exs` on each actual image.
 
 Version 1.51.0 adds offline firmware inspection to WLB-C10. Bind each
 root artifact identity to the matching lock, target, toolchain,
