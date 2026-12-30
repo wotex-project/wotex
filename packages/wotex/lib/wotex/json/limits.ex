@@ -12,6 +12,10 @@ defmodule Wotex.JSON.Limits do
   | `:max_string_bytes` | 256 KiB | One text or key |
   | `:max_collection_size` | 10,000 | The items in one object or array |
 
+  `:max_string_bytes` counts UTF-8 bytes between the quotation marks in source JSON,
+  including the bytes used to spell escapes. In a native value it counts the
+  actual UTF-8 bytes of each string and key.
+
   A limit must be a whole number above zero. Otherwise the error is `invalid_limit`, or `invalid_options` if the options are not
   a keyword list.
   """

@@ -65,7 +65,8 @@ Tests by area, all under `test/wotex/`:
 - Thing Description parsing, validation, encoding: `thing_description_test.exs`.
 - Thing Model: `thing_model_test.exs`.
 - DataSchema, Form, affordance and security-scheme values: `value_test.exs`.
-- JSON admission, limits, canonical encoding: `json_test.exs`.
+- JSON admission, limits, canonical encoding: `json_test.exs`,
+  `json_depth_test.exs`, `json_string_test.exs`.
 - Unicode, byte/depth/node bounds, option containers, source invalidation
   (WTX-C02): `admission_safety_test.exs`.
 - Constants and passive load: `library_contract_test.exs`.

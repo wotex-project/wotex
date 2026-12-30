@@ -1,6 +1,6 @@
 # WTX.03: Errors, extension preservation, and compatibility
 
-**Status**: Partial development contract
+**Status**: Implemented development contract
 
 **Specification version**: 1.3.2
 
@@ -68,7 +68,7 @@ bytes of `\n`, all six of `\u000A` and every byte of a multibyte
 character. Apply the same rule to object member names. Reject an
 excess at `/` in the `parse` phase. Native values have no escape
 spelling, so count the actual UTF-8 bytes in each key and string.
-The bound is a WoTEx policy. [RFC 8259 `7](https://www.rfc-editor.org/rfc/rfc8259#section-7)
+The bound is a WoTEx policy. [RFC 8259 section 7](https://www.rfc-editor.org/rfc/rfc8259#section-7)
 defines the escape syntax.
 
 `:max_depth` counts object and array containers, including empty ones. A root
@@ -142,8 +142,9 @@ through function arguments.
 Tests prove typed codes, stable paths, extension preservation, source-byte
 invalidation after mutation, malformed-option and non-JSON struct refusal,
 bounded diagnostic representations, configured resource-limit refusal,
-native/source depth parity through empty and scalar leaves, and
-absence of an application callback. Archive inspection and the public-source
+native/source depth parity through empty and scalar leaves, lexical
+string limits across raw and escaped text, and absence of an application
+callback. Archive inspection and the public-source
 scan are release gates.
 
 The [native/source depth evidence](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex/provenance/json-depth-parity-2026-10.md)

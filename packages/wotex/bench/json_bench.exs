@@ -11,6 +11,7 @@ inputs =
 Benchee.run(
   %{
     "decode with default limits" => fn %{json: json} -> {:ok, _} = Wotex.JSON.decode(json) end,
+    "validate native values" => fn %{document: document} -> :ok = Wotex.JSON.validate(document) end,
     "encode with sorted keys" => fn %{document: document} ->
       {:ok, _} = Wotex.JSON.encode(document)
     end
@@ -19,15 +20,16 @@ Benchee.run(
   warmup: 1,
   time: 3,
   memory_time: 1,
+  reduction_time: 1,
   formatters: [
     Benchee.Formatters.Console,
     {Benchee.Formatters.Markdown,
      file: "bench/output/json.md",
      title: "# Bounded JSON admission and canonical encoding",
      description: """
-     `Wotex.JSON.decode/2` with the default `Wotex.JSON.Limits` and
-     `Wotex.JSON.encode/2` over the Thing Description documents of the
-     Thing Description benchmark.
+     Decode, validate and encode the documents of the Thing Description
+     benchmark using the default JSON limits. Native validation starts
+     with an existing map. Encoding includes validation.
      """}
   ]
 )

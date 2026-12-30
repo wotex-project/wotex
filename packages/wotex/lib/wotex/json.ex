@@ -123,7 +123,8 @@ defmodule Wotex.JSON do
 
   defp scan(<<>>, _, _), do: :ok
 
-  defp scan(<<?", rest::binary>>, depth, limits), do: scan_string(rest, 0, depth, limits)
+  defp scan(<<?", rest::binary>>, depth, limits),
+    do: scan_string(rest, limits.max_string_bytes, depth, limits)
 
   defp scan(<<byte, rest::binary>>, depth, limits) when byte in [?{, ?[] do
     if depth + 1 > limits.max_depth do
@@ -142,28 +143,41 @@ defmodule Wotex.JSON do
 
   defp scan(<<_, rest::binary>>, depth, limits), do: scan(rest, depth, limits)
 
-  defp scan_string(<<?\\, _, rest::binary>>, size, depth, limits) do
-    scan_string(rest, size + 2, depth, limits)
+  # Preflight and encoding can skip the same runs of ordinary text.
+  defguardp is_plain(byte) when byte >= 0x20 and byte != ?" and byte != ?\\
+
+  # Count source bytes inside each pair of quotes, including both bytes of
+  # an escape even when the escaped character is the final one.
+  defp scan_string(<<?\\, _, rest::binary>>, left, depth, limits) do
+    if left >= 2,
+      do: scan_string(rest, left - 2, depth, limits),
+      else: source_string_limit(limits)
   end
 
   defp scan_string(<<?", rest::binary>>, _, depth, limits), do: scan(rest, depth, limits)
   defp scan_string(<<>>, _, _, _), do: :ok
 
-  defp scan_string(<<_, rest::binary>>, size, depth, limits) do
-    if size + 1 > limits.max_string_bytes do
-      {:error,
-       Error.new(
-         :string_limit_exceeded,
-         :parse,
-         "JSON string exceeds the configured byte limit",
-         "/",
-         %{
-           max_string_bytes: limits.max_string_bytes
-         }
-       )}
-    else
-      scan_string(rest, size + 1, depth, limits)
-    end
+  defp scan_string(<<a, b, c, d, e, f, g, h, rest::binary>>, left, depth, limits)
+       when left >= 8 and is_plain(a) and is_plain(b) and is_plain(c) and is_plain(d) and
+              is_plain(e) and
+              is_plain(f) and is_plain(g) and is_plain(h),
+       do: scan_string(rest, left - 8, depth, limits)
+
+  defp scan_string(<<_, rest::binary>>, left, depth, limits) do
+    if left > 0,
+      do: scan_string(rest, left - 1, depth, limits),
+      else: source_string_limit(limits)
+  end
+
+  defp source_string_limit(limits) do
+    {:error,
+     Error.new(
+       :string_limit_exceeded,
+       :parse,
+       "JSON string exceeds the configured byte limit",
+       "/",
+       %{max_string_bytes: limits.max_string_bytes}
+     )}
   end
 
   defp jason_decode(json) do
@@ -224,8 +238,10 @@ defmodule Wotex.JSON do
   defp walk(_, _, path, nodes, _, %{max_nodes: max_nodes}) when nodes >= max_nodes,
     do: {:error, node_limit(path, max_nodes)}
 
-  defp walk(value, _, path, nodes, bytes, limits) when is_binary(value),
-    do: walk_string(value, path, nodes + 1, bytes, limits)
+  defp walk(value, _, path, nodes, bytes, limits) when is_binary(value) do
+    with updated when is_integer(updated) <- string_bytes(value, path, bytes, limits),
+         do: {:ok, nodes + 1, updated}
+  end
 
   defp walk(value, _, _, nodes, bytes, _)
        when is_nil(value) or is_boolean(value) or is_number(value),
@@ -271,7 +287,7 @@ defmodule Wotex.JSON do
 
   defp walk_members([{key, child} | rest], depth, path, nodes, bytes, limits)
        when is_binary(key) do
-    with {:ok, nodes, bytes} <- walk_string(key, path, nodes, bytes, limits),
+    with bytes when is_integer(bytes) <- string_bytes(key, path, bytes, limits),
          {:ok, nodes, bytes} <-
            walk(child, depth, [key | path], nodes, bytes, limits),
          do: walk_members(rest, depth, path, nodes, bytes, limits)
@@ -288,7 +304,7 @@ defmodule Wotex.JSON do
      )}
   end
 
-  defp walk_string(value, path, nodes, bytes, limits) do
+  defp string_bytes(value, path, bytes, limits) do
     size = byte_size(value)
 
     cond do
@@ -315,7 +331,7 @@ defmodule Wotex.JSON do
          )}
 
       true ->
-        {:ok, nodes, bytes + size}
+        bytes + size
     end
   end
 
@@ -394,9 +410,6 @@ defmodule Wotex.JSON do
   defp encode_string(value) do
     if verbatim?(value), do: [?", value, ?"], else: Jason.encode_to_iodata!(value)
   end
-
-  # Eight bytes at a time, because most of a document is text without escapes.
-  defguardp is_plain(byte) when byte >= 0x20 and byte != ?" and byte != ?\\
 
   defp verbatim?(<<a, b, c, d, e, f, g, h, rest::binary>>)
        when is_plain(a) and is_plain(b) and is_plain(c) and is_plain(d) and is_plain(e) and
