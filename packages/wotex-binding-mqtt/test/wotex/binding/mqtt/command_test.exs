@@ -137,6 +137,20 @@ defmodule Wotex.Binding.MQTT.CommandTest do
     )
   end
 
+  test "WBM01-T1 subscription commands return the same typed failure for improper lists", %{
+    broker: broker
+  } do
+    for n <- [1, 256] do
+      filters = List.duplicate("room/+", n) ++ :missing
+      result = Command.subscribe(broker, :subscribeevent, filters)
+
+      assert {:error, %Error{code: :invalid_topic_filters, phase: :topic, class: :protocol}} =
+               result
+
+      assert Command.unsubscribe(broker, :unsubscribeevent, filters) == result
+    end
+  end
+
   defp assert_error(result, code) do
     assert {:error, %Error{code: ^code}} = result
   end

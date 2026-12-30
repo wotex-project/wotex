@@ -1,6 +1,6 @@
 # WBM.01: MQTT values and client port
 
-Specification `WBM.01@1.2.0` for package baseline `wotex_binding_mqtt 0.1.0`.
+Specification `WBM.01@1.2.1` for package baseline `wotex_binding_mqtt 0.1.0`.
 Requires `wotex:WTX.02`, `wotex_runtime:WRT.01`. See the package [completion plan](../plans/wotex-binding-mqtt-completion.md)
 for gates and remaining claims.
 
@@ -181,6 +181,11 @@ package implements no wire parser, QoS handshake, session expiry or
 acknowledgement/retransmission state.
 MQTT 5 shared-subscription grammar is not MQTT 3.1.1 interoperability proof;
 the client must admit negotiated broker capabilities.
+
+A caller passing an improper filter list should handle a protocol error
+instead of rescuing a function clause exception. For input above the
+byte limit, use the existing error code and the `max_bytes` detail.
+The binding no longer checks the encoding of an oversized value.
 
 `broker_test.exs`, `command_test.exs`, `delivery_test.exs`, `qos_test.exs`,
 `topic_test.exs`, `json_test.exs`, `transport_config_test.exs`, and

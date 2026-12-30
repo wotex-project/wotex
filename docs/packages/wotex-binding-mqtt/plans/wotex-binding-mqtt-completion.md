@@ -1,6 +1,6 @@
 # Wotex MQTT binding completion contract
 
-Plan `WBM-C@1.2.1` for package baseline `wotex_binding_mqtt 0.1.0`. This tracked
+Plan `WBM-C@1.2.2` for package baseline `wotex_binding_mqtt 0.1.0`. This tracked
 document fixes durable work scope, prerequisites and acceptance, not mutable
 approval. Catalogue `docs/packages/wotex-binding-mqtt/specs/catalogue.yaml`
 assigns WBM.01–04 identities, versions and evidence. Changes are reviewed
@@ -40,9 +40,11 @@ Use the [limits cases](WBM-C03-limits-security.md) to check
 before changing the matcher. Reproduce the malformed tail through both
 constructors. Compare admitted Topic Filters and Names against an
 independent level-based matcher. Measure memory and runtime on short
-topics, many empty levels and the 256-filter command. Recheck the Lab
-adapter against a local broker. Keep the public functions, command
-shape and client contracts unchanged.
+topics, many empty levels and the 256-filter command. Run
+`mix bench --package wotex-binding-mqtt --topic topic --topic topic_levels`
+from the repository root. Recheck the Lab adapter against a local
+broker. Keep the public functions, command shape and client contracts
+unchanged.
 
 ## Optional exact JSON observation projection
 
