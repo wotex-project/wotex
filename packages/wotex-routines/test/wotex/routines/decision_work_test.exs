@@ -111,6 +111,9 @@ defmodule Wotex.Routines.DecisionWorkTest do
 
     %{
       {Compiler, :compile, 4} => 2 * members,
+      {DecisionCollection, :admit, 2} => 0,
+      {DecisionCollection, :from_bounded_value, 1} => 1,
+      {DecisionCollection, :verify_bounded, 4} => 1,
       {DecisionCollection, :entry, 3} => members,
       {Transition, :verify, 8} => members,
       {TransitionTree, :visit, 3} => 21 * members,

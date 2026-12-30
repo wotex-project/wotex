@@ -23,17 +23,27 @@ defmodule Wotex.Routines.DecisionCollection do
   @spec admit(term(), Limits.t()) :: {:ok, map()} | {:error, Error.t()}
   def admit(value, limits) do
     with {:ok, data, _} <- Validation.admit(value, limits, Collection),
-         :ok <- scope(data, "wotex.routines.collection@2"),
+         do: from_bounded_value(data)
+  end
+
+  # Only after the enclosing operation has passed Validation.bounded/2
+  # with the same limits. Subtrees cannot increase a JSON, canonical
+  # byte or integer limit. Their protocol fields still need full checks.
+  @doc false
+  @spec from_bounded_value(term()) :: {:ok, map()} | {:error, Error.t()}
+  def from_bounded_value(data) do
+    with :ok <- scope(data, "wotex.routines.collection@2"),
          :ok <- Validation.fields(data, @fields) do
       {:ok, data}
     end
   end
 
+  # Both arguments are members of the checked request envelope. For
+  # verify_point/4 the supplied input is independent of the claim.
   @doc false
-  @spec verify(term(), map(), Profile.t(), Limits.t()) :: :ok | {:error, Error.t()}
-  def verify(expected, data, profile, limits) do
-    with {:ok, input, _} <- Validation.admit(expected, limits, nil),
-         :ok <- scope(input, "wotex.routines.collection-input@2"),
+  @spec verify_bounded(term(), map(), Profile.t(), Limits.t()) :: :ok | {:error, Error.t()}
+  def verify_bounded(input, data, profile, limits) do
+    with :ok <- scope(input, "wotex.routines.collection-input@2"),
          :ok <- Validation.fields(input, @input),
          :ok <- equal(data["input"], input, "/input"),
          :ok <- equal(data["profile"], profile.data, "/profile"),

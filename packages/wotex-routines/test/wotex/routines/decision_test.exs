@@ -111,6 +111,39 @@ defmodule Wotex.Routines.DecisionTest do
     assert checked["scope"] == "provided_membership_time_cell_only"
   end
 
+  test "a bounded decision still checks the collection and input shape before the digest" do
+    c = ContinuationFixtures.fixture()
+    input = DecisionFixtures.input(c, DecisionFixtures.members(c, [{"a", false, "a"}]))
+    collection = DecisionFixtures.collection(c, input)
+    decision = DecisionFixtures.decision(c, collection)
+    context = DecisionFixtures.context(c, collection)
+
+    cases = [
+      {collection, :limit_or_json_error},
+      {nil, :unsupported_decision_scope},
+      {Map.delete(collection.data, "input"), :missing_field},
+      {Map.put(collection.data, "extra", true), :unknown_field},
+      {Map.put(collection.data, "input", [false | 1]), :limit_or_json_error},
+      {Map.put(collection.data, "input", nil), :unsupported_decision_scope},
+      {Map.put(collection.data, "input", Map.delete(input, "entries")), :missing_field},
+      {Map.put(collection.data, "input", Map.put(input, "extra", true)), :unknown_field}
+    ]
+
+    for {nested, code} <- cases do
+      wrong = put_in(decision.data["collection"], nested)
+
+      assert {:error, %Error{code: ^code}} =
+               proof(fn -> Decision.to_map(wrong, c.profile, c.limits) end)
+
+      assert {:error, %Error{code: ^code}} = check(c, wrong, context)
+    end
+
+    for supplied <- [collection, [nil | false], Map.put(input, "entries", <<255>>)] do
+      assert {:error, %Error{code: :limit_or_json_error}} =
+               proof(fn -> Decision.verify_point(supplied, collection, c.profile, c.limits) end)
+    end
+  end
+
   test "legacy collections and forged native wrappers refuse without repair" do
     c = ContinuationFixtures.fixture()
     input = DecisionFixtures.input(c, DecisionFixtures.members(c, [{"a", false, "a"}]))

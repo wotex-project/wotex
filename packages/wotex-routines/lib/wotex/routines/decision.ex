@@ -75,7 +75,7 @@ defmodule Wotex.Routines.Decision do
          {:ok, limits} <- Limits.new(limits),
          {:ok, collection} <- DecisionCollection.admit(claimed, limits),
          :ok <- envelope(%{"input" => input, "collection" => collection}, profile, limits) do
-      DecisionCollection.verify(input, collection, profile, limits)
+      DecisionCollection.verify_bounded(input, collection, profile, limits)
     end
   end
 
@@ -86,7 +86,7 @@ defmodule Wotex.Routines.Decision do
          {:ok, limits} <- Limits.new(limits),
          {:ok, collection} <- DecisionCollection.admit(claimed, limits),
          :ok <- envelope(%{"collection" => collection}, profile, limits),
-         :ok <- DecisionCollection.verify(collection["input"], collection, profile, limits),
+         :ok <- DecisionCollection.verify_bounded(collection["input"], collection, profile, limits),
          {:ok, cell} <- DecisionCell.derive(collection, limits) do
       body = %{"format" => "wotex.routines.decision@1", "collection" => collection, "cell" => cell}
 
@@ -148,8 +148,8 @@ defmodule Wotex.Routines.Decision do
       )
 
   defp canonical(data, profile, limits) do
-    with {:ok, collection} <- DecisionCollection.admit(data["collection"], limits),
-         :ok <- DecisionCollection.verify(collection["input"], collection, profile, limits),
+    with {:ok, collection} <- DecisionCollection.from_bounded_value(data["collection"]),
+         :ok <- DecisionCollection.verify_bounded(collection["input"], collection, profile, limits),
          {:ok, cell} <- DecisionCell.derive(collection, limits),
          :ok <- equal(data["cell"], cell, "/cell"),
          {:ok, digest} <- Validation.hash(Map.delete(data, "decision_digest"), limits) do
