@@ -38,6 +38,12 @@ tests.
 
 ## Validation tiers
 
+`mix pkg <name> <task> ...` runs the task inside the package and
+preserves its exit status. The wrapper does not repeat the arguments.
+The task controls its own output. A private evidence tool can therefore
+distinguish an invalid input (2) from incomplete evidence (1) without
+printing the operator's command line.
+
 | Tier | When | Command | Runs |
 | --- | --- | --- | --- |
 | 0 | While editing | `mix pkg <name> test <files>`, `mix impact Module fun --run`; `mix native.lint --package <name>` for C, C++ or Rust | The tests next to the change; native formatting and Rust lint |
@@ -171,8 +177,19 @@ benchmark writes one Markdown report to the package's `bench/output/`, which
 its HexDocs include: the title, a description, the system and toolchain, and
 the results.
 
+Use `--list` to see package names, topics and scripts without starting
+benchmarks or writing reports. An Elixir topic is the exact filename
+without `_bench.exs`. Repeat `--topic` to select several. Each requested
+topic must exist in the selected packages. The runner checks them all
+before starting a script, runs each match once in package and script order
+and leaves unrelated reports untouched. A topic shared by several selected
+packages runs in each.
+
 ```sh
 mix bench --package wotex                               # Elixir, bench/output/<topic>.md
+mix bench --all --list                                  # inventory without execution
+mix bench --package wotex-zigbee --topic zcl            # one codec report
+mix bench --all --topic codec --list                    # packages with this topic
 mix native.bench --package wotex-opcua                  # C, C++, Rust: bench/output/native-<id>.md
 mix native.bench --package <name> --bench <id>          # one benchmark
 mix native.bench --package <name> --workspace /tmp/wotex-native-<name>   # adds the Elixir benchmarks over the native build

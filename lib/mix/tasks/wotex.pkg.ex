@@ -14,8 +14,9 @@ defmodule Mix.Tasks.Wotex.Pkg do
       mix pkg wotex-runtime test --stale
       mix pkg wotex credo --strict
 
-  Every argument after `NAME` is passed through unparsed. `MIX_ENV` is
-  inherited; Mix picks the task's preferred environment (`test` for `mix
+  Every argument after `NAME` is passed through unparsed. The wrapper
+  streams task output without echoing the arguments. `MIX_ENV` is
+  inherited. Mix picks the task's preferred environment (`test` for `mix
   test`) when it is unset.
   """
 
@@ -32,9 +33,13 @@ defmodule Mix.Tasks.Wotex.Pkg do
     manifest = Manifest.load!()
     CLI.package!(manifest, name)
 
-    case Runner.run(Manifest.absolute_path(name, manifest), command) do
-      0 -> :ok
-      status -> CLI.fail("packages/#{name}: mix #{Enum.join(command, " ")} exited with #{status}")
+    case Runner.run(Manifest.absolute_path(name, manifest), command, quiet: true) do
+      0 ->
+        :ok
+
+      status ->
+        Mix.shell().error("packages/#{name}: mix exited with #{status}")
+        exit({:shutdown, status})
     end
   end
 
