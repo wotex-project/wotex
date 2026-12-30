@@ -56,10 +56,17 @@ defmodule WotexLabWorkbench.Test.CollectorObservations do
   @doc "Verifies two denied scrapes and a fresh receiver sample after recovery."
   @spec interrupt(map(), map(), String.t()) :: :ok
   def interrupt(receiver, capture, url) do
+    interrupt(receiver, capture, url, fn -> :ok end)
+  end
+
+  @doc "Runs a local assertion between two confirmed denials, before restoring collection."
+  @spec interrupt(map(), map(), String.t(), (-> :ok)) :: :ok
+  def interrupt(receiver, capture, url, while_denied) do
     Collector.rotate(receiver.credentials, false)
     lost = scrape(url, now(), "down")
     assert lost > List.last(capture.times)
-    next = scrape(url, lost, "down")
+    :ok = while_denied.()
+    next = scrape(url, max(lost, now()), "down")
     assert next > lost
     Collector.rotate(receiver.credentials, true)
     recovered = scrape(url, next, "up")

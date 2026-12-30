@@ -23,6 +23,7 @@ excluded =
         mixed_room: simulators? and chromium?,
         external_collector: agent?,
         collector_room: agent? and simulators?,
+        collector_workbench: agent? and chromium? and e2e?,
         collector_dashboard: agent? and chromium? and grafana? and e2e?,
         documentation: System.get_env("WOTEX_LAB_DOCUMENTATION") == "1"
       ],
