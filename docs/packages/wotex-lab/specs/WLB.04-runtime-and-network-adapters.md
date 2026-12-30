@@ -1,6 +1,11 @@
 # WLB.04: Runtime and real reference transports
 
-Specification version: 1.4.2. Contract: accepted. Source status: implemented.
+Specification version: 1.5.0. Contract: accepted. Source status: partial.
+
+Version 1.5.0 adds an optional provider for a single HTTPS header key
+and requires SSE cleanup across the entire owner lifetime. T1–T4 are
+pending verification. Earlier evidence covers the following adapters.
+
 The loopback transport, simulated Thing host, NoSec and StaticRef credential
 adapters, bounded Req/SSE client, hosted destination policy and EMQTT client
 are exercised over real sockets. The network cohort includes verified local
@@ -25,7 +30,7 @@ replacing the protocol package's independent peer qualification. See the
 | Seam | Lab owner | Exact contract |
 | --- | --- | --- |
 | Runtime transport | Loopback adapter; network binding transports | `c:Wotex.Runtime.Transport.request/3`, `c:Wotex.Runtime.Transport.subscribe/4`, `c:Wotex.Runtime.Transport.unsubscribe/4`, optional `c:Wotex.Runtime.Transport.decode_frame/3` |
-| Runtime credentials | NoSec and StaticRef | `c:Wotex.Runtime.Credentials.resolve/4` |
+| Runtime credentials | NoSec, StaticRef and optional HeaderKey | `c:Wotex.Runtime.Credentials.resolve/4` |
 | HTTP client | `Wotex.Lab.Adapters.HTTP.ReqClient` with `Adapters.HTTP.SSE.Session` and `Adapters.HTTP.SSE.Parser` | `c:Wotex.Binding.HTTP.Client.request/3`, `c:Wotex.Binding.HTTP.Client.subscribe/4`, `c:Wotex.Binding.HTTP.Client.close/2` |
 | Hosted HTTP destination | `Wotex.Lab.Network.Destination` | Exact audience, DNS-address admission, peer pin and TLS hostname identity before Req connects |
 | MQTT client | `Wotex.Lab.Adapters.MQTT.EmqttClient` with `Adapters.MQTT.Session` | `c:Wotex.Binding.MQTT.Client.publish/3`, `c:Wotex.Binding.MQTT.Client.read/4`, `c:Wotex.Binding.MQTT.Client.subscribe/4`, `c:Wotex.Binding.MQTT.Client.unsubscribe/4` |
@@ -71,10 +76,9 @@ and return shapes come from the pinned behaviour modules in the source index.
 `ReqClient` performs finite requests with the runtime deadline as the receive
 budget, an explicit connect budget, a response body collected chunk by chunk
 that halts past the request's `max_response_bytes`, and redirects and
-automatic retries disabled. The credential (`{:bearer, token}`,
-`{:basic, user, password}`, or a map of them from `StaticRef`) becomes one
-`authorization` field for that exchange and is never stored. Req performs finite requests with explicit connect/read/overall budgets, bounded
-response bytes and disabled implicit retries of effects. TLS peer/hostname
+automatic retries disabled. With `StaticRef`, each `{:bearer, token}`
+or `{:basic, user, password}` becomes an `authorization` field for that
+exchange. A named key follows the separate rules below. TLS peer/hostname
 verification is required except in an explicitly identified disposable TLS
 fixture. Redirects default to denied; approved destinations require audience
 validation and fresh credential resolution. Public hosted controls cannot
@@ -90,7 +94,7 @@ Simulated loopback endpoints are explicit local-profile allowlist entries.
 The SSE session MUST incrementally handle UTF-8 splits, LF/CRLF/CR, comments,
 multi-line data, empty events, IDs and retry fields, and emit complete
 `Wotex.Binding.HTTP.SSE.Event` values. `SSE.Parser` is that pure, bounded
-parser and `SSE.Session` is a process linked to the runtime subscription that
+parser and `SSE.Session` is a process linked to its caller that
 issues the handshake with Req in asynchronous mode, feeds every chunk through
 the parser, and sends each event to the owner as a raw frame; the owner
 decodes through the binding's `decode_frame/3`. Oversize lines/events end the
@@ -108,6 +112,63 @@ subscription and begin a new one through Runtime credential resolution. The
 host may carry validated non-secret Last-Event-ID and bounded retry state.
 It MUST NOT capture the original credential for automatic reconnect or replay
 non-idempotent Actions. A failed refresh remains a failed attempt.
+
+### SSE owner lifetime
+
+**WLB04-T4.** Monitor the receiving owner before opening the stream.
+The process calling `subscribe/4` may differ from the owner. Its link
+alone cannot detect a normal owner exit. Refuse an already stopped
+local owner without connecting. On loss during an unanswered request,
+cancel the pending open, close the connection and return a bounded
+error to the caller. Consume a late handshake. On loss after opening,
+cancel the stream even if no more bytes arrive. Preserve independent
+stream failures, caller links, idempotent close and the host's decision
+to reopen. Check both phases against a loopback socket.
+
+### HTTPS header API keys
+
+The optional `HeaderKey` credential provider for the Lab HTTP adapter
+uses the `apikey` security scheme from [Thing Description 1.1, section 5.3.3.7](https://www.w3.org/TR/2023/REC-wot-thing-description11-20231205/#apikeysecurityscheme).
+This Lab profile selects one named key in an explicit header.
+The consumer configures a `keys` map by security scheme name and
+a `lookup/1` function. Each entry supplies an opaque, nonempty `reference`,
+a lower-case `field` and an HTTPS origin in `audience`. Configuration,
+the Thing Description and the Form contain no key bytes.
+
+**WLB04-T1.** Require exactly one selected name (1–128 UTF-8 bytes). Before lookup, check
+the named definition, an explicit `in` of `header`, case-insensitive field match,
+the configured HTTPS audience (up to 2048 bytes) and the Form destination. A relative
+Form may use that origin. Refuse an inconsistent absolute or
+network-path reference. Select fields of 1–64 ASCII bytes using letters,
+digits and single internal hyphens, beginning with a letter. Allow
+`apikey` and extension names ending in `-key` or `-token`. Keep
+connection, framing, routing, cookie and standard authentication fields and reserved `proxy-` and `sec-` names
+outside this profile. Use the consumer's matching reference once per
+resolution. A missing reference, exception or unsuitable result fails
+with a fixed error. A key is 1–4096 visible ASCII bytes without spaces.
+
+**WLB04-T2.** Check the actual mapped HTTPS origin again at the
+client, including the port. Require a matching explicit `audience`
+in the HTTP client configuration and a verified connection owned by
+that client. Reject a custom Finch pool for this profile. Preserve all
+hosted destination restrictions. Apply the request's field count and
+byte limits after adding the key. A conflicting field, wrong origin,
+invalid key or invalid configuration must prevent the exchange. Send
+the key once in the configured field. Suppress that field in response
+headers before returning a finite response or an SSE handshake. Do not
+store it in the stream process after the handshake. No retry or redirect
+may forward it. Limit claims to headers controlled by this adapter.
+The consumer must trust the destination with the value and validate
+response bodies separately.
+
+**WLB04-T3.** Use a disposable TLS peer to check a Property read,
+Event subscription, end of stream, explicit reopen with fresh material,
+and stop. Check that public handles, errors, request and result metadata,
+and Lab telemetry omit both the value and its reference. Existing
+`NoSec`, `StaticRef`, Basic and Bearer configurations remain independent
+of this profile. It adds no automatic discovery, network access on load,
+new dependency, broker-specific field or device requirement.
+
 
 ## MQTT
 
@@ -178,7 +239,8 @@ not imply the artifact-verification claim owned by WLB.08.
 
 ## Acceptance
 
-`test/wotex/lab/http_test.exs` covers the HTTP/SSE lane over a disposable
+`test/wotex/lab/sse_session_test.exs` covers T4. The TLS header key
+suite covers T1–T3. `test/wotex/lab/http_test.exs` covers the HTTP/SSE lane over a disposable
 Bandit server: read/write/Action with status mapping and bounds, oversized,
 slow (deadline), redirected, mistyped and unauthorized exchanges with retry
 classes and no credential leakage, incremental SSE parsing with CRLF, split

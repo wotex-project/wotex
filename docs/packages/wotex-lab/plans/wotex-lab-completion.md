@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.51.3. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.52.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -18,6 +18,20 @@ Use the [qualification runbook](qualification.md) for recording results.
 The new browser cases run explicitly in Chromium only. They add no CI
 matrix or deployment prerequisite. Hardware qualification is reserved
 for M8.
+
+## Named header credentials
+
+Version 1.52.0 extends WLB-C04 with [WLB04-T1–T3](../specs/WLB.04-runtime-and-network-adapters.md#https-header-api-keys).
+Also require [WLB04-T4](../specs/WLB.04-runtime-and-network-adapters.md#sse-owner-lifetime).
+Test owner cleanup during and after a handshake before adding more
+credential-bearing streams. Check scheme selection and lookup first. Then add finite and streaming
+HTTP support with the same destination, header and redaction rules.
+Use a real TLS listener and separate audiences. Test a read, a rejected
+handshake, an Event, loss, re-resolution and owner cleanup. Verify that
+the base install needs no HTTP adapter. Compare short and maximum fields
+with Benchee and renew the API surface and transport evidence after
+running the owner suites. Keep hardware and product mappings private.
+
 
 ## Capability rehearsal
 
@@ -583,7 +597,7 @@ every environment or historical artifact has been requalified.
 
 | Scope | Built | Remaining acceptance |
 | --- | --- | --- |
-| C01–C06, C09 | Isolated Lab instances, runner, numerical lanes, Runtime/transport adapters, stores, smart-room decision flow and optional formal verification | Source evidence is complete in the owning catalogue; qualification applies to the selected dependency/environment cohort. |
+| C01–C06, C09 | Isolated Lab instances, runner, numerical lanes, Runtime/transport adapters, stores, smart-room decision flow and optional formal verification | See the catalogue for the verified cohort. C04 needs the new header and owner tests. |
 | Software devices / C04 | HTTP/SSE thermostat, MQTT energy meter and independent Testcontainers Modbus controller; typed reads, writes, Action, bounds, reconnect/reset, exceptions, isolation and cleanup | The independent controller also backs the selectable WLB.11 Modbus room profile. It models register behavior rather than a thermal plant. Physical hardware is outside the default baseline. |
 | C07, C08, C10–C12 | Evidence/containment, cookbooks/graph, artifact builders, compatibility inputs, metrics/history and optional investigations | Catalogue evidence remains partial; historical manifests do not establish new source/artifact or hosted adoption. Release/API decisions remain with the maintainer. |
 | C13 | Backend-owned rooms, Things, experiments, metrics, pins, captures and evidence | The [Workbench checks](../provenance/workbench-validation-2026-12.md) record the browser matrix and bounded Orca journeys. Broader device and assistive-technology coverage remains separate. |
@@ -652,7 +666,7 @@ prototype, final identity or recovery acceptance.
 | WLB-C01 | WLB.01 | Passive package, explicit isolated OTP instances, bounded role supervisors | Two live instances; malformed config, capacity, role crash, shutdown; public docs/types and package checks |
 | WLB-C02 | WLB-C01; WLB.02 | Closed scenario data, explicit component activation, bounded runner and replay | Unknown capability rejected before startup; identical frontend inputs; concurrent runs, cancellation, late result, partial-start rollback, callback failure, cleanup |
 | WLB-C03 | WLB.03; WNX.01 | Nx adoption suite, explicit converter/backend, windows, Serving, Axon training, evaluation and proposal policy | Every WLB.03 lane; deterministic fixtures, mask/quality/provenance, split leakage checks, backend tolerance, failure means no effect |
-| WLB-C04 | WLB-C02; WRT.01–03; WBH.01–03; WBM.01–03 | Loopback, NoSec/StaticRef, Req/SSE, EMQTT/broker and exposed Things | Real transport positive/negative cells, fresh-credential reconnect, receiver/handle isolation, bounds and cleanup; WLB.04 complete |
+| WLB-C04 | WLB-C02; WRT.01–03; WBH.01–03; WBM.01–03 | Loopback, NoSec/StaticRef, HeaderKey, Req/SSE, EMQTT/broker and exposed Things | Real transport cases including WLB04-T1–T4, fresh credentials on reopen, owner isolation, limits and cleanup |
 | WLB-C05 | WLB-C02; WTD.01; WCT.01–03 | Independent ETS/SQLite stores, explicit directory ports and Continuum channel | Both stores pass same contract suite via different algorithms; all public operations, concurrent conflict, expiry revision, interrupted transaction, envelope/compatibility/replay failures |
 | WLB-C06 | WLB-C03–C05 | Canonical smart room and explicit decision/effect state | Discover/interact/observe/exchange/infer/decode/decide/dispatch; stale/duplicate/conflicting/revoked attempts cannot mutate state; WLB.05 complete |
 | WLB-C07 | WLB-C02–C06; WCF.01 | Versioned evidence, independent target, telemetry, chaos and benchmarks | WLB.06 positive/negative outcomes, subprocess isolation, private local socket selection and cleanup, pinned artifacts, leak sentinels, calibrated performance cohorts |

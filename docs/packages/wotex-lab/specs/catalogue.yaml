@@ -94,10 +94,10 @@ specifications:
       - "test/wotex/lab/wlb03_evidence_manifest_test.exs"
     compatibility_classification: Documentation aligns the unchanged numerical seam with owning WNX.01 1.2.0. Room experiment 2.0.0 fixes future-input identity and replaces raw native-resource terms with Nx-serialized parameters; prior artifacts must be regenerated. All six required local lanes now have a fixed-seed content-bound evidence record. Optional profiles and inert outputs remain; artifact adoption is separate.
   - id: WLB.04
-    version: "1.4.2"
+    version: "1.5.0"
     path: docs/specs/WLB.04-runtime-and-network-adapters.md
-    implementation_status: implemented
-    evidence_status: complete
+    implementation_status: partial
+    evidence_status: partial
     adoption_status: reference_available
     evidence_manifest: priv/provenance/WLB.04-evidence.json
     standards:
@@ -117,6 +117,7 @@ specifications:
       - "wotex_binding_mqtt:WBM.03"
     completion_items:
       - "WLB-C04"
+    required_cases: ["WLB04-T1", "WLB04-T2", "WLB04-T3", "WLB04-T4"]
     implementation_modules:
       - "Wotex.Lab.Adapters.Runtime.Loopback"
       - "Wotex.Lab.Adapters.Runtime.Loopback.Session"
@@ -134,12 +135,14 @@ specifications:
       - "test/wotex/lab/loopback_test.exs"
       - "test/wotex/lab/http_test.exs"
       - "test/wotex/lab/http_destination_test.exs"
+      - "test/wotex/lab/sse_session_test.exs"
+      - "test/wotex/lab/sse_parser_test.exs"
       - "test/wotex/lab/mqtt_test.exs"
       - "test/wotex/lab/mqtt_broker_test.exs"
       - "test/wotex/lab/mqtt_sample_admission_test.exs"
       - "test/wotex/lab/modbus_simulator_test.exs"
       - "test/wotex/lab/evidence_manifest_test.exs"
-    compatibility_classification: Version 1.4.2 adds an independent test-only PyModbus zone controller, owned by Elixir Testcontainers and explicitly selected in the current CI lane. Register bounds, reconnect/reset, isolation, real Runtime Property/Action exchanges and cleanup strengthen simulator evidence. No production adapter, Workbench connector or physical-effect claim is added. WLB.04 is implemented through explicit local/hosted profiles, verified TLS, pinned hosted peers and bounded MQTT lifecycle policy; artifact adoption remains a separate axis.
+    compatibility_classification: Version 1.5.0 specifies an optional HTTPS header key provider and owner monitoring for pending and open streams. Existing local and hosted HTTP, MQTT and independent Modbus simulator configurations remain usable. T1–T4 need new evidence. Artifact adoption is separate.
   - id: WLB.05
     version: "1.6.0"
     path: docs/specs/WLB.05-directory-continuum-and-smart-room.md
