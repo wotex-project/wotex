@@ -1,8 +1,8 @@
 # WPF.02 — Bounded profile compilation and interpretation
 
-Version: 0.3.0. Updated: 2026-12-30. Status: accepted target.
+Version: 0.3.1. Updated: 2026-12-30. Status: accepted target.
 Implementation: bounded v1 compiler, capture and report interpretation.
-Ordered batch interpretation is planned.
+Ordered batch interpretation and stricter checks of retained plans are planned.
 Evidence: independent identity/math/domain vectors and focused tests;
 archive correspondence is retained in owning provenance.
 
@@ -104,6 +104,15 @@ supported operations and unsupported optional interpretation reasons.
 A required unsupported channel/closure refuses the whole compilation. Optional
 channels are explicitly excluded; no unknown action becomes an empty success.
 Projection emits no automatically registered TD, control route or timer.
+
+`Checked.to_map/2` and `Projection.to_map/2` compare the retained
+Limits with the current validated Limits and the stored plan with the
+regenerated plan. Both comparisons require exact types and values.
+Replacing a stored integer selector of 4 with 4.0, or a retained
+channel count of 32 with 32.0, must return `stale_basis`. This check
+applies before interpreting one report or a batch. It leaves the
+authored number grammar, conversion rules, compiled identities and
+valid plans unchanged.
 
 Compile only reachable selected definitions; unrelated catalogue entries are
 not a dependency. Expand at most max_dependencies references and max_nodes

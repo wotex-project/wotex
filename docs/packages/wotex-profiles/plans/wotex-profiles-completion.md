@@ -1,6 +1,6 @@
 # External profile-reader completion contract
 
-Version: 0.3.0. Updated: 2026-12-30. Status: accepted target.
+Version: 0.3.1. Updated: 2026-12-30. Status: accepted target.
 Implementation: bounded v1 reader/compiler/interpreter. Evidence: focused suites
 and two independent archive consumers; authoring v1 and the public Proposal
 representation are implemented. The qualified scalar routine join is owned by
@@ -53,6 +53,9 @@ Consumer admission remains separate. See the
    input and output limits independently, count basis validations and
    verify refusal without partial results in both archive consumers.
    Benchmark one, eight and 32 channels against the single-report loop.
+   Change only the numeric type of a stored selector or retained limit.
+   Require both static and capture-bound plans to reject the substitution
+   before any report can be interpreted.
 
 The owning [WPF.01](../specs/WPF.01-external-profile-language.md) and
 [WPF.02](../specs/WPF.02-profile-interpretation.md) and
