@@ -1,6 +1,6 @@
 # Wotex Thread completion contract
 
-Plan version: 1.3.1. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.0. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## M5 · Simulated Joiner recovery
@@ -15,6 +15,10 @@ a successful join. The native fixture checks late callbacks separately.
 Follow the [software matrix](qualification.md#native-and-software-matrix)
 in a fresh Linux simulation workspace. Verify both inventories against
 `test/software/acceptance.json` and check for surviving workers and interfaces.
+For WTH08-T6 run the installed consumer against the same verified
+simulators. Require eight case matches in each observer build, exact
+archive origins and unchanged source evidence. Keep the default
+archive lane independent of the SDK.
 Record architecture and execution mode with each result. A run covers only
 the selected platform. Real RCPs and radios belong to M8.
 

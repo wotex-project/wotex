@@ -1,6 +1,6 @@
 # WTH.08 — Joiner commissioning and recovery on simulated radios
 
-Version: 0.2.1. Updated: 2026-12-30. Status: implemented.
+Version: 0.3.0. Updated: 2026-12-30. Status: partial.
 The [existing Joiner](WTH.03-implemented-profile.md#explicit-native-sdk-implementation)
 and two-node commissioning test remain available. Eight additional cases
 use a separate observer build in each software lane. Qualification applies
@@ -76,6 +76,38 @@ For recovery from an uncertain operation inspect state first. Start fresh
 only with new permission and a verified uncommissioned store. Never erase
 a Dataset to make a test pass.
 
+**WTH08-06.** Offer an explicit Linux archive check with
+`--commissioning ABSOLUTE_WORKSPACE`. Require a completed software run
+of this source with a matching build manifest, normal and sanitized
+host identities, current fixture inputs, both accepted lanes and no
+survivors. Recheck the binaries through the build owner before dispatch.
+Refuse invalid inputs before starting a simulator. With no option the
+ordinary archive check remains independent of the SDK and Linux.
+
+Run the same eight named scenarios against the extracted candidate
+archives for `wotex`, `wotex_runtime` and `wotex_thread`. The external
+consumer loads its own compiled dependencies, copied test support
+and the selected provisioned executables. It may not resolve a
+package from a source checkout. Test both observer builds with the
+simulated RCP. Use distinct temporary stores in each lane. Keep
+the case deadlines and a 1,200-second outer lane deadline. Reject
+unauthorized selections, missing or extra results, duplicate case
+identities in the inventory or results, malformed lines, skips,
+failed assertions, incomplete cleanup and any unexpected exit.
+
+For all software lanes require a nonempty inventory of distinct
+`module` and `name` string pairs with neither field empty. Reject
+invalid inventory before launching the test program. Keep the existing
+`Software.Run.evaluate/2` fields and its acceptance of additional passing
+cases in a general source suite. The installed Joiner lane has an
+exact selection and may not add such cases.
+
+Record package revisions, archive and consumer lock digests, the
+software run and driver identities, and per-lane counts and case
+digests. Keep the existing daemon consumer check. Archive commissioning
+is a separate result and does not qualify a published package, a
+production radio or an external network.
+
 ## Failure and continuation
 
 Preserve WTH.04 structured errors, including the distinction between local
@@ -110,6 +142,7 @@ after the old processes and interface disappear. Both require a fresh grant.
 | WTH08-T3 | 04 | Block progress, start twice, stop once and deliver the late completion. Count one SDK attempt and zero successor completions from the old callback. | Simulation and native fixture |
 | WTH08-T4 | 04–05 | Time out, lose the owner or terminate its RCP while joining. Verify no replay, a live leader, clean restart and an explicit new admission. | Fault simulation |
 | WTH08-T5 | 02, 05 | Reopen a commissioned store, then attempt replacement. Compare the retained identity and reject a silent reset or leaked secret. | SDK simulation |
+| WTH08-T6 | 01–06 | Compare both exact eight-case inventories in the installed consumer with the source run. Refuse a stale run, altered executable or changed inventory before a Joiner attempt. Verify cleanup and refuse a missing, repeated or unexpected result. | Installed simulation |
 
 ## Sources and decisions
 
