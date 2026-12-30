@@ -11,6 +11,49 @@ the checkout. Run one fresh consumer and private service per arm. Retain the
 input revision, tool versions, times, archive and approval digests, results
 and exit statuses independently. Discard all failed workspaces.
 
+## Reproduce the pinned Linux inputs
+
+Use the AArch64 base image in [linux.json](assembly/linux.json). Resolving
+against today’s package index can change the system libraries. Even a
+smaller set of build packages can change the dynamic loader cache. Prepare
+a disposable copy of that image with the [Ubuntu snapshot](https://snapshot.ubuntu.com/)
+below. Keep the system clock and package signature checks enabled.
+
+Run these preparation commands only in the build container.
+
+```sh
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+sed -i \
+  -e 's|^URIs: .*|URIs: https://snapshot.ubuntu.com/ubuntu/20261218T000000Z/|' \
+  -e 's|^Components: .*|Components: main universe|' \
+  -e 's/noble-updates noble-backports/noble-updates/' \
+  /etc/apt/sources.list.d/ubuntu.sources
+apt-get update -o APT::Update::Error-Mode=any -qq
+apt-get install -y --no-install-recommends \
+  build-essential ca-certificates git pkg-config xz-utils libexpat1-dev \
+  libssl-dev python3 unzip zip curl cmake ninja-build binutils file libcap2-bin
+apt-get clean
+```
+
+Provision Hex and Rebar, prepare the locked dependencies and run B01
+as described in the [native test guide](../../../../../docs/packages/wotex-ble/test-lanes.md).
+Keep the GDBus peer toolchain in its own image. Disconnect the build
+environment before the comparison. From the repository root in that
+environment, check the exact tools, system libraries, links, loader cache
+and package records before creating an assembly.
+
+```sh
+mix run --no-start -e '
+  Code.require_file("packages/wotex-ble/test/interop/provisioned/assembly/host.exs")
+  IO.puts(Wotex.BLE.Check.Provisioned.Host.inputs!()["schema"])
+'
+```
+
+Expect `wotex.ble-linux-inputs@1`. Stop on any mismatch. The snapshot
+reproduces a historical experiment. It grants no trust decision and
+does not select versions for deployment.
+
 ## Prepare the candidates
 
 Use the same clean revision for the host, assembly, test programs and three
