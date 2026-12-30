@@ -1,6 +1,6 @@
 # WLB.06: Evidence, conformance and observability
 
-Specification version: 1.7.3. Contract: accepted. Source status: implemented.
+Specification version: 1.7.4. Contract: accepted. Source status: implemented.
 The external core conformance target and its host containment profile, the
 content-addressed evidence record, Lab telemetry, the versioned Continuum fault
 schedule, bounded benchmark records and the machine evidence overlay all have
@@ -188,6 +188,15 @@ like a contained target. Its `:network` option is `:none` by default. The
 without egress, and the evidence then reads `internal:<name>` rather than
 `none`, so a run that could reach a peer container is never counted as
 no-network evidence. WLB.07 owns what that variant executes.
+
+The optional kernel test lane accepts an explicit local Unix socket through
+`DOCKER_HOST`. Prepare a Docker context under the lane's temporary home
+before handing that home to the runner. Leave the user's client configuration
+untouched, reject other endpoint forms and remove the private context at
+teardown. Only the trusted host client can use the socket. Keep the runner
+environment allowlist, code mounts and evidence fields unchanged. With no
+override, retain the client's default socket. The public profile and its
+resource limits are unchanged.
 
 `test/wotex/lab/kernel_containment_test.exs` covers admission without a
 process. `test/wotex/lab/kernel_containment_lane_test.exs`, selected with

@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.51.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.51.2. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -645,7 +645,7 @@ prototype, final identity or recovery acceptance.
 | WLB-C04 | WLB-C02; WRT.01–03; WBH.01–03; WBM.01–03 | Loopback, NoSec/StaticRef, Req/SSE, EMQTT/broker and exposed Things | Real transport positive/negative cells, fresh-credential reconnect, receiver/handle isolation, bounds and cleanup; WLB.04 complete |
 | WLB-C05 | WLB-C02; WTD.01; WCT.01–03 | Independent ETS/SQLite stores, explicit directory ports and Continuum channel | Both stores pass same contract suite via different algorithms; all public operations, concurrent conflict, expiry revision, interrupted transaction, envelope/compatibility/replay failures |
 | WLB-C06 | WLB-C03–C05 | Canonical smart room and explicit decision/effect state | Discover/interact/observe/exchange/infer/decode/decide/dispatch; stale/duplicate/conflicting/revoked attempts cannot mutate state; WLB.05 complete |
-| WLB-C07 | WLB-C02–C06; WCF.01 | Versioned evidence, independent target, telemetry, chaos and benchmarks | WLB.06 positive/negative outcomes, subprocess isolation, pinned artifacts, leak sentinels, calibrated performance cohorts |
+| WLB-C07 | WLB-C02–C06; WCF.01 | Versioned evidence, independent target, telemetry, chaos and benchmarks | WLB.06 positive/negative outcomes, subprocess isolation, private local socket selection and cleanup, pinned artifacts, leak sentinels, calibrated performance cohorts |
 | WLB-C08 | WLB-C02–C07; WLB-C09; WLB-C13 | All sixteen executable cookbooks and generated public graph/interfaces | WLB.07 rows run as notebooks and automated scenarios; IDs/callbacks/sources resolve; ownership retrieval corpus passes |
 | WLB-C09 | WLB-C03; WLB-C06; WLB.09 | Explicit ex_maude profile, finite control model, bounded verification and counterexample replay | All formal-model cases, inconclusive vs exhaustion proof, no implicit binary install, two pools, timeout/crash/secret/injection tests; verification never dispatches |
 | WLB-C10 | WLB-C07–C09; WLB.08 | Complete artifact builders, distribution checks and compatibility dossier | Archive/no-Git consumers, candidate Hex/Mix.install, OCI/npm/static/Nerves artifact checks, minimum/current and allowed-dependency cohorts, SBOM/license/security review; hosted and physical adoption use the qualification runbook |

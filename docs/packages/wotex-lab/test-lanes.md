@@ -58,6 +58,23 @@ core corpora and the hostile probes against the pinned `hexpm/elixir` image.
 See the [kernel-isolated profile decision](decisions/0009-kernel-isolated-conformance-profile.md)
 for its trusted runtime, kernel and image boundary.
 
+The kernel test lane normally uses the default Docker socket. For a local
+engine with a per-user Unix socket, pass its endpoint explicitly. Check that
+the active context names the local engine you intend to use.
+
+```sh
+DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}')" \
+  WOTEX_PATH_DEPS=1 WOTEX_LAB_CONTAINER=1 \
+  mix test test/wotex/lab/kernel_containment_lane_test.exs
+```
+
+The test puts a [Docker context](https://docs.docker.com/reference/cli/docker/context/create/)
+in a [private client directory](https://docs.docker.com/reference/cli/docker/#change-the-docker-directory)
+and deletes it with the test home. It accepts only `unix:///absolute/path`
+overrides. Unset `DOCKER_CONTEXT` so the same engine handles every probe and
+cleanup command. The socket stays on the client side. The container receives
+neither the context nor the endpoint.
+
 ## Brokers, databases and Maude
 
 Each broker test starts a disposable broker on an ephemeral loopback port,
