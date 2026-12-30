@@ -44,6 +44,8 @@ Repository-wide rules are in the root `AGENTS.md`.
   build (`build.ex`, `source.ex`, `recipe.ex`, `toolchain.ex`, `workspace.ex`,
   `archive.ex`, `vendor.ex`, `command.ex`, `bootstrap.ex`) and the software
   lanes (`software.ex`).
+- `lib/wotex/opcua/{interactions,argument_schema,events}.ex`: approved Action
+  and Event routes, Method arguments and results, typed Event projection.
 - `lib/wotex/opcua/{mapping,transport,runtime_relay,runtime_handle}.ex`: Form
   mapping, the Runtime Transport and the observation relay; `error.ex`:
   structured errors and Runtime classes.
@@ -53,7 +55,7 @@ Repository-wide rules are in the root `AGENTS.md`.
   yyjson and the native design notes (`runtime-guardian.md`, `json-codec.md`,
   `security.md`, `value-codec.md`).
 - Specifications: `docs/packages/wotex-opcua/specs/` (WOP.01–WOP.03,
-  WOP.04–WOP.07; `catalogue.yaml` owns source status). Delivery and
+  WOP.04–WOP.08; `catalogue.yaml` owns source status). Delivery and
   qualification plans live in `docs/packages/wotex-opcua/plans/`; exact
   historical receipts live in `provenance/`.
 - Fixtures: `priv/fixtures/` (contract, integration, native contract, custody,
@@ -110,11 +112,12 @@ Tests by area, under `test/wotex/opcua/` unless noted:
   `native/command_test.exs`, `native/bootstrap_test.exs`; software tasks with
   fake tools: `native/software_test.exs`.
 - Runtime integration and observations: `runtime_integration_test.exs`,
-  `runtime_stream_test.exs`.
+  `runtime_stream_test.exs`, `interactions_test.exs`.
 - Locked Decimal parser boundary: `dependency_security_test.exs`.
 - Peer suites (`interop`/`software` tags, software lane only):
   `test/interop/`, `test/software/lifecycle_stress_test.exs`,
-  `subscription_lifecycle_test.exs`.
+  `subscription_lifecycle_test.exs`. The installed consumer repeats
+  `test/interop/interaction_peer_test.exs` against the independent Rust peer.
 - C sources in `priv/native/`: native CTest through the native build or
   software lane; package contents or `mix.exs` `package`: the full gate.
 

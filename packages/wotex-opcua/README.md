@@ -176,7 +176,20 @@ routes = [
 Add `interactions: config` and the matching `:target` to the client options
 for `Wotex.OPCUA.Transport`. Use `ConsumedThing.invoke_action/4` with
 `%{"left" => 11, "right" => 3}`. The example Method returns a named
-`difference`. Supervise the child from `ConsumedThing.event_subscription_child_spec/4`
+`difference`. The route checks both the exact Variant type and the
+Action's DataSchema. In the example, `left` can be at most 100. A request
+with `left` set to 101 fails before opening a Session. The output maximum
+is 8. If the server returns 9, the Call has already been sent and its
+effect is unknown. Reconcile with an independent read before deciding
+what to do next.
+
+The adapter checks constants, enumerations, inclusive and exclusive
+bounds, `multipleOf` and exactly one matching `oneOf` alternative when
+present. Decimal steps use the shortest decimal that round-trips to a
+Double. For a step of 0.1, the adapter accepts 0.3 and rejects
+0.30000000000000004. The wire value is still a Double.
+
+Supervise the child from `ConsumedThing.event_subscription_child_spec/4`
 and stop it with `Wotex.Runtime.Subscription.stop/1`. Every Event has
 a binary EventId, typed EventType and SourceNode, raw Time ticks, Message
 and Severity. A gap requires an explicitly acquired replacement. Keep

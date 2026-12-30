@@ -76,6 +76,12 @@ The software run copies `test/interop/interaction_peer_test.exs` into
 the independent archive project. Confirm that all three interaction
 cases ran against the Rust server using the installed native client and
 guardian. Keep the interaction test digest with the archive report.
+For the ordered Event case, verify the independent Method counter as
+well as the two reported Events. Input 101 exceeds the Action limit
+of 100 and must leave the count unchanged. Subtracting 3 from 12
+must increment it once. The result 9 exceeds the Action output limit
+of 8, so the caller receives an error. Verify that both server resource
+counts return to zero.
 A successful baseline archive case alone does not establish this result.
 The [Rust fixture notes](../../../../packages/wotex-opcua/test/interop/rust_peer/README.md)
 describe the Event-specific changes in the pinned test server. Keep the

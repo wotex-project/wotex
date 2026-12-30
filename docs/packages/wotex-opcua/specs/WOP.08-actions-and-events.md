@@ -1,6 +1,6 @@
 # WOP.08 — Runtime Actions and Event subscriptions
 
-Version: 0.4.0. Updated: 2026-12-30. Status: partial.
+Version: 0.4.1. Updated: 2026-12-30. Status: implemented.
 The Runtime profile and native client support Methods and Events. The
 secure open62541 and independent Rust fixtures exercise both. The installed
 consumer repeats the interaction cases from the Rust fixture. Each run

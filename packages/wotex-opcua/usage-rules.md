@@ -41,6 +41,9 @@ says which parts are implemented.
 - Select `:interactions` explicitly. Supply a validated Thing Description,
   approved Object and Method ids, ordered argument pairs and namespace URIs
   to `Wotex.OPCUA.Interactions.new/2`. Replace routes with the description.
+- Check both the declared DataSchema and the exact Variant kind. A rejected
+  input opens no Session. A result outside the output DataSchema leaves
+  the effect unknown even after a Good status.
 - Use a persistent SignAndEncrypt client. Never retry a Call with unknown
   effect. A notification alone cannot verify the effect.
 - Supervise Event subscriptions, check sequence and position, and stop

@@ -50,7 +50,7 @@ defmodule Wotex.OPCUA.Transport do
        )
        when is_list(config) do
     with {:ok, route, options, deadline} <- interaction(request, config),
-         {:ok, arguments} <- Interactions.input(route.inputs, request.input) do
+         {:ok, arguments} <- Interactions.input(route, request.input) do
       OPCUA.with_connection(options, fn session ->
         with :ok <- Interactions.verify(session, route),
              {:ok, timeout} <- budget(deadline, 5000),

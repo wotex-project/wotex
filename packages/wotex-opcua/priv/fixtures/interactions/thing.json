@@ -24,7 +24,8 @@
         "type": "object",
         "properties": {
           "left": {
-            "type": "integer"
+            "type": "integer",
+            "maximum": 100
           },
           "right": {
             "type": "integer"
@@ -39,7 +40,8 @@
         "type": "object",
         "properties": {
           "difference": {
-            "type": "integer"
+            "type": "integer",
+            "maximum": 8
           }
         },
         "required": [

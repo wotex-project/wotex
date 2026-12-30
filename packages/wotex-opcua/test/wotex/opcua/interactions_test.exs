@@ -7,7 +7,7 @@ defmodule Wotex.OPCUA.InteractionsTest do
 
   alias Wotex.{OPCUA, ThingDescription}
   alias Wotex.OPCUA.{Events, InteractionClient, Interactions, TestNosecCredentials, Transport}
-  alias Wotex.Runtime.{ConsumedThing, Context, Subscription}
+  alias Wotex.Runtime.{ConsumedThing, Context, FormSelector, Request, Subscription}
 
   @td Jason.decode!(File.read!("priv/fixtures/interactions/thing.json"))
   @v Jason.decode!(File.read!("priv/fixtures/interactions/vectors.json"))
@@ -21,6 +21,10 @@ defmodule Wotex.OPCUA.InteractionsTest do
     inputs: [{"left", "Int32"}, {"right", "Int32"}],
     outputs: [{"difference", "Int32"}]
   }
+  @bound Map.merge(@action, %{
+           input_schema: @td["actions"]["subtract"]["input"],
+           output_schema: @td["actions"]["subtract"]["output"]
+         })
   @event %{
     kind: :event,
     name: "alarm",
@@ -38,9 +42,11 @@ defmodule Wotex.OPCUA.InteractionsTest do
   @target "opc.tcp://127.0.0.1:4840/server"
 
   defp consumer(changes \\ []) do
-    assert {:ok, td} = ThingDescription.from_map(@td)
+    {doc, changes} = Keyword.pop(changes, :document, @td)
+    {action, changes} = Keyword.pop(changes, :action_route, @action)
+    assert {:ok, td} = ThingDescription.from_map(doc)
     assert {:ok, profile} = OPCUA.profile(:interactions)
-    assert {:ok, config} = Interactions.new(td, [@action, @event])
+    assert {:ok, config} = Interactions.new(td, [action, @event])
 
     opts =
       Keyword.merge(
@@ -128,7 +134,7 @@ defmodule Wotex.OPCUA.InteractionsTest do
     end
 
     for bad <- [nil, %{"left" => 1}, %{"left" => 2, "right" => 2, "extra" => 3}] do
-      assert {:error, _} = Interactions.input(@action.inputs, bad)
+      assert {:error, _} = Interactions.input(@bound, bad)
     end
 
     assert {:error, _} = Interactions.new(:bad, [])
@@ -137,11 +143,32 @@ defmodule Wotex.OPCUA.InteractionsTest do
 
     assert {:ok, nil, _} =
              Interactions.output(
-               %{inputs: [], outputs: []},
+               %{inputs: [], outputs: [], output_schema: nil},
                %{"status" => 0, "outputs" => [], "input_argument_statuses" => []}
              )
 
-    assert {:error, _} = Interactions.output(@action, Map.put(@v["reply"], "outputs", [%{}]))
+    assert {:error, _} = Interactions.output(@bound, Map.put(@v["reply"], "outputs", [%{}]))
+  end
+
+  test "WOP08-T1 handoff verifies all approved routes and retains only the selected binding" do
+    {:ok, td} = ThingDescription.from_map(@td)
+    {:ok, profile} = OPCUA.profile(:interactions)
+    {:ok, selection} = FormSelector.select(td, :action, "subtract", :invokeaction, [profile])
+    request = Request.from_selection(selection, context(), @v["input"])
+
+    for routes <- [[@event, @action], [@action, @event]] do
+      assert {:ok, config} = Interactions.new(td, routes)
+
+      assert {:ok, %{input_schema: schema, output_schema: output}} =
+               Interactions.route(config, request)
+
+      assert schema === @bound.input_schema
+      assert output === @bound.output_schema
+      assert {:error, _} = Interactions.route(config, %{request | resolved_href: @event.href})
+
+      altered = Map.put(@event, :extra, true)
+      assert {:error, _} = Interactions.route(%{config | routes: [@action, altered]}, request)
+    end
   end
 
   test "WOP08-T2 Method has one ordered call on the correct owner" do
@@ -163,10 +190,133 @@ defmodule Wotex.OPCUA.InteractionsTest do
     assert Jason.decode!(Jason.encode!(args)) == @v["expected_arguments"]
     assert_received :closed
     refute_received {:call, _, _}
-    assert {:ok, []} = Interactions.input([], nil)
+    assert {:ok, []} = Interactions.input(%{inputs: [], input_schema: nil}, nil)
 
     for {type, bad} <- [{"Boolean", 1}, {"Int32", 2_147_483_648}, {"UInt32", -1}, {"Double", 1}] do
-      assert {:error, _} = Interactions.input([{"v", type}], %{"v" => bad})
+      assert {:error, _} =
+               Interactions.input(%{inputs: [{"v", type}], input_schema: %{}}, %{"v" => bad})
+    end
+  end
+
+  describe "WOP08-T7 Action DataSchema" do
+    test "a narrower integer domain rejects a valid Variant before Session acquisition" do
+      c = consumer()
+
+      assert {:error, _} =
+               ConsumedThing.invoke_action(c, "subtract", @v["outside_input"], context())
+
+      refute_received :connected
+      refute_received {:call, _, _}
+
+      assert {:ok, _} =
+               ConsumedThing.invoke_action(
+                 c,
+                 "subtract",
+                 %{"left" => 100, "right" => 92},
+                 context()
+               )
+
+      assert_received :connected
+      assert_received {:call, _, _}
+      assert_received :closed
+    end
+
+    test "bounds are conjunctive, including exact endpoints and zero" do
+      check_operand("Int32", %{"minimum" => -4, "maximum" => 0, "multipleOf" => 2}, [-4, -2, 0], [
+        -6,
+        -3,
+        2
+      ])
+
+      check_operand("UInt32", %{"exclusiveMinimum" => 0, "exclusiveMaximum" => 3}, [1, 2], [0, 3])
+      check_operand("Int32", %{"minimum" => 11, "maximum" => 11}, [11], [10, 12])
+      check_operand("Boolean", %{"const" => false}, [false], [true])
+      check_operand("UInt32", %{"enum" => [0, 4_294_967_295]}, [0, 4_294_967_295], [1, -1])
+    end
+
+    test "Double steps use the round-tripping decimal representation without a tolerance" do
+      check_operand("Double", %{"multipleOf" => 0.1}, [-0.3, -0.0, 0.3, 1.0e30], [
+        0.30000000000000004,
+        0.01,
+        1
+      ])
+
+      check_operand("Double", %{"multipleOf" => 2.5e-8}, [5.0e-8, 2.5], [2.4e-8, 1.0e-300])
+      check_operand("Double", %{"multipleOf" => 3}, [0.0, 3.0e100], [3.1, 1.0e100])
+    end
+
+    test "oneOf requires exactly one match and preserves the enclosing constraints" do
+      check_operand(
+        "Int32",
+        %{
+          "minimum" => 0,
+          "oneOf" => [%{"maximum" => 3}, %{"minimum" => 3, "maximum" => 6}]
+        },
+        [0, 2, 4, 6],
+        [-1, 3, 7]
+      )
+
+      branches = [
+        %{"type" => "boolean"},
+        %{"required" => ["missing"]},
+        %{"properties" => %{"left" => %{"const" => 11}}},
+        %{"properties" => %{"right" => %{"enum" => [2, 4]}}}
+      ]
+
+      doc = put_in(@td, ["actions", "subtract", "input", "oneOf"], branches)
+      c = consumer(document: doc)
+
+      for args <- [%{"left" => 11, "right" => 2}, %{"left" => 10, "right" => 3}] do
+        assert {:error, _} = ConsumedThing.invoke_action(c, "subtract", args, context())
+      end
+
+      refute_received :connected
+      assert {:ok, _} = ConsumedThing.invoke_action(c, "subtract", @v["input"], context())
+      assert_received {:call, _, _}
+    end
+
+    test "a Good reply outside the output DataSchema has unknown effect and no retry" do
+      reply = @v["outside_output"]
+
+      assert {:error, %{code: :invalid_response, effect: :unknown}} =
+               Interactions.output(@bound, reply)
+
+      c = consumer(reply: {:ok, reply})
+      assert {:error, error} = ConsumedThing.invoke_action(c, "subtract", @v["input"], context())
+      refute inspect(error) =~ "difference"
+      assert_received :connected
+      assert_received {:call, _, _}
+      assert_received :closed
+      refute_received :connected
+      refute_received {:call, _, _}
+    end
+  end
+
+  defp check_operand(type, constraints, positive, negative) do
+    kind = %{
+      "Int32" => "integer",
+      "UInt32" => "integer",
+      "Boolean" => "boolean",
+      "Double" => "number"
+    }
+
+    schema = Map.put(constraints, "type", Map.fetch!(kind, type))
+    doc = put_in(@td, ["actions", "subtract", "input", "properties", "left"], schema)
+    action = %{@action | inputs: [{"left", type}, {"right", "Int32"}]}
+    c = consumer(document: doc, action_route: action)
+    call = &ConsumedThing.invoke_action(c, "subtract", %{"left" => &1, "right" => 3}, context())
+
+    for value <- negative do
+      assert {:error, _} = call.(value)
+      refute_received :connected
+      refute_received {:call, _, _}
+    end
+
+    for value <- positive do
+      assert {:ok, _} = call.(value)
+      assert_received :connected
+      assert_received {:call, %{value: %{arguments: [%{type: ^type, value: ^value}, _]}}, _}
+      assert_received :closed
     end
   end
 

@@ -1,6 +1,6 @@
 # Wotex OPCUA completion contract
 
-Plan version: 1.5.0. Package baseline: 0.1.0.
+Plan version: 1.5.1. Package baseline: 0.1.0.
 
 ## M4 · Runtime Actions and Events
 

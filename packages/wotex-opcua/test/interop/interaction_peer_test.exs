@@ -42,7 +42,7 @@ defmodule Wotex.OPCUA.InteractionPeerTest do
     state
   end
 
-  test "WOP08-T2 T4 the Rust peer publishes both Events in order and counts calls", state do
+  test "WOP08-T2 T4 T7 the Rust peer publishes both Events in order and counts calls", state do
     before = count(state)
     owner = subscribe(state, :ordered)
     assert eventually(fn -> resources(state) == [1, 1] end)
@@ -83,9 +83,14 @@ defmodule Wotex.OPCUA.InteractionPeerTest do
     assert resources(state) == [0, 0]
     assert {:error, _} = invoke(state, 1.5, 1)
     assert {:error, _} = invoke(state, 2_147_483_648, 1)
+    assert {:error, _} = invoke(state, 101, 3)
     assert count(state) == before + 1
     assert {:error, _} = invoke(state, -2_147_483_648, 1)
     assert count(state) == before + 2
+
+    assert {:error, _} = invoke(state, 12, 3)
+    assert count(state) == before + 3
+    assert resources(state) == [0, 0]
   end
 
   test "WOP08-T3 the Rust server enters a Method once when the reply misses the deadline", state do

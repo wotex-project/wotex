@@ -10,9 +10,12 @@ defmodule Wotex.OPCUA.Interactions do
   Each route has `:kind`, `:name`, `:href` and `:namespaces`. Action routes
   also carry `:object_id` and two ordered lists, `:inputs` and `:outputs`,
   of pairs such as `{"count", "UInt32"}`. Names and types are case sensitive.
+  Each argument must meet both its wire type and the Action's DataSchema.
+  Input refusal happens before connecting. A reply outside the output
+  DataSchema leaves the effect unknown.
   """
   alias Wotex.{Form, ThingDescription}
-  alias Wotex.OPCUA.{Address, Error}
+  alias Wotex.OPCUA.{Address, ArgumentSchema, Error}
   alias Wotex.Runtime.Request
 
   @derive {Inspect, only: []}
@@ -30,43 +33,18 @@ defmodule Wotex.OPCUA.Interactions do
 
   @doc "Validates explicit host routes against a TD 1.1 document without I/O."
   @spec new(term(), term()) :: {:ok, t()} | {:error, Error.t()}
-  def new(%ThingDescription{} = td, routes) when is_list(routes) and length(routes) in 1..32 do
-    with {:ok, _} <- ThingDescription.validate(td),
-         true <- Enum.all?(routes, &(is_map(&1) and not is_struct(&1))),
-         true <- length(Enum.uniq_by(routes, &{&1.kind, &1.name})) == length(routes),
-         :ok <- validate_routes(routes, ThingDescription.to_map(td)) do
-      {:ok, %__MODULE__{td: td, routes: routes}}
-    else
-      {:error, %Error{}} = error -> error
-      _ -> invalid()
-    end
-  rescue
-    _ -> invalid()
-  end
-
-  def new(_, _), do: invalid()
-
-  defp validate_routes(routes, doc) do
-    Enum.reduce_while(routes, :ok, fn r, _ ->
-      case bind(r, doc) do
-        {:ok, _} -> {:cont, :ok}
-        e -> {:halt, e}
-      end
-    end)
+  def new(td, routes) do
+    with {:ok, config, _} <- validated(td, routes, nil), do: {:ok, config}
   end
 
   @doc false
   @spec route(term(), term()) :: {:ok, map()} | {:error, Error.t()}
   def route(%__MODULE__{td: td, routes: routes} = config, %Request{} = request) do
-    with {:ok, ^config} <- new(td, routes),
-         {:ok, profile} <- Wotex.OPCUA.profile(:interactions),
+    key = {request.affordance_type, request.affordance_name}
+
+    with {:ok, profile} <- Wotex.OPCUA.profile(:interactions),
          true <- request.profile === profile,
-         %{} = r <-
-           Enum.find(
-             routes,
-             &(&1.kind == request.affordance_type and &1.name === request.affordance_name)
-           ),
-         {:ok, bound} <- bind(r, ThingDescription.to_map(td)),
+         {:ok, ^config, %{} = bound} <- validated(td, routes, key),
          true <-
            request.operation in bound.operations and request.form === bound.form and
              request.resolved_href === bound.href do
@@ -78,6 +56,34 @@ defmodule Wotex.OPCUA.Interactions do
 
   def route(_, _), do: {:error, Error.new(:unsupported_operation)}
 
+  defp validated(%ThingDescription{} = td, routes, key) when length(routes) in 1..32 do
+    with {:ok, _} <- ThingDescription.validate(td),
+         true <- Enum.all?(routes, &(is_map(&1) and not is_struct(&1))),
+         true <- length(Enum.uniq_by(routes, &{&1.kind, &1.name})) == length(routes),
+         {:ok, selected} <- bind_all(routes, ThingDescription.to_map(td), key) do
+      {:ok, %__MODULE__{td: td, routes: routes}, selected}
+    else
+      {:error, %Error{}} = error -> error
+      _ -> invalid()
+    end
+  rescue
+    _ -> invalid()
+  end
+
+  defp validated(_, _, _), do: invalid()
+
+  # Validate the entire configuration at handoff, retaining the matching
+  # binding so its Form and argument schemas need only be resolved once.
+  defp bind_all(routes, doc, key) do
+    Enum.reduce_while(routes, {:ok, nil}, fn route, acc ->
+      case bind(route, doc) do
+        {:ok, _} = result when {route.kind, route.name} === key -> {:cont, result}
+        {:ok, _} -> {:cont, acc}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
   defp bind(%{kind: kind, name: n, href: href, namespaces: ns} = route, doc)
        when kind in [:action, :event] and byte_size(n) in 1..128 and byte_size(href) in 1..4096 do
     {section, keys, ops} =
@@ -86,14 +92,16 @@ defmodule Wotex.OPCUA.Interactions do
         :event -> {"events", @keys, [:subscribeevent, :unsubscribeevent]}
       end
 
-    with true <- Enum.sort(Map.keys(route)) == Enum.sort(keys) and namespaces?(ns),
+    with true <-
+           map_size(route) == length(keys) and Enum.all?(keys, &Map.has_key?(route, &1)) and
+             namespaces?(ns),
          %{"forms" => forms} = aff <- get_in(doc, [section, n]),
          [raw] <- Enum.filter(forms, &matches?(&1, doc, href, ops)),
          false <- Map.has_key?(raw, "contentType"),
          {:ok, form} <- Form.new(raw, for: kind),
          {:ok, target, node} <- address(href, ns),
-         :ok <- signature(route, aff) do
-      {:ok, Map.merge(route, %{target: target, node: node, form: form, operations: ops})}
+         {:ok, signed} <- signature(route, aff) do
+      {:ok, Map.merge(signed, %{target: target, node: node, form: form, operations: ops})}
     else
       {:error, %Error{}} = error -> error
       false -> invalid()
@@ -137,7 +145,7 @@ defmodule Wotex.OPCUA.Interactions do
   defp namespaces?(_), do: false
   defp known?(%Address{namespace: id}, ns), do: id == 0 or Map.has_key?(ns, id)
 
-  defp signature(%{kind: :event}, _), do: :ok
+  defp signature(%{kind: :event} = route, _), do: {:ok, route}
 
   defp signature(r, aff) do
     with [text] <- aff["uav:componentOf"],
@@ -145,7 +153,7 @@ defmodule Wotex.OPCUA.Interactions do
          {:ok, owner} <- Address.new(text),
          true <- known?(owner, r.namespaces),
          true <- arguments?(r.inputs, aff["input"]) and arguments?(r.outputs, aff["output"]) do
-      :ok
+      {:ok, Map.merge(r, %{input_schema: aff["input"], output_schema: aff["output"]})}
     else
       _ -> invalid()
     end
@@ -179,11 +187,13 @@ defmodule Wotex.OPCUA.Interactions do
   def verify(_, _), do: {:error, Error.new(:target_mismatch)}
 
   @doc false
-  @spec input(list(), term()) :: {:ok, list()} | {:error, Error.t()}
-  def input([], nil), do: {:ok, []}
+  @spec input(map(), term()) :: {:ok, list()} | {:error, Error.t()}
+  def input(%{inputs: [], input_schema: nil}, nil), do: {:ok, []}
 
-  def input([_ | _] = pairs, values) when map_size(values) == length(pairs) do
-    if Enum.all?(pairs, fn {name, type} -> scalar?(type, Map.get(values, name)) end) do
+  def input(%{inputs: [_ | _] = pairs, input_schema: schema}, values)
+      when map_size(values) == length(pairs) do
+    if Enum.all?(pairs, fn {name, type} -> scalar?(type, Map.get(values, name)) end) and
+         ArgumentSchema.matches?(values, schema) do
       {:ok,
        Enum.map(pairs, fn {name, type} ->
          %{type: type, array: false, value: Map.fetch!(values, name)}
@@ -198,7 +208,7 @@ defmodule Wotex.OPCUA.Interactions do
   @doc false
   @spec output(map(), term()) :: {:ok, map() | nil, map()} | {:error, Error.t()}
   def output(
-        r,
+        %{output_schema: schema} = r,
         %{"status" => status, "input_argument_statuses" => statuses, "outputs" => outputs} = result
       )
       when map_size(result) == 3 and is_list(statuses) and is_list(outputs) and
@@ -212,7 +222,11 @@ defmodule Wotex.OPCUA.Interactions do
         if outputs != [],
           do: Map.new(Enum.zip(r.outputs, outputs), fn {{key, _}, v} -> {key, v["value"]} end)
 
-      {:ok, payload, %{status: status, input_argument_statuses: statuses}}
+      if ArgumentSchema.matches?(payload, schema) do
+        {:ok, payload, %{status: status, input_argument_statuses: statuses}}
+      else
+        malformed()
+      end
     else
       _ -> malformed()
     end

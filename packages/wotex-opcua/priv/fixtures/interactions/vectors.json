@@ -34,6 +34,12 @@
       }
     ]
   },
+  "outside_input": {"left": 101, "right": 3},
+  "outside_output": {
+    "status": 0,
+    "input_argument_statuses": [0, 0],
+    "outputs": [{"type": "Int32", "array": false, "value": 9}]
+  },
   "projected": {
     "difference": 8
   },
