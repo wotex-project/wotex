@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.19.1. The catalogue is authoritative for implementation status.
+Version: 1.20.0. The catalogue is authoritative for implementation status.
 
 ## Scalar values for reporting
 
@@ -297,6 +297,16 @@ The consumer uses synthetic identities and private store files. It
 provides no mechanism for copying coordinator credentials. The
 [installed recovery results](../provenance/installed-recovery-2026-12.md)
 cover both suites on all nine combinations of archive and host.
+
+## Preparing the private evidence tools before M8
+
+[WZG.05](../specs/WZG.05-device-evidence.md) defines a separate
+development command and an in-process reporting reader. Build its closed
+inventory and case list first. Then implement the read-only UART handoff,
+the independent observation and witness checks, an index of retained
+bytes and the offline review. Exercise them with temporary synthetic
+records, mismatched pins and a private pseudo-terminal. The resulting
+software checks cannot supply WZG.03 device evidence.
 
 ## M8 · Physical execution and evidence
 

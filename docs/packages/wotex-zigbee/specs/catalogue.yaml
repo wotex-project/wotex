@@ -45,3 +45,13 @@ specifications:
     executable_evidence: ["test/wotex/zigbee/qualification_test.exs", "test/wotex/zigbee/serial_pty_test.exs", "test/wotex/zigbee/disk_continuity_test.exs", "bin/qualify.exs", "bin/qualification_installed_test.exs"]
     required_cases: ["WZG04-T1", "WZG04-T2", "WZG04-T3", "WZG04-T4", "WZG04-T5", "WZG04-T6", "WZG04-T7"]
     compatibility_classification: "Inventory version 2 adds selectable reporting targets. Version 1 keeps its exact Basic cluster fixture. Physical qualification stays separate."
+  - id: "WZG.05"
+    version: "0.1.0"
+    path: "docs/specs/WZG.05-device-evidence.md"
+    implementation_status: "planned"
+    standards: []
+    requires: ["WZG.03", "WZG.04"]
+    implementation_modules: []
+    executable_evidence: []
+    required_cases: ["WZG05-T1", "WZG05-T2", "WZG05-T3", "WZG05-T4", "WZG05-T5"]
+    compatibility_classification: "Private planning and offline review only. No acquisition, administration, device claim or change to the software runner."

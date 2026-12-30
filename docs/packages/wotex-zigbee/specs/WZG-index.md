@@ -7,6 +7,7 @@ ZCL global attribute codec. Consumer profiles retain device-family semantics.
 - [WZG.02 — Network continuity and ZCL](WZG.02-network-zcl.md).
 - [WZG.03 — Hardware evidence](WZG.03-hardware-evidence.md).
 - [WZG.04 — Qualification runner](WZG.04-qualification-runner.md).
+- [WZG.05 — Private device evidence](WZG.05-device-evidence.md).
 
 The [catalogue](catalogue.yaml) records current versions and implementation status.
 The TI host API is pinned, but a distributor must configure exact NCP firmware
