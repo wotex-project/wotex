@@ -51,29 +51,38 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
     @doc "Consumes a chunk and returns dispatched events with the updated state."
     @spec feed(t(), binary()) :: {:ok, [Event.t()], t()} | {:error, Error.t()}
     def feed(%__MODULE__{} = state, chunk) when is_binary(chunk) do
-      state = %{state | buffer: state.buffer <> chunk}
+      # Only a final CR can be pending. Otherwise search the incoming
+      # bytes before appending, so an unfinished line stays appendable.
+      position =
+        if state.searched < byte_size(state.buffer),
+          do: state.searched,
+          else: find_end(chunk, state.searched)
 
-      case split_line(state) do
-        :incomplete when byte_size(state.buffer) > state.max_line_bytes -> line_too_long()
-        split -> lines(split, state, [])
+      lines(state, state.buffer <> chunk, position, [])
+    end
+
+    defp lines(state, _, position, _) when position > state.max_line_bytes, do: line_too_long()
+
+    defp lines(state, buffer, position, events) when position == byte_size(buffer),
+      do: finish(state, buffer, position, events)
+
+    defp lines(state, buffer, position, events) do
+      <<line::binary-size(^position), sep, rest::binary>> = buffer
+
+      case {sep, rest} do
+        {?\r, ""} -> finish(state, buffer, position, events)
+        {?\r, "\n" <> tail} -> consume(state, line, tail, events)
+        _ -> consume(state, line, rest, events)
       end
     end
 
-    defp lines({:line, line, rest}, state, events),
-      do: consume(%{state | buffer: rest, searched: 0}, line, events)
+    defp finish(state, buffer, searched, events),
+      do: {:ok, Enum.reverse(events), %{state | buffer: buffer, searched: searched}}
 
-    defp lines({:wait, position}, state, events),
-      do: {:ok, Enum.reverse(events), %{state | searched: position}}
-
-    defp lines(:incomplete, state, events),
-      do: {:ok, Enum.reverse(events), %{state | searched: byte_size(state.buffer)}}
-
-    defp consume(state, line, _) when byte_size(line) > state.max_line_bytes, do: line_too_long()
-
-    defp consume(state, line, events) do
+    defp consume(state, line, rest, events) do
       case handle_line(state, line) do
-        {:ok, nil, next} -> lines(split_line(next), next, events)
-        {:ok, event, next} -> lines(split_line(next), next, [event | events])
+        {:ok, nil, next} -> lines(next, rest, find_end(rest, 0), events)
+        {:ok, event, next} -> lines(next, rest, find_end(rest, 0), [event | events])
         {:error, error} -> {:error, error}
       end
     end
@@ -85,43 +94,32 @@ if Code.ensure_loaded?(Wotex.Binding.HTTP.Client) do
        )}
     end
 
-    defp split_line(%{buffer: buffer, searched: searched}) do
-      scope = {searched, byte_size(buffer) - searched}
+    # Skip bytes already checked on earlier feeds. A direct scan also
+    # avoids building a multi-pattern matcher for each short field.
+    defguardp content(byte) when byte not in [?\n, ?\r]
 
-      case :binary.match(buffer, ["\n", "\r"], scope: scope) do
-        {position, 1} -> split_at(buffer, position)
-        :nomatch -> :incomplete
-      end
-    end
+    defp find_end(<<a, b, c, d, rest::binary>>, n)
+         when content(a) and content(b) and content(c) and content(d),
+         do: find_end(rest, n + 4)
 
-    # A CR at the end may be the first half of CRLF; wait for more bytes.
-    defp split_at(buffer, position) do
-      line = binary_part(buffer, 0, position)
-      rest = byte_size(buffer) - position
-
-      case binary_part(buffer, position, min(rest, 2)) do
-        "\r" -> {:wait, position}
-        "\r\n" -> {:line, line, binary_part(buffer, position + 2, rest - 2)}
-        _ -> {:line, line, binary_part(buffer, position + 1, rest - 1)}
-      end
-    end
+    defp find_end(<<>>, n), do: n
+    defp find_end(<<byte, _::binary>>, n) when byte in [?\n, ?\r], do: n
+    defp find_end(<<_, rest::binary>>, n), do: find_end(rest, n + 1)
 
     defp handle_line(state, ""), do: dispatch(state)
     defp handle_line(state, ":" <> _), do: {:ok, nil, state}
 
+    defp handle_line(state, "data:" <> value), do: field(state, "data", trim_space(value))
+
     defp handle_line(state, line) do
-      {field, value} =
-        case :binary.match(line, ":") do
-          {position, 1} ->
-            value = binary_part(line, position + 1, byte_size(line) - position - 1)
-            {binary_part(line, 0, position), String.replace_prefix(value, " ", "")}
-
-          :nomatch ->
-            {line, ""}
-        end
-
-      field(state, field, value)
+      case :binary.split(line, ":") do
+        [name, value] -> field(state, name, trim_space(value))
+        [name] -> field(state, name, "")
+      end
     end
+
+    defp trim_space(" " <> value), do: value
+    defp trim_space(value), do: value
 
     defp field(state, "data", value) do
       total = state.data_bytes + byte_size(value)

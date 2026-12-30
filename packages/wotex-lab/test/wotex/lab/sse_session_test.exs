@@ -36,6 +36,19 @@ defmodule Wotex.Lab.SSESessionTest do
     assert_receive :connection_closed, 2_000
   end
 
+  test "an oversize line after a valid field closes the stream without waiting for more data" do
+    {url, server} = serve(@head <> "\r\n")
+    assert {:ok, session, 200, _} = Session.open([url: url, retry: false], self(), @parser, 2_000)
+    Process.unlink(session)
+    monitor = Process.monitor(session)
+    send(server, {:chunk, ": ok\n" <> String.duplicate("x", 1_025)})
+
+    assert_receive {:DOWN, ^monitor, :process, ^session, {:shutdown, :sse_line_too_long}}, 2_000
+    refute_received {:wotex_transport_frame, _}
+    send(server, {:report_close, self()})
+    assert_receive :connection_closed, 2_000
+  end
+
   test "a server that does not answer leaves no session and no message" do
     {url, server} = serve(nil)
 
@@ -135,6 +148,12 @@ defmodule Wotex.Lab.SSESessionTest do
 
   defp await_command(socket) do
     receive do
+      {:chunk, bytes} ->
+        :ok =
+          :gen_tcp.send(socket, [Integer.to_string(byte_size(bytes), 16), "\r\n", bytes, "\r\n"])
+
+        await_command(socket)
+
       :close ->
         if socket, do: :gen_tcp.close(socket)
 

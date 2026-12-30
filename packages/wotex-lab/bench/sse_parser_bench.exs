@@ -12,14 +12,15 @@ read = fn chunks ->
   end)
 end
 
-pieces = fn text -> for <<piece::binary-size(16) <- text>>, do: piece end
+pieces = fn text, size -> for <<piece::binary-size(^size) <- text>>, do: piece end
 
 inputs =
-  Map.new([{"4 KiB", 4_096}, {"64 KiB", 65_536}, {"256 KiB", 262_144}], fn {label, bytes} ->
+  for kib <- [4, 64, 256], size <- [16, 512], into: %{} do
+    bytes = kib * 1_024
     long = "data: " <> String.duplicate("x", bytes - 8) <> "\n\n"
     lines = String.duplicate("data: x\n", div(bytes, 8) - 2) <> "data: 1234567\n\n\n"
-    {label, %{long: pieces.(long), lines: pieces.(lines)}}
-  end)
+    {"#{kib} KiB in #{size}-byte pieces", %{long: pieces.(long, size), lines: pieces.(lines, size)}}
+  end
 
 for {_, %{long: long, lines: lines}} <- inputs do
   {1, _} = read.(long)
@@ -35,6 +36,7 @@ Benchee.run(
   warmup: 1,
   time: 3,
   memory_time: 1,
+  reduction_time: 1,
   formatters: [
     Benchee.Formatters.Console,
     {Benchee.Formatters.Markdown,
@@ -42,8 +44,8 @@ Benchee.run(
      title: "# SSE parser",
      description: """
      `Wotex.Lab.Adapters.HTTP.SSE.Parser.feed/2` with one event of 4, 64 or 256
-     KiB that arrives in pieces of 16 bytes. `one long line` is a single `data`
-     line; `many data lines` has one `data: x` line for every 8 bytes.
+     KiB that arrives in pieces of 16 or 512 bytes. `one long line` is a single `data`
+     line. `many data lines` uses repeated `data: x` lines.
 
      A server decides how large an event is and how it is cut, so the time
      should grow with the size and not faster. Both jobs must return exactly

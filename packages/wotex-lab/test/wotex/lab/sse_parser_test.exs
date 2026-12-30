@@ -28,6 +28,43 @@ defmodule Wotex.Lab.SSEParserTest do
     assert read([two_lines], max_event_bytes: 4) == :sse_event_too_large
   end
 
+  test "a final CR waits for its LF without spending a byte of the line budget" do
+    for ending <- ["\r", "\n", "\r\n"] do
+      bytes = ": init" <> ending <> "data: 12" <> ending <> ending <> ":"
+
+      for offset <- 0..byte_size(bytes) do
+        <<left::binary-size(^offset), right::binary>> = bytes
+        assert read([left, "", right], max_line_bytes: 8) == [{"12", nil, nil}]
+      end
+    end
+  end
+
+  test "an unfinished oversize line fails on the feed that crosses the limit" do
+    for prefix <- ["", ": ok\n", "id: x\r\n", "data: 0\n\n"],
+        suffix <- ["", "\r", "\n", "\r\n"] do
+      bytes = prefix <> "data: 123" <> suffix
+
+      for offset <- 0..byte_size(bytes) do
+        <<left::binary-size(^offset), right::binary>> = bytes
+        assert read([left, right], max_line_bytes: 8) == :sse_line_too_long
+      end
+    end
+  end
+
+  test "a field keeps every colon and all but the first space after its name" do
+    bytes = "id: k:v\nid: bad\0value\nunknown\n: keepalive\nevent:  update\ndata:  a:b\ndata\n\n"
+
+    for size <- 1..byte_size(bytes) do
+      assert read(cut(bytes, size)) == [{" a:b\n", " update", "k:v"}]
+    end
+  end
+
+  test "a split multibyte value is validated when the event is dispatched" do
+    assert {:ok, [], parser} = Parser.feed(Parser.new(), "data: " <> <<0xC3>>)
+    assert {:ok, [%{data: "é"}], _} = Parser.feed(parser, <<0xA9>> <> "\r\n\r\n")
+    assert {:error, %{code: :sse_event_invalid}} = Parser.feed(parser, "x\r\n\r\n")
+  end
+
   test "the size of an event starts again after each event" do
     stream = String.duplicate("data: 12345\n\n", 50)
     assert length(read(cut(stream, 7), max_event_bytes: 5)) == 50
