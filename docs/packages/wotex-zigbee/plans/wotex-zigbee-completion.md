@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.20.1. The catalogue is authoritative for implementation status.
+Version: 1.21.0. The catalogue is authoritative for implementation status.
 
 ## Scalar values for reporting
 
@@ -297,6 +297,17 @@ The consumer uses synthetic identities and private store files. It
 provides no mechanism for copying coordinator credentials. The
 [installed recovery results](../provenance/installed-recovery-2026-12.md)
 cover both suites on all nine combinations of archive and host.
+
+### Installed target software
+
+Implement [WZG3-04](../specs/WZG.03-hardware-evidence.md#installed-target-builds)
+before M8. Keep the cross-build and the guest outside the shipped package
+and the default test gate. Check the selected target, locked inputs and
+archive identity before running either suite. Require the unmodified
+nineteen UART cases and thirteen recovery cases, driver and runtime
+identity, and tests for mismatched evidence. Record the Pi 5 and Pi 3
+results independently. The operator can select just one build. Keep
+physical evidence outstanding after either result.
 
 ## Preparing the private evidence tools before M8
 

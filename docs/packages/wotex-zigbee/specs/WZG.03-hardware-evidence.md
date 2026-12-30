@@ -1,6 +1,6 @@
 # WZG.03 — Coordinator and device evidence
 
-Version: 0.4.0-target. The catalogue records executed and missing evidence.
+Version: 0.5.0-target. The catalogue records executed and missing evidence.
 
 ## Cohort identity
 
@@ -46,6 +46,34 @@ of firmware compatibility or physical USB ownership.
 
 **WZG3-03.** A dedicated backup/restore cohort checks continuity of keys, counters and identity and excludes concurrent use of the original coordinator. No test rewinds a production network to manufacture success. Channel migration and cross-chip restore are separate optional cases, not inferred from same-chip reboot.
 
+## Installed target builds
+
+**WZG3-04.** Exercise the installed library on a selected Nerves target
+without requiring a board. The reference build is `rpi5` (AArch64).
+The `rpi3` (ARMv7 hard-float) build is independent. A compatible build
+for `rpi4` may be selected explicitly. No single board or combination
+is a library dependency. Other consumers retain their own target choices.
+
+1. Select one target, a fresh private workspace and a WZG3-01 archive
+   by absolute path and independently recorded SHA-256. Refuse ambiguous
+   options, an unknown target or a reused directory. Bind the extracted
+   package to a separate locked production consumer. Do not select
+   sibling checkouts, host builds or an alternative target on failure.
+2. Check the target system, toolchain, application sources, test inputs
+   and UART dependency versions. Record the system and driver identities.
+   Use the target's Erlang runtime, loader and libraries. Check that the
+   runtime and driver match the selected architecture. Keep source
+   attribution from the original build through execution.
+3. In fresh, network-isolated Linux guests with no attached devices,
+   run the complete independent UART and offline store cases separately.
+   Compare the installed module and driver identities before and after
+   each suite and across both suites. Require the exact case totals and
+   no skips, exclusions or failures. Reject changed inputs or incomplete
+   results. Keep evidence for each target separate.
+4. Report only guest software behavior. Neither emulated nor native guest
+   execution establishes board boot, power behavior, USB identity, serial
+   timing on a device, over-the-air exchange or physical continuity.
+
 ## Reporting observations
 
 For WZG3-T3, preregister the power role, private inventory digest, peer,
@@ -80,3 +108,9 @@ Tests involving a safety endpoint require consumer-owned safe procedures. This p
 ## Release claims
 
 WZG3-T1: every claimed callback maps to pure/fixture/native/physical evidence. WZG3-T2: at least one independent peer and exact real coordinator pass. WZG3-T3: sleepy device and reporting-soak cases are recorded without projecting battery lifetime. WZG3-T4: firmware/host drift invalidates the affected receipts. WZG3-T5: missing physical or certification evidence remains visibly unpassed. No package availability or regulator/CSA certification is claimed by a populated catalogue.
+
+
+**WZG3-T6.** Check the target consumer with a pinned archive and run
+both suites for each claimed build. Refuse mismatched targets, archive
+drift, a changed driver, incomplete results and reuse of the workspace.
+Ordinary package checks need neither Nerves nor a container engine.
