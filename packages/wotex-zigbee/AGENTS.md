@@ -38,3 +38,9 @@ checks. There is no native build for this package.
 Specifications and status live under `docs/packages/wotex-zigbee/specs/`.
 The completion contract is
 `docs/packages/wotex-zigbee/plans/wotex-zigbee-completion.md`.
+
+For the optional installed target check, follow
+[the guest runbook](bin/nerves/README.md). Run
+`mix pkg wotex-zigbee test test/wotex/zigbee/{nerves_target,archive_members}_test.exs`
+for its admission checks. Only the explicit guest run uses Nerves and
+Docker. Keep the target consumer and its lock outside the archive.

@@ -1,6 +1,6 @@
 # WZG.03 — Coordinator and device evidence
 
-Version: 0.5.0-target. The catalogue records executed and missing evidence.
+Version: 0.5.1-target. The catalogue records executed and missing evidence.
 
 ## Cohort identity
 

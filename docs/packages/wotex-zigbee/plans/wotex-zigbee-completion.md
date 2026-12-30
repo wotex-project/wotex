@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.21.0. The catalogue is authoritative for implementation status.
+Version: 1.21.1. The catalogue is authoritative for implementation status.
 
 ## Scalar values for reporting
 
@@ -300,8 +300,9 @@ cover both suites on all nine combinations of archive and host.
 
 ### Installed target software
 
-Implement [WZG3-04](../specs/WZG.03-hardware-evidence.md#installed-target-builds)
-before M8. Keep the cross-build and the guest outside the shipped package
+Exercise [WZG3-04](../specs/WZG.03-hardware-evidence.md#installed-target-builds)
+before M8 using the [target runbook](../../../../packages/wotex-zigbee/bin/nerves/README.md).
+Keep the cross-build and the guest outside the shipped package
 and the default test gate. Check the selected target, locked inputs and
 archive identity before running either suite. Require the unmodified
 nineteen UART cases and thirteen recovery cases, driver and runtime

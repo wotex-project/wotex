@@ -532,7 +532,7 @@ packages:
         implementation_status: "partial"
         path: "docs/packages/wotex-zigbee/specs/WZG.02-network-zcl.md"
       - id: "WZG.03"
-        version: "0.5.0-target"
+        version: "0.5.1-target"
         implementation_status: "partial"
         path: "docs/packages/wotex-zigbee/specs/WZG.03-hardware-evidence.md"
       - id: "WZG.04"
