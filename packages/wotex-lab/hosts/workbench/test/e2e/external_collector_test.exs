@@ -4,31 +4,27 @@ defmodule WotexLabWorkbenchWeb.E2E.ExternalCollectorTest do
   use PhoenixTest.Playwright.Case, async: false
 
   alias PlaywrightEx.{BrowserContext, Frame, Route}
-  alias WotexLabWorkbench.Observability.{Panels, Scrape}
-  alias WotexLabWorkbench.{Room, Sessions}
-
-  alias WotexLabWorkbench.Test.{
-    Collector,
-    CollectorDashboard,
-    GrafanaCohort,
-    MixedPeers,
-    ScriptedModbusPeer
-  }
-
+  alias WotexLabWorkbench.Observability.Panels
+  alias WotexLabWorkbench.Sessions
+  alias WotexLabWorkbench.Test.{Collector, CollectorDashboard, GrafanaCohort}
   alias WotexLabWorkbench.Test.CollectorObservations, as: Observations
   alias WotexLabWorkbenchWeb.{Endpoint, Plugs.SessionToken}
 
-  @moduletag e2e: true, grafana: true, external_collector: true, timeout: 600_000
+  @moduletag e2e: true, collector_dashboard: true, timeout: 600_000
 
   test "a viewer can check local collector captures and outages", %{conn: conn} do
-    credentials = Collector.credentials()
+    assert Jason.decode!(File.read!("package.json"))["devDependencies"]["playwright"] ==
+             Collector.expected()["playwright"]
+
+    credentials = Collector.credentials(:dashboard)
     cohort = GrafanaCohort.start(credentials)
     assert GrafanaCohort.version(cohort) == "13.2.2"
     source = GrafanaCohort.create_datasource(cohort)
     password = GrafanaCohort.viewer(cohort)
-    port = listener(credentials)
+    port = Collector.listener(credentials)
     {collector, url} = Collector.start(cohort, port)
-    capture = Observations.capture(cohort, port, url)
+    receiver = %{credentials: credentials, samples: &CollectorDashboard.samples(cohort, &1)}
+    capture = Observations.capture(receiver, port, url)
     restrict_browser(conn, cohort)
     dashboards = import_all(conn, cohort, source)
     first = hd(dashboards)
@@ -48,7 +44,7 @@ defmodule WotexLabWorkbenchWeb.E2E.ExternalCollectorTest do
     assert {200, body} = query(conn, gauge, empty)
     assert CollectorDashboard.frames(body) == []
     assert panel_text(conn, gauge, :empty) =~ "unavailable"
-    :ok = Observations.interrupt(cohort, capture, url)
+    :ok = Observations.interrupt(receiver, capture, url)
     Collector.stop(collector)
     :ok = GrafanaCohort.stop_receiver(cohort)
     open_range(conn, first, capture)
@@ -80,72 +76,6 @@ defmodule WotexLabWorkbenchWeb.E2E.ExternalCollectorTest do
         end,
         timeout: 5000
       )
-  end
-
-  test "owner loss at startup and a collector stop during a read leave the room isolated" do
-    credentials = Collector.credentials()
-    cohort = GrafanaCohort.start(credentials)
-    port = listener(credentials)
-    owner = spawn_link(fn -> Process.sleep(:infinity) end)
-    {starting, url} = Collector.start(cohort, port, owner)
-    ref = Process.monitor(starting)
-    Process.unlink(owner)
-    Process.exit(owner, :kill)
-    assert_receive {:DOWN, ^ref, :process, ^starting, :normal}, 7_000
-    assert {:error, :econnrefused} = :gen_tcp.connect({127, 0, 0, 1}, URI.parse(url).port, [], 500)
-
-    {collector, url} = Collector.start(cohort, port)
-
-    Observations.await(fn ->
-      match?({:ok, %{status: 200}}, Req.get(url <> "/-/ready", retry: false))
-    end)
-
-    peers = MixedPeers.start(ScriptedModbusPeer.start(lose_ack: false))
-    lab = start_supervised!({Wotex.Lab, id: "collector", max_children: 128})
-
-    registry =
-      start_supervised!(
-        {Sessions,
-         [lab: lab, ttl_ms: 60_000, sweep_ms: 50, max_sessions: 8, name: __MODULE__.Registry] ++
-           peers.options}
-      )
-
-    {:ok, session} = Sessions.open(registry)
-    {:ok, %{room: room}} = Sessions.admit(registry, session.token, {:start_room, "zone"})
-    read_while_stopping(room, peers.http.controller, collector)
-    assert {:ok, %{value: 420}} = Room.read_property(room, "meter", "power")
-    refute_received {:scripted_modbus, <<1, 16, _::binary>>}
-    assert {:ok, _} = Sessions.end_room(registry, session.token, room)
-  end
-
-  defp read_while_stopping(room, controller, collector) do
-    :ok = :sys.suspend(controller)
-    read = Task.async(fn -> Room.read_property(room, "thermostat", "temperature") end)
-
-    try do
-      Observations.await(
-        fn -> Process.info(controller, :message_queue_len) != {:message_queue_len, 0} end,
-        5
-      )
-
-      :ok = Collector.stop(collector)
-    after
-      :sys.resume(controller)
-    end
-
-    assert {:ok, %{value: 21.5}} = Task.await(read)
-    assert_received {:http_get, "/temperature"}
-  end
-
-  defp listener(credentials) do
-    options = [port: 0, token_digest: :crypto.hash(:sha256, credentials.token)]
-
-    start_supervised!(
-      {WotexLabWorkbench.Observability.Supervisor, scrape: options, external_collector: true}
-    )
-
-    {:ok, {{127, 0, 0, 1}, port}} = ThousandIsland.listener_info(Scrape)
-    port
   end
 
   defp import_all(conn, cohort, source) do

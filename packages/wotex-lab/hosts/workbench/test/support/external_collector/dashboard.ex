@@ -3,6 +3,37 @@ defmodule WotexLabWorkbench.Test.CollectorDashboard do
 
   import ExUnit.Assertions
 
+  @doc "Reads the three fixed comparison series for the optional dashboard fixture."
+  @spec samples(map(), String.t()) :: [map()]
+  def samples(cohort, name)
+      when name in ~w(wotex_lab_nx_batch_rows wotex_lab_scenario_operations_total wotex_lab_nx_duration_seconds_bucket) do
+    response =
+      Req.post!(cohort.greptime_url <> "/v1/sql",
+        auth: {:basic, "reader:" <> cohort.credentials.reader},
+        form: [sql: "SELECT * FROM #{name} LIMIT 1000"],
+        retry: false,
+        receive_timeout: 2_000
+      )
+
+    case response.body do
+      %{"output" => [%{"records" => %{"rows" => rows, "schema" => %{"column_schemas" => fields}}}]} ->
+        names = Enum.map(fields, & &1["name"])
+
+        for row <- rows do
+          record = Map.new(Enum.zip(names, row))
+
+          %{
+            timestamp: Map.fetch!(record, "greptime_timestamp"),
+            value: Map.fetch!(record, "greptime_value"),
+            labels: Map.drop(record, ~w(greptime_timestamp greptime_value))
+          }
+        end
+
+      _ ->
+        []
+    end
+  end
+
   @doc "Checks the imported datasource, fields, panel identities and queries."
   @spec matches?(map(), map(), String.t()) :: boolean()
   def matches?(export, stored, uid) do

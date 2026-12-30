@@ -12,19 +12,43 @@ defmodule WotexLabWorkbench.Test.Collector do
   @spec expected() :: map()
   def expected, do: Jason.decode!(File.read!(@expected))
 
-  @doc "Allocates separate reader, writer and scrape secrets in a private directory."
+  @doc "Allocates private scrape and write credentials, adding a reader only for dashboards."
   @spec credentials() :: map()
-  def credentials do
+  @spec credentials(:agent | :dashboard) :: map()
+  def credentials(profile \\ :agent) do
     root = Path.join(System.tmp_dir!(), "lab-metrics-" <> secret())
     File.mkdir!(root)
     File.chmod!(root, 0o700)
     ExUnit.Callbacks.on_exit(fn -> File.rm_rf!(root) end)
-    users = Path.join(root, "users")
-    reader = secret()
     writer = secret()
-    private!(users, "writer=#{writer}\nreader=#{reader}\n")
     private!(Path.join(root, "writer.token"), writer)
-    %{root: root, users: users, writer: writer, reader: reader, token: secret()}
+    credentials = %{root: root, writer: writer, token: secret()}
+
+    case profile do
+      :agent ->
+        credentials
+
+      :dashboard ->
+        users = Path.join(root, "users")
+        reader = secret()
+        private!(users, "writer=#{writer}\nreader=#{reader}\n")
+        Map.merge(credentials, %{users: users, reader: reader})
+    end
+  end
+
+  @doc "Starts the protected Workbench scrape listener for this test."
+  @spec listener(map()) :: pos_integer()
+  def listener(credentials) do
+    options = [port: 0, token_digest: :crypto.hash(:sha256, credentials.token)]
+
+    ExUnit.Callbacks.start_supervised!(
+      {WotexLabWorkbench.Observability.Supervisor, scrape: options, external_collector: true}
+    )
+
+    {:ok, {{127, 0, 0, 1}, port}} =
+      ThousandIsland.listener_info(WotexLabWorkbench.Observability.Scrape)
+
+    port
   end
 
   @doc "Starts the verified agent and monitors its owner through shutdown."

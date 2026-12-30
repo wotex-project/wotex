@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.46.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.47.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -12,7 +12,7 @@ review. Neither extension requires physical devices.
 | Milestone | Work packages and order | Required acceptance |
 | --- | --- | --- |
 | M1 · [Multi-protocol room](../specs/WLB.13-multi-protocol-room.md) | C04 admits and isolates three local clients. C06 binds observations to a decision. C13 exposes inspection, review and readback. | WLB13-T1–T5. Compare peer traffic and Chromium state, including stale review, ambiguous writes and disposal. Preserve both older room profiles. |
-| M7 · [External collector](../specs/WLB.14-external-collector.md) | C12 selects one writer and checks stored samples. C13 checks the downloaded dashboard in Grafana. | WLB14-T1–T5. Compare rendered values and labels with the independent workload. Prove outage isolation and cleanup. Repeat with the M1 room. |
+| M7 · [External collector](../specs/WLB.14-external-collector.md) | C12 verifies one writer, samples and recovery with a local receiver. C13 offers separate dashboard compatibility checks. | WLB14-T1, T2, T4 and T5 cover delivery, gaps and isolation without dashboard software. T3 and the viewer part of T4 apply only to the optional browser profile. |
 
 Use the [qualification runbook](qualification.md) for recording results.
 The new browser cases run explicitly in Chromium only. They add no CI
@@ -538,7 +538,7 @@ every environment or historical artifact has been requalified.
 | C13 | Backend-owned rooms, Things, experiments, metrics, pins, captures and evidence | The [Workbench checks](../provenance/workbench-validation-2026-12.md) record the browser matrix and bounded Orca journeys. Broader device and assistive-technology coverage remains separate. |
 | C14 | Documentation collections, API member projection, search, hosted reader and static export | Local archives passed on the earlier reader. Repeat the archive and full route comparisons with the updated navigation. |
 | C15–C16 | Earlier brand and Lab exports, recovered editable briefs, shared themes and linked local components | Check original artwork, file links, page states and native Play against the three private inputs named in the [design contract](brand-and-lab-design.md). Manual visual fine-tuning is deferred. |
-| WLB.13 and WLB.14 | Separate software peers, protected scrape listener and dashboard import exist | The mixed room and external collection have separate host and Chromium checks. The combined fault case requires both opt-in environments. |
+| WLB.13 and WLB.14 | Separate software peers, protected scrape listener and dashboard import exist | The external collector runs with a local receiver. The combined fault case also needs the simulated room. Dashboard import and rendering have separate opt-ins. |
 
 The Workbench additionally requires backend-owned Mix seed definitions,
 deterministic generated data checks and an empty initial browser with no

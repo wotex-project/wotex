@@ -42,6 +42,14 @@ defmodule Wotex.Lab.MetricsRemoteWriteTest do
     sample: %{buckets: [{0.005, 1}, {:infinity, 2}], sum: 0.25, count: 2}
   }
 
+  test "a timestamp-only Sample carries zero while an absent Sample stays missing" do
+    # Two literal TimeSeries messages. Only the first has field 2 (Sample).
+    request = <<10, 4, 18, 2, 16, 42, 10, 0>>
+
+    assert [%{samples: [{42, +0.0}]}, %{samples: []}] =
+             RemoteWriteDecoder.decode_request(request)
+  end
+
   test "encodes labels sorted with __name__, millisecond timestamps and expanded histograms" do
     {:ok, request} =
       RemoteWrite.encode(snapshot(1, [@counter, @gauge, @histogram]),

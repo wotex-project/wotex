@@ -177,6 +177,12 @@ defmodule WotexLabWorkbench.MetricsScrapeTest do
   end
 
   test "an external collector has one local writer path and rejects ambiguous configuration" do
+    assert %{
+             grafana_config: :disabled,
+             grafana_agent_config: :disabled,
+             metrics_server_config: :disabled
+           } = @promex.init_opts()
+
     local = [port: 0, token_digest: @digest]
     assert :ok = ExternalCollector.validate([], false, false, false)
     assert :ok = ExternalCollector.validate([false], true, false, [])
@@ -210,7 +216,19 @@ defmodule WotexLabWorkbench.MetricsScrapeTest do
     assert Req.get!(url <> "/other", headers: @auth, retry: false).status == 404
     response = Req.get!(url, headers: @auth, retry: false, decode_body: false)
     assert response.status == 200
-    assert {:ok, %{series: [_ | _]}} = Exposition.parse(response.body)
+
+    assert Req.Response.get_header(response, "content-type") == [
+             "text/plain; version=0.0.4; charset=utf-8"
+           ]
+
+    assert {:ok, %{series: series}} = Exposition.parse(response.body)
+
+    assert Enum.any?(
+             series,
+             &(&1.name == "wotex_lab_nx_duration_seconds" and &1.type == :histogram)
+           )
+
+    assert Enum.all?(series, &String.starts_with?(&1.name, "wotex_lab_"))
     refute response.body =~ "secret-scope"
   end
 

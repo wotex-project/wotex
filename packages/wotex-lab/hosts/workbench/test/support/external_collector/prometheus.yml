@@ -21,6 +21,8 @@ remote_write:
   - url: "http://127.0.0.1:14000/v1/prometheus/write"
     protobuf_message: prometheus.WriteRequest
     remote_timeout: 5s
+    metadata_config:
+      send: false
     proxy_from_environment: false
     follow_redirects: false
     basic_auth:

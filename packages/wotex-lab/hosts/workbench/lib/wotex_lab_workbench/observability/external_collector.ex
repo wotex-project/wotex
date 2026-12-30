@@ -1,6 +1,6 @@
 defmodule WotexLabWorkbench.Observability.ExternalCollector do
   @moduledoc """
-  Validates the local Prometheus configuration and its exported series.
+  Validates the protected local scrape configuration and its exported series.
 
   Only the operator can start a collector. The Workbench serves its own
   catalogue and never connects to the writer on the collector's behalf.

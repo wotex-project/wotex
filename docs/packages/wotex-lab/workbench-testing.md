@@ -1,8 +1,8 @@
 # Test the Workbench
 
-The checks of the [Workbench](../../../packages/wotex-lab/hosts/workbench/README.md) that
-`mix check` does not run. They need a browser, Docker, or a built copy of the documentation or
-release. The other checks of the Lab are in [Test lanes](test-lanes.md).
+These optional [Workbench](../../../packages/wotex-lab/hosts/workbench/README.md)
+checks run separately from `mix check`. The table lists the extra tools
+for each check. For other Lab checks, see [Test lanes](test-lanes.md).
 
 A passing check says something about the versions that were tested. It is no certificate for
 accessibility and does not cover every browser.
@@ -13,13 +13,19 @@ accessibility and does not cover every browser.
 | [Modbus rooms](#modbus-rooms) | Chromium and Docker |
 | [Storybook](#storybook) | Chromium |
 | [The documentation](#the-documentation-in-a-browser) | Chromium, Firefox for one of the checks |
-| [Grafana](#grafana) | Docker |
+| [Standalone external collector](plans/qualification.md#external-collection-without-a-dashboard) | Pinned Prometheus agent only |
+| [Optional Grafana import](#grafana) | Docker |
+| [Optional dashboard rendering](plans/qualification.md#external-collection-in-chromium) | Pinned Prometheus agent, Docker and Chromium |
 | [The release archive](#the-release-archive) | A built documentation site for the complete check |
 | [The container](#check-the-container) | Docker and a built image |
 
 Commands start in `packages/wotex-lab/hosts/workbench`, unless the text says otherwise.
 
 ## Prepare
+
+For standalone metrics collection, follow the
+[collector instructions](plans/qualification.md#external-collection-without-a-dashboard).
+For browser checks, prepare the frontend and Chromium.
 
 ```sh
 WOTEX_PATH_DEPS=1 MIX_ENV=test mix deps.get --check-locked
@@ -148,6 +154,12 @@ All three pictures must be exactly the same. Repeat it with `dark` and `contrast
 directory. It does not replace the check in Chromium.
 
 ## Grafana
+
+This tests the optional dashboard format. A local Grafana image alone
+cannot select this check, including in the reference consumer. Metrics
+collection, CI and deployment work without it. See the
+[separate browser check](plans/qualification.md#external-collection-in-chromium)
+for rendered values.
 
 The test imports the downloaded dashboard with all 43 panels and runs every query. It does not pull
 images, so do that first:

@@ -1,6 +1,6 @@
 defmodule WotexLabWorkbench.Observability.Scrape do
   @moduledoc """
-  The port where Prometheus reads the metrics.
+  Serves metrics to authorized readers in Prometheus text format.
 
   It answers only `GET /metrics`, with a token. Only the SHA-256 of the token is kept. Cookies and the
   session of a browser give no access.

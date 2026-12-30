@@ -1,22 +1,23 @@
-# WLB.14: External collection and Grafana browser verification
+# WLB.14: External metrics collection and optional dashboard compatibility
 
-Specification version: 0.2.0. Updated: 2026-12-30. Status: implemented.
+Specification version: 0.3.0. Updated: 2026-12-30. Status: implemented.
 [WLB.10](WLB.10-metrics-storage-and-ai-inspection.md) supplies the
 protected scrape endpoint, direct bridge, dashboard definitions and
-server-side import checks. The external collector and rendered Grafana
-checks run separately. See [operator setup](../workbench-operations.md#run-an-external-collector)
-and [qualification](../plans/qualification.md#external-collection-in-chromium).
+server-side import checks. Verify collection without a dashboard first.
+Dashboard compatibility has its own explicit selection. See [operator setup](../workbench-operations.md#run-an-external-collector)
+and [qualification](../plans/qualification.md#external-collection-without-a-dashboard).
 Results cover only the selected host, software and fixtures.
 
 ## Scope and ownership
 
-An operator may use a separate Prometheus process to collect Workbench
-metrics and write them to a disposable GreptimeDB. Verify the imported
-dashboard in Chromium. Keep collection off by default. Keep the existing
-direct bridge and server-side Grafana tests available independently.
-No extra service, browser or download is required to deploy Lab.
+The Workbench exposes the WLB.10 catalogue over an authenticated
+Prometheus text 0.0.4 endpoint. Any compatible reader can use it. The
+metric names, labels, units and values are independent of the receiver
+and presentation software. Keep collection off by default. No Grafana
+or ELK installation, service, image, account or credential is required
+to run, test in CI or deploy Lab.
 
-The operator owns the collector, database, Grafana, storage, network and
+The operator owns any collector, storage, dashboard, network and
 credentials. The Workbench owns PromEx and its existing protected listener.
 The test harness owns only its disposable instances. Host-wide data stays
 outside session-room history, tenant queries, experiments and Action
@@ -33,16 +34,16 @@ when false. This setting neither launches a collector nor accepts a
 destination, password or user query from a browser.
 
 Use the existing separate `GET /metrics` port and Bearer policy. Run
-Prometheus in the same private network namespace as that listener.
+the reference reader in the same private network namespace as that listener.
 Provide the token through a private, read-only credentials file, never
-a URL, argument, report or label. Use separate database and dashboard
-credentials. Provision one read-only Grafana viewer for the browser.
-Perform import with a separate harness identity.
+a URL, argument, report or label. Use separate credentials for writing.
+No viewer identity participates in the collection check.
 
-**WLB14-02.** Freeze an operator configuration using exactly one static
-scrape target and one write destination. Bind all host listeners to
-loopback. Set interval 5 seconds, scrape timeout 2 seconds and response
-limit 1 MiB. Disable proxies, redirects, discovery and external assets.
+**WLB14-02.** Use a pinned Prometheus agent as an interoperability fixture
+with exactly one static scrape target and one write destination.
+Bind all host listeners to loopback. Set a 5-second interval, a 2-second
+scrape timeout and a 1 MiB response limit. Disable proxies, redirects,
+discovery and external assets.
 Use Prometheus remote write 1.0 to the fixture's fixed
 `/v1/prometheus/write` path. Filter outbound samples by the WLB.10
 catalogue and required histogram suffixes. Use fixed `job` and `instance`
@@ -58,17 +59,25 @@ direct writer as a fallback. Classify a missing confirmation as uncertain.
 
 ## Requirements and transitions
 
-**WLB14-03.** Start the isolated receiver and Grafana, then the
-Workbench listener and finally the collector. Check readiness separately
-within 120 seconds. Exercise the thermal fixture at least twice with a
-confirmed scrape between runs. Require at least three successful scrapes
-and wait at most 60 seconds for the expected receiver rows. Record the
-actual capture times. Compare labels, values, units and timestamps to
-independent fixture observations. Use counter deltas, gauge values and
-histogram bucket counts. A successful scrape or HTTP write alone cannot
-satisfy this case.
+**WLB14-03.** Start a bounded loopback test receiver, then the
+Workbench listener and finally the collector. The receiver checks the
+writer identity, content encoding, type and remote write version before
+decoding each batch. Retain the timestamps, labels and values in memory.
+Run this case without a database, dashboard, browser or container engine.
+Check readiness separately within 120 seconds. Exercise the thermal
+fixture at least twice with a confirmed scrape between runs.
+Require at least three successful scrapes and wait at most 60 seconds for
+the expected receiver rows. Compare labels, values, units and timestamps
+to the scrape and the fixture. The batch gauge reads two rows. The
+scenario parse counter and the first test duration bucket each progress
+from one to two, then remain at two for the third scrape. A successful
+scrape or HTTP write alone cannot satisfy this case.
 
-**WLB14-04.** Export every catalogue panel in batches of at most 16,
+**WLB14-04.** Only for an explicitly selected dashboard compatibility
+check, repeat the workload against the pinned GreptimeDB and Grafana
+fixtures. A cached image cannot enable this check. Use a separate
+identity for import and provision one read-only viewer for the browser.
+Export every catalogue panel in batches of at most 16,
 using the existing authorized Workbench download. Compare ids, titles,
 units, datasource and query templates before and after import. Through
 the Grafana viewer open every imported dashboard at a fixed absolute
@@ -80,13 +89,13 @@ values at the displayed precision. Require distinct label sets. Check
 the Grafana data response alongside the rendered tooltip or accessible
 value. A JSON comparison or screenshot alone cannot pass.
 
-**WLB14-05.** Select an interval ending before the first capture.
-Require no values. Interrupt scraping, verify failed collection, then
+**WLB14-05.** Interrupt scraping, verify failed collection, then
 restore it and verify fresh timestamps. Distinguish stale historical
-samples from current data using raw receiver timestamps and the query
-window. Never infer a gap solely from a chart line. With the datasource
-unavailable require a visible error, never a zero value or silent
-fallback. Denied viewer access must return no panel data.
+samples from current data using raw receiver timestamps. Verify this
+without a dashboard. In the optional browser check, also select an
+interval ending before the first capture and require no values.
+With the datasource unavailable require a visible error, never a zero
+value or silent fallback. Denied viewer access must return no panel data.
 
 ## Failure and continuation
 
@@ -103,18 +112,19 @@ sign-in, public endpoint or hosted dashboard is required.
 
 Freeze read-only sample configuration and expected series under
 `hosts/workbench/test/support/`. Pin the exact binary and image digests
-and Playwright revision. Use the existing Grafana cohort helper and
-Elixir `PhoenixTest.Playwright.Case` in `hosts/workbench/test/e2e/`.
-Require explicit selection for the external service and Chromium checks.
-They add no default CI or release gate.
+and Playwright revision. Run T1, T2, the scrape portion of T4 and T5
+independently of Grafana. T5 additionally selects the simulated room.
+The optional T3 and browser portion of T4 use the Grafana cohort helper
+and `PhoenixTest.Playwright.Case` in `hosts/workbench/test/e2e/`.
+Record results separately. Neither profile adds a CI or release gate.
 
 | Case | Requirements | Stimulus and falsifier | Evidence |
 | --- | --- | --- | --- |
 | WLB14-T1 | 01–02 | Try conflicting writers, invalid tokens, session cookies, wrong endpoint and extra labels. Count no duplicate writer and no unauthorized measurements. | Host and collector |
-| WLB14-T2 | 02–03 | Compare the thermal workload with stored raw series. Reject missing buckets, swapped labels, timestamp drift or a successful write without rows. | Local services |
-| WLB14-T3 | 03–04 | Verify all panels and the three populated types. Alter a query, unit and datasource separately. Each mutation must fail the comparison. | Chromium |
-| WLB14-T4 | 04–05 | Select an empty range, stop scraping, restore it, deny the viewer and stop the database separately. Distinguish empty, stale, denied and failed queries. | Chromium and receiver |
-| WLB14-T5 | 01–05 | Stop the collector during a room read and kill the harness owner during startup. Check session isolation, absence of an Action and complete resource release. | Fault injection |
+| WLB14-T2 | 02–03 | Compare the thermal workload with stored raw series. Reject missing buckets, swapped labels, timestamp drift or a successful write without rows. | Local agent and in-memory receiver |
+| WLB14-T3 | 03–04 | Verify all panels and the three populated types. Alter a query, unit and datasource separately. Each mutation must fail the comparison. | Optional Chromium |
+| WLB14-T4 | 04–05 | Select an empty range, stop scraping, restore it, deny the viewer and stop the database separately. Distinguish empty, stale, denied and failed queries. | Receiver and optional Chromium |
+| WLB14-T5 | 01–05 | Stop the collector during a room read and kill the harness owner during startup. Check session isolation, absence of an Action and complete resource release. | Simulated room and local agent |
 
 ## Sources and decisions
 

@@ -44,14 +44,15 @@ defmodule Wotex.Lab.Test.RemoteWriteDecoder do
   end
 
   defp sample(bytes) do
-    Enum.reduce(fields(bytes), {nil, nil}, fn
+    # A present proto3 Sample can omit a zero-valued double. Missing
+    # Sample messages still produce an empty list in timeseries/1.
+    Enum.reduce(fields(bytes), {0, 0.0}, fn
       {1, 1, <<pattern::unsigned-little-64>> = double}, {timestamp, _} ->
         {timestamp, float(double, pattern)}
 
       {2, 0, varint}, {_, value} ->
         {if(varint >= 1 <<< 63, do: varint - (1 <<< 64), else: varint), value}
     end)
-    |> then(fn {timestamp, value} -> {timestamp, value} end)
   end
 
   defp float(double, pattern) do

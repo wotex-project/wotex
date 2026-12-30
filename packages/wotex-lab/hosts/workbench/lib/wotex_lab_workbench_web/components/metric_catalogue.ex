@@ -34,9 +34,9 @@ defmodule WotexLabWorkbenchWeb.Components.MetricCatalogue do
         <h2>Portable metric panels</h2>
       </header>
       <p>
-        These are catalogue definitions, not measurements from this session. The optional
-        operator-owned PromEx collector describes the whole Workbench Lab instance.
-        No collector, database or Grafana upload starts when you open or export this catalogue.
+        These are catalogue definitions for the whole Workbench. You can inspect queries
+        here without a collector or dashboard service. Opening or exporting the catalogue
+        reads no measurements and sends nothing to another service.
       </p>
       <details>
         <summary>Choose up to 16 panels and inspect their queries</summary>
@@ -53,9 +53,9 @@ defmodule WotexLabWorkbenchWeb.Components.MetricCatalogue do
             </label>
           </fieldset>
           <p class="wl-muted">
-            Five-minute rates preserve counter resets. Histogram p95 is estimated from fixed
-            buckets; it is not an average of percentiles. Missing data remains unavailable.
-            Select a Prometheus-compatible source when importing the JSON in Grafana.
+            Five-minute rates account for counter resets. Histogram p95 is estimated from
+            fixed buckets. Missing data stays unavailable. Use the queries with a compatible
+            metrics source. The optional dashboard download uses Grafana JSON.
           </p>
           <div class="wl-actions">
             <button type="submit" class="wl-button wl-button-secondary">Save arrangement</button>

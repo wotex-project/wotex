@@ -2,7 +2,8 @@
 # archives, resolves the Lab and Workbench test artifacts from a private local
 # registry with Git absent, and runs both suites through a bounded native
 # process-group supervisor. Optional service lanes run only when their exact
-# prerequisites are already provisioned; an absent lane is recorded as not run.
+# prerequisites are provisioned. The dashboard check also requires an explicit
+# WOTEX_LAB_GRAFANA=1. Its fixture checks the pinned images without pulling.
 #
 # Run from this package with:
 # `WOTEX_PATH_DEPS=1 mix run --no-start bin/check_reference_consumer.exs`.
@@ -41,8 +42,6 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
                   test/wotex_lab_workbench_web/workbench_live_test.exs)
   @images %{
     broker: "eclipse-mosquitto:2",
-    grafana:
-      "grafana/grafana:13.2.2@sha256:ac461fb352abc50da10a51c7d02462e9c05488f11f53f14b3ad79a8145f638a0",
     greptime: "greptime/greptimedb:v1.1.4"
   }
   @packages [
@@ -517,7 +516,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
 
     %{
       broker: docker and image?(@images.broker),
-      grafana: greptime and image?(@images.grafana),
+      grafana: System.get_env("WOTEX_LAB_GRAFANA") == "1",
       greptime: greptime,
       maude: engine != nil
     }

@@ -123,6 +123,7 @@ observed and has no Events.
 | `WOTEX_LAB_CONTROL_MUTATIONS=1` | Lets the [control API](../../../../docs/packages/wotex-lab/workbench-operations.md#control-api) start and approve runs |
 | `WOTEX_LAB_MAUDE` | Path of the Maude program, for the formal experiment |
 | `WOTEX_LAB_PROMEX=1` | Collects [metrics](../../../../docs/packages/wotex-lab/workbench-operations.md#collect-metrics) |
+| `WOTEX_LAB_EXTERNAL_COLLECTOR=1` | Serves catalogue metrics to a [local reader](../../../../docs/packages/wotex-lab/workbench-operations.md#run-an-external-collector). Requires PromEx, a scrape port and a token. |
 
 Without Maude, the formal experiment says that it is not supported. It never counts as a success.
 

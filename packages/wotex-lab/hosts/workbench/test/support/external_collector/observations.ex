@@ -13,29 +13,29 @@ defmodule WotexLabWorkbench.Test.CollectorObservations do
 
   @doc "Checks three successive scrapes against the receiver and returns the fixed time range."
   @spec capture(map(), pos_integer(), String.t()) :: map()
-  def capture(cohort, port, url) do
+  def capture(receiver, port, url) do
     await(fn -> match?({:ok, %{status: 200}}, Req.get(url <> "/-/ready", retry: false)) end)
     start = now()
-    first = workload(port, cohort.credentials.token)
+    first = workload(port, receiver.credentials.token)
     t1 = scrape(url, now(), "up")
-    second = workload(port, cohort.credentials.token)
+    second = workload(port, receiver.credentials.token)
     t2 = scrape(url, now(), "up")
     t3 = scrape(url, t2, "up")
     assert t1 < t2 and t2 < t3
     stamps = [t1, t2, t3]
-    samples = [first, second, second]
+    samples = [{first, 1}, {second, 2}, {second, 2}]
 
     deadline = System.monotonic_time(:millisecond) + 60_000
 
     series =
       for name <- [@gauge, @counter, @bucket], into: %{} do
-        rows = until(fn -> complete_rows(cohort, name, stamps) end, deadline)
+        rows = until(fn -> complete_rows(receiver, name, stamps) end, deadline)
 
         selected =
-          for {stamp, snapshot} <- Enum.zip(stamps, samples) do
-            matching = Enum.filter(rows, &near?(&1["greptime_timestamp"], stamp))
-            assert_rows(name, matching, snapshot)
-            hd(matching)["greptime_timestamp"]
+          for {stamp, {snapshot, runs}} <- Enum.zip(stamps, samples) do
+            matching = Enum.filter(rows, &near?(&1.timestamp, stamp))
+            assert_rows(name, matching, snapshot, runs)
+            hd(matching).timestamp
           end
 
         {name, selected}
@@ -55,39 +55,42 @@ defmodule WotexLabWorkbench.Test.CollectorObservations do
 
   @doc "Verifies two denied scrapes and a fresh receiver sample after recovery."
   @spec interrupt(map(), map(), String.t()) :: :ok
-  def interrupt(cohort, capture, url) do
-    Collector.rotate(cohort.credentials, false)
+  def interrupt(receiver, capture, url) do
+    Collector.rotate(receiver.credentials, false)
     lost = scrape(url, now(), "down")
     assert lost > List.last(capture.times)
     next = scrape(url, lost, "down")
     assert next > lost
-    Collector.rotate(cohort.credentials, true)
+    Collector.rotate(receiver.credentials, true)
     recovered = scrape(url, next, "up")
 
     rows =
       await(
         fn ->
-          values = raw(cohort, @gauge)
-          if Enum.any?(values, &near?(&1["greptime_timestamp"], recovered)), do: values
+          values = receiver.samples.(@gauge)
+
+          if Enum.any?(values, &(near?(&1.timestamp, recovered) and is_number(&1.value))),
+            do: values
         end,
         600
       )
 
-    assert Enum.any?(rows, &near?(&1["greptime_timestamp"], List.last(capture.times)))
+    for stamp <- [List.last(capture.times), recovered] do
+      assert_rows(@gauge, Enum.filter(rows, &near?(&1.timestamp, stamp)), capture, 2)
+    end
 
-    refute Enum.any?(
-             rows,
-             &(near?(&1["greptime_timestamp"], next) and is_number(&1["greptime_value"]))
-           )
+    for denied <- [lost, next] do
+      refute Enum.any?(rows, &(near?(&1.timestamp, denied) and is_number(&1.value)))
+    end
 
     :ok
   end
 
-  defp complete_rows(cohort, name, stamps) do
-    received = raw(cohort, name)
+  defp complete_rows(receiver, name, stamps) do
+    received = receiver.samples.(name)
 
     if Enum.all?(stamps, fn time ->
-         Enum.any?(received, &near?(&1["greptime_timestamp"], time))
+         Enum.any?(received, &near?(&1.timestamp, time))
        end),
        do: received
   end
@@ -114,7 +117,7 @@ defmodule WotexLabWorkbench.Test.CollectorObservations do
     snapshot
   end
 
-  defp assert_rows(name, rows, snapshot) do
+  defp assert_rows(name, rows, snapshot, runs) do
     expected =
       for series <- snapshot.series,
           series.name == String.replace_suffix(name, "_bucket", ""),
@@ -124,25 +127,40 @@ defmodule WotexLabWorkbench.Test.CollectorObservations do
 
     actual =
       for row <- rows do
-        labels = Map.drop(row, ~w(greptime_timestamp greptime_value))
-
         labels =
-          case labels do
+          case row.labels do
             %{"le" => "+Inf"} ->
-              labels
+              row.labels
 
             %{"le" => le} ->
               {n, ""} = Float.parse(le)
-              Map.put(labels, "le", to_string(n))
+              Map.put(row.labels, "le", to_string(n))
 
             _ ->
-              labels
+              row.labels
           end
 
-        {labels, row["greptime_value"]}
+        {labels, row.value}
       end
 
     assert Enum.sort(expected) == Enum.sort(actual)
+    assert_fixture(name, actual, runs)
+  end
+
+  # A receiver that exactly mirrors an incorrect scrape must still fail.
+  defp assert_fixture(@gauge, readings, _) do
+    assert [{%{"profile" => "thermal"}, rows}] = readings
+    assert rows == 2
+  end
+
+  defp assert_fixture(@counter, readings, runs) do
+    assert [{%{"operation" => "parse", "profile" => "thermal"}, count}] = readings
+    assert count == runs
+  end
+
+  defp assert_fixture(@bucket, readings, runs) do
+    counts = for {%{"profile" => "test", "le" => "0.001"}, value} <- readings, do: value
+    assert counts == [runs]
   end
 
   defp samples(%{labels: labels, sample: %{value: v}}), do: [{labels, v}]
@@ -151,25 +169,6 @@ defmodule WotexLabWorkbench.Test.CollectorObservations do
     for {boundary, value} <- values do
       limit = if boundary == :infinity, do: "+Inf", else: to_string(boundary * 1.0)
       {[{"le", limit} | labels], value}
-    end
-  end
-
-  defp raw(cohort, name) when name in [@gauge, @counter, @bucket] do
-    response =
-      Req.post!(cohort.greptime_url <> "/v1/sql",
-        auth: {:basic, "reader:" <> cohort.credentials.reader},
-        form: [sql: "SELECT * FROM #{name} LIMIT 1000"],
-        retry: false,
-        receive_timeout: 2_000
-      )
-
-    case response.body do
-      %{"output" => [%{"records" => %{"rows" => rows, "schema" => %{"column_schemas" => fields}}}]} ->
-        names = Enum.map(fields, & &1["name"])
-        for row <- rows, do: Map.new(Enum.zip(names, row))
-
-      _ ->
-        []
     end
   end
 

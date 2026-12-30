@@ -15,6 +15,12 @@ Several settings on this page take a token. All of them follow the same rules:
 
 ## Collect metrics
 
+The Workbench and its built-in metrics views run without Grafana, ELK
+or a separate metrics server. Collection, storage and export are separate
+choices. For local measurements, enable PromEx and optionally keep a
+bounded history in memory. For another tool, use the protected scrape
+port with a reader that understands Prometheus text 0.0.4.
+
 ```sh
 WOTEX_LAB_PROMEX=1 WOTEX_PATH_DEPS=1 mix phx.server
 ```
@@ -30,7 +36,7 @@ Then choose what to do with them:
 | --- | --- |
 | Keep the last minutes in memory | `WOTEX_LAB_METRICS_HISTORY=1` |
 | Store them in GreptimeDB | `WOTEX_LAB_GREPTIME_URL` |
-| Let Prometheus fetch them | `WOTEX_LAB_METRICS_PORT` |
+| Serve the metrics to a compatible reader | `WOTEX_LAB_METRICS_PORT` |
 | Let a program query them | `WOTEX_LAB_METRICS_QUERY_PORT` |
 
 ### Keep a history in memory
@@ -98,11 +104,13 @@ each request. If any of the addresses is private, the request is refused. The co
 one of the public addresses and checks the certificate for the name. Redirects are not followed, and
 a failed request is not repeated by the HTTP client.
 
-### Let Prometheus fetch the metrics
+### Let a program scrape the metrics
 
-Set `WOTEX_LAB_METRICS_PORT`, for example `9464`, and `WOTEX_LAB_METRICS_TOKEN`. Prometheus then reads
-`GET /metrics` on that port with `Authorization: Bearer <token>`. This port is not the `/metrics` page
-of the browser. If the metrics cannot be read, the answer is 503.
+With `WOTEX_LAB_PROMEX=1`, set `WOTEX_LAB_METRICS_PORT`, for example
+`9464`, and `WOTEX_LAB_METRICS_TOKEN`. Send `GET /metrics` on the operator
+port with `Authorization: Bearer <token>`. The browser's `/metrics` page
+serves a different purpose and its session cookie grants no access here.
+The listener returns 503 when collection is unavailable.
 
 It listens on `127.0.0.1` only. Do not forward this port or put a proxy in front of it; use
 [another computer](#use-the-ports-from-another-computer) instead. Each request needs a new
@@ -114,14 +122,24 @@ Enable `WOTEX_LAB_PROMEX=1`, set the port and token above, then set
 `WOTEX_LAB_EXTERNAL_COLLECTOR=1`. Leave `WOTEX_LAB_GREPTIME_URL` unset.
 The Workbench refuses a second writer or remote scrape transport. It
 serves only Lab catalogue series with approved dimensions on this port.
-The operator starts and stops Prometheus separately.
+The operator chooses and runs the reader. A reader can consume the
+response directly without writing to a database. See the
+[standalone check](plans/qualification.md#external-collection-without-a-dashboard)
+for a working example without dashboard software.
+
+#### Example with a Prometheus agent
 
 Copy the [collector configuration](../../../packages/wotex-lab/hosts/workbench/test/support/external_collector/prometheus.yml)
-to a private directory on the same host. Set the two loopback ports for
-the Workbench and GreptimeDB. Place the scrape token in `scrape.token`
-and a separate GreptimeDB writer password in `writer.token`. Keep both
-files readable only by the collector. Start Prometheus 3.13.7 in this
-directory with a disposable log, a 1 GiB memory cap and a 1 GiB disk cap.
+to a private directory on the same host. Set the target to the Workbench
+scrape port. Set the remote write URL to your receiver's loopback endpoint.
+The example uses `/v1/prometheus/write` and HTTP Basic authentication
+for the `writer` account. Both the in-memory test receiver and the
+optional database fixture accept that configuration.
+
+Place the scrape token in `scrape.token` and a separate writer password
+in `writer.token`. Keep both files readable only by the collector.
+Start Prometheus 3.13.7 in this directory with a disposable log,
+a 1 GiB memory cap and a 1 GiB disk cap.
 
 ```sh
 prometheus --agent --config.file=prometheus.yml --web.listen-address=127.0.0.1:19091 \
@@ -225,8 +243,11 @@ ends early, no answer comes.
 
 ### Use the panels in Grafana
 
-`/metrics/dashboard.json` downloads 1 to 16 panels that you choose on the `/metrics` page. Import the file
-in Grafana and select a Prometheus data source. Missing values stay empty.
+The built-in `/metrics` page shows the definitions, queries and units.
+For optional Grafana compatibility, choose 1 to 16 panels and download
+`/metrics/dashboard.json`. The file contains query templates only. If
+you import it, select a Prometheus-compatible data source. Missing
+values stay empty. The Workbench never contacts a dashboard service.
 
 ## Ask questions on this computer
 

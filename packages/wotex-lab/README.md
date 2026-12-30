@@ -87,9 +87,11 @@ results. It is a separate Phoenix application in
 [`hosts/workbench`](https://github.com/wotex-project/wotex/tree/main/packages/wotex-lab/hosts/workbench);
 its README explains how to start it.
 
-It keeps recent measurements in memory. To keep them longer, connect GreptimeDB. It can
-also answer questions about a run with a language model that you configure. The model can
-read measurements, but cannot control anything.
+It keeps recent measurements in memory. For host metrics, you can serve
+[Prometheus text on a protected local port](../../docs/packages/wotex-lab/workbench-operations.md#run-an-external-collector)
+to a reader of your choice. GreptimeDB is an optional storage backend.
+The Workbench can also answer questions about a run with a language model
+you configure. The model can read measurements but cannot control anything.
 
 [`hosts/nerves`](https://github.com/wotex-project/wotex/tree/main/packages/wotex-lab/hosts/nerves)
 is a similar starting point for a Raspberry Pi 4. It has not been tested on a device yet.

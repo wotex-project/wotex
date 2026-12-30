@@ -1,6 +1,6 @@
 # Software first, devices last
 
-Plan version: 1.0.0. Updated: 2026-12-30. Status: in progress.
+Plan version: 1.1.0. Updated: 2026-12-30. Status: in progress.
 
 Start with a room that a developer can operate on one machine. Use real
 protocol exchanges with disposable software peers throughout M1–M7. M8
@@ -22,7 +22,7 @@ not establish any of these additions.
 | M4 · [OPC UA Actions and Events](../packages/wotex-opcua/specs/WOP.08-actions-and-events.md) | Prove Method routing and typed Call results first. Add native Event filtering, then Runtime subscription delivery and teardown. | A ConsumedThing invokes a Method once and receives an independent server Event. Bad arguments, wrong targets, lost replies and cancelled handles have separate assertions. |
 | M5 · [Thread Joiner](../packages/wotex-thread/specs/WTH.08-simulated-commissioning.md) | Reproduce the existing two-node exchange. Add expired admission, stop, owner loss and explicit recovery on simulation radios. | Only a final SDK success followed by explicit enablement and peer agreement counts as attachment. A retired attempt cannot complete its successor. |
 | M6 · [Zigbee qualification tools](../packages/wotex-zigbee/specs/WZG.04-qualification-runner.md) | Validate a private plan. Drive the existing synthetic coordinator and offline store. Verify and summarize the results separately. | A complete simulation is reproducible. Changed inputs, missing cases and failed limits prevent a pass. Physical rows stay unrun. |
-| M7 · [Lab observability](../packages/wotex-lab/specs/WLB.14-external-collector.md) | Prove the external scrape and write path. Compare stored data with a known workload. Inspect the imported dashboard in Chromium. | The operator can distinguish values, gaps and failures. The same dashboard works against the independent collector without duplicate writers or leaking host data into a room. |
+| M7 · [Lab observability](../packages/wotex-lab/specs/WLB.14-external-collector.md) | Check the protected scrape and remote write path with a local receiver. Keep dashboard compatibility separately selectable. | The operator can distinguish values, gaps and failures without dashboard software. Verify one writer and no host data in a room. The optional Chromium check compares the imported dashboard with the same workload. |
 | M8 · [Physical qualification](#m8-physical-qualification) | Select individual devices and test environments only after the software work. | Record results for each exact combination of device, firmware, host and operation. Leave every unexecuted combination unqualified. |
 
 This order sets priorities. M2–M6 use their own package fixtures and have

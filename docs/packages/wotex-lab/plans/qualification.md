@@ -47,39 +47,67 @@ alone do not establish protocol interoperability. Record each demonstrated
 boundary separately. Sensor dynamics and fault schedules use explicit inputs;
 frontend code contains no fabricated device state.
 
-## External collection in Chromium
+## External collection without a dashboard
 
-Prepare the [simulator environment](../labs/simulators.md) and Workbench
-assets, including Playwright 1.66.1 with Chromium. Preload the exact
-GreptimeDB and Grafana digests in
-[the cohort helper](../../../../packages/wotex-lab/hosts/workbench/test/support/grafana_cohort.ex).
-Use the [Prometheus 3.13.7 release](https://github.com/prometheus/prometheus/releases/tag/v3.13.7)
+The default Workbench tests use the authenticated loopback listener.
+They require no collector executable, dashboard, database or container
+engine. To check a separate reader and writer, use the
+[Prometheus 3.13.7 release](https://github.com/prometheus/prometheus/releases/tag/v3.13.7)
 for Darwin arm64 or Linux amd64. Verify the archive against the upstream
 checksum. Set `WOTEX_LAB_PROMETHEUS` to the absolute path of the extracted
-executable. The runner verifies the binary against
+executable. The runner checks it against
 [the fixture pins](../../../../packages/wotex-lab/hosts/workbench/test/support/external_collector/expected.json).
-The Docker engine must support a read-only mount of the disposable
-credentials file and published loopback ports.
+
+Run this from the repository root with the browser, Grafana, GreptimeDB
+and simulator switches unset.
 
 ```sh
-WOTEX_LAB_PROMETHEUS="${WOTEX_LAB_PROMETHEUS:?set the pinned binary path}" \
-  WOTEX_LAB_E2E=1 WOTEX_LAB_GRAFANA=1 WOTEX_LAB_SIMULATORS=1 MIX_ENV=test \
+WOTEX_LAB_PROMETHEUS="${WOTEX_LAB_PROMETHEUS:?set the pinned binary path}" MIX_ENV=test \
   mix pkg wotex-lab cmd --cd hosts/workbench mix test \
-  test/e2e/external_collector_test.exs \
+  test/wotex_lab_workbench/external_collector_test.exs \
   test/wotex_lab_workbench/metrics_scrape_test.exs \
   test/wotex_lab_workbench/metric_panels_test.exs
 ```
 
-Verify both browser cases ran. The first uses three captures and two
-thermal runs. The harness selects a table legend with a last-value column
-during import to expose readings to the browser. Queries, titles, units,
-panel ids and label sets must agree with the source. Check empty data,
-denied access, a scrape gap, recovery and receiver failure separately.
-The second case terminates the collector owner during startup, starts a
-new collector and stops it during a mixed-room read. Inspect teardown for
-surviving processes, ports, containers, networks or temporary state.
-Record the commit, package, platform, pins, redacted observations, test
-results and cleanup. Keep all credentials and database contents private.
+The test receiver checks the remote write headers and writer identity,
+decodes Snappy and protobuf, and retains samples only in memory.
+Compare the gauge, counter and histogram buckets for three scrapes across
+two thermal runs. Require two denied scrapes and a fresh sample after
+recovery. This verifies delivery independently of database persistence
+and dashboard compatibility.
+
+For the additional room case, prepare the [simulators](../labs/simulators.md)
+and repeat with `WOTEX_LAB_SIMULATORS=1`. The test terminates the agent's
+owner during startup and stops a replacement agent during a room read.
+It uses Docker for the MQTT peer. It needs no UI, browser or database.
+
+## External collection in Chromium
+
+Only select this additional check to verify Grafana compatibility.
+Prepare the same agent, Workbench assets and Playwright 1.66.1 with
+Chromium. Preload the exact GreptimeDB and Grafana digests in
+[the cohort helper](../../../../packages/wotex-lab/hosts/workbench/test/support/grafana_cohort.ex).
+Docker must support a read-only mount of the disposable credentials
+file and published loopback ports. A cached image alone does not opt in.
+
+```sh
+WOTEX_LAB_PROMETHEUS="${WOTEX_LAB_PROMETHEUS:?set the pinned binary path}" \
+  WOTEX_LAB_E2E=1 WOTEX_LAB_GRAFANA=1 MIX_ENV=test \
+  mix pkg wotex-lab cmd --cd hosts/workbench mix test \
+  test/e2e/external_collector_test.exs
+```
+
+Verify the viewer case ran. It compares the same workload with database
+rows and rendered panels. The harness selects a table legend with a
+last-value column during import to expose readings to the browser.
+Queries, titles, units, panel ids and label sets must agree with the
+source. Check empty data, denied access, a scrape gap, recovery and
+receiver failure separately.
+
+For each selected check, inspect teardown for surviving processes, ports,
+containers, networks or temporary state. Record the commit, package,
+platform, pins, redacted observations, results and cleanup. Keep all
+credentials and database contents private.
 
 ## Frontend source qualification
 

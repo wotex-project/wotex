@@ -248,7 +248,7 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-lab/specs/WLB.13-multi-protocol-room.md"
       - id: "WLB.14"
-        version: "0.2.0"
+        version: "0.3.0"
         implementation_status: "implemented"
         path: "docs/packages/wotex-lab/specs/WLB.14-external-collector.md"
   wotex-matter:

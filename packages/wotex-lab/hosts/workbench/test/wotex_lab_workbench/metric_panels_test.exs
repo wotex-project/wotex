@@ -9,8 +9,12 @@ defmodule WotexLabWorkbench.MetricPanelsTest do
   alias WotexLabWorkbench.Test.{Collector, CollectorDashboard}
 
   test "the external write allowlist covers precisely the catalogue and histogram components" do
+    assert {:ok, %{unit: :rows}} = Catalogue.fetch(:nx_batch_rows)
+    assert {:ok, %{unit: :count}} = Catalogue.fetch(:scenario_operations_total)
+    assert {:ok, %{unit: :seconds}} = Catalogue.fetch(:nx_duration_seconds)
+
     names =
-      Enum.flat_map(Panels.all(), fn
+      Enum.flat_map(Catalogue.metrics(), fn
         %{name: name, type: :histogram} ->
           for suffix <- ~w(bucket count sum), do: name <> "_" <> suffix
 
@@ -24,9 +28,6 @@ defmodule WotexLabWorkbench.MetricPanelsTest do
 
     assert template =~
              "regex: '#{expected["job"]};#{expected["instance"]};(#{Enum.join(expected["names"], "|")})'"
-
-    assert Jason.decode!(File.read!("package.json"))["devDependencies"]["playwright"] ==
-             expected["playwright"]
   end
 
   test "the import comparison rejects query, unit and datasource drift independently" do

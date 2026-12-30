@@ -34,6 +34,10 @@ defmodule WotexLabWorkbench.Test.GrafanaCohort do
   @doc "Uses a private GreptimeDB user file for the external collector cohort."
   @spec start(nil | map()) :: t()
   def start(credentials) do
+    unless System.get_env("WOTEX_LAB_GRAFANA") == "1" do
+      raise "the optional dashboard fixture requires WOTEX_LAB_GRAFANA=1"
+    end
+
     suffix = Base.encode16(:crypto.strong_rand_bytes(6), case: :lower)
     network = "wotex-lab-grafana-" <> suffix
     greptime = "wotex-lab-greptime-" <> suffix
