@@ -34,20 +34,38 @@ checks, formatting, strict Credo and the host tests.
 ## Assemble and inspect one target
 
 Install the [Nerves build prerequisites](https://hexdocs.pm/nerves/1.15.0/installation.html),
-including fwup, SquashFS, coreutils, xz and pkg-config. Use the pinned
-bootstrap archive in the selected build environment. Set `target` to
-one value from the table. These commands create a development bundle
-and inspect it without applying it to media.
+including fwup, SquashFS, coreutils, xz and pkg-config. Run this block in
+`hosts/nerves`. Change `target` to select a different firmware image.
+The subshell installs its tools in a new directory. Set both `MIX_HOME`
+and `MIX_ARCHIVES` because a version manager can set them independently.
+The commands inspect the development bundle without writing it to media.
 
 ```sh
-mix archive.install hex nerves_bootstrap 1.15.0
-target=rpi5
-WOTEX_PATH_DEPS=1 MIX_TARGET="$target" mix deps.get --check-locked
-WOTEX_PATH_DEPS=1 MIX_TARGET="$target" mix firmware
-image="_build/${target}_dev/nerves/images/wotex_lab_nerves.fw"
-fwup --verify -i "$image"
-fwup --metadata -i "$image"
+(
+  set -eu
+  target=rpi5
+  root=$(mktemp -d)
+  root=$(cd "$root" && pwd -P)
+  printf 'Private build tools at %s\n' "$root"
+  export MIX_HOME="$root/mix" MIX_ARCHIVES="$root/mix/archives"
+  export HEX_HOME="$root/hex" MIX_ENV=dev WOTEX_PATH_DEPS=1
+  mkdir -p "$MIX_ARCHIVES" "$HEX_HOME"
+  export MIX_TARGET=host
+  mix local.hex 2.8.0 --force
+  mix local.rebar --force
+  mix archive.install hex nerves_bootstrap 1.15.0 --force
+  export MIX_TARGET="$target"
+  mix deps.get --check-locked
+  mix firmware
+  image="_build/${target}_dev/nerves/images/wotex_lab_nerves.fw"
+  fwup --verify -i "$image"
+  fwup --metadata -i "$image"
+)
 ```
+
+Keep the printed directory if you intend to reuse the private build
+tools. Otherwise remove that directory after the build. The firmware
+stays under `_build` and Nerves can reuse its downloaded systems.
 
 Check `meta-product=wotex_lab_nerves` and the selected `meta-platform`.
 Keep the firmware digest and the system's `legal-info` directory with
