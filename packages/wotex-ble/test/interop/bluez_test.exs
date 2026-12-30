@@ -64,6 +64,37 @@ defmodule Wotex.BLE.BlueZInteropTest do
     assert :ok = BLE.disconnect(session)
   end
 
+  test "WBL-V13 virtual request and command have independent server readbacks", %{options: options} do
+    session = connect(options)
+    assert {:ok, page} = BLE.discover(session)
+    selected = SoftwarePeer.selected(page, :dual)
+    assert "write" in selected.flags and "write-without-response" in selected.flags
+    address = SoftwarePeer.target(selected)
+    other = SoftwarePeer.target(SoftwarePeer.selected(page, :notify))
+    before_writes = server_writes()
+
+    assert {:error, %Error{code: :not_permitted}} =
+             BLE.write(session, other, <<0>>, write_mode: :without_response)
+
+    assert server_writes() == before_writes
+    request = Base.decode16!("61048F2217A1")
+    command = Base.decode16!("61048F2217B2")
+    assert {:ok, :written} = BLE.write(session, address, request, write_mode: :with_response)
+    SoftwarePeer.wait_until(fn -> server_writes() == before_writes + 1 end, 3_000)
+    assert SoftwarePeer.command("stats")["values"]["dual"] == "61048f2217a1"
+    assert {:ok, ^request} = BLE.read(session, address)
+
+    assert {:ok, %{write_mode: :without_response, evidence: :native_queue_accepted}} =
+             BLE.write(session, address, command, write_mode: :without_response)
+
+    # The return value describes the local queue. Observe the peer separately.
+    SoftwarePeer.wait_until(fn -> server_writes() == before_writes + 2 end, 3_000)
+    assert SoftwarePeer.command("stats")["values"]["dual"] == "61048f2217b2"
+    assert {:ok, ^command} = BLE.read(session, address)
+    assert server_writes() == before_writes + 2
+    assert :ok = BLE.disconnect(session)
+  end
+
   test "WBL-N03 WBL-V07 V08 native equal notify and confirmed indicate reports preserve source", %{
     options: options
   } do
@@ -254,6 +285,8 @@ defmodule Wotex.BLE.BlueZInteropTest do
     assert stats["calls"]["Connect"] == 1 and stats["calls"]["Disconnect"] == 1
     assert Map.get(stats["calls"], "RemoveDevice", 0) == 0
   end
+
+  defp server_writes, do: Map.get(SoftwarePeer.command("stats")["peer_calls"], "WriteValue", 0)
 
   defp connect(options) do
     assert {:ok, session} = BLE.connect(options)

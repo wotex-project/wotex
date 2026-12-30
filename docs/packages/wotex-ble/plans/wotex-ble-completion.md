@@ -1,13 +1,13 @@
 # Wotex BLE completion contract
 
-Plan version: 1.15.0. Package baseline: 0.1.0.
+Plan version: 1.15.1. Package baseline: 0.1.0.
 
 The [paired write check](../specs/WBL.04-software-contract.md#paired-write-observations)
-extends the existing software guest. Freeze two distinct synthetic
-markers and independent monitor vectors. Check truncation, duplicate or
-changed opcodes, direction and connection changes. Then run the real
-native host against the GDBus peer. Compare its write counts with the
-local results and the guest trace in each runtime lane. A missing trace
+uses one dual-mode characteristic and keeps the original denial case
+on a separate request-only characteristic. The virtual peer counts both
+writes. Independent vectors check truncation, duplicate markers,
+changed opcodes, direction and connection changes. The runner compares
+the two readbacks with the trace for each runtime lane. A missing trace
 or either missing readback fails that lane. No physical peripheral or
 application-specific command is required.
 

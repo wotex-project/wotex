@@ -6,6 +6,7 @@ defmodule Wotex.BLE.SoftwarePeer do
 
   @service "9bf00000-4689-4b5b-bdea-8d9f7c1b6000"
   @uuids %{
+    dual: "9bf00005-4689-4b5b-bdea-8d9f7c1b6000",
     value: "9bf00001-4689-4b5b-bdea-8d9f7c1b6000",
     notify: "9bf00002-4689-4b5b-bdea-8d9f7c1b6000",
     indicate: "9bf00003-4689-4b5b-bdea-8d9f7c1b6000",

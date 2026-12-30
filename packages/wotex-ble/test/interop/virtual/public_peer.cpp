@@ -51,21 +51,21 @@ constexpr const char *kBluez = "org.bluez";
 constexpr const char *kBus = "org.freedesktop.DBus";
 constexpr const char *kBusPath = "/org/freedesktop/DBus";
 
-const std::array<std::string, 5> kLabels = {"value", "notify", "indicate", "duplicate_a",
-                                            "duplicate_b"};
+const std::array<std::string, 6> kLabels = {"value",    "dual",        "notify",
+                                            "indicate", "duplicate_a", "duplicate_b"};
 
 const std::map<std::string, std::string> kUuids = {
+    {"dual", "9bf00005-4689-4b5b-bdea-8d9f7c1b6000"},
     {"value", "9bf00001-4689-4b5b-bdea-8d9f7c1b6000"},
     {"notify", "9bf00002-4689-4b5b-bdea-8d9f7c1b6000"},
     {"indicate", "9bf00003-4689-4b5b-bdea-8d9f7c1b6000"},
     {"duplicate_a", "9bf00004-4689-4b5b-bdea-8d9f7c1b6000"},
     {"duplicate_b", "9bf00004-4689-4b5b-bdea-8d9f7c1b6000"}};
 
-const std::map<std::string, std::vector<std::string>> kFlags = {{"value", {"read", "write"}},
-                                                                {"notify", {"read", "notify"}},
-                                                                {"indicate", {"read", "indicate"}},
-                                                                {"duplicate_a", {"read"}},
-                                                                {"duplicate_b", {"read"}}};
+const std::map<std::string, std::vector<std::string>> kFlags = {
+    {"value", {"read", "write"}},   {"dual", {"read", "write", "write-without-response"}},
+    {"notify", {"read", "notify"}}, {"indicate", {"read", "indicate"}},
+    {"duplicate_a", {"read"}},      {"duplicate_b", {"read"}}};
 
 struct VariantDeleter {
   void operator()(GVariant *value) const {

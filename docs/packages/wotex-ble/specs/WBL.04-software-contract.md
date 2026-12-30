@@ -3,7 +3,7 @@ spec:
   id: WBL.04
   title: "Complete BlueZ GATT central software profile"
   status: accepted
-  version: 1.2.0
+  version: 1.2.1
   owner: wotex-ble
   updated: 2026-12-30
 ---

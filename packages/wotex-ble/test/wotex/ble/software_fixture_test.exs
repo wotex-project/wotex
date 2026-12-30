@@ -1,3 +1,5 @@
+Code.require_file("../../support/virtual_writes.exs", __DIR__)
+
 defmodule Wotex.BLE.SoftwareFixtureTest do
   @moduledoc false
 
@@ -138,18 +140,17 @@ defmodule Wotex.BLE.SoftwareFixtureTest do
       }
 
       counts = %{"passed" => 3}
-      cases = for n <- 1..3, do: %{"name" => "case #{n}", "status" => "passed"}
+      cases = for n <- 1..3, do: %{"module" => "Guest", "name" => "case #{n}", "status" => "passed"}
       peer = %{"clean" => true, "statistics" => %{"native_senders" => []}}
 
-      {result, counts, cases, peer, console} =
+      {result, counts, peer, console} =
         case outcome do
-          :passed -> {result, counts, cases, peer, "ok"}
-          :guest -> {%{result | "result" => 1}, counts, cases, peer, "ok"}
-          :panic -> {result, counts, cases, peer, "Kernel panic - not syncing"}
-          :peer -> {result, counts, cases, %{peer | "clean" => false}, "ok"}
-          :exunit -> {result, %{"passed" => 2, "failed" => 1}, cases, peer, "ok"}
-          :cases -> {result, counts, Enum.take(cases, 2), peer, "ok"}
-          :missing -> {nil, counts, cases, peer, "ok"}
+          :guest -> {%{result | "result" => 1}, counts, peer, "ok"}
+          :panic -> {result, counts, peer, "Kernel panic - not syncing"}
+          :peer -> {result, counts, %{peer | "clean" => false}, "ok"}
+          :exunit -> {result, %{"passed" => 2, "failed" => 1}, peer, "ok"}
+          :missing -> {nil, counts, peer, "ok"}
+          _ -> {result, counts, peer, "ok"}
         end
 
       if result, do: File.write!(Path.join(directory, "guest-result.json"), Jason.encode!(result))
@@ -157,12 +158,23 @@ defmodule Wotex.BLE.SoftwareFixtureTest do
 
       File.write!(
         Path.join(directory, "exunit.json"),
-        Jason.encode!(%{"counts" => counts, "cases" => cases})
+        Jason.encode!(%{"counts" => counts, "cases" => observations(outcome, cases)})
       )
+
+      unless outcome == :wire do
+        File.write!(Path.join(directory, "wire.btsnoop"), Wotex.BLE.VirtualWrites.trace())
+      end
 
       File.write!(Path.join(directory, "disk.qcow2"), "overlay")
       console
     end
+
+    defp observations(:cases, cases), do: Enum.take(cases, 2)
+    defp observations(:duplicate, cases), do: List.duplicate(hd(cases), 3)
+    defp observations(:skipped, cases), do: put_in(cases, [Access.at(0), "status"], "skipped")
+    defp observations(:shape, _), do: %{}
+    defp observations(:empty, cases), do: put_in(cases, [Access.at(0), "name"], "")
+    defp observations(_, cases), do: cases
 
     defp source(mount) do
       ["type=bind", "src=" <> source, "target=/work"] = String.split(mount, ",")
@@ -452,6 +464,15 @@ defmodule Wotex.BLE.SoftwareFixtureTest do
     for lane <- result["lanes"] do
       assert lane["exunit"] == %{"passed" => 3}
       assert Map.has_key?(lane["evidence"], "console.log")
+      assert Map.has_key?(lane["evidence"], "wire.btsnoop")
+
+      assert lane["writes"] == %{
+               "requests" => 1,
+               "responses" => 1,
+               "commands" => 1,
+               "readbacks" => 2
+             }
+
       refute File.exists?(Path.join([result["directory"], lane["lane"], "disk.qcow2"]))
     end
 
@@ -465,7 +486,9 @@ defmodule Wotex.BLE.SoftwareFixtureTest do
        context do
     assert {:ok, _} = Build.run(context.workspace, context.checkout, Docker)
 
-    for outcome <- [:guest, :panic, :peer, :exunit, :cases, :missing] do
+    outcomes = ~w(guest panic peer exunit cases duplicate skipped shape empty wire missing)a
+
+    for outcome <- outcomes do
       configure(guests: %{"lower" => outcome})
 
       assert {:error, {:software_run_failed, directory}} =

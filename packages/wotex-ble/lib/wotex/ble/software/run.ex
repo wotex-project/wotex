@@ -2,19 +2,18 @@ defmodule Wotex.BLE.Software.Run do
   @moduledoc """
   Runs the Bluetooth tests in a virtual machine.
 
-  This is for `mix wotex.ble.software.run`. For each version of Elixir and Erlang, it starts a new virtual machine with two
+  This is for `mix wotex.software.run`. For each version of Elixir and Erlang, it starts a new virtual machine with two
   virtual Bluetooth adapters, BlueZ and a test device. A run may take ten minutes.
 
   It passes only if exactly the expected number of tests ran and all passed, and nothing is still running at the end.
   `result.json` has the results. No real radio is used, so distance and interference are not tested.
   """
 
-  alias Wotex.BLE.Software.{Build, Fixture, Operations}
+  alias Wotex.BLE.Software.{Build, Fixture, Operations, WriteTrace}
 
   @lanes ~w(latest lower)
   @evidence ~w(console.log runtime.log exunit.log exunit.json stress.jsonl peer.log
-    public-peer-result.json guest-result.json btvirt.log dbus.log bluetoothd.log btmon.log
-    wire.btsnoop)
+    public-peer-result.json guest-result.json btvirt.log dbus.log bluetoothd.log btmon.log)
 
   @doc "Reads the arguments of the task."
   @spec arguments(term()) :: {:ok, String.t()} | {:error, :invalid_native_build_arguments}
@@ -64,13 +63,33 @@ defmodule Wotex.BLE.Software.Run do
          {:ok, report} <- json(directory, "exunit.json"),
          true <-
            report["counts"] == %{"passed" => expected} || {:error, {:exunit, report["counts"]}},
-         true <- length(report["cases"] || []) == expected || {:error, :exunit_case_count} do
-      {:ok, %{"exunit" => report["counts"], "peer" => peer["statistics"]}}
+         true <- passed?(report["cases"], expected) || {:error, :exunit_cases},
+         {:ok, trace} <- WriteTrace.read(directory) do
+      {:ok,
+       %{
+         "exunit" => report["counts"],
+         "peer" => peer["statistics"],
+         "writes" => trace.counts,
+         "wire_sha256" => trace.digest
+       }}
     else
       {:error, _} = error -> error
       _ -> {:error, :invalid_lane_evidence}
     end
   end
+
+  defp passed?(cases, expected)
+       when is_list(cases) and expected > 0 and length(cases) == expected do
+    names =
+      for %{"module" => module, "name" => name, "status" => "passed"} <- cases,
+          is_binary(module) and module != "" and is_binary(name) and name != "",
+          into: MapSet.new(),
+          do: {module, name}
+
+    MapSet.size(names) == expected
+  end
+
+  defp passed?(_, _), do: false
 
   defp run_directory(workspace) do
     directory =
@@ -116,7 +135,12 @@ defmodule Wotex.BLE.Software.Run do
 
     case outcome do
       {:ok, observed} when remaining == 0 ->
-        Map.merge(record, %{"status" => "passed"} |> Map.merge(observed))
+        {digest, facts} = Map.pop!(observed, "wire_sha256")
+
+        record
+        |> put_in(["evidence", "wire.btsnoop"], digest)
+        |> Map.merge(facts)
+        |> Map.put("status", "passed")
 
       {:ok, _} ->
         Map.put(record, "status", "failed") |> Map.put("reason", "container_cleanup")
