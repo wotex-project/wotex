@@ -1,6 +1,16 @@
 # Wotex Zigbee completion contract
 
-Version: 1.17.0. The catalogue is authoritative for implementation status.
+Version: 1.18.0. The catalogue is authoritative for implementation status.
+
+## Scalar values for reporting
+
+WZG2-T10 extends the revision 8 value profile before the serial
+rehearsal. Freeze the endpoint vectors first. Verify exact integer
+representation, tail consumption, malformed inputs, reporting changes
+and freshness accounting. Compare the 31-record and single-report
+benchmarks as well as a mixed report. Preserve the 128-byte frame
+bound and 32-record limit. Firmware, enrollment, sensor semantics and
+physical behavior require their own qualification.
 
 ## M6 · Qualification tooling
 

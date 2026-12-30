@@ -1,6 +1,6 @@
 # WZG.02 — Network continuity, interviews and ZCL
 
-Version: 0.18.0-target. The catalogue records implementation status separately.
+Version: 0.19.0-target. The catalogue records implementation status separately.
 
 ## Network identity and security
 
@@ -325,13 +325,29 @@ types and string limits are recorded in
 This is a finite Read Attributes profile. It does not implement all Basic
 attributes/commands or establish complete ZCL, Zigbee or cluster conformance.
 
-The finite global value codec admits boolean, uint8/16/32, int8/16 and short
-octet/character strings. Its exact type IDs, widths, non-values and endpoint
-vectors are pinned in
+The finite global codec admits Boolean, short octet and character
+strings, and the following little-endian scalar types. Read responses,
+reports, writes and reporting configuration use the same widths.
+
+| Type IDs | Value | Reporting | Non-value |
+| --- | --- | --- | --- |
+| `0x18`–`0x1F` | Unsigned bitmap, 1–8 octets | Discrete | None. Preserve every bit pattern. |
+| `0x20`–`0x27` | Unsigned integer, 1–8 octets | Analog | All bits set |
+| `0x28`–`0x2F` | Signed integer, 1–8 octets | Analog | High bit only |
+| `0x30`–`0x31` | Enumeration code, 1–2 octets | Discrete | All bits set |
+
+Use exact integers even above 53 bits. Reject overflow, implicit type
+conversion, numeric change thresholds on discrete records and any
+attempt to encode `:null` for a bitmap. Require a threshold of the
+declared width on a configured analog sender. Preserve vendor codes
+without assigning a name, unit, occupancy state or physical meaning.
+The selected cluster definition and policy belong to the consumer.
+
+Type IDs, widths, non-values and endpoint vectors are pinned in
 [`zcl-global-r8.json`](../../../../packages/wotex-zigbee/test/support/profiles/zcl-global-r8.json),
-from revision 8 sections 2.6.2.1–2, 2.6.2.5, 2.6.2.7–8 and 2.6.2.13–14.
+from revision 8 sections 2.6.2.1–2, 2.6.2.5–9 and 2.6.2.13–14.
 Standard non-values decode as `:null`, retaining the original bytes in `raw`:
-boolean `0xFF`, all-one unsigned values, the high-bit-only signed values and
+Boolean `0xFF`, all-one unsigned integers and enums, the high-bit-only signed values and
 short-string length `0xFF`. Other boolean values outside zero/one are malformed.
 Failed read status, a successful null, an empty string and an unsupported type
 remain distinct. Short strings retain encoded bytes; character interpretation
@@ -340,7 +356,8 @@ UTF-8 and 32-byte string limits.
 
 Some attribute definitions admit the full numeric range rather than use the
 type's non-value. `ZCL.decode_attributes/3` takes an explicit list of at most
-32 distinct numeric attribute IDs for that adopted policy. For those IDs the
+32 distinct integer attribute IDs for that adopted policy. Refuse this
+option for bitmaps and enums. For those IDs the
 otherwise reserved encoding retains its integer value. No cluster or
 manufacturer label infers this choice. Selection for a successful nonnumeric
 record is refused. Truncated known values fail rather than become null.
@@ -536,6 +553,15 @@ windows; a queue selection remains a separate authorized delivery decision.
 Automatic OTA, Green Power proxy/sink behavior, arbitrary manufacturer codecs and concurrent multi-protocol radio scheduling are not implied. Each needs a separate explicit profile and evidence before it can be advertised. A Zigbee stack on the NCP does not turn every command into a supported public package operation.
 
 ## Acceptance
+
+WZG2-T10 exercises every width in both directions. Use independent
+minimum, maximum and non-value vectors. Test one-byte truncation at
+every boundary, both overflow directions, explicit integer full range,
+the all-ones bitmap, mixed records and the unknown tail. Include
+synthetic occupancy and 48-bit meter reports. Compare the exact bytes
+of a mixed discrete and analog Configure Reporting payload with an
+independent vector. Check matching and wrong-type freshness policies.
+These cases run without a radio or package-load behavior.
 
 WZG2-T1: bounded join/interview and repeated joins preserve identity. WZG2-T2: same IEEE/new short address versus different IEEE/same label. WZG2-T3: forged/replayed reports preserve the stack's security disposition. WZG2-T4: stale backup, cloned coordinator and unsupported cross-chip restore fail safely. WZG2-T5: sleepy reporting and exhausted downlink queues. WZG2-T6: ZCL typed-value, manufacturer-extension, malformed frame and per-record error vectors. WZG2-T7: partial migration/key rotation and explicit recovery without false global success. WZG2-T8: explicit source-guarded Bind/Unbind with qualified targets, separate NCP/peer outcomes, finite correlation and cleanup.
 
