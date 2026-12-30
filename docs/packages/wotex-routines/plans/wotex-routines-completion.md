@@ -1,6 +1,6 @@
 # Optional routines completion contract
 
-Version: 0.2.68. Updated: 2026-12-19. Accepted programme. The bounded software profiles are implemented.
+Version: 0.2.69. Updated: 2026-12-30. Accepted programme. The bounded software profiles are implemented.
 
 The [package catalogue](../specs/catalogue.yaml) records the five
 implemented contracts. Their scope covers the closed v1 basis,
@@ -434,7 +434,7 @@ subprocess regression enforces this count.
 
 The [path checks](../specs/verified-decision-v1.md#exact-conditional-paths)
 require the same integer identities in regenerated programs, prior runs
-and point claims. The decision corpus checks eighteen public Decision cases,
+and point claims. The decision corpus checks nineteen public Decision cases,
 including the full retained cut, and a separate four-case path suite.
 Keep valid control cases for each branch and both Time grammars. Require
 structured refusals before lookup for a changed coordinate, including after
@@ -517,12 +517,13 @@ remain outside this profile.
 
 Require both [the field and direct corpus checks](../specs/verified-decision-v1.md#rehashed-transition-fields)
 and [the complete traversal counts](../specs/verified-decision-v1.md#public-decision-traversal).
-Run all 72 guarded Decision tests without skips or exclusions. The
+Run all 73 guarded Decision tests without skips or exclusions. The
 [partition and refusal vectors](../specs/verified-decision-v1.md#executable-partitions-and-refusal-paths)
-add one case to the ten-case time suite and one to the eighteen public
-cases. Verify all six structural paths and run each of the eight altered
-time implementations across the full ten-case suite. Check every
-expected relation category in the direct suite. Include valid alternate
+supply one of the ten time cases and one of the nineteen public
+Decision cases. Include a separate public test for nested
+collection and input refusals. Verify all six structural paths and run
+each of the eight altered time implementations across the full ten-case
+suite. Check every expected relation category in the direct suite. Include valid alternate
 receipts and exchanged conditional outcomes alongside single-field changes.
 Report changed test coverage independently of live host and model evidence.
 

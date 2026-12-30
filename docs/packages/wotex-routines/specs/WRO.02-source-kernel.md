@@ -1,6 +1,6 @@
 # WRO.02 — Bounded routine source and pure kernel
 
-Version: 0.2.37. Updated: 2026-12-28. Status: implemented for the bounded source and execution profile.
+Version: 0.2.38. Updated: 2026-12-30. Status: implemented for the bounded source and execution profile.
 
 ## Inputs, outputs and authority
 
@@ -627,6 +627,9 @@ still match. Point verification permits no current effect or consumer authority.
 Verification must be independent of forward execution. Use
 [the six structural refusal cases](verified-decision-v1.md#executable-partitions-and-refusal-paths)
 to check the order of point, cell, input, time and arbitration verification.
+A complete argument envelope covers the JSON limits of its nested values.
+Check the collection format, input fields and all independent comparisons
+even when [reusing those bounds](verified-decision-v1.md#public-decision-traversal).
 
 The [combined verification record](../provenance/verified-decision-matrix-2026-12.md)
 maps WRO02-T1–T5 and VD-T1–T14 to their source, journal, host and native

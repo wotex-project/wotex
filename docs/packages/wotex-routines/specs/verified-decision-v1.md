@@ -1,6 +1,6 @@
 # Verified transitions and time-stable decisions v1
 
-Version: 0.1.16. Updated: 2026-12-19. Status: implemented for the bounded v1 profile.
+Version: 0.1.17. Updated: 2026-12-30. Status: implemented for the bounded v1 profile.
 
 WRO.02 owns retained transitions and complete collection. WRO.03 owns time
 correspondence. WRO.04 owns independent validation. The [combined verification record](../provenance/verified-decision-matrix-2026-12.md)
@@ -561,6 +561,15 @@ from the independent all-pairs reference, selecting alternate overrides.
 With the nine forward functions guarded, measure only the public verification
 call. Require the exact reference outcome and every original proposal state.
 A successful constructor alone cannot satisfy this check.
+
+After admitting the complete envelope, a verifier may rely on its limits
+for an unchanged subtree. Removing ancestors and sibling values cannot
+increase depth, node count, collection size, text length, integer magnitude
+or canonical byte count. This applies only to the same immutable value
+and limits. Admit every separate argument and check every constructed
+result under its own required bounds. Keep all format, field, identity,
+semantic and digest checks. A nested native wrapper, malformed input or
+unknown field still refuses at its original stage.
 
 For *n* members, the collection verifier and the transition verifier each
 regenerate every program once. Transition and pending traversal each visit
