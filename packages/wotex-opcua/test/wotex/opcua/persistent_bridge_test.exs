@@ -183,7 +183,10 @@ defmodule Wotex.OPCUA.PersistentBridgeTest do
 
     assert eventually(fn -> map_size(:sys.get_state(host).controls) == 0 end)
     assert {:ok, nil} = Host.request(host, "close", %{}, 1000)
-    assert %{"requests" => 3, "cancels" => 2} = counters(directory)
+    # The fixture must commit its counters before the close reply becomes visible.
+    snapshot = File.read!(Path.join(directory, "owner-fixture.json"))
+    assert %{"requests" => 3, "cancels" => 2, "occupied" => 0} = Jason.decode!(snapshot)
+
     assert_reaped(directory)
   end
 

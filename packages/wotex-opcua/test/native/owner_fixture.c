@@ -3,7 +3,7 @@
  * behind an explicitly injected service. It has no OPC UA socket or Session.
  * Behavior is selected only by the request node identity; the fixture never
  * receives an expected result. Counters are written to owner-fixture.json in
- * the working directory when the process exits.
+ * the working directory at shutdown, before draining the final reply.
  */
 #define _POSIX_C_SOURCE 200809L
 #include "../../priv/native/owner.h"
@@ -285,7 +285,11 @@ static bool fixture_step(void *context, int slice_ms, WopFailure *failure) {
 }
 
 static bool fixture_close(void *context) {
-    (void)context;
+    /* A close reply lets the caller release the guardian immediately.
+     * Keep it queued until the owner has released its slots and the
+     * independent counters have been published. */
+    WopOwner *owner = context;
+    owner->output_descriptor = -1;
     fixture.closes++;
     memset(fixture.pending, 0, sizeof(fixture.pending));
     return true;
@@ -311,12 +315,20 @@ int main(void) {
     if(fclose(identity)) return 42;
     int flags = fcntl(STDOUT_FILENO, F_GETFL);
     if(flags < 0 || fcntl(STDOUT_FILENO, F_SETFL, flags | O_NONBLOCK) < 0) return 70;
-    WopService service = {
-        NULL, fixture_open, fixture_opened, fixture_prepare, fixture_dispatch,
-        fixture_complete, fixture_cancel, fixture_retire, fixture_released, fixture_step,
-        fixture_close, fixture_report, NULL
-    };
     static WopOwner owner;
+    WopService service = {&owner,
+                          fixture_open,
+                          fixture_opened,
+                          fixture_prepare,
+                          fixture_dispatch,
+                          fixture_complete,
+                          fixture_cancel,
+                          fixture_retire,
+                          fixture_released,
+                          fixture_step,
+                          fixture_close,
+                          fixture_report,
+                          NULL};
     if (!wop_owner_init(&owner, &service, fixture_clock, NULL) ||
         !wop_owner_ready(&owner, "ad6f0f2272e25ef3e13ea526645fa7971606c901", monotonic_ms()) ||
         wop_output_flush(&owner.output, STDOUT_FILENO) != WOP_OUTPUT_OK)
@@ -325,8 +337,8 @@ int main(void) {
     int status = 70;
     for(;;) {
         wop_owner_tick(&owner, 0);
-        if(wop_output_flush(&owner.output, STDOUT_FILENO) != WOP_OUTPUT_OK) goto done;
         if(owner.finished) break;
+        if (wop_output_flush(&owner.output, STDOUT_FILENO) != WOP_OUTPUT_OK) goto done;
         struct pollfd descriptors[2] = {
             {STDIN_FILENO, POLLIN, 0},
             {STDOUT_FILENO, wop_output_writable(&owner.output) ? POLLOUT : 0, 0}
@@ -341,10 +353,13 @@ int main(void) {
         if(count < 0) goto done;
         if(count == 0) wop_owner_eof(&owner);
         else wop_owner_input(&owner, buffer, (size_t)count);
+        if (owner.finished) break;
         if(wop_output_flush(&owner.output, STDOUT_FILENO) != WOP_OUTPUT_OK) goto done;
     }
     status = owner.status;
 done:
+    wop_owner_shutdown(&owner);
+    write_counters(&owner);
     for(int i = 0; i < 100 && !wop_output_drained(&owner.output) &&
                    wop_output_writable(&owner.output); i++) {
         struct pollfd descriptor = {STDOUT_FILENO, POLLOUT, 0};
@@ -352,8 +367,6 @@ done:
            wop_output_flush(&owner.output, STDOUT_FILENO) != WOP_OUTPUT_OK)
             break;
     }
-    wop_owner_shutdown(&owner);
-    write_counters(&owner);
     wop_owner_clear(&owner);
     return status;
 }
