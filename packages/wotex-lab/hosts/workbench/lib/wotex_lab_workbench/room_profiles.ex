@@ -4,70 +4,15 @@ defmodule WotexLabWorkbench.RoomProfiles do
   alias Wotex.Lab.Error
   alias Wotex.ThingDescription
 
-  @keys ~w(id title host port unit_id)a
+  alias WotexLabWorkbench.RoomProfiles.Routes
 
-  @doc "Admits at most four distinct endpoint profiles without I/O or process startup."
+  @doc "Admits at most four distinct Modbus profiles without I/O or process startup."
   @spec new(term()) :: {:ok, map()} | {:error, Error.t()}
-  def new(profiles) when is_list(profiles) and length(profiles) <= 4 do
-    Enum.reduce_while(profiles, {:ok, %{}}, fn raw, {:ok, admitted} ->
-      with {:ok, profile} <- admit(raw),
-           false <- Map.has_key?(admitted, profile.id),
-           false <-
-             Enum.any?(admitted, fn {_, other} ->
-               {other.host, other.port} == {profile.host, profile.port}
-             end) do
-        {:cont, {:ok, Map.put(admitted, profile.id, profile)}}
-      else
-        _ -> {:halt, invalid()}
-      end
-    end)
-  end
-
-  def new(_), do: invalid()
+  def new(profiles), do: Routes.from_options(room_profiles: profiles)
 
   @doc "Validates all configured routes together without resolving credentials."
-  @spec from_options(keyword()) :: {:ok, map()} | {:error, Error.t()}
-  def from_options(opts) do
-    mixed = Keyword.get(opts, :mixed_rooms, [])
-    lookup = Keyword.get(opts, :mixed_credentials)
-
-    with {:ok, profiles} <- new(Keyword.get(opts, :room_profiles, [])),
-         true <- is_list(mixed) and length(mixed) + map_size(profiles) <= 4,
-         true <- mixed == [] or is_function(lookup, 1) do
-      Enum.reduce_while(mixed, {:ok, profiles}, fn raw, {:ok, profiles} ->
-        with {:ok, profile} <- mixed_profile(raw, lookup),
-             false <- Map.has_key?(profiles, profile.id),
-             ports <- Enum.flat_map([profile | Map.values(profiles)], &endpoints/1),
-             true <- Enum.uniq(ports) == ports do
-          {:cont, {:ok, Map.put(profiles, profile.id, profile)}}
-        else
-          _ -> {:halt, invalid()}
-        end
-      end)
-    else
-      _ -> invalid()
-    end
-  end
-
-  defp mixed_profile(
-         %{http_port: http, mqtt_port: mqtt, modbus_port: port, id: id, title: name, unit_id: u} =
-           entry,
-         lookup
-       )
-       when map_size(entry) == 6 and not is_struct(entry) and
-              http in 1..65_535 and mqtt in 1..65_535 do
-    with {:ok, base} <-
-           admit(%{id: id, title: name, host: {127, 0, 0, 1}, port: port, unit_id: u}) do
-      {:ok, Map.merge(base, %{http_port: http, mqtt_port: mqtt, lookup: lookup})}
-    end
-  end
-
-  defp mixed_profile(_, _), do: invalid()
-
-  defp endpoints(%{http_port: http, mqtt_port: mqtt} = p),
-    do: Enum.map([http, mqtt, p.port], &{p.host, &1})
-
-  defp endpoints(p), do: [{p.host, p.port}]
+  @spec from_options(term()) :: {:ok, map()} | {:error, Error.t()}
+  defdelegate from_options(opts), to: Routes
 
   @doc "Returns display-only choices; a busy endpoint remains unavailable to another room."
   @spec choices(map(), map(), pid() | nil) :: [map()]
@@ -100,7 +45,7 @@ defmodule WotexLabWorkbench.RoomProfiles do
 
   def fetch(_, _), do: invalid()
 
-  @doc "Projects the backend-owned reference descriptions onto the admitted Modbus routes."
+  @doc "Projects the backend-owned reference descriptions onto the admitted routes."
   @spec specs(:loopback | map(), [map()]) :: {:ok, [map()]} | {:error, term()}
   def specs(:loopback, specs), do: {:ok, specs}
 
@@ -136,31 +81,10 @@ defmodule WotexLabWorkbench.RoomProfiles do
   defp available?(%{room: room}, room), do: true
   defp available?(_, _), do: false
 
-  defp admit(profile) when is_map(profile) and not is_struct(profile) and map_size(profile) == 5 do
-    with true <- Enum.sort(Map.keys(profile)) == Enum.sort(@keys),
-         %{id: id, title: title, host: host, port: port, unit_id: unit} <- profile,
-         true <- is_binary(id) and byte_size(id) in 1..32 and String.valid?(id) and id != "loopback",
-         true <- Regex.match?(~r/\A[a-z][a-z0-9-]*\z/, id),
-         true <- is_binary(title) and byte_size(title) in 1..64 and String.valid?(title),
-         true <- String.trim(title) != "" and not Regex.match?(~r/\p{Cc}/u, title),
-         true <- ipv4?(host),
-         true <- is_integer(port) and port in 1..65_535,
-         true <- is_integer(unit) and unit in 1..247 do
-      {:ok, profile}
-    else
-      _ -> invalid()
-    end
-  end
-
-  defp admit(_), do: invalid()
-
-  defp ipv4?({a, b, c, d}),
-    do: Enum.all?([a, b, c, d], &(is_integer(&1) and &1 in 0..255))
-
-  defp ipv4?(_), do: false
-
-  defp scheme(%{http_port: _}, "thermostat"), do: "http"
-  defp scheme(%{mqtt_port: _}, "meter"), do: "mqtt"
+  defp scheme(%{http_ca: nil}, "thermostat"), do: "http"
+  defp scheme(%{http_ca: _}, "thermostat"), do: "https"
+  defp scheme(%{mqtt_ca: nil}, "meter"), do: "mqtt"
+  defp scheme(%{mqtt_ca: _}, "meter"), do: "mqtts"
   defp scheme(_, _), do: "modbus+tcp"
 
   defp document(%{http_port: _} = profile, spec) do
@@ -223,7 +147,8 @@ defmodule WotexLabWorkbench.RoomProfiles do
   end
 
   defp mixed_forms(profile, "thermostat") do
-    url = "http://127.0.0.1:#{profile.http_port}/temperature"
+    url =
+      "#{scheme(profile, "thermostat")}://#{:inet.ntoa(profile.http_host)}:#{profile.http_port}/temperature"
 
     {"temperature", -40, 125,
      [
@@ -239,7 +164,8 @@ defmodule WotexLabWorkbench.RoomProfiles do
 
   defp mixed_forms(profile, "meter") do
     base = %{
-      "href" => "mqtt://127.0.0.1:#{profile.mqtt_port}",
+      "href" =>
+        "#{scheme(profile, "meter")}://#{:inet.ntoa(profile.mqtt_host)}:#{profile.mqtt_port}",
       "contentType" => "application/json",
       "mqv:filter" => "lab/#{profile.id}/power",
       "mqv:qos" => 1

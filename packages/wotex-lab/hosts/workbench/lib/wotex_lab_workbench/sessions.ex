@@ -20,7 +20,7 @@ defmodule WotexLabWorkbench.Sessions do
   @commands ~w(start_room run cancel approve read observe configure register query export verify ask)a
   @themes ~w(system light dark contrast)
   @token_bytes 32
-  @option_keys ~w(lab ttl_ms sweep_ms max_sessions name room_profiles mixed_rooms mixed_credentials)a
+  @option_keys ~w(lab ttl_ms sweep_ms max_sessions name room_profiles mixed_rooms routed_rooms mixed_credentials)a
 
   @type session :: %{
           id: String.t(),

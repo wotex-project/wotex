@@ -15,12 +15,17 @@ defmodule WotexLabWorkbenchWeb.E2E.MixedRoomsTest do
     %{image: ModbusSimulator.prepare()}
   end
 
-  test "inspect, observe, approve once, reload and verify the independent target", %{
-    conn: conn,
-    image: image
-  } do
+  for {lane, tls?} <- [loopback: false, routed: true] do
+    @tag tls: tls?
+    test "#{lane} peers support inspection, observation, one approval and independent verification",
+         context do
+      exercise(context)
+    end
+  end
+
+  defp exercise(%{conn: conn, image: image, tls: tls?}) do
     peer = ModbusSimulator.start(image)
-    peers = MixedPeers.start(peer)
+    peers = MixedPeers.start(peer, tls?)
     :ok = ModbusRoom.configure_options(peers.options)
     {:ok, session} = Sessions.open()
     reader = ModbusSimulator.consumed(peer)
@@ -78,6 +83,11 @@ defmodule WotexLabWorkbenchWeb.E2E.MixedRoomsTest do
     before = Room.things(room)
 
     conn
+    |> visit("/runs/run-1?view=details")
+    |> assert_has(".wl-meta-list dd", text: "Write acknowledged")
+    |> assert_has(".wl-meta-list dd", text: "22.5 Cel", exact: true)
+    |> refute_has(".wl-meta-list", text: "127.0.0.1")
+    |> refute_has(".wl-meta-list", text: ".pem")
     |> visit("/runs/run-1?view=review")
     |> refute_has("#approve-run-1")
 

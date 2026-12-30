@@ -75,12 +75,42 @@ the room id to `{:ok, {:password, username, password}}` at operation time.
 Restrict that broker identity to `lab/<id>/power`. Keep credentials outside
 source control. Only development and test builds select the TCP MQTT client.
 
+To keep separate peers on an isolated network, set `:routed_rooms`.
+Supply one explicit route per Thing and the same credential resolver.
+Each IP must be IPv4 loopback `127.0.0.1` or an RFC 1918 address. Use
+an absolute path for each trusted CA and a certificate that identifies
+the peer by IP. The paths in this example are placeholders.
+
+```elixir
+config :wotex_lab_workbench,
+  routed_rooms: [
+    %{
+      id: "zone", title: "Zone", unit_id: 1,
+      thermostat: {:https, {10, 0, 0, 2}, 2443, "/test/http-ca.pem"},
+      meter: {:mqtts, {10, 0, 0, 3}, 2443, "/test/mqtt-ca.pem"},
+      actuator: {:isolated_tcp, {127, 0, 0, 1}, 5020}
+    }
+  ]
+```
+
+You can also use `{:http, {127, 0, 0, 1}, port}` or
+`{:mqtt, {127, 0, 0, 1}, port}` for a local peer. Choose either
+independently. Modbus TCP lacks peer authentication and encryption.
+Use a private isolated link or terminate an authenticated tunnel at
+loopback. All room lists share four slots. Each room needs its own id
+and each peer needs a unique IP and port pair. This reference setup
+places no limits on how consumer hosts choose their own profiles.
+
 Open the Board menu and start the configured room. Choose **Inspect** on
 the thermostat or meter, then **Read** or **Observe**. **Stop** ends the
 stream. A gap requires an explicit read. A new meter boot requires a new
 room. Run **Smart room** to read all three Things, review the proposal and
 either cancel or approve it once. The acknowledgement and subsequent target
 read have separate meanings. A lost acknowledgement leaves the effect unknown.
+In **Details**, compare the requested target with the later register value.
+Missing or conflicting readback ends the attempt without confirmation.
+A matching register value tells you nothing about a physical change in room
+temperature.
 
 Run the following from the repository root with Docker, Workbench assets
 and Chromium available. The tests own the peers and their credentials.
@@ -90,6 +120,7 @@ so the existing `--only simulator` CI job does not start the MQTT broker.
 ```sh
 WOTEX_LAB_SIMULATORS=1 WOTEX_LAB_E2E=1 MIX_ENV=test \
   mix pkg wotex-lab cmd --cd hosts/workbench mix test \
+  test/wotex_lab_workbench/routed_rooms_test.exs \
   test/wotex_lab_workbench/mixed_rooms_test.exs test/e2e/mixed_rooms_test.exs
 ```
 

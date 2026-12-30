@@ -163,7 +163,7 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
                "target",
                operation_context("effect", now, room)
              ) do
-        %{status: :dispatched, effect: effect.payload, error: nil}
+        verify_readback(room, run.decision["input"], effect.payload)
       else
         {:error, reason} ->
           %{
@@ -189,6 +189,26 @@ defmodule WotexLabWorkbench.Runs.SmartRoom do
 
     Map.put(completed, :dispatch, [Atom.to_string(status), receipt])
   end
+
+  # The actuator stores a pair of holding registers. Compare with the
+  # transmitted value, not with the original BEAM double or a tolerance.
+  defp verify_readback(%{mixed: true}, proposed, actual) do
+    <<sent::float-big-32>> = <<proposed::float-big-32>>
+
+    if sent == actual do
+      confirmed(actual)
+    else
+      %{
+        status: :failed,
+        effect: nil,
+        observed_target: actual,
+        error: Error.new(:target_mismatch, :dispatch, "Target readback differs from the request")
+      }
+    end
+  end
+
+  defp verify_readback(_, _, actual), do: confirmed(actual)
+  defp confirmed(value), do: %{status: :dispatched, effect: value, error: nil}
 
   defp wire_outcome({:ok, %Result{payload: :written} = result}),
     do: {:ok, %{result | payload: "written"}}

@@ -422,10 +422,7 @@ defmodule WotexLabWorkbench.Room do
           effect: outcome.effect,
           error: if(outcome.error, do: error_view(outcome.error)),
           assertions: Enum.map(run.assertions, &dispatched_assertion(&1, outcome.status)),
-          summary:
-            Enum.concat(run.summary, [
-              {"Effect", effect_summary(outcome.effect)}
-            ])
+          summary: run.summary ++ dispatch_summary(state, outcome)
       }
 
       run = with_record(run, state)
@@ -844,6 +841,23 @@ defmodule WotexLabWorkbench.Room do
 
     with_record(run, extras)
   end
+
+  defp dispatch_summary(%{mixed: true}, %{dispatch: ["ok", _]} = outcome) do
+    readback =
+      case outcome do
+        %{observed_target: actual} -> "#{Runs.plain(actual)} Cel differs from the requested target"
+        %{effect: nil} -> "Unavailable"
+        %{effect: value} -> "#{Runs.plain(value)} Cel"
+      end
+
+    [
+      {"Dispatch", "Write acknowledged"},
+      {"Readback", readback},
+      {"Effect", effect_summary(outcome.effect)}
+    ]
+  end
+
+  defp dispatch_summary(_, outcome), do: [{"Effect", effect_summary(outcome.effect)}]
 
   defp effect_summary(nil), do: "Unconfirmed"
   defp effect_summary(value), do: "target read back as #{Runs.plain(value)} Cel"

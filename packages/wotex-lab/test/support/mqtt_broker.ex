@@ -123,12 +123,13 @@ defmodule Wotex.Lab.Test.MqttBroker do
     File.mkdir_p!(directory)
     File.chmod!(directory, 0o755)
 
-    tls? = Keyword.get(opts, :tls, false)
+    certs = certificates(Keyword.get(opts, :tls, false))
+    tls? = not is_nil(certs)
     listener = if tls?, do: 8_883, else: 1_883
 
     lines =
       ["listener #{listener}", "persistence false", "sys_interval 1"] ++
-        authentication(directory, opts) ++ acl(directory, opts) ++ tls(directory, tls?)
+        authentication(directory, opts) ++ acl(directory, opts) ++ tls(directory, certs)
 
     configuration = Path.join(directory, "mosquitto.conf")
     File.write!(configuration, Enum.join(lines, "\n") <> "\n")
@@ -138,8 +139,8 @@ defmodule Wotex.Lab.Test.MqttBroker do
       directory: directory,
       listener: listener,
       scheme: if(tls?, do: :mqtts, else: :mqtt),
-      host: if(tls?, do: "localhost", else: "127.0.0.1"),
-      ca_certfile: if(tls?, do: tls_fixture("ca-cert.pem"), else: nil)
+      host: if(tls?, do: certs.host, else: "127.0.0.1"),
+      ca_certfile: if(tls?, do: certs.ca_certfile, else: nil)
     }
   end
 
@@ -194,11 +195,27 @@ defmodule Wotex.Lab.Test.MqttBroker do
     end
   end
 
-  defp tls(_, false), do: []
+  defp certificates(false), do: nil
+  defp certificates(%{} = certs), do: certs
 
-  defp tls(directory, true) do
-    for filename <- ["ca-cert.pem", "localhost-cert.pem", "localhost-key.pem"] do
-      File.cp!(tls_fixture(filename), Path.join(directory, filename))
+  defp certificates(true) do
+    %{
+      host: "localhost",
+      ca_certfile: tls_fixture("ca-cert.pem"),
+      certfile: tls_fixture("localhost-cert.pem"),
+      keyfile: tls_fixture("localhost-key.pem")
+    }
+  end
+
+  defp tls(_, nil), do: []
+
+  defp tls(directory, certs) do
+    for {filename, source} <- [
+          {"ca-cert.pem", certs.ca_certfile},
+          {"localhost-cert.pem", certs.certfile},
+          {"localhost-key.pem", certs.keyfile}
+        ] do
+      File.cp!(source, Path.join(directory, filename))
       File.chmod!(Path.join(directory, filename), 0o644)
     end
 
@@ -221,7 +238,7 @@ defmodule Wotex.Lab.Test.MqttBroker do
       ssl_opts: [
         verify: :verify_peer,
         cacertfile: String.to_charlist(broker.ca_certfile),
-        server_name_indication: ~c"localhost",
+        server_name_indication: String.to_charlist(broker.host),
         customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)]
       ]
     ]
@@ -320,7 +337,7 @@ defmodule Wotex.Lab.Test.MqttBroker do
   defp probe_open(%{scheme: :mqtts} = fixture, port) do
     options =
       [:binary, active: false] ++
-        Keyword.fetch!(tls_options(%{scheme: :mqtts, ca_certfile: fixture.ca_certfile}), :ssl_opts)
+        Keyword.fetch!(tls_options(fixture), :ssl_opts)
 
     with {:ok, socket} <- :ssl.connect(@loopback, port, options, 500),
          do: {:ok, {:ssl, socket}}

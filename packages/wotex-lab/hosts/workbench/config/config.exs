@@ -11,6 +11,7 @@ config :wotex_lab_workbench, WotexLabWorkbenchWeb.Endpoint,
 
 config :wotex_lab_workbench,
   lab_max_children: 256,
+  routed_room_clients: config_env() in [:dev, :test],
   session_ttl_ms: 30 * 60 * 1_000,
   session_sweep_ms: 60 * 1_000,
   max_sessions: 64,

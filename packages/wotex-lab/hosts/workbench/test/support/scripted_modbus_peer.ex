@@ -12,31 +12,35 @@ defmodule WotexLabWorkbench.Test.ScriptedModbusPeer do
     {:ok, {host, port}} = :inet.sockname(listener)
     owner = self()
 
-    lose_ack? = Keyword.get(opts, :lose_ack, true)
-    ExUnit.Callbacks.start_supervised!({Task, fn -> serve(listener, owner, 21.0, lose_ack?) end})
+    fault =
+      if Keyword.get(opts, :lose_ack, true),
+        do: :lose_ack,
+        else: Keyword.get(opts, :feedback, :normal)
+
+    ExUnit.Callbacks.start_supervised!({Task, fn -> serve(listener, owner, 21.0, fault) end})
     ExUnit.Callbacks.on_exit(fn -> :gen_tcp.close(listener) end)
     %{host: host, port: port}
   end
 
-  defp serve(listener, owner, target, lose_ack?) do
+  defp serve(listener, owner, target, fault) do
     case :gen_tcp.accept(listener) do
       {:ok, socket} ->
-        target = exchange(socket, owner, target, lose_ack?)
+        target = exchange(socket, owner, target, fault)
         :gen_tcp.close(socket)
-        serve(listener, owner, target, lose_ack?)
+        serve(listener, owner, target, fault)
 
       {:error, _} ->
         :ok
     end
   end
 
-  defp exchange(socket, owner, target, lose_ack?) do
+  defp exchange(socket, owner, target, fault) do
     with {:ok, <<transaction::binary-size(2), 0::16, length::16>>} <-
            :gen_tcp.recv(socket, 6, 1_000),
          true <- length in 2..64,
          {:ok, body} <- :gen_tcp.recv(socket, length, 1_000) do
       send(owner, {:scripted_modbus, body})
-      respond(socket, transaction, body, target, lose_ack?)
+      respond(socket, transaction, body, target, fault)
     else
       _ -> target
     end
@@ -52,6 +56,8 @@ defmodule WotexLabWorkbench.Test.ScriptedModbusPeer do
     target
   end
 
+  defp respond(_, _, <<_, 3, 0::16, 2::16>>, {:missing, target}, _), do: target
+
   defp respond(socket, transaction, <<unit, 3, 0::16, 2::16>>, target, _) do
     reply(socket, transaction, <<unit, 3, 4, target::float-big-32>>)
     target
@@ -62,10 +68,15 @@ defmodule WotexLabWorkbench.Test.ScriptedModbusPeer do
          transaction,
          <<unit, 16, 0::16, 2::16, 4, target::float-big-32>>,
          _,
-         lose_ack?
+         fault
        ) do
-    unless lose_ack?, do: reply(socket, transaction, <<unit, 16, 0::16, 2::16>>)
-    target
+    unless fault == :lose_ack, do: reply(socket, transaction, <<unit, 16, 0::16, 2::16>>)
+
+    case fault do
+      :missing -> {:missing, target}
+      {:different, actual} -> actual
+      _ -> target
+    end
   end
 
   defp respond(_, _, _, target, _), do: target

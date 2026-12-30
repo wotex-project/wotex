@@ -46,6 +46,7 @@ defmodule WotexLabWorkbench.Application do
        max_sessions: Keyword.fetch!(env, :max_sessions),
        room_profiles: Keyword.get(env, :room_profiles, []),
        mixed_rooms: Keyword.get(env, :mixed_rooms, []),
+       routed_rooms: Keyword.get(env, :routed_rooms, []),
        mixed_credentials: Keyword.get(env, :mixed_credentials)},
       Wotex.Lab.child_spec(
         id: "workbench",

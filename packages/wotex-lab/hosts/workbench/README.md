@@ -83,6 +83,16 @@ shows the charts that it used. Before you send a question, the page says whether
 computer. Without a provider, you can still use **Build query**. To set one up, see
 [Operations](../../../../docs/packages/wotex-lab/workbench-operations.md#ask-questions-on-this-computer).
 
+## Combine different devices in a room
+
+In development and test you can use the [mixed room](../../../../docs/packages/wotex-lab/labs/simulators.md#mixed-room)
+to read a thermostat over HTTP, watch a power meter over MQTT and approve a
+target on Modbus. Choose local peers with `:mixed_rooms` or independent
+routes with `:routed_rooms`. Supply a credential lookup for the meter.
+HTTPS and MQTTS can use separate trust roots. All three lists share a
+limit of four rooms. The operator chooses the peers and the browser
+selects a room by id. End the room before replacing a peer.
+
 ## Use a real Modbus device
 
 You can offer up to four Modbus TCP devices as rooms:

@@ -1,8 +1,8 @@
 # WLB.13: Multi-protocol simulated room
 
-Specification version: 0.2.0. Updated: 2026-12-30. Status: partial.
-The Workbench includes loopback rooms, host tests and a Chromium journey.
-Independent peer routes and mismatched feedback are planned.
+Specification version: 0.2.1. Updated: 2026-12-30. Status: implemented.
+The Workbench includes independent routes, separate trust roots and
+fault peers that can withhold or contradict a target readback.
 Qualification evidence is partial. See the [simulator guide](../labs/simulators.md).
 
 ## Scope and ownership

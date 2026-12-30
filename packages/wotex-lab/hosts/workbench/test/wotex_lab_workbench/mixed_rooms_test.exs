@@ -224,6 +224,118 @@ defmodule WotexLabWorkbench.MixedRoomsTest do
     assert {:error, _} = Room.read_property(room, "thermostat", "temperature")
   end
 
+  @tag simulator: true, timeout: 90_000
+  test "independent TLS peers support reads and streams and a new boot ends the review" do
+    peers = MixedPeers.start(ScriptedModbusPeer.start(lose_ack: false), true)
+    {registry, session} = start_room(peers)
+    room = session.room
+    assert {:ok, %{value: 21.5} = reading} = Room.read_property(room, "thermostat", "temperature")
+    assert {:ok, %{value: 420} = retained} = Room.read_property(room, "meter", "power")
+    refute inspect({reading, retained}) =~ "127.0.0.1"
+    assert {:ok, watch} = Room.observe_property(room, "thermostat", "temperature", self())
+    assert_receive {:stream_opened, []}, 2_000
+    HttpServer.push(peers.http.controller, "data: 23\n\n")
+    id = watch.id
+    assert_receive {:wotex_runtime, ^id, {:ok, 23, _}}, 2_000
+    assert {:ok, meter} = Room.observe_property(room, "meter", "power", self())
+    id = meter.id
+    MixedPeers.publish(peers, 1)
+    assert_receive {:wotex_runtime, ^id, {:ok, 460, _}}, 2_000
+    review = run(room)
+    MixedPeers.publish(put_in(peers.wire["boot_id"], String.duplicate("c", 32)), 2)
+    assert {:error, _} = Room.read_property(room, "meter", "power")
+    assert {:error, %{code: :stale_inputs}} = approve(room, review)
+    refute_received {:scripted_modbus, <<1, 16, _::binary>>}
+
+    assert {:ok, _} = Sessions.end_room(registry, session.token, room)
+    refute Process.alive?(watch.pid)
+    refute Process.alive?(meter.pid)
+    assert {:ok, %{room: next}} = Sessions.admit(registry, session.token, {:start_room, "zone"})
+    refute room == next
+    assert Enum.all?(Room.things(next), &(&1.stats.samples == []))
+    assert {:error, _} = approve(next, review)
+    assert {:ok, %{value: 410}} = Room.read_property(next, "meter", "power")
+    fresh = run(next)
+    assert {:ok, %{status: :dispatched, effect: 22.5}} = approve(next, fresh)
+    assert_received {:scripted_modbus, <<1, 16, _::binary>>}
+    refute_received {:scripted_modbus, <<1, 16, _::binary>>}
+  end
+
+  for mode <- [:crossed, :missing, :wrong_name] do
+    @tag simulator: true, timeout: 90_000, capture_log: true, mode: mode
+    test "TLS trust failure #{inspect(mode)} stops reads and streams without any plaintext retry",
+         %{mode: mode} do
+      peers =
+        MixedPeers.start(ScriptedModbusPeer.start(), if(mode == :wrong_name, do: mode, else: true))
+
+      %{thermostat: {:https, ip, http, sensor}, meter: {:mqtts, ip, mqtt, broker}} = peers.profile
+
+      {http_ca, mqtt_ca} =
+        case mode do
+          :crossed -> {broker, sensor}
+          :missing -> {sensor <> ".missing", broker <> ".missing"}
+          :wrong_name -> {sensor, broker}
+        end
+
+      profile = %{
+        peers.profile
+        | thermostat: {:https, ip, http, http_ca},
+          meter: {:mqtts, ip, mqtt, mqtt_ca}
+      }
+
+      {_, %{room: room}} = start_room(put_in(peers.options[:routed_rooms], [profile]))
+
+      for {thing, property} <- [{"thermostat", "temperature"}, {"meter", "power"}] do
+        assert {:error, reason} = Room.read_property(room, thing, property)
+        refute inspect(reason) =~ ".pem"
+        refute inspect(reason) =~ "127.0.0.1"
+        assert {:ok, watch} = Room.observe_property(room, thing, property, self())
+        id = watch.id
+        ref = Process.monitor(watch.pid)
+        assert_receive {:wotex_runtime, ^id, {:error, _}}, 2_000
+        assert_receive {:DOWN, ^ref, :process, _, _}, 2_000
+        refute_received {:wotex_runtime, ^id, {:ok, _, _}}
+      end
+
+      refute_received {:http_get, _}
+      refute_received {:stream_opened, _}
+      refute_received {:scripted_modbus, _}
+      assert Enum.all?(Room.things(room), &(&1.stats.samples == []))
+    end
+  end
+
+  for fault <- [:missing, {:different, 19.25}] do
+    @tag simulator: true, timeout: 90_000, feedback: fault
+    test "one acknowledgement with #{inspect(fault)} readback confirms no effect", %{
+      feedback: fault
+    } do
+      peer = ScriptedModbusPeer.start(lose_ack: false, feedback: fault)
+      {_, %{room: room}} = start_room(MixedPeers.start(peer))
+      review = run(room)
+      assert_received {:scripted_modbus, <<1, 3, _::binary>>}
+
+      assert {:ok, %{status: :failed, effect: nil, dispatch: ["ok", _]} = result} =
+               approve(room, review)
+
+      assert {"Dispatch", "Write acknowledged"} in result.summary
+      assert {"Effect", "Unconfirmed"} in result.summary
+
+      case fault do
+        :missing ->
+          assert {"Readback", "Unavailable"} in result.summary
+
+        {:different, _} ->
+          assert {"Readback", "19.25 Cel differs from the requested target"} in result.summary
+      end
+
+      assert_received {:scripted_modbus, <<1, 16, _::binary>>}
+      assert_received {:scripted_modbus, <<1, 3, _::binary>>}
+      refute_received {:scripted_modbus, _}
+      assert {:error, %{code: :not_approvable}} = approve(room, review)
+      refute_received {:scripted_modbus, _}
+    end
+  end
+
   test "a slow receiver loses its stream without replay" do
     {:ok, http} = HttpServer.start(self())
     registry = registry(options([%{@zone | http_port: http.port}]))

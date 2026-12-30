@@ -33,11 +33,11 @@ defmodule WotexLabWorkbench.MixedThing do
     end
   end
 
-  defp binding("thermostat", _) do
+  defp binding("thermostat", room) do
     with {:ok, profile} <- HTTP.profile(),
          {:ok, config} <-
            HTTP.config(
-             client: {ReqClient, %{receive_timeout: 1_000}},
+             client: {ReqClient, %{receive_timeout: 1_000, tls_ca_certfile: room.http_ca}},
              max_response_bytes: 1_024,
              max_event_bytes: 1_024
            ) do
@@ -47,7 +47,9 @@ defmodule WotexLabWorkbench.MixedThing do
 
   defp binding("meter", profile) do
     with {:ok, config} <-
-           MQTT.TransportConfig.new(EmqttClient, %{connect_timeout: 1_000},
+           MQTT.TransportConfig.new(
+             EmqttClient,
+             %{connect_timeout: 1_000, tls_ca_certfile: profile.mqtt_ca},
              read_timeout: 1_000,
              max_payload_bytes: 1_024
            ) do
