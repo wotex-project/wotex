@@ -1,6 +1,6 @@
 # WTH.08 — Joiner commissioning and recovery on simulated radios
 
-Version: 0.2.0. Updated: 2026-12-30. Status: partial.
+Version: 0.2.1. Updated: 2026-12-30. Status: implemented.
 The [existing Joiner](WTH.03-implemented-profile.md#explicit-native-sdk-implementation)
 and two-node commissioning test remain available. Eight additional cases
 use a separate observer build in each software lane. Qualification applies

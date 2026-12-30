@@ -504,8 +504,8 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-thread/specs/WTH.07-native-backend.md"
       - id: "WTH.08"
-        version: "0.2.0"
-        implementation_status: "partial"
+        version: "0.2.1"
+        implementation_status: "implemented"
         path: "docs/packages/wotex-thread/specs/WTH.08-simulated-commissioning.md"
   wotex-udp:
     app: "wotex_udp"

@@ -1,19 +1,22 @@
 # Wotex Thread completion contract
 
-Plan version: 1.3.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.3.1. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## M5 · Simulated Joiner recovery
 
 [WTH.08](../specs/WTH.08-simulated-commissioning.md) extends the existing
-Joiner software tests. Reproduce the final callback and explicit attachment
-before adding WTH08-T1–T2 for both identities and expired or removed
-admissions. Add T3–T5 for controlled cancellation, owner loss and store
-reopen. Check both software inventories and independent leader observations.
-Keep late-callback fixture results distinct from simulated-network results.
-Both inventories require all eight scenarios. Only a complete, verified
-software run establishes a result for a platform. Real RCPs and radios
-belong to M8.
+Joiner software tests. The eight scenarios in `test/interop/openthread_test.exs`
+cover both identities, wrong credentials, expired and removed admissions,
+cancellation, timeout, owner loss and store reopen. Require the final callback,
+explicit attachment and the leader's independent observation before counting
+a successful join. The native fixture checks late callbacks separately.
+
+Follow the [software matrix](qualification.md#native-and-software-matrix)
+in a fresh Linux simulation workspace. Verify both inventories against
+`test/software/acceptance.json` and check for surviving workers and interfaces.
+Record architecture and execution mode with each result. A run covers only
+the selected platform. Real RCPs and radios belong to M8.
 
 ## Existing package contract
 
