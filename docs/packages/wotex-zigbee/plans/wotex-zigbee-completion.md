@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.16.0. The catalogue is authoritative for implementation status.
+Version: 1.17.0. The catalogue is authoritative for implementation status.
 
 ## M6 · Qualification tooling
 
@@ -21,6 +21,17 @@ mix pkg wotex-zigbee run --no-start bin/check_archive.exs --qualification-instal
 mix pkg wotex-zigbee run --no-start bin/qualify.exs plan "$ROOT/inventory.json" "$ROOT/plan.json"
 mix pkg wotex-zigbee run --no-start bin/qualify.exs simulate "$ROOT/plan.json" "$PIN" "$ROOT/results"
 mix pkg wotex-zigbee run --no-start bin/qualify.exs verify "$ROOT/plan.json" "$PIN" "$ROOT/results"
+```
+
+For the repeatability check, retain `installation_sha256` from the
+installation step as `$INSTALL_PIN`. This digest identifies the installation.
+The separate `$PIN` above identifies one plan. The test makes a private
+copy, injects identity failures, performs two complete simulations and
+removes its copy on exit. The owner removes the original workspace after
+retaining the approved evidence.
+
+```console
+WOTEX_ZIGBEE_QUALIFICATION_INSTALL="$ROOT" WOTEX_ZIGBEE_QUALIFICATION_PIN="$INSTALL_PIN" mix pkg wotex-zigbee test bin/qualification_installed_test.exs
 ```
 
 ## Delivered software slice

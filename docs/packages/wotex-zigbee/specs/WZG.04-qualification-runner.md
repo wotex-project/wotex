@@ -1,6 +1,6 @@
 # WZG.04 — Qualification plans and repeatable software evidence
 
-Version: 0.2.0. Updated: 2026-12-30. Status: partial.
+Version: 0.3.0. Updated: 2026-12-30. Status: implemented.
 The [UART and offline store checks](../plans/wotex-zigbee-completion.md)
 provide the independent peers for a planner, simulation runner and offline verifier.
 
@@ -103,7 +103,7 @@ specified refusal and absence of forbidden effects.
 | `interview` | Complete interview, adopted route, correct source match and rejection of an unrelated frame. |
 | `reset` | Pending request fails across reset. Reopen, negotiate and interview afresh. Reject the old report. |
 | `mains` and `sleepy` | Separate synthetic reporting windows. Compare literal peer counts against admitted sample counts and gap limits. |
-| `loss` | Silence, repeated sequence, bad framing and queue loss cannot produce a passing sample. |
+| `loss` | Silence, repeated sequence, bad framing and queue loss cannot produce a passing sample. Exercise abrupt peer exit during a request separately from owner death and orderly hangup. |
 | `offline` | Simulate store death on both sides of publication, stale restore and competing owners. Require one-time import and no serial writes. |
 
 **WZG04-04.** Retain one closed record per started case with version,
@@ -133,6 +133,14 @@ A digest identifies bytes and cannot attest the truth of an observation.
 Freeze schemas and independently authored positive and mutated examples
 under `test/support/qualification/` before implementing the commands.
 Keep machine-local outputs outside the archive and tracked tree.
+
+`bin/qualification_installed_test.exs` checks the independently supplied
+installation pin, tampers with separate copies of the archive, driver,
+peer and worker, and requires rejection before any case starts. It runs
+all seven cases twice in new directories, verifies both reports and
+compares their counters. Check each observed gap against its own time
+window. Scheduling can change its duration between runs. The installed
+test never mutates the selected binaries or the original manifest.
 
 | Case | Requirements | Stimulus and falsifier | Evidence |
 | --- | --- | --- | --- |
