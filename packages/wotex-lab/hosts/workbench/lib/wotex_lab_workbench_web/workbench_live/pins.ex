@@ -24,10 +24,6 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive.Pins do
     end
   end
 
-  @doc "Says whether a pin is the result of a run."
-  @spec run_pin?(map(), term()) :: boolean()
-  def run_pin?(board, id), do: match?(%{kind: :run}, selected_pin(board, id))
-
   @doc "Changes the board of this session."
   @spec change_board(Socket.t(), tuple()) :: {:ok, Socket.t()} | {:error, Error.t()}
   def change_board(socket, operation) do

@@ -8,21 +8,21 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   Input for an experiment stays when the user makes a mistake or opens the documentation.
   Changing a field checks the input, but starts nothing.
 
-  This module receives the events and has the template. The work is done in the modules below
-  it, such as `WotexLabWorkbenchWeb.WorkbenchLive.Commands` and
+  The adjacent HEEx template renders the board. This module receives events and dispatches
+  them to helpers such as `WotexLabWorkbenchWeb.WorkbenchLive.Commands` and
   `WotexLabWorkbenchWeb.WorkbenchLive.Pins`.
   """
 
   use WotexLabWorkbenchWeb, :live_view
 
   import WotexLabWorkbenchWeb.Components.{
+    BoardMetrics,
     BoardSearch,
     Connections,
     EvidenceView,
     ExperimentsView,
     MetricComposer,
     MetricsView,
-    RunPin,
     RunView,
     ThingsView,
     Workspace
@@ -81,7 +81,6 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
       change_board: 2,
       pin_action: 3,
       report_pin_refresh: 2,
-      run_pin?: 2,
       selected_pin: 2,
       start_pin_refresh: 2
     ]
@@ -102,7 +101,6 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
   import WotexLabWorkbenchWeb.WorkbenchLive.ThingOperations,
     only: [handle_thing_operation: 4, receive_observation: 4]
 
-  alias Phoenix.LiveView.JS
   alias Plug.Conn.Query
   alias Wotex.Lab.{Error, Telemetry}
 
@@ -994,304 +992,6 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
         assign(socket, :pin_refresh, nil),
         Error.new(:history_unavailable, :metrics, "Refresh failed; previous data retained")
       )
-
-  @impl Phoenix.LiveView
-  def render(assigns) do
-    ~H"""
-    <%= if @scope do %>
-      <.shell
-        theme={@scope.theme}
-        sidebar_open={@sidebar_open}
-        current={nav_item(@live_action)}
-        canvas={true}
-      >
-        <:context><.context_header items={context(@scope, @run)} /></:context>
-        <:actions>
-          <button id="wl-board-search" type="button" phx-click="open_board_search">
-            <img class="wl-menu-icon" src="/icons/search.svg" alt="" width="16" height="16" />
-            <span>Search board</span><kbd>⌘ / Ctrl K</kbd>
-          </button>
-          <button
-            :for={profile <- @room_profiles}
-            :if={is_nil(@scope.room) && profile.id != "loopback"}
-            type="button"
-            phx-click="start_room"
-            phx-value-profile={profile.id}
-            disabled={!profile.available}
-          >
-            Start {profile.title}
-          </button>
-          <button :if={@scope.room} id="wl-end-room" type="button" phx-click="end_room">End room</button>
-          <button type="button" phx-click="open_connections">Connections</button>
-          <button type="button" phx-click="import_thing">Add Thing Description</button>
-          <.link navigate="/rehearsal" class="wl-nav-link">Rehearse a change</.link>
-          <.link :if={@scope.room} patch="/evidence" class="wl-nav-link">Session report</.link>
-        </:actions>
-        <div :if={Phoenix.Flash.get(@flash, :info)} class="wl-flash" role="status">
-          {Phoenix.Flash.get(@flash, :info)}
-        </div>
-        <div :if={Phoenix.Flash.get(@flash, :dataset)} class="wl-flash">
-          {Phoenix.Flash.get(@flash, :dataset)}
-        </div>
-        <div :if={Phoenix.Flash.get(@flash, :error)} class="wl-flash wl-flash-error" role="alert">
-          {Phoenix.Flash.get(@flash, :error)}
-        </div>
-        <h1 class="wl-sr-only">Lab room</h1>
-        <span
-          id="wl-room-status"
-          role="status"
-          aria-atomic="true"
-          class="wl-sr-only"
-          phx-hook="WotexRoomNotice"
-          phx-update="ignore"
-        ></span>
-        <span
-          id="wl-pin-status"
-          role="status"
-          aria-atomic="true"
-          class="wl-sr-only"
-          phx-hook="WotexPinNotice"
-          phx-update="ignore"
-        ></span>
-        <div id="wl-workspace" class="wl-things-workspace">
-          <.canvas_view
-            things={@things}
-            runs={@runs}
-            readings={@canvas_readings}
-            selection={@canvas_selection}
-            connections={@connection_state}
-            board={@board}
-            active_pins={@active_pins}
-            session_id={@scope.session_id}
-            island_revision={@island_revision}
-            island_generation={@island_generation}
-            empty={
-              is_nil(@scope.room) && @live_action in [:workbench, :things] &&
-                @canvas_selection != "import" && !@connections_open && !@board_search_open
-            }
-          />
-          <%= case @live_action do %>
-            <% :experiments -> %>
-              <.tool_panel
-                id="wl-experiments-panel"
-                title="Experiments"
-                menu_open={@sidebar_open}
-                back_event={if @board_search_result == "process-smart-room", do: "back_to_board_search"}
-                return_label="Back to search"
-                restore_canvas_focus={@board_search_result != "process-smart-room"}
-              >
-                <.experiments_view
-                  experiments={@experiments}
-                  selected={@selected_experiment}
-                  link_error={@experiment_link_error}
-                  forms={@experiment_forms}
-                  runs={@runs}
-                  room={@scope.room}
-                />
-              </.tool_panel>
-            <% :run -> %>
-              <.tool_panel
-                id={if @run, do: "wl-run-panel-#{@run.id}", else: "wl-run-panel"}
-                title={RunPresentation.title(@run, @run_view)}
-                run_view={@run && @run_view}
-                menu_open={@sidebar_open}
-                return_path={
-                  if @run && @run_view != :result,
-                    do: RunPresentation.path(@run, :result),
-                    else: experiment_path(@run)
-                }
-                return_label={run_return_label(@run, @run_view)}
-              >
-                <.run_view
-                  run={@run}
-                  view={@run_view}
-                  now={@run_clock}
-                  charts={@charts}
-                  insights={@insights}
-                  investigation={@investigation}
-                  answer={@answer}
-                  disclosure={@disclosure}
-                  session_id={@scope.session_id}
-                  island_revision={@island_revision}
-                />
-                <.investigation_metrics results={@investigation_results} />
-              </.tool_panel>
-            <% :things -> %>
-              <%= cond do %>
-                <% @board_search_open -> %>
-                  <.tool_panel
-                    id="wl-board-search-panel"
-                    title="Search board"
-                    menu_open={@sidebar_open}
-                    restore_canvas_focus={false}
-                    autofocus={false}
-                  >
-                    <.board_search
-                      things={@things}
-                      runs={@runs}
-                      readings={@canvas_readings}
-                      connections={@connection_state}
-                      board={@board}
-                      query={@board_search_query}
-                      error={@board_search_error}
-                      focus_id={@board_search_focus}
-                    />
-                  </.tool_panel>
-                <% @connections_open -> %>
-                  <.tool_panel
-                    id="wl-connections-panel"
-                    title={
-                      if @connection_editing && @connection_draft,
-                        do: Connections.title(@connection_draft["port"]),
-                        else: "Connections"
-                    }
-                    menu_open={@sidebar_open}
-                    back_event={if @connection_editing, do: "connection_list"}
-                    return_label="Back to connections"
-                  >
-                    <.connections_view
-                      room={@scope.room}
-                      model={@connection_state}
-                      things={@things}
-                      readings={@canvas_readings}
-                      observations={@observations}
-                      draft={if @connection_editing, do: @connection_draft}
-                      error={@connection_error}
-                      focus_port={@connection_focus}
-                    />
-                  </.tool_panel>
-                <% true -> %>
-                  <.things_view
-                    registration={@registration}
-                    things={@things}
-                    room={@scope.room}
-                    readings={@canvas_readings}
-                    errors={@property_errors}
-                    selection={@canvas_selection}
-                    observations={@observations}
-                    panel={@thing_panel}
-                    menu_open={@sidebar_open}
-                    search_return={
-                      not is_nil(@board_search_result) && @board_search_result == @canvas_selection
-                    }
-                  />
-              <% end %>
-            <% :metrics -> %>
-              <.tool_panel
-                id="wl-metrics-panel"
-                title={if run_pin?(@board, @selected_pin), do: "Pinned result", else: "Metrics"}
-                menu_open={@sidebar_open}
-                back_event={
-                  if @selected_pin && @selected_pin == @board_search_result, do: "back_to_board_search"
-                }
-                return_label="Back to search"
-                restore_canvas_focus={is_nil(@selected_pin) || @selected_pin != @board_search_result}
-              >
-                <div :if={is_nil(@selected_pin)} class="wl-stack">
-                  <.prompt_composer
-                    title="Ask"
-                    compact
-                    allow_draft
-                    change_event="edit_prompt"
-                    value={@investigation.prompt}
-                    running={@investigation.state == :running}
-                    disabled={@investigation.state != :idle or is_nil(@scope.room)}
-                    reason={metrics_prompt_reason(@investigation, @scope.room)}
-                    disclosure={@disclosure}
-                  />
-                  <.answer_block :if={@answer} answer={@answer} compact />
-                  <.investigation_metrics results={@investigation_results} />
-                </div>
-                <details
-                  :if={is_nil(@selected_pin)}
-                  id="metric-query-builder"
-                  class="wl-disclosure"
-                  phx-mounted={JS.ignore_attributes("open")}
-                  open={
-                    @investigation.state == :disabled or @metric_result != nil or is_nil(@scope.room)
-                  }
-                >
-                  <summary>Build query</summary>
-                  <.metric_composer
-                    room={@scope.room}
-                    draft={@metric_draft}
-                    result={@metric_result}
-                    pin={nil}
-                    selected_pin={nil}
-                  />
-                </details>
-                <.metric_composer
-                  :if={@selected_pin && !run_pin?(@board, @selected_pin)}
-                  room={@scope.room}
-                  draft={@metric_draft}
-                  result={@metric_result}
-                  pin={selected_pin(@board, @selected_pin)}
-                  selected_pin={@selected_pin}
-                />
-                <.run_pin
-                  :if={run_pin?(@board, @selected_pin)}
-                  pin={selected_pin(@board, @selected_pin)}
-                />
-                <details
-                  :if={is_nil(@selected_pin)}
-                  id="wl-session-measurements"
-                  class="wl-disclosure"
-                  phx-mounted={JS.ignore_attributes("open")}
-                >
-                  <summary>Session measurements</summary>
-                  <.metrics_view
-                    metrics={@metrics}
-                    history={@history}
-                    history_range={@history_range}
-                    room={@scope.room}
-                    dashboard_panels={@dashboard_panels}
-                    session_id={@scope.session_id}
-                    query={@session_metric_query}
-                    island_revision={@island_revision}
-                    island_generation={@island_generation}
-                  />
-                </details>
-              </.tool_panel>
-            <% :evidence -> %>
-              <.tool_panel
-                id="wl-evidence-panel"
-                title={if @evidence_selected, do: "Sources", else: "Session report"}
-                menu_open={@sidebar_open}
-                return_path={if @run, do: "/runs/#{@run.id}", else: "/"}
-                return_label="Back to run"
-              >
-                <.evidence_view
-                  snapshot={@snapshot}
-                  room={@scope.room}
-                  answer={@answer}
-                  investigation={@investigation}
-                  disclosure={@disclosure}
-                  subject={@run}
-                  selected={@evidence_selected}
-                />
-                <.investigation_metrics results={@investigation_results} />
-              </.tool_panel>
-            <% _ -> %>
-          <% end %>
-        </div>
-      </.shell>
-    <% else %>
-      <div
-        class="wotex-lab wl-denied"
-        data-wotex-design-system
-        data-wotex-theme="system"
-      >
-        <.error_state
-          title="Session denied"
-          code={@denied || "denied"}
-          message="Open a fresh bounded session to continue."
-        >
-          <:action><a class="wl-button wl-button-primary" href="/session/new">New session</a></:action>
-        </.error_state>
-      </div>
-    <% end %>
-    """
-  end
 
   defp run_return_label(nil, _), do: "Back to experiments"
 
