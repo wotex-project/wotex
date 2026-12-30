@@ -64,6 +64,38 @@ defmodule Wotex.Zigbee.FrameTest do
     end
   end
 
+  test "incomplete frames release a large source buffer before the next read" do
+    frame = %Frame{type: :areq, subsystem: 4, id: 0x81, payload: :binary.copy(<<7>>, 250)}
+    assert {:ok, bytes} = Frame.encode(frame)
+
+    for size <- [1, 4, 5, 65, 144, 254] do
+      <<head::binary-size(^size), rest::binary>> = bytes
+      chunk = :binary.copy(<<0>>, 60_000) <> head
+
+      assert {:ok, [], saved, 60_000} = Frame.feed(<<>>, chunk, 65_536)
+      assert saved == head
+      assert :binary.referenced_byte_size(saved) in [size, size * 8]
+      assert {:ok, [^frame], <<>>, 0} = Frame.feed(saved, rest)
+    end
+  end
+
+  test "overlapping maximum-length candidates reach checksum verification and resynchronize" do
+    pattern = <<0xFE, 250, 0x44, 0x81>>
+    bytes = :binary.copy(pattern, 16_384)
+    <<0xFE, body::binary-size(253), check, _::binary>> = bytes
+    assert check != bytewise(body)
+    expected_tail = :binary.copy(pattern, 63)
+    assert {:ok, [], ^expected_tail, 65_284} = Frame.feed(<<>>, bytes, 65_536)
+
+    # Deliver the remaining three bytes with the correct checksum.
+    <<0xFE, prefix::binary>> = expected_tail
+    checksum = bytewise(prefix <> <<1, 2>>)
+    assert {:ok, [frame], <<>>, 0} = Frame.feed(expected_tail, <<1, 2, checksum>>)
+    assert frame.type == :areq
+    assert frame.id == 0x81
+    assert frame.payload == :binary.copy(pattern, 62) <> <<1, 2>>
+  end
+
   test "every payload length and any single corrupted byte agree with a bytewise checksum" do
     for length <- 0..250 do
       payload = :binary.list_to_bin(for index <- 1..length//1, do: rem(index * 37 + length, 256))

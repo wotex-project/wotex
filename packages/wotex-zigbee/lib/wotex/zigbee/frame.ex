@@ -58,53 +58,48 @@ defmodule Wotex.Zigbee.Frame do
 
   defp parse(<<>>, frames, faults), do: {:ok, Enum.reverse(frames), <<>>, faults}
 
+  defp parse(<<0xFE, length, _::binary>> = bytes, frames, faults)
+       when length > 250 and byte_size(bytes) >= 5,
+       do: reject(bytes, frames, faults)
+
+  defp parse(
+         <<0xFE, length, cmd0, id, payload::binary-size(length), fcs, rest::binary>> = bytes,
+         frames,
+         faults
+       ) do
+    with {:ok, type} <- type_from_bits(cmd0 &&& 0xE0),
+         ^fcs <- checksum(length, cmd0, id, payload) do
+      frame = %__MODULE__{
+        type: type,
+        subsystem: cmd0 &&& 0x1F,
+        id: id,
+        payload: :binary.copy(payload)
+      }
+
+      parse(rest, [frame | frames], faults)
+    else
+      _ -> reject(bytes, frames, faults)
+    end
+  end
+
+  # Neither queued payloads nor the unfinished frame should retain the
+  # receive buffer. At most 254 bytes can still belong to an incomplete frame.
+  defp parse(<<0xFE, _::binary>> = bytes, frames, faults),
+    do: {:ok, Enum.reverse(frames), :binary.copy(bytes), faults}
+
   defp parse(bytes, frames, faults) do
     case :binary.match(bytes, <<0xFE>>) do
       :nomatch ->
         {:ok, Enum.reverse(frames), <<>>, faults + byte_size(bytes)}
 
-      {offset, 1} when offset > 0 ->
+      {offset, 1} ->
         <<_::binary-size(^offset), rest::binary>> = bytes
         parse(rest, frames, faults + offset)
-
-      {0, 1} ->
-        parse_frame(bytes, frames, faults)
     end
   end
 
-  defp parse_frame(bytes, frames, faults) when byte_size(bytes) < 5,
-    do: {:ok, Enum.reverse(frames), bytes, faults}
-
-  defp parse_frame(<<0xFE, length, cmd0, id, tail::binary>> = bytes, frames, faults) do
-    cond do
-      length > 250 ->
-        <<_, rest::binary>> = bytes
-        parse(rest, frames, faults + 1)
-
-      byte_size(tail) < length + 1 ->
-        {:ok, Enum.reverse(frames), bytes, faults}
-
-      true ->
-        <<payload::binary-size(^length), fcs, rest::binary>> = tail
-
-        with {:ok, type} <- type_from_bits(cmd0 &&& 0xE0),
-             ^fcs <- checksum(length, cmd0, id, payload) do
-          # A queued payload must not keep the whole receive buffer alive.
-          frame = %__MODULE__{
-            type: type,
-            subsystem: cmd0 &&& 0x1F,
-            id: id,
-            payload: :binary.copy(payload)
-          }
-
-          parse(rest, [frame | frames], faults)
-        else
-          _ ->
-            <<_, after_sof::binary>> = bytes
-            parse(after_sof, frames, faults + 1)
-        end
-    end
-  end
+  # An invalid candidate may contain the next start marker.
+  defp reject(<<_, rest::binary>>, frames, faults), do: parse(rest, frames, faults + 1)
 
   defp checksum(length, cmd0, id, payload),
     do: bxor(fold(payload, 0), bxor(length, bxor(cmd0, id)))
