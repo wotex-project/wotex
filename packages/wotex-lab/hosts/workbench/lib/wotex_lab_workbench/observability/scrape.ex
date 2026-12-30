@@ -17,7 +17,7 @@ defmodule WotexLabWorkbench.Observability.Scrape do
 
   alias Wotex.Lab.{Error, Options}
   alias Wotex.Lab.Metrics.Exposition
-  alias WotexLabWorkbench.Observability.{OperatorListener, OperatorTransport}
+  alias WotexLabWorkbench.Observability.{ExternalCollector, OperatorListener, OperatorTransport}
 
   @promex WotexLabWorkbench.Observability.PromEx
   @token ~r/\A[A-Za-z0-9_-]{43,128}\z/
@@ -51,17 +51,30 @@ defmodule WotexLabWorkbench.Observability.Scrape do
   end
 
   @doc false
-  @spec child_spec(keyword()) :: Supervisor.child_spec()
+  @spec child_spec(keyword() | {:external, keyword()}) :: Supervisor.child_spec()
   def child_spec(opts),
     do: %{id: __MODULE__, start: {__MODULE__, :start_link, [opts]}, type: :supervisor}
 
   @doc "Starts the bounded listener for its transport; port 0 explicitly requests an ephemeral port."
-  @spec start_link(keyword()) :: Supervisor.on_start() | {:error, Error.t()}
+  @spec start_link(keyword() | {:external, keyword()}) ::
+          Supervisor.on_start() | {:error, Error.t()}
+  def start_link({:external, opts}) do
+    with :ok <- ExternalCollector.validate([true], true, opts, false) do
+      OperatorListener.start_link(
+        __MODULE__,
+        Keyword.update!(opts, :token_digest, &{:external, &1})
+      )
+    end
+  end
+
   def start_link(opts) do
     with :ok <- validate(opts), do: OperatorListener.start_link(__MODULE__, opts)
   end
 
   @impl Plug
+  def init({{:external, digest}, :local}) when is_binary(digest) and byte_size(digest) == 32,
+    do: {:external, digest}
+
   def init(digest) when is_binary(digest) and byte_size(digest) == 32, do: {digest, :local}
 
   def init({digest, transport} = config) when is_binary(digest) and byte_size(digest) == 32 do
@@ -74,7 +87,10 @@ defmodule WotexLabWorkbench.Observability.Scrape do
   def init(_), do: raise(ArgumentError, "invalid scrape credential digest")
 
   @impl Plug
-  def call(conn, {digest, transport}) do
+  def call(conn, {:external, digest}), do: respond(conn, digest, :local, true)
+  def call(conn, {digest, transport}), do: respond(conn, digest, transport, false)
+
+  defp respond(conn, digest, transport, external?) do
     conn =
       conn
       |> put_resp_header("cache-control", "no-store")
@@ -102,7 +118,7 @@ defmodule WotexLabWorkbench.Observability.Scrape do
         reply(conn, 400, "Bad Request\n")
 
       true ->
-        scrape(conn)
+        scrape(conn, external?)
     end
   end
 
@@ -123,8 +139,8 @@ defmodule WotexLabWorkbench.Observability.Scrape do
     end
   end
 
-  defp scrape(conn) do
-    case metrics() do
+  defp scrape(conn, external?) do
+    case metrics(external?) do
       text when is_binary(text) and byte_size(text) <= 1_048_576 ->
         conn
         |> put_resp_header("content-type", Exposition.content_type())
@@ -136,7 +152,13 @@ defmodule WotexLabWorkbench.Observability.Scrape do
     end
   end
 
-  defp metrics do
+  defp metrics(true) do
+    with text when is_binary(text) <- metrics(false),
+         {:ok, filtered} <- ExternalCollector.filter(text),
+         do: filtered
+  end
+
+  defp metrics(false) do
     PromEx.get_metrics(@promex)
   catch
     :exit, _ -> :prom_ex_down

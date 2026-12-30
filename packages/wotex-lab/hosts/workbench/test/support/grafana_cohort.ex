@@ -23,12 +23,17 @@ defmodule WotexLabWorkbench.Test.GrafanaCohort do
           write_url: String.t(),
           grafana: String.t(),
           grafana_url: String.t(),
+          credentials: nil | map(),
           password: String.t()
         }
 
   @doc false
   @spec start() :: t()
-  def start do
+  def start, do: start(nil)
+
+  @doc "Uses a private GreptimeDB user file for the external collector cohort."
+  @spec start(nil | map()) :: t()
+  def start(credentials) do
     suffix = Base.encode16(:crypto.strong_rand_bytes(6), case: :lower)
     network = "wotex-lab-grafana-" <> suffix
     greptime = "wotex-lab-greptime-" <> suffix
@@ -38,17 +43,26 @@ defmodule WotexLabWorkbench.Test.GrafanaCohort do
     ExUnit.Callbacks.on_exit(fn -> halt([grafana, greptime], network) end)
     docker!(["network", "create", "--label", "wotex-lab-lane=grafana", network])
 
+    {mount, auth} =
+      if credentials do
+        {["--mount", "type=bind,src=#{credentials.users},dst=/users,readonly"],
+         ["--user-provider", "static_user_provider:file:/users"]}
+      else
+        {[], []}
+      end
+
     docker!(
       container_args(greptime, network, "4000") ++
-        [@greptime, "standalone", "start", "--http-addr", "0.0.0.0:4000"]
+        mount ++ [@greptime, "standalone", "start", "--http-addr", "0.0.0.0:4000"] ++ auth
     )
 
     docker!(
       Enum.concat([
         container_args(grafana, network, "3000"),
-        Enum.flat_map(grafana_environment(password), &["--env", &1]),
+        Enum.flat_map(grafana_environment(), &["--env", &1]),
         [@grafana]
-      ])
+      ]),
+      [{"GF_SECURITY_ADMIN_PASSWORD", password}]
     )
 
     greptime_url = "http://127.0.0.1:#{mapped_port(greptime, "4000", 100)}"
@@ -63,7 +77,8 @@ defmodule WotexLabWorkbench.Test.GrafanaCohort do
       write_url: greptime_url <> "/v1/prometheus/write",
       grafana: grafana,
       grafana_url: grafana_url,
-      password: password
+      password: password,
+      credentials: credentials
     }
   end
 
@@ -72,6 +87,12 @@ defmodule WotexLabWorkbench.Test.GrafanaCohort do
   def halt(containers, network) do
     _ = docker(["rm", "--force", "--volumes" | containers])
     _ = docker(["network", "rm", network])
+
+    for name <- containers do
+      "" = docker!(["ps", "--all", "--quiet", "--filter", "name=^/#{name}$"])
+    end
+
+    "" = docker!(["network", "ls", "--quiet", "--filter", "name=^#{network}$"])
     :ok
   end
 
@@ -87,16 +108,28 @@ defmodule WotexLabWorkbench.Test.GrafanaCohort do
   def create_datasource(cohort) do
     %{status: 200, body: %{"datasource" => %{"uid" => uid}}} =
       grafana(cohort, :post, "/api/datasources",
-        json: %{
-          name: "GreptimeDB Prometheus API",
-          type: "prometheus",
-          access: "proxy",
-          url: "http://#{cohort.greptime}:4000/v1/prometheus",
-          jsonData: %{httpMethod: "POST", timeInterval: "1s"}
-        }
+        json:
+          %{
+            name: "GreptimeDB Prometheus API",
+            type: "prometheus",
+            access: "proxy",
+            url: "http://#{cohort.greptime}:4000/v1/prometheus",
+            jsonData: %{httpMethod: "POST", timeInterval: "1s"}
+          }
+          |> Map.merge(datasource_auth(cohort))
       )
 
     uid
+  end
+
+  defp datasource_auth(%{credentials: nil}), do: %{}
+
+  defp datasource_auth(%{credentials: credentials}) do
+    %{
+      basicAuth: true,
+      basicAuthUser: "reader",
+      secureJsonData: %{basicAuthPassword: credentials.reader}
+    }
   end
 
   @doc "Creates one folder so dashboards with the same title can coexist."
@@ -154,6 +187,32 @@ defmodule WotexLabWorkbench.Test.GrafanaCohort do
     )
   end
 
+  @doc "Creates a disposable viewer with no import or administration rights."
+  @spec viewer(t()) :: String.t()
+  def viewer(cohort) do
+    password = Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
+
+    %{status: 200, body: %{"id" => id}} =
+      grafana(cohort, :post, "/api/admin/users",
+        json: %{
+          name: "Lab Viewer",
+          email: "viewer@example.invalid",
+          login: "viewer",
+          password: password
+        }
+      )
+
+    %{status: 200} = grafana(cohort, :patch, "/api/org/users/#{id}", json: %{role: "Viewer"})
+    password
+  end
+
+  @doc "Stops the owned receiver while leaving Grafana available."
+  @spec stop_receiver(t()) :: :ok
+  def stop_receiver(cohort) do
+    docker!(["stop", "--time", "2", cohort.greptime])
+    :ok
+  end
+
   defp grafana(cohort, method, path, options \\ []) do
     Req.request!(
       [
@@ -166,9 +225,9 @@ defmodule WotexLabWorkbench.Test.GrafanaCohort do
     )
   end
 
-  defp grafana_environment(password) do
+  defp grafana_environment do
     [
-      "GF_SECURITY_ADMIN_PASSWORD=" <> password,
+      "GF_SECURITY_ADMIN_PASSWORD",
       "GF_AUTH_ANONYMOUS_ENABLED=false",
       "GF_USERS_ALLOW_SIGN_UP=false",
       "GF_ANALYTICS_REPORTING_ENABLED=false",
@@ -205,11 +264,11 @@ defmodule WotexLabWorkbench.Test.GrafanaCohort do
     ]
   end
 
-  defp docker(args),
-    do: System.cmd("docker", args, env: ChildEnvironment.scrubbed(), stderr_to_stdout: true)
+  defp docker(args, env \\ []),
+    do: System.cmd("docker", args, env: ChildEnvironment.scrubbed() ++ env, stderr_to_stdout: true)
 
-  defp docker!(args) do
-    case docker(args) do
+  defp docker!(args, env \\ []) do
+    case docker(args, env) do
       {output, 0} -> output
       {output, status} -> raise "docker #{hd(args)} failed (#{status}): #{output}"
     end

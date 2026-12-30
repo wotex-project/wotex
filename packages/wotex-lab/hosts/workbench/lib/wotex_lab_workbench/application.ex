@@ -13,6 +13,7 @@ defmodule WotexLabWorkbench.Application do
   | `promex_enabled` | Collects metrics | |
   | `metrics_history_enabled` | Keeps them in memory | `promex_enabled` |
   | `metrics_durable` | Sends them to GreptimeDB | `promex_enabled` |
+  | `external_collector` | Restricts scraping to a local collector and disables direct writes | `promex_enabled` and local `metrics_scrape` |
   | `metrics_scrape` | A port for Prometheus | `promex_enabled` |
   | `metrics_durable_query` | Reads from GreptimeDB | `promex_enabled` |
   | `metrics_query` | A port for queries | The history or `metrics_durable_query`, and its own token |
@@ -83,7 +84,14 @@ defmodule WotexLabWorkbench.Application do
     durable_query = Keyword.fetch!(env, :metrics_durable_query)
     hosted = Keyword.fetch!(env, :metrics_hosted)
 
-    with :ok <- observability_requirements(promex?, history?, scrape, durable, beamlens?),
+    with :ok <-
+           WotexLabWorkbench.Observability.ExternalCollector.validate(
+             Keyword.get_values(env, :external_collector),
+             promex?,
+             scrape,
+             durable
+           ),
+         :ok <- observability_requirements(promex?, history?, scrape, durable, beamlens?),
          :ok <- durable_query_requirements(promex?, durable_query),
          :ok <- query_requirements(history? or durable_query != false, scrape, query),
          :ok <- hosted_requirements(durable_query, hosted),
@@ -101,6 +109,7 @@ defmodule WotexLabWorkbench.Application do
          {WotexLabWorkbench.Observability.Supervisor,
           history: history,
           scrape: scrape,
+          external_collector: Keyword.get(env, :external_collector, false),
           durable: durable,
           durable_query: Keyword.fetch!(env, :metrics_durable_query),
           beamlens: beamlens,

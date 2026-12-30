@@ -1,5 +1,14 @@
 import Config
 
+external_collector =
+  case System.get_env("WOTEX_LAB_EXTERNAL_COLLECTOR", "0") do
+    "0" -> false
+    "1" -> true
+    _ -> raise "WOTEX_LAB_EXTERNAL_COLLECTOR must be 0 or 1"
+  end
+
+config :wotex_lab_workbench, external_collector: external_collector
+
 config :wotex_lab_workbench, promex_enabled: System.get_env("WOTEX_LAB_PROMEX") == "1"
 
 config :wotex_lab_workbench,

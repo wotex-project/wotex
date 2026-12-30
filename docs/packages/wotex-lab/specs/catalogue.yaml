@@ -838,18 +838,24 @@ specifications:
     required_cases: ["WLB13-T1", "WLB13-T2", "WLB13-T3", "WLB13-T4", "WLB13-T5"]
     compatibility_classification: "Optional host profile. Existing room profiles and approval requirements remain unchanged."
   - id: "WLB.14"
-    version: "0.1.0"
+    version: "0.2.0"
     path: "docs/specs/WLB.14-external-collector.md"
-    implementation_status: "planned"
-    evidence_status: missing
-    adoption_status: no_reference
+    implementation_status: implemented
+    evidence_status: partial
+    adoption_status: reference_available
     standards:
       - name: "Lab external collection"
-        revision: "Prometheus remote write 1.0, Prometheus 3.5.0, Grafana 13.2.2, GreptimeDB 1.1.4"
-        claim: "Planned local external collector and Chromium dashboard verification."
+        revision: "Prometheus remote write 1.0, Prometheus 3.13.7, Grafana 13.2.2, GreptimeDB 1.1.4"
+        claim: "Local external collector and Chromium dashboard verification."
     requires: ["WLB.10", "WLB.11"]
     completion_items: ["WLB-C12", "WLB-C13"]
-    implementation_modules: []
-    executable_evidence: []
+    implementation_modules:
+      - "WotexLabWorkbench.Observability.ExternalCollector"
+      - "WotexLabWorkbench.Observability.Scrape"
+      - "WotexLabWorkbench.Observability.Supervisor"
+    executable_evidence:
+      - "hosts/workbench/test/wotex_lab_workbench/metrics_scrape_test.exs"
+      - "hosts/workbench/test/wotex_lab_workbench/metric_panels_test.exs"
+      - "hosts/workbench/test/e2e/external_collector_test.exs"
     required_cases: ["WLB14-T1", "WLB14-T2", "WLB14-T3", "WLB14-T4", "WLB14-T5"]
     compatibility_classification: "Explicit operator configuration. No new default listener, writer, browser or deployment prerequisite."

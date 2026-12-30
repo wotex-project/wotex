@@ -24,6 +24,7 @@ defmodule WotexLabWorkbench.Observability.Supervisor do
   alias WotexLabWorkbench.Observability.{
     Durable,
     DurableReader,
+    ExternalCollector,
     HostedAccess,
     HostedListener,
     Inspection,
@@ -41,12 +42,20 @@ defmodule WotexLabWorkbench.Observability.Supervisor do
            Options.validate(opts, [
              :history,
              :scrape,
+             :external_collector,
              :durable,
              :durable_query,
              :beamlens,
              :query,
              :hosted
            ]),
+         :ok <-
+           ExternalCollector.validate(
+             Keyword.get_values(opts, :external_collector),
+             true,
+             Keyword.get(opts, :scrape, false),
+             Keyword.get(opts, :durable, false)
+           ),
          :ok <- history_options(Keyword.get(opts, :history, false)),
          :ok <- scrape_options(Keyword.get(opts, :scrape, false)),
          :ok <- durable_options(Keyword.get(opts, :durable, false)),
@@ -81,7 +90,10 @@ defmodule WotexLabWorkbench.Observability.Supervisor do
         history_children(history, durable) ++
         inspection_children(history, Keyword.get(opts, :durable_query, false)) ++
         durable_children(durable, history) ++
-        scrape_children(Keyword.get(opts, :scrape, false)) ++
+        scrape_children(
+          Keyword.get(opts, :scrape, false),
+          Keyword.get(opts, :external_collector, false)
+        ) ++
         query_children(Keyword.get(opts, :query, false)) ++
         hosted_children(
           Keyword.get(opts, :hosted, false),
@@ -199,8 +211,9 @@ defmodule WotexLabWorkbench.Observability.Supervisor do
     ]
   end
 
-  defp scrape_children(false), do: []
-  defp scrape_children(opts), do: [{Scrape, opts}]
+  defp scrape_children(false, _), do: []
+  defp scrape_children(opts, true), do: [{Scrape, {:external, opts}}]
+  defp scrape_children(opts, false), do: [{Scrape, opts}]
 
   defp beamlens_children(false), do: []
 

@@ -8,7 +8,7 @@ defmodule WotexLabWorkbench.MetricsScrapeTest do
 
   alias Wotex.Lab.Error
   alias Wotex.Lab.Metrics.Exposition
-  alias WotexLabWorkbench.Observability.Scrape
+  alias WotexLabWorkbench.Observability.{ExternalCollector, Scrape}
 
   @host WotexLabWorkbench.Observability.Supervisor
   @promex WotexLabWorkbench.Observability.PromEx
@@ -174,6 +174,58 @@ defmodule WotexLabWorkbench.MetricsScrapeTest do
     end
 
     assert {:error, %Error{}} = @host.start_link(scrape: [])
+  end
+
+  test "an external collector has one local writer path and rejects ambiguous configuration" do
+    local = [port: 0, token_digest: @digest]
+    assert :ok = ExternalCollector.validate([], false, false, false)
+    assert :ok = ExternalCollector.validate([false], true, false, [])
+    assert :ok = ExternalCollector.validate([true], true, local, false)
+
+    for {values, promex, scrape, durable} <- [
+          {[true, false], true, local, false},
+          {["true"], true, local, false},
+          {[true], false, local, false},
+          {[true], true, false, false},
+          {[true], true, local, []},
+          {[true], true, Keyword.put(local, :transport, %{profile: :remote}), false}
+        ] do
+      assert {:error, %Error{code: :invalid_external_collector}} =
+               ExternalCollector.validate(values, promex, scrape, durable)
+    end
+
+    assert {:error, %Error{}} =
+             @host.start_link(external_collector: true, external_collector: true, scrape: local)
+
+    assert {:error, %Error{}} =
+             @host.start_link(external_collector: true, scrape: local, durable: [])
+
+    refute Process.whereis(Scrape)
+
+    start_supervised!({@host, scrape: local, external_collector: true})
+    emit()
+    {:ok, {{127, 0, 0, 1}, port}} = ThousandIsland.listener_info(Scrape)
+    url = "http://127.0.0.1:#{port}/metrics"
+    assert Req.get!(url, headers: [{"cookie", "session=ignored"}], retry: false).status == 401
+    assert Req.get!(url <> "/other", headers: @auth, retry: false).status == 404
+    response = Req.get!(url, headers: @auth, retry: false, decode_body: false)
+    assert response.status == 200
+    assert {:ok, %{series: [_ | _]}} = Exposition.parse(response.body)
+    refute response.body =~ "secret-scope"
+  end
+
+  test "external scraping rejects unknown dimensions, conflicting labels and unbounded values" do
+    for extra <- [~s(job="other",), ~s(instance="http",), ~s(thing="x",), ~s(profile="x",)] do
+      text =
+        ~s(# TYPE wotex_lab_nx_batch_rows gauge\nwotex_lab_nx_batch_rows{#{extra}profile="test"} 2\n)
+
+      assert {:error, _} = ExternalCollector.filter(text)
+    end
+
+    assert {:error, _} =
+             ExternalCollector.filter(
+               ~s(# TYPE wotex_lab_nx_batch_rows gauge\nwotex_lab_nx_batch_rows{profile="private"} 1\n)
+             )
   end
 
   defp request(opts \\ []) do

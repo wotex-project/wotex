@@ -47,11 +47,45 @@ alone do not establish protocol interoperability. Record each demonstrated
 boundary separately. Sensor dynamics and fault schedules use explicit inputs;
 frontend code contains no fabricated device state.
 
+## External collection in Chromium
+
+Prepare the [simulator environment](../labs/simulators.md) and Workbench
+assets, including Playwright 1.66.1 with Chromium. Preload the exact
+GreptimeDB and Grafana digests in
+[the cohort helper](../../../../packages/wotex-lab/hosts/workbench/test/support/grafana_cohort.ex).
+Use the [Prometheus 3.13.7 release](https://github.com/prometheus/prometheus/releases/tag/v3.13.7)
+for Darwin arm64 or Linux amd64. Verify the archive against the upstream
+checksum. Set `WOTEX_LAB_PROMETHEUS` to the absolute path of the extracted
+executable. The runner verifies the binary against
+[the fixture pins](../../../../packages/wotex-lab/hosts/workbench/test/support/external_collector/expected.json).
+The Docker engine must support a read-only mount of the disposable
+credentials file and published loopback ports.
+
+```sh
+WOTEX_LAB_PROMETHEUS="${WOTEX_LAB_PROMETHEUS:?set the pinned binary path}" \
+  WOTEX_LAB_E2E=1 WOTEX_LAB_GRAFANA=1 WOTEX_LAB_SIMULATORS=1 MIX_ENV=test \
+  mix pkg wotex-lab cmd --cd hosts/workbench mix test \
+  test/e2e/external_collector_test.exs \
+  test/wotex_lab_workbench/metrics_scrape_test.exs \
+  test/wotex_lab_workbench/metric_panels_test.exs
+```
+
+Verify both browser cases ran. The first uses three captures and two
+thermal runs. The harness selects a table legend with a last-value column
+during import to expose readings to the browser. Queries, titles, units,
+panel ids and label sets must agree with the source. Check empty data,
+denied access, a scrape gap, recovery and receiver failure separately.
+The second case terminates the collector owner during startup, starts a
+new collector and stops it during a mixed-room read. Inspect teardown for
+surviving processes, ports, containers, networks or temporary state.
+Record the commit, package, platform, pins, redacted observations, test
+results and cleanup. Keep all credentials and database contents private.
+
 ## Frontend source qualification
 
 CI uses Chromium. The three-engine comparison below is a separate manual
 exercise when cross-browser evidence is wanted. It is not a deployment
-prerequisite. Use Chromium alone for the planned
+prerequisite. Use Chromium alone for the
 [multi-protocol room](../specs/WLB.13-multi-protocol-room.md) and
 [external collector](../specs/WLB.14-external-collector.md) checks.
 

@@ -1,7 +1,8 @@
 defmodule Wotex.Lab.SSESessionTest do
   @moduledoc false
 
-  use ExUnit.Case, async: true
+  # Keep the short handshakes separate from concurrent HTTP pool and listener tests.
+  use ExUnit.Case, async: false
 
   alias Wotex.Binding.HTTP.{Request, Response}
   alias Wotex.Lab.Adapters.HTTP.ReqClient
@@ -91,15 +92,31 @@ defmodule Wotex.Lab.SSESessionTest do
   defp serve(answer) do
     {:ok, listener} = :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}])
     {:ok, port} = :inet.port(listener)
-    {:ok, server} = Task.start(fn -> await_command(accept(listener, answer)) end)
+
+    {:ok, server} =
+      Task.start(fn ->
+        receive do
+          :ready -> await_command(accept(listener, answer))
+        end
+      end)
+
+    on_exit(fn ->
+      ref = Process.monitor(server)
+      send(server, :close)
+      assert_receive {:DOWN, ^ref, :process, ^server, _}, 3_000
+    end)
+
     :ok = :gen_tcp.controlling_process(listener, server)
+    send(server, :ready)
     {"http://127.0.0.1:#{port}/events", server}
   end
 
   # A client with a short deadline can give up before it connects or sends its
   # request. Then no connection is left open either.
   defp accept(listener, answer) do
-    case :gen_tcp.accept(listener, 1_000) do
+    timeout = if is_nil(answer), do: 1_000, else: 2_500
+
+    case :gen_tcp.accept(listener, timeout) do
       {:ok, socket} -> answer(socket, answer)
       {:error, :timeout} when answer == nil -> nil
     end
@@ -119,7 +136,7 @@ defmodule Wotex.Lab.SSESessionTest do
   defp await_command(socket) do
     receive do
       :close ->
-        :gen_tcp.close(socket)
+        if socket, do: :gen_tcp.close(socket)
 
       {:report_close, test} ->
         if socket, do: {:error, :closed} = :gen_tcp.recv(socket, 0, 1_500)

@@ -108,6 +108,33 @@ It listens on `127.0.0.1` only. Do not forward this port or put a proxy in front
 [another computer](#use-the-ports-from-another-computer) instead. Each request needs a new
 connection. There can be eight at once.
 
+### Run an external collector
+
+Enable `WOTEX_LAB_PROMEX=1`, set the port and token above, then set
+`WOTEX_LAB_EXTERNAL_COLLECTOR=1`. Leave `WOTEX_LAB_GREPTIME_URL` unset.
+The Workbench refuses a second writer or remote scrape transport. It
+serves only Lab catalogue series with approved dimensions on this port.
+The operator starts and stops Prometheus separately.
+
+Copy the [collector configuration](../../../packages/wotex-lab/hosts/workbench/test/support/external_collector/prometheus.yml)
+to a private directory on the same host. Set the two loopback ports for
+the Workbench and GreptimeDB. Place the scrape token in `scrape.token`
+and a separate GreptimeDB writer password in `writer.token`. Keep both
+files readable only by the collector. Start Prometheus 3.13.7 in this
+directory with a disposable log, a 1 GiB memory cap and a 1 GiB disk cap.
+
+```sh
+prometheus --agent --config.file=prometheus.yml --web.listen-address=127.0.0.1:19091 \
+  --storage.agent.path=wal --storage.agent.retention.max-time=15m \
+  --storage.remote.flush-deadline=1s
+```
+
+Check the target at `/api/v1/targets` and compare receiver timestamps
+with a known workload. Write confirmation alone leaves ingestion uncertain.
+For shutdown, stop Prometheus before the receiver. Remove the disposable
+files when the run ends. [Run the browser checks](plans/qualification.md#external-collection-in-chromium)
+to verify the exported dashboards with an independent viewer.
+
 ### Let a program query the metrics
 
 Set `WOTEX_LAB_METRICS_QUERY_PORT` and `WOTEX_LAB_METRICS_QUERY_TOKEN`, and turn on the history in

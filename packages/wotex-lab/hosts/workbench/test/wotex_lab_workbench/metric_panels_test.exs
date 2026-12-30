@@ -6,6 +6,54 @@ defmodule WotexLabWorkbench.MetricPanelsTest do
   alias Wotex.Lab.Error
   alias Wotex.Lab.Metrics.Catalogue
   alias WotexLabWorkbench.Observability.{Definitions, Panels}
+  alias WotexLabWorkbench.Test.{Collector, CollectorDashboard}
+
+  test "the external write allowlist covers precisely the catalogue and histogram components" do
+    names =
+      Enum.flat_map(Panels.all(), fn
+        %{name: name, type: :histogram} ->
+          for suffix <- ~w(bucket count sum), do: name <> "_" <> suffix
+
+        %{name: name} ->
+          [name]
+      end)
+
+    expected = Collector.expected()
+    assert Enum.sort(names) == expected["names"]
+    template = File.read!("test/support/external_collector/prometheus.yml")
+
+    assert template =~
+             "regex: '#{expected["job"]};#{expected["instance"]};(#{Enum.join(expected["names"], "|")})'"
+
+    assert Jason.decode!(File.read!("package.json"))["devDependencies"]["playwright"] ==
+             expected["playwright"]
+  end
+
+  test "the import comparison rejects query, unit and datasource drift independently" do
+    {:ok, template} = Panels.dashboard(["nx_batch_rows"])
+    exported = Jason.decode!(Jason.encode!(template))
+    source = "local-receiver"
+
+    stored =
+      template
+      |> Jason.encode!()
+      |> String.replace("${DS_PROMETHEUS}", source)
+      |> Jason.decode!()
+
+    assert CollectorDashboard.matches?(exported, stored, source)
+
+    for path <- [
+          ["targets", Access.at(0), "expr"],
+          ["targets", Access.at(0), "datasource", "uid"],
+          ["datasource", "uid"],
+          ["fieldConfig", "defaults", "unit"],
+          ["title"],
+          ["id"]
+        ] do
+      mutated = put_in(stored, ["panels", Access.at(0) | path], "changed")
+      refute CollectorDashboard.matches?(exported, mutated, source)
+    end
+  end
 
   test "every definition, descriptor and dashboard query comes from the same catalogue" do
     assert length(Panels.all()) == length(Catalogue.metrics())

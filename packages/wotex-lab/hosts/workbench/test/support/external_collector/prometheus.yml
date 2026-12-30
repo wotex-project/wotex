@@ -1,0 +1,40 @@
+global:
+  scrape_interval: 5s
+  scrape_timeout: 2s
+scrape_configs:
+  - job_name: wotex-lab
+    scrape_protocols: [PrometheusText0.0.4]
+    metrics_path: /metrics
+    honor_timestamps: false
+    honor_labels: false
+    follow_redirects: false
+    proxy_from_environment: false
+    body_size_limit: 1MB
+    authorization:
+      type: Bearer
+      credentials_file: scrape.token
+    static_configs:
+      - targets: ["127.0.0.1:19090"]
+        labels:
+          instance: workbench
+remote_write:
+  - url: "http://127.0.0.1:14000/v1/prometheus/write"
+    protobuf_message: prometheus.WriteRequest
+    remote_timeout: 5s
+    proxy_from_environment: false
+    follow_redirects: false
+    basic_auth:
+      username: writer
+      password_file: writer.token
+    queue_config:
+      min_shards: 1
+      max_shards: 1
+      capacity: 2000
+      max_samples_per_send: 500
+      min_backoff: 100ms
+      max_backoff: 5s
+    write_relabel_configs:
+      - source_labels: [job, instance, __name__]
+        separator: ";"
+        regex: 'wotex-lab;workbench;(wotex_lab_conformance_duration_seconds_bucket|wotex_lab_conformance_duration_seconds_count|wotex_lab_conformance_duration_seconds_sum|wotex_lab_conformance_outcomes_total|wotex_lab_conformance_reasons_total|wotex_lab_continuum_bytes_total|wotex_lab_continuum_codec_duration_seconds_bucket|wotex_lab_continuum_codec_duration_seconds_count|wotex_lab_continuum_codec_duration_seconds_sum|wotex_lab_continuum_codec_total|wotex_lab_continuum_deliveries_total|wotex_lab_directory_conflicts_total|wotex_lab_directory_duration_seconds_bucket|wotex_lab_directory_duration_seconds_count|wotex_lab_directory_duration_seconds_sum|wotex_lab_directory_operations_total|wotex_lab_exporter_backlog|wotex_lab_exporter_bytes_total|wotex_lab_exporter_dropped_snapshots_total|wotex_lab_exporter_export_duration_seconds_bucket|wotex_lab_exporter_export_duration_seconds_count|wotex_lab_exporter_export_duration_seconds_sum|wotex_lab_exporter_exports_total|wotex_lab_formal_verification_budget_ratio|wotex_lab_formal_verification_duration_seconds_bucket|wotex_lab_formal_verification_duration_seconds_count|wotex_lab_formal_verification_duration_seconds_sum|wotex_lab_formal_verification_total|wotex_lab_investigation_context_bytes_bucket|wotex_lab_investigation_context_bytes_count|wotex_lab_investigation_context_bytes_sum|wotex_lab_investigation_duration_seconds_bucket|wotex_lab_investigation_duration_seconds_count|wotex_lab_investigation_duration_seconds_sum|wotex_lab_investigation_tool_calls_bucket|wotex_lab_investigation_tool_calls_count|wotex_lab_investigation_tool_calls_sum|wotex_lab_investigation_total|wotex_lab_nx_batch_fill_ratio|wotex_lab_nx_batch_rows|wotex_lab_nx_batch_width|wotex_lab_nx_duration_seconds_bucket|wotex_lab_nx_duration_seconds_count|wotex_lab_nx_duration_seconds_sum|wotex_lab_nx_mask_observed_ratio|wotex_lab_nx_operations_total|wotex_lab_nx_quality_mean_ratio|wotex_lab_nx_queue_depth|wotex_lab_nx_rows_total|wotex_lab_policy_dispatches_total|wotex_lab_query_duration_seconds_bucket|wotex_lab_query_duration_seconds_count|wotex_lab_query_duration_seconds_sum|wotex_lab_query_points_bucket|wotex_lab_query_points_count|wotex_lab_query_points_sum|wotex_lab_query_total|wotex_lab_scenario_cleanup_total|wotex_lab_scenario_duration_seconds_bucket|wotex_lab_scenario_duration_seconds_count|wotex_lab_scenario_duration_seconds_sum|wotex_lab_scenario_operations_total|wotex_lab_transport_bytes_total|wotex_lab_transport_request_duration_seconds_bucket|wotex_lab_transport_request_duration_seconds_count|wotex_lab_transport_request_duration_seconds_sum|wotex_lab_transport_requests_total|wotex_lab_transport_subscription_drops_total|wotex_lab_transport_subscriptions_total)'
+        action: keep

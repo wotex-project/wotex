@@ -6,6 +6,7 @@ Code.require_file("../../../test/support/mqtt_broker.ex", __DIR__)
 
 Code.require_file("support/mixed_room/peers.exs", __DIR__)
 
+collector = if System.get_env("WOTEX_LAB_PROMETHEUS"), do: [], else: [external_collector: true]
 grafana = if System.get_env("WOTEX_LAB_GRAFANA") == "1", do: [], else: [grafana: true]
 greptime = if System.get_env("WOTEX_LAB_GREPTIME") == "1", do: [], else: [greptime: true]
 e2e = if System.get_env("WOTEX_LAB_E2E") == "1", do: [], else: [e2e: true]
@@ -20,7 +21,8 @@ ExUnit.start(
     {:workbench_archive, true},
     {:documentation_batch, true},
     {:documentation_coverage, true},
-    {:documentation_publication, true} | grafana ++ greptime ++ e2e ++ simulators ++ documentation
+    {:documentation_publication, true}
+    | collector ++ grafana ++ greptime ++ e2e ++ simulators ++ documentation
   ]
 )
 

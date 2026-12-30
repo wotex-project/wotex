@@ -1,10 +1,12 @@
 # WLB.14: External collection and Grafana browser verification
 
-Specification version: 0.1.0. Updated: 2026-12-30. Status: planned.
+Specification version: 0.2.0. Updated: 2026-12-30. Status: implemented.
 [WLB.10](WLB.10-metrics-storage-and-ai-inspection.md) supplies the
 protected scrape endpoint, direct bridge, dashboard definitions and
 server-side import checks. The external collector and rendered Grafana
-checks below have no execution evidence.
+checks run separately. See [operator setup](../workbench-operations.md#run-an-external-collector)
+and [qualification](../plans/qualification.md#external-collection-in-chromium).
+Results cover only the selected host, software and fixtures.
 
 ## Scope and ownership
 
@@ -116,10 +118,10 @@ They add no default CI or release gate.
 
 ## Sources and decisions
 
-Use [Prometheus 3.5.0 configuration](https://github.com/prometheus/prometheus/blob/v3.5.0/docs/configuration/configuration.md)
-as the initial fixture contract and [remote write 1.0](https://prometheus.io/docs/specs/prw/remote_write_spec/)
-for transport. Check compatibility and advisories before locking the
-fixture. Reuse the WLB.10 Grafana 13.2.2, GreptimeDB 1.1.4 and PromEx
+Use [Prometheus 3.13.7 configuration](https://github.com/prometheus/prometheus/blob/v3.13.7/docs/configuration/configuration.md)
+for the pinned fixture and [remote write 1.0](https://prometheus.io/docs/specs/prw/remote_write_spec/)
+for transport. The fixture moves from the original 3.5.0 proposal to
+3.13.7 after [advisory review](https://github.com/prometheus/prometheus/security/advisories/GHSA-8rm2-7qqf-34qm). Reuse the WLB.10 Grafana 13.2.2, GreptimeDB 1.1.4 and PromEx
 1.12.0 baseline. Record the repository commit, package, configuration
 digest without secrets, tool identities, browser observations, queries
 and results under the [qualification runbook](../plans/qualification.md).
