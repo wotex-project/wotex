@@ -1,6 +1,6 @@
 # Wotex Thread completion contract
 
-Plan version: 1.4.0. Package baseline: 0.1.0. Normative owner:
+Plan version: 1.4.1. Package baseline: 0.1.0. Normative owner:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## M5 · Simulated Joiner recovery

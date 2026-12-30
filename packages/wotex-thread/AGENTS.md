@@ -55,7 +55,7 @@ Repository-wide rules are in the root `AGENTS.md`.
   advisory reviews; `bin/`: the archive, application-free and native advisory
   checks.
 - Specifications: `docs/packages/wotex-thread/specs/` (WTH.01–WTH.03,
-  WTH.04–WTH.07; `catalogue.yaml` owns status). Plans, the qualification
+  WTH.04–WTH.08; `catalogue.yaml` owns status). Plans, the qualification
   runbook, security policy and evidence: `docs/packages/wotex-thread/plans/`,
   `security.md` and `provenance/`.
 - Fixtures: `priv/fixtures/` (contract, native-port and integration corpora);
@@ -109,7 +109,8 @@ Tests by area, under `test/wotex/thread/` unless noted:
   `native_command_test.exs`, `native_source_test.exs`,
   `native_tooling_test.exs`, `native_workspace_test.exs`,
   `native_tasks_test.exs`, `software_build_test.exs`,
-  `software_fixture_test.exs`, `software_run_test.exs`.
+  `software_fixture_test.exs`, `software_run_test.exs`,
+  `installed_joiner_test.exs`, `joiner_network_test.exs`.
 - Native advisory reviews and the locked Decimal parser boundary:
   `native_advisories_test.exs`, `dependency_security_test.exs`.
 - Real SDK, process-flow and stress cases: `test/software/` and
@@ -130,11 +131,17 @@ verified and reused):
 mix pkg wotex-thread wotex.native.build --workspace /absolute/disposable/native [--sanitizers]
 mix pkg wotex-thread wotex.software.build --workspace /absolute/disposable/software
 mix pkg wotex-thread wotex.software.run --workspace /absolute/disposable/software
+HEX_OFFLINE=1 mix pkg wotex-thread run --no-start bin/check_archive.exs --commissioning /absolute/disposable/software
 ```
 
 `mix wotex.native.build --package wotex-thread --workspace /absolute/dir`
 dispatches the native build from the root. The software run needs a completed
-software build and a fresh workspace per run. Also explicit: the `hardware`
+software build and a fresh workspace per run. The optional installed
+Joiner comparison consumes that completed run. Keep both in the same
+isolated Linux environment, following the [qualification
+runbook](../../docs/packages/wotex-thread/plans/qualification.md).
+The default archive check remains independent of the simulator.
+Also explicit: the `hardware`
 test (`WOTEX_THREAD_DAEMON_SOCKET=/path mix pkg wotex-thread test test/interop/daemon_device_test.exs --include hardware`)
 and the live native advisory check
 (`mix pkg wotex-thread run --no-start bin/check_native_advisories.exs`, network

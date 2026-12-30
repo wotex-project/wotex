@@ -7,7 +7,7 @@ part of implementation. It does not define package behavior and does not decide
 ## Boundary
 
 Implementation consists of the Elixir and C++ contracts, source pins, build and
-fixture tasks, finite error behavior, and executable tests owned by WTH.01–WTH.07.
+fixture tasks, finite error behavior, and executable tests owned by WTH.01–WTH.08.
 A dependency vulnerability that applies to the selected build is an
 implementation defect and must be fixed by a pin update or an exact reviewed
 source patch.
@@ -66,6 +66,36 @@ Build the package from the same clean commit, inspect its exact contents, and
 run the archive consumer without a source checkout or Git dependency. Record
 whether dependencies came from verified candidate archives or published
 packages. Candidate-archive evidence is not published-artifact adoption.
+
+### Installed Joiner scenarios
+
+Keep the successful software build and run together. Use a disposable
+Linux network namespace with loopback, virtual interfaces and the
+simulated RCP. Leave physical radios, host networking, device sockets
+and published ports out. Finish downloading pinned build inputs and
+resolving the test dependencies before the isolated run. In a Linux
+container use the virtual tunnel device and only the two network
+capabilities for this step, for example
+`--network=none --device /dev/net/tun --cap-drop=ALL --cap-add=NET_ADMIN --cap-add=NET_RAW`.
+The SDK uses raw sockets inside the namespace. Require a working IPv6
+loopback and no pre-existing `wthleader` or `wthjoiner` interfaces.
+
+From the same committed checkout, with the same compiler, Mix and Hex
+inputs and software workspace, run the following command.
+
+```sh
+HEX_OFFLINE=1 mix pkg wotex-thread run --no-start bin/check_archive.exs --commissioning ABS
+```
+
+This still exercises the daemon consumer. Then it repeats the eight
+`joiner_matrix` cases from `test/interop/openthread_test.exs` twice, once
+with each observer. Compare the receipt with the software result, the
+three candidate archive hashes and the consumer lock. Record both case
+digests and the isolated driver tree digest. Count an installed pass only
+after both eight-case runs, no remaining worker or interface, and removal
+of the consumer directory. Keep rejected reports and interrupted runs
+separate. Never replace a failed result by editing the build, inventory
+or report. Rebuild and rerun after changes to the qualification inputs.
 
 ## Physical devices
 

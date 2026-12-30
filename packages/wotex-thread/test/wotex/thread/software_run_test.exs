@@ -64,6 +64,38 @@ defmodule Wotex.Thread.SoftwareRunTest do
     assert %{"accepted" => false, "malformed_lines" => 2} = Run.evaluate(@required, malformed)
   end
 
+  test "WTH08-T6 duplicate or empty required identities cannot qualify a lane" do
+    first = hd(@required)
+    valid = lines([{"test first", "passed"}, {"test second", "passed"}])
+    empty = lines([{"", "passed"}])
+    empty_module = Jason.encode!(%{"module" => "", "name" => "x", "state" => "passed"})
+
+    for {inventory, results} <- [
+          {[first | @required], valid},
+          {[%{"module" => "M", "name" => ""}], empty},
+          {[%{"module" => "", "name" => "x"}], empty_module},
+          {[%{"name" => "test first"}], valid},
+          {[nil], valid},
+          {@required, valid <> empty}
+        ] do
+      refute Run.evaluate(inventory, results)["accepted"]
+    end
+  end
+
+  test "a repeated passing result is both missing an exact match and a duplicate" do
+    repeated =
+      lines([{"test first", "passed"}, {"test second", "passed"}, {"test first", "passed"}])
+
+    first = hd(@required)
+
+    assert %{
+             "accepted" => false,
+             "passed" => 3,
+             "missing_or_not_passed" => [^first],
+             "duplicates" => [^first]
+           } = Run.evaluate(@required, repeated)
+  end
+
   defp lines(cases) do
     Enum.map_join(cases, fn {name, state} ->
       Jason.encode!(%{"module" => "M", "name" => name, "state" => state}) <> "\n"

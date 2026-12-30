@@ -1,5 +1,9 @@
+Code.require_file("installed_joiner.exs", __DIR__)
+
 defmodule Wotex.Thread.Check.Archive do
   @moduledoc false
+
+  alias Wotex.Thread.Check.InstalledJoiner
 
   @prefix "wotex-thread-archive."
   @version "0.1.0"
@@ -50,11 +54,14 @@ defmodule Wotex.Thread.Check.Archive do
   def main do
     project_root = File.cwd!()
     package_root = Path.dirname(project_root)
-    work = Path.join(System.tmp_dir!(), "#{@prefix}#{unique()}")
+    work = Path.join(System.tmp_dir!(), "#{@prefix}#{System.pid()}-#{unique()}")
+    File.mkdir!(work)
 
     result =
       try do
-        {:ok, verify(project_root, package_root, work)}
+        File.chmod!(work, 0o700)
+        commissioning = InstalledJoiner.prepare(System.argv())
+        {:ok, verify(project_root, package_root, work, commissioning)}
       catch
         :throw, {:violation, message} -> {:violation, message}
       after
@@ -64,7 +71,7 @@ defmodule Wotex.Thread.Check.Archive do
     report(result, work)
   end
 
-  defp verify(project_root, package_root, work) do
+  defp verify(project_root, package_root, work, commissioning) do
     archive_directory = Path.join(work, "archives")
     package_directory = Path.join(work, "packages")
     consumer = Path.join(work, "reference_consumer")
@@ -93,6 +100,7 @@ defmodule Wotex.Thread.Check.Archive do
 
     write_consumer!(consumer, packages)
     exercise_consumer!(consumer, packages)
+    :ok = InstalledJoiner.exercise(commissioning, consumer)
     evidence(packages, consumer)
   end
 

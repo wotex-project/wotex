@@ -13,7 +13,7 @@ defmodule Wotex.Thread.Software.Run do
   """
 
   alias Wotex.Thread.Native.{Command, Source}
-  alias Wotex.Thread.Software.Build
+  alias Wotex.Thread.Software.{Build, Inputs}
 
   @project_root Path.expand("../../../..", __DIR__)
   @suite_timeout 1_200_000
@@ -73,7 +73,7 @@ defmodule Wotex.Thread.Software.Run do
          {:ok, ^workspace} <- arguments(["--workspace", workspace]),
          :ok <- built(workspace),
          {:ok, %{reused: true, manifest: manifest}} <- environment.build.(workspace),
-         {:ok, inventory} <- inventory(environment),
+         {:ok, inventory} <- Inputs.inventory(environment.project_root),
          {:ok, mix} <- executable(environment),
          {:ok, output} <- output_directory(workspace) do
       result = execute(workspace, output, manifest, inventory, mix, environment)
@@ -97,85 +97,61 @@ defmodule Wotex.Thread.Software.Run do
   @doc """
   Checks that all required tests ran and passed.
 
+  Required cases must have distinct, nonempty module and test name pairs.
   Each line is JSON with `module`, `name` and `state`. The result lists tests that are missing, failed or ran twice, and lines
   that cannot be read.
   """
   @spec evaluate([map()], binary()) :: evaluation()
   def evaluate(required, lines) when is_list(required) and is_binary(lines) do
-    decoded = Enum.map(String.split(lines, "\n", trim: true), &case_line/1)
-    malformed = Enum.count(decoded, &(&1 == :error))
-    cases = Enum.reject(decoded, &(&1 == :error))
-    keys = Enum.map(required, &{&1["module"], &1["name"]})
-    frequencies = Enum.frequencies_by(cases, &{&1["module"], &1["name"]})
+    {counts, failures, malformed, total} =
+      lines
+      |> String.split("\n", trim: true)
+      |> Enum.reduce({%{}, [], 0, 0}, &record_case/2)
 
     missing =
-      for {module, name} = key <- keys,
-          Enum.count(cases, &({&1["module"], &1["name"]} == key and &1["state"] == "passed")) != 1,
+      for %{"module" => module, "name" => name} <- required,
+          not match?({_, 1}, Map.get(counts, {module, name})),
           do: %{"module" => module, "name" => name}
 
-    failures =
-      for item <- cases, item["state"] != "passed", do: item
-
     duplicates =
-      for {{module, name}, count} <- frequencies,
+      for {{module, name}, {count, _}} <- counts,
           count > 1,
           do: %{"module" => module, "name" => name}
 
     %{
-      "cases" => length(cases),
-      "passed" => Enum.count(cases, &(&1["state"] == "passed")),
+      "cases" => total,
+      "passed" => total - length(failures),
       "missing_or_not_passed" => missing,
-      "not_passed" => failures,
+      "not_passed" => Enum.reverse(failures),
       "duplicates" => duplicates,
       "malformed_lines" => malformed,
       "accepted" =>
-        cases != [] and required != [] and missing == [] and failures == [] and duplicates == [] and
-          malformed == 0
+        total > 0 and Inputs.valid_inventory?(required) and missing == [] and failures == [] and
+          duplicates == [] and malformed == 0
     }
   end
 
-  defp case_line(line) do
+  defp record_case(line, {counts, failures, malformed, total}) do
     case Jason.decode(line) do
       {:ok, %{"module" => module, "name" => name, "state" => state} = item}
-      when map_size(item) == 3 and is_binary(module) and is_binary(name) and
+      when map_size(item) == 3 and byte_size(module) > 0 and byte_size(name) > 0 and
              state in ["passed", "failed", "skipped", "invalid"] ->
-        item
+        key = {module, name}
+        {seen, passed} = Map.get(counts, key, {0, 0})
+
+        {passed, failures} =
+          if state == "passed", do: {passed + 1, failures}, else: {passed, [item | failures]}
+
+        {Map.put(counts, key, {seen + 1, passed}), failures, malformed, total + 1}
 
       _ ->
-        :error
+        {counts, failures, malformed + 1, total}
     end
   end
 
   defp platform(%{platform: platform}) do
     if platform == {:unix, :linux}, do: :ok, else: {:error, :linux_required}
   end
-
-  defp inventory(environment) do
-    with {:ok, bytes} <-
-           File.read(Path.join(environment.project_root, "test/software/acceptance.json")),
-         {:ok,
-          %{
-            "format" => "wotex.thread.software-acceptance",
-            "version" => 1,
-            "lanes" => %{"normal" => normal, "sanitized" => sanitized} = lanes
-          }}
-         when map_size(lanes) == 2 <- Jason.decode(bytes),
-         true <- Enum.all?([normal, sanitized], &lane?/1) do
-      {:ok, lanes}
-    else
-      _ -> {:error, :invalid_software_inventory}
-    end
-  end
-
-  defp lane?(%{"paths" => paths, "required" => [_ | _] = required} = lane) do
-    map_size(lane) == 2 and is_list(paths) and Enum.all?(paths, &is_binary/1) and
-      Enum.all?(
-        required,
-        &match?(%{"module" => m, "name" => n} when is_binary(m) and is_binary(n), &1)
-      )
-  end
-
-  defp lane?(_), do: false
 
   defp executable(environment) do
     case environment.mix || System.find_executable("mix") do
@@ -196,7 +172,7 @@ defmodule Wotex.Thread.Software.Run do
 
   defp execute(workspace, output, manifest, inventory, mix, environment) do
     started = System.monotonic_time(:millisecond)
-    source = source_identity(environment)
+    source = Inputs.source(environment.project_root)
     guardian = Path.join(workspace, "bin/build-command")
     executables = Build.executables(workspace)
     fixture = Build.fixture(workspace)
@@ -226,7 +202,7 @@ defmodule Wotex.Thread.Software.Run do
       end
 
     cleanup = cleanup(workspace, environment)
-    source_after = source_identity(environment)
+    source_after = Inputs.source(environment.project_root)
 
     passed =
       source == source_after and
@@ -251,7 +227,7 @@ defmodule Wotex.Thread.Software.Run do
         "normal" => digest(executables.host),
         "sanitized" => digest(executables.sanitized_host)
       },
-      "toolchain" => toolchain(),
+      "toolchain" => Inputs.toolchain(),
       "erl_flags" => System.get_env("ERL_FLAGS"),
       "native_tests" => native,
       "lanes" => lanes,
@@ -396,29 +372,6 @@ defmodule Wotex.Thread.Software.Run do
   end
 
   defp cleared_environment, do: Enum.map(System.get_env(), fn {key, _} -> {key, nil} end)
-
-  defp source_identity(environment) do
-    root = environment.project_root
-
-    trees =
-      Map.new(~w(lib priv/openthread test priv/fixtures), fn path ->
-        {:ok, hash} = Source.tree_digest(Path.join(root, path))
-        {path, hash}
-      end)
-
-    Map.merge(trees, Map.new(~w(mix.exs mix.lock), &{&1, digest(Path.join(root, &1))}))
-  end
-
-  defp toolchain do
-    release = System.otp_release()
-    otp_file = Path.join([to_string(:code.root_dir()), "releases", release, "OTP_VERSION"])
-
-    %{
-      "elixir" => System.version(),
-      "otp" => String.trim(File.read!(otp_file)),
-      "architecture" => to_string(:erlang.system_info(:system_architecture))
-    }
-  end
 
   defp digest(path) do
     case Source.digest(path) do
