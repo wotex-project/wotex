@@ -10,6 +10,11 @@ name into a claim of complete protocol support, interoperability or
 certification. Each protocol section states its current boundary and links to
 the package specification and completion plan.
 
+The [software-first plan](plans/software-first.md) orders seven planned
+extensions across Lab, Matter, Streams, OPC UA, Thread and Zigbee.
+It lists the acceptance cases for each software milestone and reserves
+all physical-device work for the final milestone.
+
 Use the [FigCraft handoff](packages/wotex-lab/plans/brand-and-lab-design.md#figcraft-handoff)
 to locate the editable brand guide, Workbench flows and shared controls.
 The design contract keeps review, recovery and browser acceptance separate.
@@ -487,9 +492,12 @@ flowchart TD
 
 The implemented management path validates and exports Operational Datasets,
 enables IPv6 and Thread, forms an explicitly permitted network, submits
-management updates and controls finite commissioner admissions. Joiner
-execution, border-router management and physical-radio interoperability remain
-outside the current accepted profile.
+management updates and controls finite commissioner admissions. The SDK
+also [starts and stops a Joiner](packages/wotex-thread/specs/WTH.03-implemented-profile.md#explicit-native-sdk-implementation).
+After a successful callback the caller enables Thread separately.
+[Additional simulation cases](packages/wotex-thread/specs/WTH.08-simulated-commissioning.md)
+are planned. Border-router management and physical-radio qualification
+remain separate.
 
 [Package README](../packages/wotex-thread/README.md) ·
 [implemented profile](packages/wotex-thread/specs/WTH.03-implemented-profile.md) ·

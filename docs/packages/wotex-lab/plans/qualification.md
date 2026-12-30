@@ -49,6 +49,12 @@ frontend code contains no fabricated device state.
 
 ## Frontend source qualification
 
+CI uses Chromium. The three-engine comparison below is a separate manual
+exercise when cross-browser evidence is wanted. It is not a deployment
+prerequisite. Use Chromium alone for the planned
+[multi-protocol room](../specs/WLB.13-multi-protocol-room.md) and
+[external collector](../specs/WLB.14-external-collector.md) checks.
+
 Run `pnpm --dir packages/wotex-lab/hosts/workbench run check` for Biome,
 the complete pnpm advisory audit, Svelte/TypeScript, pure frontend units, Vite
 and asset budgets. The Workbench

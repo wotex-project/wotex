@@ -1,8 +1,19 @@
 # Protocol-stream completion contract
 
-Version: 0.3.11. Updated: 2026-12-19. Status: accepted target.
+Version: 0.4.0. Updated: 2026-12-30. Status: accepted target.
 The [local session](../provenance/local-lifecycle-2026-12.md) is implemented.
 The [package catalogue](../specs/catalogue.yaml) records the separate protocol scopes.
+
+## M3 · Live software camera
+
+[WST.03](../specs/WST.03-live-camera.md) is planned. Freeze the registration
+and bytes before implementing the parser. Run WST03-T1–T2 over split and
+coalesced input, then T3–T4 with a live loopback sender and withheld credit.
+For T5 repeat from an extracted package with two supervised sessions and
+independent socket counts. Verify offline callers still open no connection.
+Reserve physical cameras and deployed networks for M8.
+
+## Existing stream profiles
 
 For the [paired Sendspin player](../specs/sendspin-player-v1.md),
 require two exact 25 ms stereo chunks from an independently paired

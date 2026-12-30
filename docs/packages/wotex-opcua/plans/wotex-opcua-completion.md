@@ -1,6 +1,18 @@
 # Wotex OPCUA completion contract
 
-Plan version: 1.1.2. Package baseline: 0.1.0.
+Plan version: 1.2.0. Package baseline: 0.1.0.
+
+## M4 · Runtime Actions and Events
+
+[WOP.08](../specs/WOP.08-actions-and-events.md) is planned. First check
+the separately selected profile and Method calls with WOP08-T1–T3.
+Next freeze the Event capability and test native filters and delivery
+with T4–T5. Repeat through public Runtime with the secure C and independent
+Rust peers and verify installed teardown in T6. Keep unsupported peer
+features visible. Neither the old Property suites nor a successful Call
+proves Event support. Real industrial equipment is reserved for M8.
+
+## Existing package contract
 
 The independent library acceptance contract is implemented with typed values and
 conversion, exact-revision protocol rules, Form mapping with extension

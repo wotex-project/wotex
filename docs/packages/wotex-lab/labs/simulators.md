@@ -41,9 +41,12 @@ This is a deterministic device/register peer. Thermal dynamics remain in
 `Wotex.Lab.Simulators.Thermal`; its explicit model inputs and synthetic
 observations are separate from protocol results.
 
-The controller is a test-only peer, not a selectable Workbench device. Browser
-journeys exercise the Workbench's backend-owned loopback room. Passing either
-suite does not establish the other transport path.
+The [configured Modbus room](../specs/WLB.11-workbench-and-design-system.md#configured-modbus-room-profile)
+lets the browser suite select a test controller through a host-owned
+profile. The test supervisor starts the peer. Ordinary Workbench startup
+does not launch it. The [multi-protocol room](../specs/WLB.13-multi-protocol-room.md)
+will combine the three peers in one experiment. The individual suites
+do not establish that combined behavior.
 
 From the repository root:
 

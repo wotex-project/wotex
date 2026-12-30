@@ -1,6 +1,16 @@
 # Wotex Zigbee completion contract
 
-Version: 1.14.3. The catalogue is authoritative for implementation status.
+Version: 1.15.0. The catalogue is authoritative for implementation status.
+
+## M6 · Qualification tooling
+
+[WZG.04](../specs/WZG.04-qualification-runner.md) is planned. First
+freeze the inventory, plan and redacted result schemas and reject invalid
+inputs in WZG04-T1. Reuse the installed UART and isolated disk fixtures
+for T2–T3. Test independent verification, interrupted runs and cleanup in
+T4–T5. Require a report that lists each physical case as unrun even when
+all simulations pass. The WZG.01–03 physical completion checks below
+belong to M8. They do not block the runner.
 
 ## Delivered software slice
 
@@ -243,6 +253,24 @@ The consumer uses synthetic identities and private store files. It
 provides no mechanism for copying coordinator credentials. The
 [installed recovery results](../provenance/installed-recovery-2026-12.md)
 cover both suites on all nine combinations of archive and host.
+
+## M8 · Physical execution and evidence
+
+Only in M8, use the WZG.04 checklist to construct a separate private
+device plan. Require exact hardware and firmware identities, case-specific
+operator grants and the independent observations required by WZG.03.
+Keep physical execution separate from `simulate`. A mode flag or edited
+software report cannot stand in for a device run.
+
+Automate read-only collection of the selected UART, interview, report and
+cleanup observations. Pause for a witnessed external stimulus for power
+and USB loss. Record the witness and run identity privately. Import the
+result of any separately authorized administration or isolated recovery
+exercise without issuing those commands from the report generator.
+Compare the observations with the preregistered plan. Export a separate
+redacted physical report that preserves failures, missing observations,
+unrun cases and changed cohort identities. Require WZG3-T1–T5 before
+claiming the selected physical coverage.
 
 ## Required for WZG.01 completion
 

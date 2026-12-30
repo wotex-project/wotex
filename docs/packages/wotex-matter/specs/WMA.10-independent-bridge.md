@@ -1,0 +1,119 @@
+# WMA.10 — Independent controllers on two bridge fabrics
+
+Version: 0.1.0. Updated: 2026-12-30. Status: planned.
+The [installed results](../provenance/authenticated-bridge-2026-12.md)
+cover one Matter.js principal. The two-fabric and conflict results use
+the shared SDK. No independent result is claimed for the cases below.
+
+## Scope and ownership
+
+Exercise the installed [WMA.09 server](WMA.09-exposed-bridge-server.md)
+with two independent instances of the Matter.js controller. Keep the
+[existing controller check](../plans/exposed-bridge-profile.md#independent-software-controller)
+and all shared-SDK checks. Use Matter.js for every controller operation
+in this suite, including commissioning and group provisioning. Elixir
+owns orchestration, consumer decisions, independent assertions and cleanup.
+The bridge retains endpoint, ACL, fabric and store ownership. There is no
+new public API, shipped controller or default build step.
+
+## Inputs, observations and limits
+
+**WMA10-01.** Extend the isolated harness under `bin/installed/independent/`.
+Accept only the existing `normal` or `sanitized` mode, the independently
+retained consumer and peer pins and an explicit case id from the table
+below. Keep the original invocation intact. Verify the archived installation,
+executable, lock, controller script and immutable dependencies before and
+after each run. Refuse mismatches before commissioning. Use two private
+controller stores, different roots, two distinct principals and one bridge
+store. Generate fresh test credentials outside the package. Disable external
+discovery and remote trust lookups. Keep the selected development trust
+exceptions local to this fixture.
+
+Each case starts with clean stores except for explicit reopen steps.
+Use the profile's light at endpoint 3 and sensor at 4. Bound the harness
+to two controller processes, one bridge, one outstanding operation per
+controller and one subscription per controller. Allow 180 seconds per
+case, 30 seconds per exchange within that deadline and 10 seconds for
+joined cleanup. Never extend the deadline on progress. Cap a controller
+line at 4,096 bytes and a case at 256 records. Reject missing, duplicate,
+oversize, reordered or unexpected control records.
+
+Use closed records containing case, controller (`a` or `b`), generation
+and ordinal (positive uint32), step, outcome and the step-specific public
+observation. Freeze exact keys and typed expected statuses per step before
+implementation. Correlate with the bridge's policy, handler and observation
+trace by principal, fabric, request and path. Compare numeric status, data
+version and value independently. Never accept log text, elapsed silence
+alone or a shared-SDK fallback as a successful response.
+
+## Requirements and transitions
+
+**WMA10-02.** Commission A, open a finite window, then commission B.
+Read the same endpoint through both CASE sessions. Verify different
+authorized fabric scopes and two distinct principals. Deny B by ACL and
+then by consumer policy in separate trials. The former must stop before
+policy, the latter before handler entry. Neither changes the value or
+cluster version. Verify A still works.
+
+**WMA10-03.** Both clients read the On/Off cluster data version V.
+Commit A's approved change and verify a new version by reading it back.
+B submits StartUpOnOff (attribute `0x4003`) with V. Require
+`DataVersionMismatch` and no write handler. Read again before an explicitly
+new authorized write with the current version and enum value 2. Require
+one handler call and matching readback. Repeat with roles reversed.
+Correlate subscription reports to an approved On/Off change. A heartbeat
+cannot count as a change. Cancel one subscription and prove the other
+still receives a later change.
+
+**WMA10-04.** Verify refusal before installing a group key mapping.
+Provision each fabric separately. Create group 7 and scene 1 with different
+On/Off values on A and B. Use membership, view, store, recall and remove
+commands through each controller. Check scene contents and the subsequent
+light reading after each recall. Remove A's scene and group. B's membership
+and saved contents must survive. Fabric isolation applies to group and
+scene records. The light itself is shared.
+
+**WMA10-05.** Restart the bridge using the same store. Restore the
+controllers from their own stores and establish fresh sessions and
+subscriptions. Check endpoint stability, remaining group and scene state
+and a fresh sensor baseline. Remove B, prove its old session and retained
+consumer decision unusable and commission a replacement with reused
+numeric ids and fresh identity. Require new authorization and empty
+membership. Recreate the group and verify the old scene is absent.
+
+## Failure and continuation
+
+**WMA10-06.** Kill the bridge after observing mutation handler entry and
+before the reply. The harness must report unknown effect and no replay.
+A separately authorized read after reopen cannot settle that operation.
+Refuse old approvals and late reports across generations. On controller
+exit, timeout, malformed output or assertion failure, stop both controllers,
+the bridge and their owned workers. Check the process and network census
+and release the private stores. Fail on any unconfirmed cleanup. Keep raw
+traces private. Export only case, mode, digests, counts, elapsed time,
+redacted outcomes and cleanup status.
+
+## Entry and acceptance
+
+Freeze the step schema, expected command bytes or decoded values, policy
+counters and response fixtures in `bin/installed/independent/`. Check the
+existing locked Matter.js API for conditional writes, secure multi-admin,
+group keys and scenes before extending it. If an operation is unavailable,
+keep its case open until a separately reviewed controller pin supports it.
+Run each case against both installed builds on an isolated software network.
+
+| Case | Requirements | Independent pass condition and falsifier | Evidence |
+| --- | --- | --- | --- |
+| WMA10-T1 | 01–02 | Alter one pin and observe no start. With valid pins require distinct principals, both denial paths and a working A. | Installed |
+| WMA10-T2 | 02–03 | Force stale then fresh writes in both directions. Count handler entries and compare actual values, versions and report recipients. | Installed |
+| WMA10-T3 | 04 | Use colliding group and scene ids. Fail on a missing-key success or cross-fabric lookup, recall or removal. | Installed |
+| WMA10-T4 | 04–05 | Reopen both stores, remove B and reuse ids. Reject inherited membership, approvals, subscriptions or missing endpoint identity. | Installed |
+| WMA10-T5 | 01, 05–06 | Interrupt an active mutation, then separately interrupt an idle peer. Only the former has an uncertain mutation. Verify teardown after a malformed record too. | Fault injection |
+
+## Sources and decisions
+
+Start from [the pinned software profile](../plans/exposed-bridge-profile.md),
+connectedhomeip v1.6.0.0, Matter.js 0.18.2 and Node.js 26.15.1.
+Record package path, commit, image, mode, locks, controller identities by
+digest and each run result. Keep household controllers and real device
+claims for final qualification.
