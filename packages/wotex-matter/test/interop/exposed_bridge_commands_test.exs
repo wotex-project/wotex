@@ -87,9 +87,17 @@ defmodule Wotex.Matter.ExposedBridgeCommandsInteropTest do
 
     assert status == 0, output
     assert output =~ "OnOff: FALSE"
-    assert_receive {:bridge_policy, %{operation: :read}, _}, 1000
-    assert_receive {:bridge_handler, _, :readproperty, "value", _}, 1000
-    assert_receive {:bridge_approved, _, {:ok, :applied}}, 1000
+    assert_lamp_read()
+
+    sample = %{thing: <<0, 1>>, endpoint: 3, reachable: true, on_off: true, temperature: nil}
+    assert {:ok, :applied} = SoftwareExposedBridge.call(owner, {:observe, sample})
+
+    {output, status} =
+      SoftwareExposedBridge.peer(fixture, root, ["onoff", "read", "on-off", "780001", "3"])
+
+    assert status == 0, output
+    assert output =~ "OnOff: TRUE"
+    assert_lamp_read()
 
     assert {:ok, %{pending: 0, observations: 0, probing: false}} =
              SoftwareExposedBridge.call(owner, :status)
@@ -407,6 +415,13 @@ defmodule Wotex.Matter.ExposedBridgeCommandsInteropTest do
       ["scenesmanagement", "add-scene", "7", "1", "0", "", extension],
       options
     )
+  end
+
+  defp assert_lamp_read do
+    assert_receive {:bridge_policy, %{operation: :read}, context}, 1000
+    assert_receive {:bridge_handler, _, :readproperty, "value", ^context}, 1000
+    assert_receive {:bridge_approved, id, {:ok, :applied}}, 1000
+    assert id == context.request_id
   end
 
   defp invoke(fixture, root, cluster, member, arguments, options \\ []) do

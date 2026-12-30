@@ -20,7 +20,7 @@ import { GroupKeyManagement } from "@matter/main/clusters/group-key-management";
 import { Groups } from "@matter/main/clusters/groups";
 import { OperationalCredentials } from "@matter/main/clusters/operational-credentials";
 import { ScenesManagement } from "@matter/main/clusters/scenes-management";
-import { Invoke, Read, Subscribe, Write } from "@matter/main/protocol";
+import { Invoke, PeerAckMissingError, Read, Subscribe, Write } from "@matter/main/protocol";
 
 const light = { endpointId: 3, clusterId: 6, attributeId: 0 };
 const sensor = { endpointId: 4, clusterId: 1026, attributeId: 0 };
@@ -353,6 +353,8 @@ async function sequence(id, who, generationString) {
         peer = await pair(controller, secondary, true);
         break;
       case "resume":
+        await controller.start();
+        assert.equal(controller.lifecycle.isOnline, true);
         peer = controller.peers.get("bridge");
         assert(peer?.lifecycle.isCommissioned);
         break;
@@ -391,18 +393,25 @@ async function sequence(id, who, generationString) {
         assert.equal(status, 0);
         return [await put(io, mapping(secondary ? 2 : 1)), []];
       }
-      case "interrupted": case "removed": {
-        let rejected = false;
-        try {
-          if (step === "removed") await get(io, light);
-          else await execute(io, command(step));
-        } catch (error) {
-          if (error instanceof assert.AssertionError || error instanceof TypeError) throw error;
-          rejected = true;
-        }
-        assert(rejected);
-        break;
+      case "fabrics": {
+        const [count] = await get(io, {endpointId: 0, clusterId: 62, attributeId: 3});
+        return [0, [count]];
       }
+      case "present": case "removed": {
+        assert(controller.lifecycle.isOnline);
+        // Probe only the existing session. A's authenticated fabric counts
+        // and positive probes bracket B's negative observation.
+        const abort = AbortSignal.timeout(5_500);
+        const reachable = await io.probe({maxRetransmissions: 1, suppressPeerLoss: true, abort});
+        if (step === "removed") {
+          await peer.disable();
+          assert(peer.state.network.isDisabled);
+        }
+        return [0, [reachable]];
+      }
+      case "interrupted":
+        await assert.rejects(execute(io, command(step)), PeerAckMissingError);
+        break;
       case "close": await controller.close(); break;
       default: return execute(io, command(step));
     }

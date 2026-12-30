@@ -83,13 +83,25 @@ commercial controller, physical change or certification follows.
 
 ## Two independent fabrics
 
-Review the new script and remeasure the installation. Keep `cases.json`,
-`records.exs` and `fabrics_test.exs` in the trusted harness. The peer tree
-still contains only the three input files and the locked installation.
-In the candidate directory run `node controller.mjs vectors` to check the
-selected client operations before freezing the mount. From the repository
-root run `mix pkg wotex-matter test bin/installed/independent/records_test.exs --no-start`
-to check record validation separately.
+Review the script and remeasure the installation. Keep `cases.json`,
+`records.exs`, `fabric_trace.exs` and `fabrics_test.exs` in the trusted
+harness. The peer tree contains only the three input files and the
+locked installation. Run `node controller.mjs vectors` in the candidate
+directory to check the selected client operations before freezing the
+mount. Check records and consumer callbacks from the repository root.
+
+```sh
+mix pkg wotex-matter test --no-start bin/installed/independent/records_test.exs \
+  bin/installed/independent/fabric_trace_test.exs
+```
+
+Keep the subscription floor at zero. Each changed report needs an
+authorized light read from the right fabric in this bridge generation.
+The trace rejects unexpected writes, approvals, stale identities and
+unmatched callbacks. A scene recall needs separate host feedback before
+the lamp reading changes. On removal, check the remaining controller's
+fabric count and liveness as well as loss of the old session. Reopen
+the saved controller before looking up its peer after bridge restart.
 
 Run each id from `WMA10-T1` through `WMA10-T5` in **both** modes, one
 fresh container per invocation. Use the same isolated network with two

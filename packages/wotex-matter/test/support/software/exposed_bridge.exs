@@ -387,7 +387,19 @@ defmodule Wotex.Matter.SoftwareExposedBridge do
   end
 
   def handle_call({:observe, observation}, _, state) do
-    {:reply, Connection.observe(state.connection, observation, now() + 500), state}
+    result = Connection.observe(state.connection, observation, now() + 500)
+
+    # A protocol Action leaves the consumer's lamp alone. A separately
+    # supplied sample becomes readable only after the bridge accepts it.
+    case {result, observation} do
+      {{:ok, :applied},
+       %{thing: <<0, 1>>, endpoint: 3, reachable: true, on_off: value, temperature: nil}}
+      when is_boolean(value) ->
+        {:reply, result, %{state | value: value}}
+
+      _ ->
+        {:reply, result, state}
+    end
   end
 
   def handle_call({:allowed, allowed}, _, state), do: {:reply, :ok, %{state | allowed: allowed}}
