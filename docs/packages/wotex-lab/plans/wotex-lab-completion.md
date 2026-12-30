@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.48.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.49.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -18,6 +18,16 @@ Use the [qualification runbook](qualification.md) for recording results.
 The new browser cases run explicitly in Chromium only. They add no CI
 matrix or deployment prerequisite. Hardware qualification is reserved
 for M8.
+
+## Capability rehearsal
+
+Version 1.49.0 adds [WLB.15](../specs/WLB.15-capability-rehearsal.md).
+C03 validates and replays bounded samples first. Compare combined,
+split and monitoring-only sources before testing a proposal. C06 checks
+the independent feedback and peer trace. C13 supplies a session-scoped
+view, keyboard operation and a clean reset. Run WLB15-T1–T5 and retain
+the normal host, opt-in peer and benchmark results separately. The
+examples add no sibling dependency, profile requirement or device access.
 
 ## Reference firmware and guest
 

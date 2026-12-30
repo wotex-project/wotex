@@ -1,7 +1,16 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.37.26. Contract: accepted. Implementation status:
+Specification version: 0.38.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.38.0 adds a board link to `/rehearsal` for the
+[capability rehearsal](WLB.15-capability-rehearsal.md). It uses the
+Workbench session without requiring an active room. Preserve the active
+room when following the link. Return to the board without replaying
+input. Use existing theme tokens, a named heading, keyboard controls and
+a live outcome. Keep all controls reachable at 320 CSS pixels. Explain
+that simulated changes never operate a Thing. Keep the rest of the board
+usable without this page.
 
 Version 0.37.26 gives the static Storybook preview an appearance
 selector. Use a [Storybook global](https://storybook.js.org/docs/10/essentials/toolbars-and-globals)
