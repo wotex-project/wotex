@@ -98,10 +98,17 @@ mix pkg wotex-matter test --no-start bin/installed/independent/records_test.exs 
 Keep the subscription floor at zero. Each changed report needs an
 authorized light read from the right fabric in this bridge generation.
 The trace rejects unexpected writes, approvals, stale identities and
-unmatched callbacks. A scene recall needs separate host feedback before
-the lamp reading changes. On removal, check the remaining controller's
-fabric count and liveness as well as loss of the old session. Reopen
-the saved controller before looking up its peer after bridge restart.
+unmatched callbacks. On recall, check that the reading and its data
+version stay unchanged. Supply separate host feedback, then verify the
+new value and version on both fabrics.
+
+After removal, check the remaining controller's fabric count. Let the
+old controller probe while it still has its local session. Only a
+completed negative probe permits the peer to disable reconnects and
+disconnect that session. Check that the session is gone, verify liveness
+on the surviving fabric and close the old controller without opening a
+new interaction. Reopen the saved controller before looking up its peer
+after bridge restart.
 
 Run each id from `WMA10-T1` through `WMA10-T5` in **both** modes, one
 fresh container per invocation. Use the same isolated network with two

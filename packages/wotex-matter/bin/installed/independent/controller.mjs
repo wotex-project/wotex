@@ -20,7 +20,7 @@ import { GroupKeyManagement } from "@matter/main/clusters/group-key-management";
 import { Groups } from "@matter/main/clusters/groups";
 import { OperationalCredentials } from "@matter/main/clusters/operational-credentials";
 import { ScenesManagement } from "@matter/main/clusters/scenes-management";
-import { Invoke, PeerAckMissingError, Read, Subscribe, Write } from "@matter/main/protocol";
+import { Invoke, PeerAckMissingError, PeerLeftError, PeerSet, Read, Subscribe, Write } from "@matter/main/protocol";
 
 const light = { endpointId: 3, clusterId: 6, attributeId: 0 };
 const sensor = { endpointId: 4, clusterId: 1026, attributeId: 0 };
@@ -347,6 +347,10 @@ async function sequence(id, who, generationString) {
   const reports = [];
 
   async function perform(step, version) {
+    if (step === "close") {
+      await controller.close();
+      return [0, []];
+    }
     const io = peer?.interaction;
     switch (step) {
       case "pair":
@@ -404,15 +408,19 @@ async function sequence(id, who, generationString) {
         const abort = AbortSignal.timeout(5_500);
         const reachable = await io.probe({maxRetransmissions: 1, suppressPeerLoss: true, abort});
         if (step === "removed") {
+          assert.equal(reachable, false);
+          const link = peer.env.get(PeerSet).get(peer.peerAddress);
+          assert(link);
           await peer.disable();
           assert(peer.state.network.isDisabled);
+          await link.disconnect(new PeerLeftError());
+          assert.equal(link.hasSession, false);
         }
         return [0, [reachable]];
       }
       case "interrupted":
         await assert.rejects(execute(io, command(step)), PeerAckMissingError);
         break;
-      case "close": await controller.close(); break;
       default: return execute(io, command(step));
     }
     return [0, []];
