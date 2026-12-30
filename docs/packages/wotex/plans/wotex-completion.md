@@ -1,6 +1,6 @@
 # Wotex completion contract
 
-Plan version: 1.3.1. Package baseline: 0.1.0. Normative owners:
+Plan version: 1.3.2. Package baseline: 0.1.0. Normative owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 This is a versioned implementation and acceptance baseline, not a progress log.
@@ -28,6 +28,14 @@ arrays each count, the root container counts as one, and scalars add no level.
 Native admission now refuses a final empty container beyond the selected bound
 and reports the overflowing container's path. This pre-release correction
 changes no function signature, result shape or admitted canonical bytes.
+
+Revision 1.3.2 applies the lexical byte bound to every escape in a
+source string. For WTX-C02 compare exact and one-byte-short limits on
+keys and scalar values, including consecutive and terminal escapes,
+Unicode and long plain text. Check the same source through both
+aggregate parsers. Compare decoded values, native admission, canonical
+bytes and error paths with the existing contract. The maximum applies
+before decoding. Hosts with tight limits must allow for escape spelling.
 
 ## Package boundary
 

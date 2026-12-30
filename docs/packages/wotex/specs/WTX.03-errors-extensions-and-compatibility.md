@@ -1,7 +1,8 @@
 # WTX.03: Errors, extension preservation, and compatibility
 
-**Status**: Implemented development contract  
-**Specification version**: 1.3.1
+**Status**: Partial development contract
+
+**Specification version**: 1.3.2
 
 **Owner**: `wotex`  
 **Requires**: WTX.01, WTX.02
@@ -59,6 +60,16 @@ codes are `byte_limit_exceeded`, `depth_limit_exceeded`,
 Duplicate object members can be detected only in source JSON. Native maps have
 already collapsed or refused duplicates before Wotex receives them and cannot
 provide duplicate-member evidence.
+
+`:max_string_bytes` bounds each source string's UTF-8 bytes between
+its quotation marks. This includes every source byte of every escape,
+including an escape immediately before the closing mark. Count both
+bytes of `\n`, all six of `\u000A` and every byte of a multibyte
+character. Apply the same rule to object member names. Reject an
+excess at `/` in the `parse` phase. Native values have no escape
+spelling, so count the actual UTF-8 bytes in each key and string.
+The bound is a WoTEx policy. [RFC 8259 `7](https://www.rfc-editor.org/rfc/rfc8259#section-7)
+defines the escape syntax.
 
 `:max_depth` counts object and array containers, including empty ones. A root
 container has depth one; scalar values add no level. Source decoding and native
