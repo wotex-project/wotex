@@ -41,8 +41,8 @@ Benchee.run(
      features and 512 rows of 64 features, each a scalar `number` Property in
      degrees Celsius with a `{:fill, 0.0}` missing-value policy and matching
      units, so no unit converter runs. Encoding validates every row and value,
-     then builds the per-row value and mask tuples and quality vectors on the
-     default `Nx.BinaryBackend`; the lazy `Nx.Batch` stack is not materialized.
+     then builds feature columns, masks and quality codes on the default
+     `Nx.BinaryBackend`. The benchmark leaves the `Nx.Batch` lazy.
      The second job leaves every fourth cell empty so the fill path supplies it.
      """}
   ]

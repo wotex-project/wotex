@@ -5,7 +5,7 @@ specifications:
   - id: WNX.01
     version: "1.2.1"
     path: docs/specs/WNX.01-observation-numerical-boundary.md
-    implementation_status: partial
+    implementation_status: implemented
     standards:
       - name: W3C Web of Things Thing Description
         revision: "1.1 Recommendation 2023-12-05"
@@ -34,6 +34,8 @@ specifications:
       - Wotex.Nx.Error
     executable_evidence:
       - test/wotex/nx/dependency_security_test.exs
+      - test/wotex/nx/batch_layout_test.exs
+      - test/wotex/nx/contract_matrix_test.exs
       - test/wotex/nx/decoder_test.exs
       - test/wotex/nx/library_contract_test.exs
       - test/wotex/nx/numerical_integrity_test.exs

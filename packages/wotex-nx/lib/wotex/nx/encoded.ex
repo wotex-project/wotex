@@ -17,8 +17,8 @@ defmodule Wotex.Nx.Encoded do
   `Nx.Batch.pad/2` adds have mask `0` and quality code `0`. Use the mask to recognise them, not
   only the quality.
 
-  The values are on the backend that was the default when you encoded them. Only stacking them
-  happens later.
+  The encoder builds columns on the backend you selected. The batch joins groups of rows
+  along axis 0 when you use it.
   """
 
   alias Wotex.Nx.Schema

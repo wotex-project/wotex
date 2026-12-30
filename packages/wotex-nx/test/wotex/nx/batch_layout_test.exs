@@ -71,6 +71,67 @@ defmodule Wotex.Nx.BatchLayoutTest do
     end
   end
 
+  test "wide nested arrays retain row boundaries and broadcast one mask per feature" do
+    width = 8_193
+    item = %{"type" => "integer"}
+    inner = %{"type" => "array", "items" => item, "minItems" => width, "maxItems" => width}
+    outer = %{"type" => "array", "items" => inner, "minItems" => 2, "maxItems" => 2}
+
+    feature =
+      TestFactory.feature(
+        name: "levels",
+        data_schema: TestFactory.data_schema(outer),
+        dtype: :u4,
+        missing: {:fill, 15}
+      )
+
+    schema = TestFactory.schema([feature], batch_key: :levels)
+    inputs = [0, nil, 1, 2, nil, 3, 4]
+
+    rows =
+      for {level, index} <- Enum.with_index(inputs) do
+        value = List.duplicate(List.duplicate(level, width), 2)
+        TestFactory.row(index, %{"levels" => if(level, do: samples(value))})
+      end
+
+    reference =
+      for level <- inputs do
+        values = Nx.tensor(List.duplicate(List.duplicate(level || 15, width), 2), type: :u4)
+        mask = Nx.broadcast(Nx.tensor(if(level, do: 1, else: 0), type: :u8), {2, width})
+        codes = Nx.tensor([if(level, do: 0, else: 3)], type: :u8, names: [:feature])
+        {{values}, {mask}, codes}
+      end
+
+    assert {:ok, encoded} = Encoder.encode(rows, schema)
+    expected = Nx.Batch.key(Nx.Batch.stack(reference), :levels)
+
+    assert_same_batch(encoded.batch, expected)
+
+    for cut <- 1..6 do
+      {left, right} = Nx.Batch.split(encoded.batch, cut)
+      {before, after_cut} = Nx.Batch.split(expected, cut)
+      assert_same_batch(left, before)
+      assert_same_batch(right, after_cut)
+      assert_same_batch(Nx.Batch.merge(left, right), expected)
+    end
+  end
+
+  test "allowing non-finite readings does not defer a failed host conversion" do
+    feature = TestFactory.feature(allow_non_finite?: true)
+    schema = TestFactory.schema([feature])
+    first = TestFactory.observation(value: Integer.pow(2, 1024))
+
+    rows = [
+      TestFactory.row(1, %{feature.name => first}),
+      TestFactory.row(2, %{feature.name => reading(42)})
+    ]
+
+    assert {:error, %Error{code: :tensor_construction_failed}} =
+             Encoder.encode(rows, schema, unit_converter: {__MODULE__, self()})
+
+    refute_received {:conversion, _}
+  end
+
   test "unit conversions follow row and schema order, skip rejected quality and stop on error" do
     fields = for name <- ~w(z a), do: TestFactory.feature(name: name, missing: {:fill, 2.0})
     schema = TestFactory.schema(fields)

@@ -12,8 +12,6 @@ defmodule Wotex.Nx.Encoder do
   Read `Wotex.Nx.Encoded` before you use a serving process of Nx: the rows are time steps, not samples.
   """
 
-  alias Wotex.DataSchema
-
   alias Wotex.Nx.{
     DataSchemaValidator,
     Dtype,
@@ -23,7 +21,8 @@ defmodule Wotex.Nx.Encoder do
     Observation,
     Options,
     Row,
-    Schema
+    Schema,
+    TensorColumns
   }
 
   @doc """
@@ -69,8 +68,13 @@ defmodule Wotex.Nx.Encoder do
 
   defp encode_rows(rows, schema, opts) do
     with :ok <- known_row_features(rows, schema.features),
-         {:ok, containers} <- map_rows(rows, schema.features, mask_cache(schema.features), opts),
-         {:ok, batch} <- build_batch(containers, schema.batch_key) do
+         {:ok, batch} <-
+           TensorColumns.batch(
+             rows,
+             schema.features,
+             schema.batch_key,
+             &encode_cell(&1, &2, &3, opts)
+           ) do
       {:ok,
        %Encoded{
          batch: batch,
@@ -107,76 +111,14 @@ defmodule Wotex.Nx.Encoder do
     end)
   end
 
-  defp mask_cache(features) do
-    features
-    |> Enum.map(& &1.shape)
-    |> Enum.uniq()
-    |> Map.new(fn shape -> {shape, {mask(shape, 1), mask(shape, 0)}} end)
-  end
-
-  defp map_rows(rows, features, masks, opts) do
-    result =
-      Enum.reduce_while(rows, {:ok, []}, fn row, {:ok, encoded_rows} ->
-        case encode_row(row, features, masks, opts) do
-          {:ok, container} -> {:cont, {:ok, [container | encoded_rows]}}
-          {:error, error} -> {:halt, {:error, error}}
-        end
-      end)
-
-    case result do
-      {:ok, reversed} -> {:ok, Enum.reverse(reversed)}
-      {:error, error} -> {:error, error}
+  defp encode_cell(row, feature, rules, opts) do
+    case Map.get(row.observations, feature.name) do
+      nil -> encode_missing(feature, row.timestamp, :missing, rules)
+      observation -> encode_feature(observation, feature, row.timestamp, rules, opts)
     end
   end
 
-  defp encode_row(row, features, masks, opts) do
-    result =
-      Enum.reduce_while(
-        features,
-        {:ok, [], [], []},
-        &encode_feature_for_row(&1, &2, row, masks, opts)
-      )
-
-    case result do
-      {:ok, values, masks, qualities} ->
-        quality_tensor =
-          qualities
-          |> Enum.reverse()
-          |> Nx.tensor(type: :u8, names: [:feature])
-
-        value_tuple =
-          values
-          |> Enum.reverse()
-          |> List.to_tuple()
-
-        mask_tuple =
-          masks
-          |> Enum.reverse()
-          |> List.to_tuple()
-
-        {:ok, {value_tuple, mask_tuple, quality_tensor}}
-
-      {:error, error} ->
-        {:error, error}
-    end
-  end
-
-  defp encode_feature_for_row(feature, {:ok, values, masks, qualities}, row, mask_cache, opts) do
-    observation = Map.get(row.observations, feature.name)
-
-    case encode_feature(observation, feature, row.timestamp, mask_cache, opts) do
-      {:ok, value, mask, quality} ->
-        {:cont, {:ok, [value | values], [mask | masks], [quality | qualities]}}
-
-      {:error, error} ->
-        {:halt, {:error, error}}
-    end
-  end
-
-  defp encode_feature(nil, feature, timestamp, mask_cache, _),
-    do: encode_missing(feature, timestamp, :missing, mask_cache)
-
-  defp encode_feature(%Observation{} = observation, feature, timestamp, mask_cache, opts) do
+  defp encode_feature(observation, feature, timestamp, rules, opts) do
     cond do
       observation.thing_id != feature.thing_id or
         observation.affordance_type != feature.affordance_type or
@@ -193,20 +135,11 @@ defmodule Wotex.Nx.Encoder do
          )}
 
       not MapSet.member?(feature.accepted_quality, observation.quality) ->
-        encode_missing(feature, timestamp, observation.quality, mask_cache)
+        encode_missing(feature, timestamp, observation.quality, rules)
 
       true ->
-        with {:ok, value} <- convert_unit(observation, feature, opts),
-             :ok <-
-               DataSchemaValidator.validate(
-                 value,
-                 DataSchema.to_map(feature.data_schema),
-                 feature.allow_non_finite?
-               ),
-             {:ok, normalized} <- normalize(value, feature.normalization),
-             {:ok, tensor} <- tensor(normalized, feature) do
-          {observed, _} = Map.fetch!(mask_cache, feature.shape)
-          {:ok, tensor, observed, quality_code(observation.quality)}
+        with {:ok, value} <- convert_unit(observation, feature, opts) do
+          checked_value(value, feature, rules, 1, observation.quality)
         end
     end
   end
@@ -225,26 +158,21 @@ defmodule Wotex.Nx.Encoder do
      )}
   end
 
-  defp encode_missing(%Feature{missing: {:fill, fill}} = feature, _, quality, mask_cache) do
-    value = broadcast_value(fill, feature.shape)
+  defp encode_missing(%Feature{missing: {:fill, fill}} = feature, _, quality, rules) do
+    checked_value(broadcast_value(fill, feature.shape), feature, rules, 0, quality)
+  end
 
-    with :ok <-
-           DataSchemaValidator.validate(
-             value,
-             DataSchema.to_map(feature.data_schema),
-             feature.allow_non_finite?
-           ),
+  defp checked_value(value, feature, rules, bit, quality) do
+    with :ok <- DataSchemaValidator.validate(value, rules, feature.allow_non_finite?),
          {:ok, normalized} <- normalize(value, feature.normalization),
-         {:ok, tensor} <- tensor(normalized, feature) do
-      {_, filled} = Map.fetch!(mask_cache, feature.shape)
-      {:ok, tensor, filled, quality_code(quality)}
+         converted <- booleans_to_numbers(normalized),
+         :ok <- validate_integer_range(converted, feature.dtype),
+         :ok <- validate_finite(converted, feature) do
+      {:ok, converted, bit, Map.fetch!(Wotex.Nx.quality_codes(), quality)}
     end
   end
 
   defp convert_unit(%Observation{unit: unit, value: value}, %Feature{unit: unit}, _),
-    do: {:ok, value}
-
-  defp convert_unit(%Observation{unit: nil, value: value}, %Feature{unit: nil}, _),
     do: {:ok, value}
 
   defp convert_unit(%Observation{} = observation, %Feature{} = feature, opts) do
@@ -329,23 +257,6 @@ defmodule Wotex.Nx.Encoder do
   defp map_numbers(value, function) when is_number(value), do: function.(value)
   defp map_numbers(value, _) when value in [:nan, :infinity, :neg_infinity], do: value
 
-  defp tensor(value, feature) do
-    converted = booleans_to_numbers(value)
-
-    with :ok <- validate_integer_range(converted, feature.dtype),
-         :ok <- validate_finite(converted, feature),
-         numerical <- Nx.tensor(converted, type: feature.dtype),
-         :ok <- validate_shape(numerical, feature) do
-      {:ok, numerical}
-    end
-  rescue
-    _ in [ArgumentError, FunctionClauseError, ArithmeticError] ->
-      {:error,
-       Error.new(:tensor_construction_failed, :encoding, "tensor construction failed", %{
-         feature: feature.name
-       })}
-  end
-
   defp validate_integer_range(value, {class, bits}) when class in [:s, :u] do
     if Dtype.fits_integer?(value, {class, bits}) do
       :ok
@@ -357,25 +268,18 @@ defmodule Wotex.Nx.Encoder do
 
   defp validate_integer_range(_, _), do: :ok
 
-  defp validate_shape(numerical, feature) do
-    if Nx.shape(numerical) == feature.shape do
+  defp validate_finite(converted, %Feature{allow_non_finite?: true} = feature) do
+    # Explicit non-finite values and overflow in a narrow dtype are allowed.
+    # An unrepresentable host integer still fails before the next callback.
+    if host_value?(converted) do
       :ok
     else
       {:error,
-       Error.new(
-         :tensor_shape_mismatch,
-         :encoding,
-         "tensor shape does not match feature shape",
-         %{
-           feature: feature.name,
-           expected_shape: feature.shape,
-           actual_shape: Nx.shape(numerical)
-         }
-       )}
+       Error.new(:tensor_construction_failed, :encoding, "tensor construction failed", %{
+         feature: feature.name
+       })}
     end
   end
-
-  defp validate_finite(_, %Feature{allow_non_finite?: true}), do: :ok
 
   defp validate_finite(converted, %Feature{dtype: dtype}) do
     if Dtype.finite?(converted, dtype) do
@@ -385,6 +289,10 @@ defmodule Wotex.Nx.Encoder do
        Error.new(:non_finite_value, :encoding, "dtype conversion produced a non-finite value")}
     end
   end
+
+  defp host_value?(values) when is_list(values), do: Enum.all?(values, &host_value?/1)
+  defp host_value?(value) when is_integer(value), do: Dtype.finite?(value, {:f, 64})
+  defp host_value?(_), do: true
 
   defp booleans_to_numbers(values) when is_list(values),
     do: Enum.map(values, &booleans_to_numbers/1)
@@ -399,18 +307,4 @@ defmodule Wotex.Nx.Encoder do
 
   defp broadcast_dimensions(value, [size | rest]),
     do: List.duplicate(broadcast_dimensions(value, rest), size)
-
-  defp mask({}, value), do: Nx.tensor(value, type: :u8)
-  defp mask(shape, value), do: Nx.broadcast(Nx.tensor(value, type: :u8), shape)
-
-  defp quality_code(quality), do: Map.fetch!(Wotex.Nx.quality_codes(), quality)
-
-  defp build_batch(containers, batch_key) do
-    stacked = Nx.Batch.stack(containers)
-    batch = Nx.Batch.key(stacked, batch_key)
-    {:ok, batch}
-  rescue
-    _ in [ArgumentError, FunctionClauseError] ->
-      {:error, Error.new(:batch_construction_failed, :encoding, "Nx.Batch construction failed")}
-  end
 end

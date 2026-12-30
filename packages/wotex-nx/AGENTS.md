@@ -37,8 +37,9 @@ only numerical semantics. Repository-wide rules are in the root `AGENTS.md`.
   supported DataSchema subset.
 - `lib/wotex/nx/window.ex`: deterministic resampling and selection.
 - `lib/wotex/nx/dtype.ex`: host-side integer range and floating-point checks.
-- `lib/wotex/nx/encoder.ex`, `encoded.ex`, `encoded/lazy_container.ex`: rows to
-  a lazy `Nx.Batch`, masks and quality vectors.
+- `lib/wotex/nx/encoder.ex` and `tensor_columns.ex`: check cells in row order
+  and build a lazy `Nx.Batch` with masks and quality vectors. `encoded.ex`
+  and `encoded/lazy_container.ex` expose the batch and row metadata.
 - `lib/wotex/nx/output_schema.ex`, `decoder.ex`: the accepted output contract
   and decoding into `Observation`, `Prediction`, `Anomaly` or
   `ActionProposal` (`prediction.ex`, `anomaly.ex`, `action_proposal.ex`).
