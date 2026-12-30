@@ -5,7 +5,6 @@ defmodule Wotex.CoAP.LinkFormat.Attribute do
   It knows relations, content formats, languages, media types and addresses. Other attributes only need the right form.
   """
 
-  @name ~r/\A[A-Za-z0-9!#$&+.^_`|~-]+\*?\z/
   @token ~r/\A[A-Za-z0-9!#$%&'()*+.\/:<=>?@\[\]^_`{|}~-]+\z/
   @relation ~r/\A[a-z][a-z0-9.-]*\z/
   @cardinal ~r/\A(?:0|[1-9][0-9]*)\z/
@@ -27,8 +26,14 @@ defmodule Wotex.CoAP.LinkFormat.Attribute do
   @doc false
   @spec valid?(binary(), binary() | true, boolean()) :: boolean()
   def valid?(name, value, quoted) do
-    Regex.match?(@name, name) and syntax?(String.downcase(name), value, quoted)
+    name?(name) and syntax?(String.downcase(name, :ascii), value, quoted)
   end
+
+  defp name?(<<byte, rest::binary>>)
+       when byte in ?a..?z or byte in ?A..?Z or byte in ?0..?9 or byte in ~c"!#$&+.^_`|~-",
+       do: rest in ["", "*"] or name?(rest)
+
+  defp name?(_), do: false
 
   defp syntax?(name, value, quoted) when name in ~w(rel rev rt if),
     do: relations?(value, quoted)

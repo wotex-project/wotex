@@ -6,7 +6,7 @@ defmodule Wotex.CoAP.NativeBuildTest do
   import ExUnit.CaptureIO
 
   alias Mix.Tasks.Wotex.Coap.Native.Build, as: BuildTask
-  alias Wotex.CoAP.{Native.Build, Native.BuildOperations, Native.Workspace, NativeBackend}
+  alias Wotex.CoAP.{Native.Build, Native.BuildOperations, NativeBackend}
   alias Wotex.CoAP.TestBuildOperations, as: Operations
 
   @revision "2dae53cede20d30fda9a243b7ebc4472ee1871bf"

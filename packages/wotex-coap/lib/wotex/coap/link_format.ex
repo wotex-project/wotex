@@ -33,25 +33,21 @@ defmodule Wotex.CoAP.LinkFormat do
 
   defp options(_, _), do: failure(:invalid_link_options)
 
-  defp body(value, limit) when is_binary(value) do
-    cond do
-      byte_size(value) > limit -> limit(:body, limit)
-      not String.valid?(value) -> failure(:invalid_link_format)
-      controls?(value) -> failure(:invalid_link_format)
-      true -> :ok
-    end
-  end
+  defp body(value, limit) when is_binary(value) and byte_size(value) > limit,
+    do: limit(:body, limit)
 
+  defp body(value, _) when is_binary(value), do: text(value)
   defp body(_, _), do: failure(:invalid_link_format)
-  defp controls?(<<>>), do: false
-  defp controls?(<<byte, _::binary>>) when byte < 32 or byte == 127, do: true
-  defp controls?(<<_, rest::binary>>), do: controls?(rest)
+
+  defp text(<<>>), do: :ok
+  defp text(<<point::utf8, rest::binary>>) when point >= 32 and point != 127, do: text(rest)
+  defp text(_), do: failure(:invalid_link_format)
 
   defp links(_, limits, _, count) when count >= limits.max_links,
     do: limit(:links, limits.max_links)
 
   defp links(<<"<", rest::binary>>, limits, links, count) do
-    with {:ok, href, rest} <- scan(rest, :uri, limits.max_token_bytes, [], 0),
+    with {:ok, href, rest} <- scan(rest, :uri, limits.max_token_bytes),
          true <- Attribute.uri?(href),
          {:ok, attributes, rest} <- attributes(rest, limits, [], %{}, 0) do
       link = %{href: href, attributes: attributes}
@@ -74,7 +70,7 @@ defmodule Wotex.CoAP.LinkFormat do
        do: limit(:attributes, limits.max_attributes)
 
   defp attributes(<<";", rest::binary>>, limits, attributes, seen, count) do
-    with {:ok, name, rest} <- scan(rest, :name, limits.max_token_bytes, [], 0),
+    with {:ok, name, rest} <- scan(rest, :name, limits.max_token_bytes),
          {:ok, value, quoted, rest} <- value(rest, limits.max_token_bytes),
          true <- Attribute.valid?(name, value, quoted),
          {:ok, attributes, seen} <- retain(name, value, attributes, seen) do
@@ -88,7 +84,7 @@ defmodule Wotex.CoAP.LinkFormat do
   defp attributes(rest, _, attributes, _, _), do: {:ok, Enum.reverse(attributes), rest}
 
   defp retain(name, value, attributes, seen) do
-    key = String.downcase(name)
+    key = String.downcase(name, :ascii)
     repeated = Map.has_key?(seen, key)
 
     cond do
@@ -105,47 +101,66 @@ defmodule Wotex.CoAP.LinkFormat do
   end
 
   defp value(<<"=\"", rest::binary>>, limit) do
-    with {:ok, value, rest} <- scan(rest, :quoted, limit, [], 0),
+    with {:ok, value, rest} <- scan(rest, :quoted, limit),
          do: {:ok, value, true, rest}
   end
 
   defp value(<<"=", rest::binary>>, limit) do
-    with {:ok, value, rest} <- scan(rest, :token, limit, [], 0),
+    with {:ok, value, rest} <- scan(rest, :token, limit),
          do: {:ok, value, false, rest}
   end
 
   defp value(rest, _), do: {:ok, true, false, rest}
 
-  defp scan(rest, mode, limit, bytes, count) do
-    case next(rest, mode) do
-      {:end, rest} ->
-        value = IO.iodata_to_binary(Enum.reverse(bytes))
-        {:ok, value, rest}
+  # Count bytes on the wire, including both bytes of a quoted pair. Keep
+  # only the final token so one link never retains the whole discovery body.
+  defp scan(input, mode, limit) do
+    case span(input, mode, limit) do
+      {:ok, left, rest} ->
+        part = binary_part(input, 0, limit - left)
+        {:ok, token(part, mode), rest}
 
-      {:byte, byte, size, rest} when count + size <= limit ->
-        scan(rest, mode, limit, [byte | bytes], count + size)
-
-      {:byte, _, _, _} ->
+      :limit ->
         limit(:token, limit)
 
-      :error ->
+      :invalid ->
         failure(:invalid_link_format)
     end
   end
 
-  defp next(<<">", rest::binary>>, :uri), do: {:end, rest}
-  defp next(<<"\"", rest::binary>>, :quoted), do: {:end, rest}
+  defp span(<<">", rest::binary>>, :uri, left), do: {:ok, left, rest}
+  defp span(<<"\"", rest::binary>>, :quoted, left), do: {:ok, left, rest}
 
-  defp next(<<"\\", byte, rest::binary>>, :quoted) when byte in 32..126,
-    do: {:byte, byte, 2, rest}
+  defp span(<<"\\", byte, rest::binary>>, :quoted, left) when byte in 32..126,
+    do: if(left >= 2, do: span(rest, :quoted, left - 2), else: :limit)
 
-  defp next(<<"\\", _::binary>>, :quoted), do: :error
-  defp next(<<>>, mode) when mode in [:token, :name], do: {:end, <<>>}
-  defp next(<<>>, _), do: :error
+  defp span(<<"\\", _::binary>>, :quoted, _), do: :invalid
+  defp span(<<>>, mode, left) when mode in [:token, :name], do: {:ok, left, ""}
+  defp span(<<>>, _, _), do: :invalid
+  defp span(<<"=", _::binary>> = rest, :name, left), do: {:ok, left, rest}
 
-  defp next(<<byte, _::binary>> = rest, :name) when byte in [?;, ?,, ?=], do: {:end, rest}
-  defp next(<<byte, _::binary>> = rest, :token) when byte in [?;, ?,], do: {:end, rest}
-  defp next(<<byte, rest::binary>>, _), do: {:byte, byte, 1, rest}
+  defp span(<<byte, _::binary>> = rest, mode, left)
+       when byte in [?;, ?,] and mode in [:name, :token],
+       do: {:ok, left, rest}
+
+  defp span(_, _, 0), do: :limit
+  defp span(<<_, rest::binary>>, mode, left), do: span(rest, mode, left - 1)
+
+  defp token(bytes, :quoted) do
+    case :binary.match(bytes, "\\") do
+      :nomatch -> :binary.copy(bytes)
+      _ -> unescape(bytes, <<>>)
+    end
+  end
+
+  defp token(bytes, _), do: :binary.copy(bytes)
+
+  defp unescape(<<>>, value), do: value
+
+  defp unescape(<<"\\", byte, rest::binary>>, value),
+    do: unescape(rest, <<value::binary, byte>>)
+
+  defp unescape(<<byte, rest::binary>>, value), do: unescape(rest, <<value::binary, byte>>)
 
   defp limit(field, value), do: {:error, Error.new(:link_limit, field, %{limit: value})}
   defp failure(code), do: {:error, Error.new(code)}

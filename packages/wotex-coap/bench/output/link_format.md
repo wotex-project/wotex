@@ -22,7 +22,7 @@ Benchmark suite executing on the following system:
     <td style="white-space: nowrap">Apple M5 Pro</td>
   </tr><tr>
     <th style="white-space: nowrap">Number of Available Cores</th>
-    <td style="white-space: nowrap">18</td>
+    <td style="white-space: nowrap">4</td>
   </tr><tr>
     <th style="white-space: nowrap">Available Memory</th>
     <td style="white-space: nowrap">48 GB</td>
@@ -72,11 +72,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap; text-align: right">316.81</td>
-    <td style="white-space: nowrap; text-align: right">3.16 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;2.30%</td>
-    <td style="white-space: nowrap; text-align: right">3.16 ms</td>
-    <td style="white-space: nowrap; text-align: right">3.31 ms</td>
+    <td style="white-space: nowrap; text-align: right">368.03</td>
+    <td style="white-space: nowrap; text-align: right">2.72 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;3.82%</td>
+    <td style="white-space: nowrap; text-align: right">2.71 ms</td>
+    <td style="white-space: nowrap; text-align: right">3.13 ms</td>
   </tr>
 
 </table>
@@ -91,7 +91,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap;text-align: right">316.81</td>
+    <td style="white-space: nowrap;text-align: right">368.03</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -109,7 +109,7 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap">5.39 MB</td>
+    <td style="white-space: nowrap">2.57 MB</td>
     <td>&nbsp;</td>
   </tr>
 </table>
@@ -132,11 +132,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap; text-align: right">2.55 K</td>
-    <td style="white-space: nowrap; text-align: right">392.13 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.52%</td>
-    <td style="white-space: nowrap; text-align: right">390.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">446.22 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">3.06 K</td>
+    <td style="white-space: nowrap; text-align: right">326.74 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.67%</td>
+    <td style="white-space: nowrap; text-align: right">320.08 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">446.25 &micro;s</td>
   </tr>
 
 </table>
@@ -151,7 +151,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap;text-align: right">2.55 K</td>
+    <td style="white-space: nowrap;text-align: right">3.06 K</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -169,7 +169,7 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap">680.13 KB</td>
+    <td style="white-space: nowrap">324.27 KB</td>
     <td>&nbsp;</td>
   </tr>
 </table>
@@ -192,11 +192,11 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap; text-align: right">23.48 K</td>
-    <td style="white-space: nowrap; text-align: right">42.60 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;13.45%</td>
-    <td style="white-space: nowrap; text-align: right">42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">57.75 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">29.16 K</td>
+    <td style="white-space: nowrap; text-align: right">34.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;22.61%</td>
+    <td style="white-space: nowrap; text-align: right">30.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">56.83 &micro;s</td>
   </tr>
 
 </table>
@@ -211,7 +211,7 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap;text-align: right">23.48 K</td>
+    <td style="white-space: nowrap;text-align: right">29.16 K</td>
     <td>&nbsp;</td>
   </tr>
 
@@ -229,7 +229,7 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">decode with default limits</td>
-    <td style="white-space: nowrap">75.54 KB</td>
+    <td style="white-space: nowrap">36.40 KB</td>
     <td>&nbsp;</td>
   </tr>
 </table>

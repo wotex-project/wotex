@@ -260,6 +260,58 @@ defmodule Wotex.CoAP.LinkFormatTest do
              LinkFormat.decode(body <> ";TITLE=\"ignored\"")
   end
 
+  test "WCO-D03 WCO-V11 extension names preserve their exact ASCII spelling" do
+    for byte <- 32..126, byte not in [?;, ?,, ?=] do
+      name = "prefix" <> <<byte>> <> "Suffix"
+      body = "</>;" <> name
+
+      if Regex.match?(~r/\A[A-Za-z0-9!#$&+.^_`|~-]+\z/, name) do
+        assert {:ok, [%{attributes: [{^name, true}]}]} = LinkFormat.decode(body)
+      else
+        assert {:error, %Error{code: :invalid_link_format}} = LinkFormat.decode(body)
+      end
+    end
+
+    for name <- ["*", "x**", "*x", "é"] do
+      assert {:error, %Error{code: :invalid_link_format}} =
+               LinkFormat.decode("</>;" <> name <> "=UTF-8''a")
+    end
+
+    assert {:ok, [%{attributes: [{"X*", "UTF-8''a"}]}]} = LinkFormat.decode("</>;X*=UTF-8''a")
+  end
+
+  test "WCO-D03 WCO-V11 returned values own only their tokens, even after unescaping" do
+    path = "/" <> String.duplicate("p", 80)
+    name = String.duplicate("n", 80)
+    token = String.duplicate("a", 160)
+    quoted = String.duplicate("é", 80)
+    escaped = quoted <> "\\\",;" <> quoted
+    value = quoted <> "\",;" <> quoted
+    link = "<#{path}>;#{name}=#{token};title=\"#{quoted}\";x=\"#{escaped}\""
+    body = Enum.join(List.duplicate(link, 64), ",")
+
+    assert {:ok, [first | _]} = LinkFormat.decode(body)
+    assert %{href: ^path, attributes: [{^name, ^token}, {"title", ^quoted}, {"x", ^value}]} = first
+
+    for bytes <- [first.href | Enum.flat_map(first.attributes, &Tuple.to_list/1)] do
+      assert :binary.referenced_byte_size(bytes) <= 1024
+    end
+  end
+
+  test "WCO-D03 WCO-V11 dangling and overlong escapes fail at the encoded boundary" do
+    for prefix <- ["</>;x=\"", "</>;TITLE=\"ok\";title=\""] do
+      exact = prefix <> "a\\;b\\\""
+
+      assert {:ok, [_]} = LinkFormat.decode(exact <> "\"", max_token_bytes: 6)
+
+      assert {:error, %Error{code: :invalid_link_format}} =
+               LinkFormat.decode(exact <> "\\", max_token_bytes: 6)
+
+      assert {:error, %Error{code: :link_limit, field: :token, details: %{limit: 6}}} =
+               LinkFormat.decode(exact <> "\\x\"", max_token_bytes: 6)
+    end
+  end
+
   property "WCO-D03 WCO-V11 UTF-8, quoted delimiters and escapes retain exact bytes" do
     codepoint = one_of([integer(32..126), integer(160..0xD7FF), integer(0xE000..0x10FFFF)])
 
