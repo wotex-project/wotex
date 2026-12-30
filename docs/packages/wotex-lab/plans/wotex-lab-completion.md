@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.52.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.52.2. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -47,6 +47,12 @@ the normal host, opt-in peer and benchmark results separately. The
 examples add no sibling dependency, profile requirement or device access.
 
 ## Extracted reference tests
+
+Version 1.52.2 completes the extracted test harness under WLB-C10.
+[The reference run](../test-lanes.md#extracted-test-sources-and-mqtt-dependency-selection)
+exercised the archive-only dependency graph and the separate firmware
+and advisory test inputs. Physical boot, publication and deployment
+remain independent checks.
 
 Version 1.51.3 adds the [test inputs](../test-lanes.md#extracted-test-sources-and-mqtt-dependency-selection)
 to WLB-C10. Exercise the [reference consumer](../specs/WLB.08-distribution-and-compatibility.md)

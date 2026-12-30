@@ -147,6 +147,26 @@ in the source identity and recheck both copies before accepting the
 results. A failed audit without a finding must still fail. The reporting
 script is a test input. It belongs to neither archive.
 
+At `bdde32b2222017d295cfc6683a1f9a85d53b085f`, the check ran
+in `packages/wotex-lab` with `WOTEX_PATH_DEPS=1 mix run --no-start bin/check_reference_consumer.exs`.
+It used a disposable broker and database, Maude 3.5.1 and the test
+harness from the same commit. The consumer had no Git on its path.
+The staged advisory script matched the input digest. MQTT resolved
+for tests and remained outside the production dependency selection.
+The optional dashboard was left off.
+
+| Suite | Passed | Excluded |
+| --- | ---: | ---: |
+| Checkout | 36 | 23 |
+| Extracted Lab | 469 | 39 |
+| Extracted Workbench | 419 | 211 |
+| Large files | 2 | 12 |
+| Formal checks | 3 | 24 |
+
+These counts belong to that revision. Run the check again after
+changing a source input. Physical adoption and publication require
+their own evidence.
+
 ## Build release candidates
 
 The builder writes only to a new absolute directory. Its default mode creates

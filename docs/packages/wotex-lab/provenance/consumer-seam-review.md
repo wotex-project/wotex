@@ -246,3 +246,22 @@ Recheck sample admission, delivery order, reconnects and cleanup when
 renewing the Lab records. No broker, hardware or deployment status
 follows from the source comparison. The historical source index stays
 unchanged.
+
+## HTTP provider and test consumer review on 2026-12-30
+
+Between `e60a1ddc9b221ebca959cc0068a22244eb1d9f96` and
+`c880ddd1d49a22494b2c59ddcc812b2bd61fe73d` the eight source owners
+were unchanged. The Lab now resolves an optional header key using the
+public Runtime credentials callback. The provider checks the selected
+Form and the HTTP adapter checks the final HTTPS origin and header
+limits. The streaming session monitors its receiver while waiting for
+the handshake and while reading Events. No optional HTTP module is
+needed in a base installation.
+
+At the latter revision in `packages/wotex-lab` the broker and network
+suite passed 84 tests and the independent Modbus simulator passed
+eight. The source guard matched all eight owners. Renew the source
+records against the new provider and stream tests. The Workbench
+development lock also selects `ws` 8.23.4 within its existing range.
+Repeat the [reference check](../test-lanes.md#extracted-test-sources-and-mqtt-dependency-selection)
+after this lock change. No device, release or hosted status follows.
