@@ -1,0 +1,34 @@
+[
+  {
+    "field": "firmware_sha256",
+    "value": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  },
+  {
+    "field": "samples.0.role",
+    "value": "sleepy"
+  },
+  {
+    "field": "samples.1.duration_ms",
+    "value": 5001
+  },
+  {
+    "field": "samples.1.max_gap_ms",
+    "value": 0
+  },
+  {
+    "field": "samples.1.batch",
+    "value": 33
+  },
+  {
+    "field": "samples.1.manufacturer",
+    "value": 0
+  },
+  {
+    "field": "version",
+    "value": 2
+  },
+  {
+    "field": "device",
+    "value": "forbidden"
+  }
+]

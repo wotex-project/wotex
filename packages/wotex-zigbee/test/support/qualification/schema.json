@@ -1,0 +1,491 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "duration_ms",
+        "max_gap_ms",
+        "minimum_reports",
+        "poll_ms",
+        "batch",
+        "timeout_ms",
+        "remote_endpoint",
+        "profile_id",
+        "cluster",
+        "attribute_id",
+        "type",
+        "manufacturer"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "mains",
+            "sleepy"
+          ]
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 5000
+        },
+        "max_gap_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000
+        },
+        "minimum_reports": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "poll_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "batch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3000
+        },
+        "remote_endpoint": {
+          "const": 3
+        },
+        "profile_id": {
+          "const": 260
+        },
+        "cluster": {
+          "const": 0
+        },
+        "attribute_id": {
+          "const": 0
+        },
+        "type": {
+          "const": 32
+        },
+        "manufacturer": {
+          "const": null
+        }
+      }
+    },
+    "inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "inventory_sha256",
+        "installation_sha256",
+        "firmware_sha256",
+        "samples"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "inventory_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "installation_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "firmware_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "samples": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/sample"
+                },
+                {
+                  "properties": {
+                    "role": {
+                      "const": "mains"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/sample"
+                },
+                {
+                  "properties": {
+                    "role": {
+                      "const": "sleepy"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "inventory",
+        "source_commit",
+        "package",
+        "runner_sha256",
+        "peer_sha256",
+        "cases",
+        "physical_cases"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "inventory": {
+          "$ref": "#/$defs/inventory"
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "package": {
+          "const": "packages/wotex-zigbee"
+        },
+        "runner_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "peer_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "cases": {
+          "const": [
+            "negotiate",
+            "interview",
+            "reset",
+            "mains",
+            "sleepy",
+            "loss",
+            "offline"
+          ]
+        },
+        "physical_cases": {
+          "const": [
+            {
+              "id": "coordinator_usb",
+              "requirement": "required",
+              "status": "not_run"
+            },
+            {
+              "id": "installed_firmware",
+              "requirement": "required",
+              "status": "not_run"
+            },
+            {
+              "id": "mains_interview",
+              "requirement": "required",
+              "status": "not_run"
+            },
+            {
+              "id": "sleepy_interview",
+              "requirement": "required",
+              "status": "not_run"
+            },
+            {
+              "id": "reporting_soak",
+              "requirement": "required",
+              "status": "not_run"
+            },
+            {
+              "id": "usb_recovery",
+              "requirement": "required",
+              "status": "not_run"
+            },
+            {
+              "id": "power_recovery",
+              "requirement": "required",
+              "status": "not_run"
+            },
+            {
+              "id": "isolated_backup_restore",
+              "requirement": "required",
+              "status": "not_run"
+            },
+            {
+              "id": "cross_chip_restore",
+              "requirement": "conditional",
+              "status": "not_run"
+            },
+            {
+              "id": "channel_migration",
+              "requirement": "conditional",
+              "status": "not_run"
+            },
+            {
+              "id": "key_rotation",
+              "requirement": "conditional",
+              "status": "not_run"
+            }
+          ]
+        }
+      }
+    },
+    "installation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "source_commit",
+        "archive_sha256",
+        "driver_sha256",
+        "runtime_sha256",
+        "runner_sha256",
+        "peer_sha256",
+        "reader_sha256",
+        "adapter_sha256",
+        "installed_sha256"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "source_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "archive_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "driver_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "runtime_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "runner_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "peer_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "reader_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "adapter_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "installed_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "plan_sha256",
+        "installation_sha256",
+        "id",
+        "ordinal",
+        "elapsed_ms",
+        "expected",
+        "observed",
+        "counters",
+        "observation_sha256",
+        "cleanup"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "plan_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "installation_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "id": {
+          "enum": [
+            "negotiate",
+            "interview",
+            "reset",
+            "mains",
+            "sleepy",
+            "loss",
+            "offline"
+          ]
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "expected": {
+          "enum": [
+            "accepted",
+            "rejected"
+          ]
+        },
+        "observed": {
+          "enum": [
+            "accepted",
+            "rejected",
+            "failed"
+          ]
+        },
+        "counters": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role",
+                "cohort_sha256",
+                "events",
+                "reports",
+                "repeated",
+                "unrelated",
+                "outside",
+                "rejected",
+                "dropped",
+                "framing_faults",
+                "longest_gap_ms",
+                "within_limits"
+              ],
+              "properties": {
+                "role": {
+                  "enum": [
+                    "mains",
+                    "sleepy"
+                  ]
+                },
+                "cohort_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "events": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "reports": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "repeated": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "unrelated": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "outside": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "rejected": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "dropped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "framing_faults": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "longest_gap_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                "within_limits": {
+                  "type": "boolean"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "checks"
+              ],
+              "properties": {
+                "checks": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32
+                }
+              }
+            }
+          ]
+        },
+        "observation_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "cleanup": {
+          "enum": [
+            "released",
+            "unknown"
+          ]
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/inventory"
+    },
+    {
+      "$ref": "#/$defs/plan"
+    },
+    {
+      "$ref": "#/$defs/installation"
+    },
+    {
+      "$ref": "#/$defs/record"
+    }
+  ]
+}

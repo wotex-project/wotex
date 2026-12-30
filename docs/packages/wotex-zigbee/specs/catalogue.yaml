@@ -33,15 +33,15 @@ specifications:
     required_cases: ["WZG3-T1", "WZG3-T2", "WZG3-T3", "WZG3-T4", "WZG3-T5"]
     compatibility_classification: "Pure fixtures, a simulated peer and an independent Python peer using a private pseudoterminal and the real Circuits.UART driver cover software behavior. An isolated archive consumer checks the package inventory, locked driver sources, installed code origins and the complete private UART suite. Nine installations on macOS and Linux passed all sixteen private cases, including reset, fresh route adoption, firmware pinning and cohort-bound reporting samples with synthetic mains and sleepy roles. Real coordinator, mains and sleepy endpoint, recovery and physical soak evidence remain open. No certification claim."
   - id: "WZG.04"
-    version: "0.1.0"
+    version: "0.2.0"
     path: "docs/specs/WZG.04-qualification-runner.md"
-    implementation_status: "planned"
+    implementation_status: "partial"
     standards:
       - name: "TI CC26x2 ZNP Monitor/Test"
         revision: "SimpleLink CC26x2 SDK 2.30.00.34, SWRA198 revision 1.14"
-        claim: "Planned automation for synthetic serial and offline evidence only."
+        claim: "Development automation for synthetic serial and offline evidence only."
     requires: ["WZG.01", "WZG.02", "WZG.03"]
     implementation_modules: []
-    executable_evidence: []
+    executable_evidence: ["test/wotex/zigbee/qualification_test.exs", "test/wotex/zigbee/serial_pty_test.exs", "test/wotex/zigbee/disk_continuity_test.exs", "bin/qualify.exs"]
     required_cases: ["WZG04-T1", "WZG04-T2", "WZG04-T3", "WZG04-T4", "WZG04-T5"]
     compatibility_classification: "Development tooling only. Physical qualification stays separate."

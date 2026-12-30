@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "inventory": {
+    "version": 1,
+    "installation_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "firmware_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+    "inventory_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "samples": [
+      {
+        "role": "mains",
+        "duration_ms": 350,
+        "max_gap_ms": 350,
+        "minimum_reports": 4,
+        "poll_ms": 5,
+        "batch": 8,
+        "timeout_ms": 3000,
+        "remote_endpoint": 3,
+        "profile_id": 260,
+        "cluster": 0,
+        "attribute_id": 0,
+        "type": 32,
+        "manufacturer": null
+      },
+      {
+        "role": "sleepy",
+        "duration_ms": 475,
+        "max_gap_ms": 475,
+        "minimum_reports": 4,
+        "poll_ms": 5,
+        "batch": 8,
+        "timeout_ms": 3000,
+        "remote_endpoint": 3,
+        "profile_id": 260,
+        "cluster": 0,
+        "attribute_id": 0,
+        "type": 32,
+        "manufacturer": null
+      }
+    ]
+  },
+  "source_commit": "cccccccccccccccccccccccccccccccccccccccc",
+  "package": "packages/wotex-zigbee",
+  "runner_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "peer_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "cases": [
+    "negotiate",
+    "interview",
+    "reset",
+    "mains",
+    "sleepy",
+    "loss",
+    "offline"
+  ],
+  "physical_cases": [
+    {
+      "id": "coordinator_usb",
+      "requirement": "required",
+      "status": "not_run"
+    },
+    {
+      "id": "installed_firmware",
+      "requirement": "required",
+      "status": "not_run"
+    },
+    {
+      "id": "mains_interview",
+      "requirement": "required",
+      "status": "not_run"
+    },
+    {
+      "id": "sleepy_interview",
+      "requirement": "required",
+      "status": "not_run"
+    },
+    {
+      "id": "reporting_soak",
+      "requirement": "required",
+      "status": "not_run"
+    },
+    {
+      "id": "usb_recovery",
+      "requirement": "required",
+      "status": "not_run"
+    },
+    {
+      "id": "power_recovery",
+      "requirement": "required",
+      "status": "not_run"
+    },
+    {
+      "id": "isolated_backup_restore",
+      "requirement": "required",
+      "status": "not_run"
+    },
+    {
+      "id": "cross_chip_restore",
+      "requirement": "conditional",
+      "status": "not_run"
+    },
+    {
+      "id": "channel_migration",
+      "requirement": "conditional",
+      "status": "not_run"
+    },
+    {
+      "id": "key_rotation",
+      "requirement": "conditional",
+      "status": "not_run"
+    }
+  ]
+}

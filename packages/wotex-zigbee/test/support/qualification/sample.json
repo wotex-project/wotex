@@ -1,0 +1,50 @@
+{
+  "counters": {
+    "role": "mains",
+    "cohort_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "events": 8,
+    "reports": 4,
+    "repeated": 1,
+    "unrelated": 1,
+    "outside": 2,
+    "rejected": 0,
+    "dropped": 0,
+    "framing_faults": 0,
+    "longest_gap_ms": 296,
+    "within_limits": true
+  },
+  "events": [
+    [
+      "outside",
+      -4
+    ],
+    [
+      "outside",
+      0
+    ],
+    [
+      "unrelated",
+      3
+    ],
+    [
+      "reports",
+      14
+    ],
+    [
+      "reports",
+      24
+    ],
+    [
+      "repeated",
+      34
+    ],
+    [
+      "reports",
+      44
+    ],
+    [
+      "reports",
+      54
+    ]
+  ]
+}

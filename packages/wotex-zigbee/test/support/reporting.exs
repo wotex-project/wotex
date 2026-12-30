@@ -15,7 +15,15 @@ defmodule Wotex.Zigbee.Reporting do
   # stimulus. The optional start signal never receives an identity or a value.
   @spec observe(Handle.t(), Profile.t(), Interview.t(), map(), {pid(), reference()} | nil) ::
           {:ok, map()} | {:error, atom()}
-  def observe(handle, profile, request, plan, ready \\ nil) do
+  def observe(handle, profile, request, plan, ready \\ nil),
+    do: collect_sample(handle, profile, request, plan, ready, nil)
+
+  @spec observe_offsets(Handle.t(), Profile.t(), Interview.t(), map(), {pid(), reference()}) ::
+          {:ok, map()} | {:error, atom()}
+  def observe_offsets(handle, profile, request, plan, ready),
+    do: collect_sample(handle, profile, request, plan, ready, [])
+
+  defp collect_sample(handle, profile, request, plan, ready, offsets) do
     with {:ok, policy} <- validate(profile, request, plan, ready),
          {:ok, host} <- installation(),
          {:ok, identity} <- Zigbee.firmware(handle),
@@ -27,7 +35,7 @@ defmodule Wotex.Zigbee.Reporting do
          {:ok, armed} <- Freshness.arm(table, policy, start),
          :ok <- signal(ready),
          window = %{start: start, stop: start + plan.duration_ms, plan: plan, routes: routes},
-         {:ok, sample} <- collect(handle, window, initial(armed, start)),
+         {:ok, sample} <- collect(handle, window, initial(armed, start, offsets)),
          {:ok, ^host} <- installation() do
       cohort = digest({host, profile, request, plan, fingerprint(interview)})
       {:ok, Map.put(sample, :cohort_sha256, cohort)}
@@ -120,8 +128,9 @@ defmodule Wotex.Zigbee.Reporting do
     :ok
   end
 
-  defp initial(table, start) do
+  defp initial(table, start, offsets) do
     %{
+      offsets: offsets,
       table: table,
       last: start,
       sequence: nil,
@@ -173,7 +182,20 @@ defmodule Wotex.Zigbee.Reporting do
         framing_faults: state.framing_faults + batch.framing_faults
     }
 
-    Enum.reduce(batch.events, state, &count(&1, &2, window, at))
+    Enum.reduce(batch.events, state, &track(&1, &2, window, at))
+  end
+
+  defp track(event, %{offsets: nil} = state, window, at), do: count(event, state, window, at)
+
+  defp track(event, state, window, at) do
+    updated = count(event, state, window, at)
+
+    kind =
+      Enum.find([:outside, :unrelated, :reports, :repeated, :rejected], &(updated[&1] > state[&1]))
+
+    offset = event.received_at_ms - window.start
+    if state.events > 128, do: raise("simulation event bound exceeded")
+    %{updated | offsets: [[Atom.to_string(kind), offset] | state.offsets]}
   end
 
   defp count(%{received_at_ms: t}, state, window, _) when t <= window.start or t > window.stop,
@@ -219,7 +241,10 @@ defmodule Wotex.Zigbee.Reporting do
       |> Map.drop([:table, :sequence, :last])
       |> Map.merge(%{longest_gap_ms: gap, within_limits: within_limits, role: window.plan.role})
 
-    {:ok, sample}
+    case state.offsets do
+      nil -> {:ok, Map.delete(sample, :offsets)}
+      offsets -> {:ok, Map.put(sample, :offsets, Enum.reverse(offsets))}
+    end
   end
 
   # Exclude changing transaction IDs, timestamps and owner references.

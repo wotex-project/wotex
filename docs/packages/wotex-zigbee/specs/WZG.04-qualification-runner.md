@@ -1,8 +1,8 @@
 # WZG.04 — Qualification plans and repeatable software evidence
 
-Version: 0.1.0. Updated: 2026-12-30. Status: planned.
+Version: 0.2.0. Updated: 2026-12-30. Status: partial.
 The [UART and offline store checks](../plans/wotex-zigbee-completion.md)
-exist. An integrated planner, runner and independent report verifier are new.
+provide the independent peers for a planner, simulation runner and offline verifier.
 
 ## Scope and ownership
 
@@ -55,6 +55,31 @@ executable names, credentials, device paths or network keys is accepted.
   Preserve separate required and conditional operations from
   [WZG.03](WZG.03-hardware-evidence.md). These rows have only the
   status `not_run` in simulation. The plan grants no physical authority.
+
+## Preparing the private installation
+
+Use one canonical absolute directory with mode 0700. Run the existing
+archive checker with `--qualification-install DIRECTORY` on clean package
+inputs. It builds the Hex archive and its isolated UART consumer and
+retains a private copy of the package, adapter, driver and fixtures. Keep
+the printed installation pin separately. The installation contract is in
+`test/support/qualification/schema.json`. Check the package commit and
+all component digests before planning, between cases and on verification.
+
+Use the synthetic fields from `test/support/qualification/inventory.json`.
+Replace the example installation and inventory digests with the actual
+ones. The fixed firmware value represents the test verifier. The peer
+reports server cluster 0 on endpoint 3, profile 260, attribute 0, type 32
+and no manufacturer. The owner admits batches up to 32 and timeouts up to
+3,000 ms. All inputs and outputs are direct children of the workspace.
+Only archive preparation and simulation execute other programs.
+
+Retain a separate observation per record. Positive reporting observations
+contain the event category and millisecond offset for each receipt. The
+other observations count completed assertions at the ExUnit case level.
+A final `receipt.json` binds ordered record hashes to the plan. It cannot
+establish who generated those records. The verifier derives the physical
+checklist from the pinned contract and ignores no extra file.
 
 ## Requirements and transitions
 

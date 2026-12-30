@@ -65,6 +65,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     released(peer, monitors)
   end
 
+  @tag qualification: "interview"
   test "an independent peer checks discovery and both Basic reads through the real UART" do
     {peer, handle, monitors, result} = interview("interview", [])
     assert %Result{outcome: :complete, identity_matches: true, owner_epoch: epoch} = result
@@ -181,6 +182,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     released(peer, monitors)
   end
 
+  @tag qualification: "reset"
   test "reset on a live UART fences the reply and requires new route evidence" do
     {peer, old, monitors, first} = interview("interview_reset", [])
     assert {:ok, routes} = Routes.new(old.epoch)
@@ -222,6 +224,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     released(peer, monitors)
   end
 
+  @tag qualification: "interview"
   test "an identity mismatch or a restricted endpoint ends inspection without another write" do
     for {scenario, options, stage, issue} <- [
           {"interview_mismatch", [peer_ieee: <<1::64>>], :identity, :identity_mismatch},
@@ -237,6 +240,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     end
   end
 
+  @tag qualification: "negotiate"
   test "a one-byte version change closes the slave without a command" do
     peer = peer("drift")
     assert {:error, %Error{kind: :version_mismatch}} = Zigbee.open(config())
@@ -245,6 +249,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     released(peer, monitors([serial, uart], [:normal, :noproc]))
   end
 
+  @tag qualification: "negotiate"
   test "matching version on a reopened UART cannot substitute for the pinned image" do
     for digest <- [<<1::256>>, <<2::256>>] do
       peer = peer("owner_exit")
@@ -304,6 +309,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     refute other.cohort_sha256 == sample.cohort_sha256
   end
 
+  @tag qualification: "loss"
   test "sleepy samples retain gaps and do not infer fresh values from silence or duplicates" do
     plan = %{reporting_plan() | role: :sleepy, minimum_reports: 5}
 
@@ -319,6 +325,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
              observe("report_good", %{plan | minimum_reports: 1, max_gap_ms: 1})
   end
 
+  @tag qualification: "loss"
   test "queue loss, malformed frames and inadmissible reports disqualify a busy stream" do
     assert {:ok, %{dropped: dropped, within_limits: false}} =
              observe("report_loss", reporting_plan())
@@ -333,7 +340,10 @@ defmodule Wotex.Zigbee.SerialPtyTest do
   test "bad plans, unpinned firmware, unexpected networks and client clusters fail closed" do
     plan = reporting_plan()
     peer = peer("owner_exit")
-    {handle, monitors} = open(peer)
+    assert {:ok, handle} = Zigbee.open(config())
+    expect_line(peer, "version")
+    assert_receive {:opening, serial, uart}
+    monitors = monitors([handle.owner, serial, uart])
 
     for bad <- [
           Map.put(plan, :extra, true),
@@ -369,6 +379,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     end
   end
 
+  @tag qualification: "loss"
   test "master hangup during a request requires a new negotiation and rejects the old handle" do
     peer = peer("disconnect")
     {old, monitors} = open(peer)
@@ -386,6 +397,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     released(next, monitors)
   end
 
+  @tag qualification: "loss"
   test "abrupt owner death also releases the private UART and slave" do
     peer = peer("owner_exit")
     {handle, monitors} = open(peer)
@@ -416,6 +428,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     assert_lost(handle)
   end
 
+  @tag qualification: "loss"
   test "loss of the unlinked serial adapter interrupts a pending request" do
     peer = peer("silence")
     {handle, serial, uart} = started(peer)
@@ -473,7 +486,14 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     profile
   end
 
-  defp observe(scenario, plan, profile \\ profile()) do
+  @spec qualification_sample(map()) :: map()
+  def qualification_sample(plan) do
+    :ets.new(TestPtyUART, [:named_table, :protected])
+    assert {:ok, sample} = observe("report_good", plan, profile(), :offsets)
+    sample
+  end
+
+  defp observe(scenario, plan, profile \\ profile(), mode \\ :ordinary) do
     peer = peer(scenario)
 
     verifier =
@@ -496,13 +516,14 @@ defmodule Wotex.Zigbee.SerialPtyTest do
         Reporting.observe(handle, profile, request(), plan)
       else
         signal = {self(), make_ref()}
-        work = Task.async(fn -> Reporting.observe(handle, profile, request(), plan, signal) end)
+        reader = if mode == :offsets, do: &Reporting.observe_offsets/5, else: &Reporting.observe/5
+        work = Task.async(fn -> reader.(handle, profile, request(), plan, signal) end)
         {_, ref} = signal
         assert_receive {:reporting_started, ^ref}, 3_000
         # Start strictly after the interview's final monotonic tick.
         Process.sleep(2)
         true = Port.command(peer, "+")
-        Task.await(work)
+        Task.await(work, plan.duration_ms + plan.timeout_ms + 1_000)
       end
 
     assert :ok = Zigbee.close(handle)
@@ -579,7 +600,20 @@ defmodule Wotex.Zigbee.SerialPtyTest do
   end
 
   defp started(peer, options \\ config()) do
-    assert {:ok, %Handle{} = handle} = Zigbee.open(options)
+    verifier =
+      Task.async(fn ->
+        assert_receive {:zigbee_firmware, challenge}, 3_000
+
+        Firmware.reply(
+          challenge,
+          {:ok, %{device_id: "pty-coordinator", version: {2, 0, 3, 2, 0}, sha256: <<1::256>>}}
+        )
+      end)
+
+    {:ok, pin} = Firmware.new(verifier.pid, <<1::256>>)
+    assert {:ok, %Handle{} = handle} = Zigbee.open(%{options | firmware: pin})
+    assert :ok = Task.await(verifier)
+    assert {:ok, %{sha256: <<1::256>>}} = Zigbee.firmware(handle)
     expect_line(peer, "version")
     assert_receive {:opening, serial, uart}
     {handle, serial, uart}

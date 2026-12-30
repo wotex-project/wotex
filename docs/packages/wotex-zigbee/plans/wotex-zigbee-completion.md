@@ -1,16 +1,27 @@
 # Wotex Zigbee completion contract
 
-Version: 1.15.0. The catalogue is authoritative for implementation status.
+Version: 1.16.0. The catalogue is authoritative for implementation status.
 
 ## M6 · Qualification tooling
 
-[WZG.04](../specs/WZG.04-qualification-runner.md) is planned. First
-freeze the inventory, plan and redacted result schemas and reject invalid
+[WZG.04](../specs/WZG.04-qualification-runner.md) uses the installed archive consumer.
+Freeze the inventory, plan and redacted result schemas and reject invalid
 inputs in WZG04-T1. Reuse the installed UART and isolated disk fixtures
 for T2–T3. Test independent verification, interrupted runs and cleanup in
 T4–T5. Require a report that lists each physical case as unrun even when
 all simulations pass. The WZG.01–03 physical completion checks below
 belong to M8. They do not block the runner.
+
+Use a new private workspace for each installation. Prepare the example
+inventory as described in WZG.04, then keep the digest printed by
+`plan` as `$PIN`. A second simulation needs a fresh result directory.
+
+```console
+mix pkg wotex-zigbee run --no-start bin/check_archive.exs --qualification-install "$ROOT"
+mix pkg wotex-zigbee run --no-start bin/qualify.exs plan "$ROOT/inventory.json" "$ROOT/plan.json"
+mix pkg wotex-zigbee run --no-start bin/qualify.exs simulate "$ROOT/plan.json" "$PIN" "$ROOT/results"
+mix pkg wotex-zigbee run --no-start bin/qualify.exs verify "$ROOT/plan.json" "$PIN" "$ROOT/results"
+```
 
 ## Delivered software slice
 

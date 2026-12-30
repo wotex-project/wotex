@@ -1,4 +1,6 @@
 Code.require_file("archive_members.exs", __DIR__)
+Code.require_file("qualification/contract.exs", __DIR__)
+Code.require_file("qualification/installation.exs", __DIR__)
 
 defmodule Wotex.Zigbee.Check.Archive do
   @moduledoc """
@@ -13,6 +15,7 @@ defmodule Wotex.Zigbee.Check.Archive do
   """
 
   alias Wotex.Zigbee.Check.ArchiveMembers, as: Members
+  alias Wotex.Zigbee.Check.Qualification.Installation
 
   @uart %{
     name: "UART",
@@ -54,6 +57,11 @@ defmodule Wotex.Zigbee.Check.Archive do
     end
   end
 
+  defp selection(["--qualification-install", workspace]) do
+    [test | support] = Installation.inputs()
+    {%{test: test, support: support, workspace: workspace}, []}
+  end
+
   defp selection(["--uart-consumer" | args]), do: {@uart, args}
   defp selection(["--continuity-consumer" | args]), do: {@continuity, args}
   defp selection(args), do: {nil, args}
@@ -90,12 +98,13 @@ defmodule Wotex.Zigbee.Check.Archive do
     """)
 
     inputs =
-      for file <- [
-            "mix.lock",
-            "test/test_helper.exs",
-            "test/support/pty_uart.ex",
-            suite.test | suite.support
-          ],
+      for file <-
+            Enum.uniq([
+              "mix.lock",
+              "test/test_helper.exs",
+              "test/support/pty_uart.ex",
+              suite.test | suite.support
+            ]),
           into: %{} do
         source =
           if file == "test/test_helper.exs", do: "test/support/archive_helper.exs", else: file
@@ -110,7 +119,17 @@ defmodule Wotex.Zigbee.Check.Archive do
 
     dependencies = stage_dependencies!(consumer)
     mix!(["compile", "--warnings-as-errors"], consumer, "test")
+    execute!(consumer, suite)
+    unchanged!(consumer, inputs)
+    for {target, files} <- dependencies, do: unchanged!(target, files)
+  end
 
+  defp execute!(consumer, %{workspace: workspace}) do
+    bytes = File.read!(Path.join(Path.dirname(consumer), "wotex_zigbee.tar"))
+    Installation.prepare!(workspace, consumer, bytes)
+  end
+
+  defp execute!(consumer, suite) do
     mix!(
       [
         "test",
@@ -126,8 +145,6 @@ defmodule Wotex.Zigbee.Check.Archive do
     report = File.read!(Path.join(consumer, "suite.json"))
     expected = suite.count
     %{"tests" => ^expected} = :json.decode(report)
-    unchanged!(consumer, inputs)
-    for {target, files} <- dependencies, do: unchanged!(target, files)
     Mix.shell().info("verified #{suite.name} consumer " <> report)
   end
 
