@@ -42,7 +42,10 @@ For Elixir 1.18.4/OTP 27.3.4.15 and Elixir 1.20.2/OTP 29.0.4:
 4. Run `mix pkg wotex-ble wotex.software.build --workspace ABS` with x86_64
    images and guest.
 5. Run `mix pkg wotex-ble wotex.software.run --workspace ABS` and require the
-   public interoperability and lifecycle-stress cases to execute.
+   public interoperability and lifecycle-stress cases to execute. Verify
+   the [paired writes](../specs/WBL.04-software-contract.md#paired-write-observations)
+   in the guest trace and both independent reads. Retain the trace digest
+   privately. Do not mount a host adapter or its system bus.
 6. Confirm that owned processes, containers, ports, D-Bus connections,
    subscriptions, timers and virtual controllers return to baseline.
 

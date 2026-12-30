@@ -1,6 +1,15 @@
 # Wotex BLE completion contract
 
-Plan version: 1.14.2. Package baseline: 0.1.0.
+Plan version: 1.15.0. Package baseline: 0.1.0.
+
+The [paired write check](../specs/WBL.04-software-contract.md#paired-write-observations)
+extends the existing software guest. Freeze two distinct synthetic
+markers and independent monitor vectors. Check truncation, duplicate or
+changed opcodes, direction and connection changes. Then run the real
+native host against the GDBus peer. Compare its write counts with the
+local results and the guest trace in each runtime lane. A missing trace
+or either missing readback fails that lane. No physical peripheral or
+application-specific command is required.
 
 The Linux build and software lanes use libdbus 1.16.6 as pinned in
 [WBL.07](../specs/WBL.07-native-backend.md). Rebuild each native workspace

@@ -3,9 +3,9 @@ spec:
   id: WBL.04
   title: "Complete BlueZ GATT central software profile"
   status: accepted
-  version: 1.1.14
+  version: 1.2.0
   owner: wotex-ble
-  updated: 2026-12-20
+  updated: 2026-12-30
 ---
 
 # WBL.04 Complete BlueZ GATT central software profile
@@ -375,9 +375,10 @@ the complete software profile. External qualification remains separate.
 | WBL-V10 | Runtime Property/Event applicability, unsupported security, extensions | Correct mapping and no false security claim |
 | WBL-V11 | Real BlueZ central against virtual-controller GATT peripheral | Read/write/readback, notifications and indications actually traverse GATT |
 | WBL-V12 | C09 stress/admission/matrix plus bridge EOF/log/corrupt-line faults | Bounded native/D-Bus/BEAM cleanup and no false success |
+| WBL-V13 | WBL08-T6 on the two virtual controllers | Distinguish an ATT write request and response from a command, then read each value separately. Refuse missing, duplicated, crossed or corrupt trace evidence. |
 
 Pin BlueZ to `2123ab772fbe97d1369fc9e179ea87c3469cf98f` and production
-libdbus 1.16.6 as .13. The independent GATT provider is a compiled C++17
+libdbus 1.16.6 as specified in WBL.07. The independent GATT provider is a compiled C++17
 application over GDBus/GIO, not the production libdbus client, and contains no
 Python runtime. Build BlueZ with its test and emulator tools. Use an isolated
 Linux VM with `CONFIG_BT_HCIVHCI` support and two virtual
@@ -401,6 +402,49 @@ cases in both BEAM lanes with zero remaining containers, native senders, Agents
 or notification sessions. V03..V09 and V11 exercise discovery, owned cleanup,
 read/write/readback, pairing, repeated notifications and confirmed indications
 through the actual BlueZ GATT path. The receipt makes no RF or x86_64 claim.
+
+### Paired write observations
+
+WBL-V13 extends the virtual guest only. Use its existing `btmon` trace
+from the isolated hci0 central and hci1 server. The server must offer both
+write procedures on one readable characteristic. Keep the existing
+request-only denial characteristic separate. The pinned
+[server](https://github.com/bluez/bluez/blob/2123ab772fbe97d1369fc9e179ea87c3469cf98f/src/gatt-database.c#L3326-L3329)
+changes pending-write handling when a command is available. A read-only
+or notification characteristic must refuse the command without a server
+write. Count exactly one server write per admitted marker and perform
+independent reads after each. No retries. Report the two local outcomes
+as defined by [WBL.08](WBL.08-write-modes-and-native-hosts.md).
+
+Require these packets in order on one central connection, one nonzero
+attribute handle and the fixed ATT channel. TX and RX refer to hci0.
+
+| Direction | ATT PDU | Fixture data in hex |
+| --- | --- | --- |
+| TX | Write Request (`12`) | `61 04 8f 22 17 a1` |
+| RX | Write Response (`13`) | Empty |
+| TX | Read Request (`0a`) | Same attribute |
+| RX | Read Response (`0b`) | `61 04 8f 22 17 a1` |
+| TX | Write Command (`52`) | `61 04 8f 22 17 b2` |
+| TX | Read Request (`0a`) | Same attribute |
+| RX | Read Response (`0b`) | `61 04 8f 22 17 b2` |
+
+Use the [Core 6.3 ATT definitions](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v6.3/out/en/host/attribute-protocol--att-.html),
+Vol 3 Part F sections 3.4.4 and 3.4.5, and the pinned BlueZ
+[monitor format](https://github.com/bluez/bluez/blob/2123ab772fbe97d1369fc9e179ea87c3469cf98f/src/shared/btsnoop.h).
+Read a regular, nonempty guest file of at most 32 MiB. Require
+btsnoop version 1, monitor format 2001, at most 200,000 complete
+records, equal original and included lengths, at most 65,535 octets
+per packet and zero drops. Use only central ACL TX and RX packets for
+the proof. The seven marker PDUs must each fit one ACL packet. Unrelated
+traffic cannot supply evidence. Reject truncated records, duplicate
+markers, a different opcode, handle, direction or value, an unexpected
+response, a missing read or ambiguous order. Keep the trace private.
+Retain only aggregate write counts and the evidence digest in the result.
+Check the declared ExUnit total against the individual outcomes. Require
+distinct module and test name pairs, every case passed and no skipped,
+invalid or excluded observations. A count alone cannot establish this.
+Neither replay nor inspection of an external controller is supported.
 
 Capture actual server writes, active notification sessions and disconnects.
 Inject permission/authentication failures in the fixture service and D-Bus

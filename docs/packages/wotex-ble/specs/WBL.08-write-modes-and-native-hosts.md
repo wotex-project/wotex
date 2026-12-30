@@ -1,6 +1,6 @@
 # WBL.08 — Explicit write modes and native host parity
 
-Version: 0.12.0. Updated: 2026-12-20. Status: accepted target.
+Version: 0.13.0. Updated: 2026-12-30. Status: accepted target.
 Implementation: partial; explicit BlueZ modes and native queue evidence are
 implemented. The CoreBluetooth SDK owner, native process, explicit macOS build
 and public point Client/Runtime integration are implemented with scoped software
@@ -198,6 +198,7 @@ binds their executed commands, exact artifacts, mutation outcomes and cleanup.
 | WBL08-T3 | 02, 04 | Post-accept loss, late callback and reconnect preserve uncertainty; no resend or stale settlement |
 | WBL08-T4 | 03–04 | Installed Mac permission/sleep/readiness/notification/owner-death/retirement corpus passes; existing Linux corpus is preserved |
 | WBL08-T5 | 01–04 | Independent Runtime/archive peers retain mode/evidence and reject incompatible IPC without consumer-specific mappings |
+| WBL08-T6 | 01–02 | Exercise both modes and a rejected command against Linux virtual controllers. Require [WBL-V13](WBL.04-software-contract.md#paired-write-observations) and the separate server readbacks in both BEAM lanes. |
 
 WBL.02 owns the protocol baseline. The [Apple write-mode interface](https://developer.apple.com/documentation/corebluetooth/cbcharacteristicwritetype)
 supplies native API vocabulary, not actuator qualification.
