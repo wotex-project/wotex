@@ -35,6 +35,8 @@ read have separate meanings. A lost acknowledgement leaves the effect unknown.
 
 Run the following from the repository root with Docker, Workbench assets
 and Chromium available. The tests own the peers and their credentials.
+Select the files directly. The browser case has its own `mixed_room` tag
+so the existing `--only simulator` CI job does not start the MQTT broker.
 
 ```sh
 WOTEX_LAB_SIMULATORS=1 WOTEX_LAB_E2E=1 MIX_ENV=test \

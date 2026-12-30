@@ -82,7 +82,6 @@ defmodule WotexLabWorkbenchWeb.E2E.ExternalCollectorTest do
       )
   end
 
-  @tag simulator: true
   test "owner loss at startup and a collector stop during a read leave the room isolated" do
     credentials = Collector.credentials()
     cohort = GrafanaCohort.start(credentials)

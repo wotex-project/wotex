@@ -9,7 +9,7 @@ defmodule WotexLabWorkbenchWeb.E2E.MixedRoomsTest do
   alias WotexLabWorkbench.Test.{MixedPeers, ModbusRoom}
   alias WotexLabWorkbenchWeb.{Endpoint, Plugs.SessionToken}
 
-  @moduletag e2e: true, simulator: true, timeout: 180_000
+  @moduletag e2e: true, mixed_room: true, timeout: 180_000
 
   setup_all do
     %{image: ModbusSimulator.prepare()}
