@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.14.3. Contract: accepted. Source status: the workspace
+Specification version: 0.15.0. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,11 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.15.0 adds [service cleanup](#service-cleanup-in-the-extracted-tests)
+outside the extracted test VM. It changes the test harness and adds an
+assertion to its reference record. The packaged modules, dependency
+selection and host defaults are unchanged.
 
 Version 0.14.3 supplies the [extracted reference check](../test-lanes.md#extracted-test-sources-and-mqtt-dependency-selection).
 It verifies the test inputs and compares the Workbench's test and
@@ -459,6 +464,40 @@ Minimum cohort is Elixir 1.18/OTP 27 and current baseline 1.20/OTP 29; exact
 patches and OS are recorded. Nx/EXLA and Maude have explicit supported-platform
 matrices. Scheduled benchmarks use pinned machines; shared runners have no
 unqualified absolute performance gate.
+
+## Service cleanup in the extracted tests
+
+When the reference consumer selects a broker or database suite, its
+parent creates a private directory and a fresh, unpredictable identifier
+for that invocation. Tag each disposable broker and database container
+with that identifier. Keep broker configuration inside the directory.
+The normal test exit hooks still remove their resources. A service
+owned by the container engine can outlive every process in the native
+runner's receipt, for example if a test VM exits during setup.
+
+On success, nonzero exit, exception, missing receipt or timeout, the
+surviving parent must check for containers with that exact label and
+discard its directory. Bound the command duration, output and number
+of results. Verify the complete container identifiers, ownership
+labels and expected fixture images before removing any survivor and
+its anonymous volumes. Recheck that the selection is empty. Never
+select a service for deletion by its image or name alone. An ambiguous
+result, leftover service, failed cleanup or lost engine connection
+fails the run. Recovering a leftover does not turn a failure into a pass.
+
+Record `WLB-C10:reference-consumer:service-cleanup` separately from
+process cleanup. With neither service selected, issue no fixture
+cleanup commands and record `not_run`. The check covers the selected
+broker and database fixtures while the parent remains alive. It makes
+no guarantee after loss of the parent or engine. It does not cover a
+separate optional dashboard network, devices or production services.
+
+For acceptance compare a clean suite with an interrupted child.
+Leave a second disposable fixture running under a different owner.
+Verify removal of the interrupted child's service, private files and
+anonymous volumes, and continued availability of the other fixture.
+Exercise malformed lists, changed labels and failed commands without
+using any real unrelated service.
 
 ## Clone-free deliverables
 

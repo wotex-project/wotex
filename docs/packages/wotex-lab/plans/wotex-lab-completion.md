@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.52.2. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.53.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -45,6 +45,16 @@ the independent feedback and peer trace. C13 supplies a session-scoped
 view, keyboard operation and a clean reset. Run WLB15-T1–T5 and retain
 the normal host, opt-in peer and benchmark results separately. The
 examples add no sibling dependency, profile requirement or device access.
+
+## Service ownership in extracted tests
+
+Version 1.53.0 extends WLB-C10 with [parent cleanup](../specs/WLB.08-distribution-and-compatibility.md#service-cleanup-in-the-extracted-tests).
+First model the unselected path and a bounded engine query with scripted
+replies. Test mismatched owners, ambiguous output, lost receipts and
+failed cleanup. Then run a disposable broker through an interrupted
+child and a concurrent control fixture. Check normal broker and database
+teardown in the Git-free reference consumer. Renew transport evidence
+against the changed fixtures. This adds no host service or CI lane.
 
 ## Extracted reference tests
 
