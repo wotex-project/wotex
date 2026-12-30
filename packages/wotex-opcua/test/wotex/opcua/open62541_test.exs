@@ -255,7 +255,10 @@ defmodule Wotex.OPCUA.Open62541Test do
     files = [:certificate, :private_key, :server_certificate, :trust_certificate, :crl]
     names = ~w(client.der client.key.der server.der ca.der ca.crl)
 
-    [connect, requests, browse, follow, values] = readme_examples()
+    [connect, requests, browse, follow, interactions, values] = readme_examples()
+    raw = Jason.decode!(File.read!("priv/fixtures/interactions/thing.json"))
+    assert {:ok, td} = Wotex.ThingDescription.from_map(raw)
+    assert {{:ok, %Wotex.OPCUA.Interactions{}}, _} = Code.eval_string(interactions, td: td)
 
     services =
       for {field, name} <- Enum.zip(files, names),

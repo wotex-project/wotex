@@ -24,6 +24,7 @@ typedef struct {
 /* One established raw-service subscription with one Value MonitoredItem. */
 typedef struct {
     bool used;
+    bool events;
     bool closing;
     uint64_t serial;
     UA_UInt32 subscription_id;
@@ -57,6 +58,7 @@ typedef struct {
     UA_DateTime publish_time;
     UA_UInt32 client_handle;
     UA_DataValue value;
+    size_t position;
 } WopReadyReport;
 
 #define WOP_SESSION_CONTINUATIONS 64
@@ -117,6 +119,7 @@ struct WopSessionOperation {
     size_t chain;
     /* Subscribe and unsubscribe stages. */
     unsigned stage;
+    bool events;
     WopSubscriptionParameters requested;
     WopSubscriptionParameters revised;
     UA_UInt32 created_subscription;

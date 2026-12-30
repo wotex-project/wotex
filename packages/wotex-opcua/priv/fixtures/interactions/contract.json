@@ -1,0 +1,52 @@
+{
+  "version": "events@1",
+  "routes": {
+    "common": [
+      "kind",
+      "name",
+      "href",
+      "namespaces"
+    ],
+    "action": [
+      "object_id",
+      "inputs",
+      "outputs"
+    ],
+    "types": [
+      "Boolean",
+      "Int32",
+      "UInt32",
+      "Double"
+    ],
+    "maximum_arguments": 16,
+    "maximum_routes": 32
+  },
+  "parameters": {
+    "capability": "events@1",
+    "publishing_interval_ms": 500,
+    "sampling_interval_ms": 0,
+    "queue_size": 16,
+    "discard_oldest": true,
+    "keepalive_count": 10,
+    "lifetime_count": 30
+  },
+  "select": [
+    "EventId",
+    "EventType",
+    "SourceNode",
+    "Time",
+    "Message",
+    "Severity"
+  ],
+  "mandatory_types": [
+    "ByteString",
+    "NodeId",
+    "NodeId",
+    "DateTime",
+    "LocalizedText",
+    "UInt16"
+  ],
+  "where": [],
+  "max_event_bytes": 4096,
+  "position": "zero based within Publish sequence"
+}

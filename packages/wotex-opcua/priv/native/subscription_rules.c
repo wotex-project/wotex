@@ -25,8 +25,12 @@ static bool count(yyjson_val *value, uint32_t *output) {
 }
 
 bool wop_subscription_read(yyjson_val *parameters, WopSubscriptionParameters *output) {
-    if(!output || !yyjson_is_obj(parameters) || yyjson_obj_size(parameters) != 7 ||
-       !yyjson_obj_get(parameters, "node_id")) return false;
+    yyjson_val *capability = yyjson_obj_get(parameters, "capability");
+    if (capability && !yyjson_equals_str(capability, "events@1")) return false;
+    if (!output || !yyjson_is_obj(parameters) ||
+        yyjson_obj_size(parameters) != (capability ? 8U : 7U) ||
+        !yyjson_obj_get(parameters, "node_id"))
+        return false;
     WopSubscriptionParameters value = {0};
     yyjson_val *discard = yyjson_obj_get(parameters, "discard_oldest");
     if(!interval(yyjson_obj_get(parameters, "publishing_interval_ms"), &value.publishing_interval_ms) ||
@@ -36,6 +40,10 @@ bool wop_subscription_read(yyjson_val *parameters, WopSubscriptionParameters *ou
        !count(yyjson_obj_get(parameters, "lifetime_count"), &value.lifetime_count) ||
        !yyjson_is_bool(discard) || !ranged(&value)) return false;
     value.discard_oldest = yyjson_get_bool(discard);
+    if (capability && (value.publishing_interval_ms != 500.0 || value.sampling_interval_ms != 0.0 ||
+                       value.queue_size != 16 || value.keepalive_count != 10 ||
+                       value.lifetime_count != 30 || !value.discard_oldest))
+        return false;
     *output = value;
     return true;
 }

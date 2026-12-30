@@ -1,10 +1,10 @@
 # Wotex OPCUA completion contract
 
-Plan version: 1.2.0. Package baseline: 0.1.0.
+Plan version: 1.3.0. Package baseline: 0.1.0.
 
 ## M4 · Runtime Actions and Events
 
-[WOP.08](../specs/WOP.08-actions-and-events.md) is planned. First check
+[WOP.08](../specs/WOP.08-actions-and-events.md) has an initial secure implementation. First check
 the separately selected profile and Method calls with WOP08-T1–T3.
 Next freeze the Event capability and test native filters and delivery
 with T4–T5. Repeat through public Runtime with the secure C and independent

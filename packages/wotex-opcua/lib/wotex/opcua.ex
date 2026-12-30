@@ -51,11 +51,11 @@ defmodule Wotex.OPCUA do
   end
 
   @doc """
-  Returns the static Runtime binding profile for `:oneshot` or `:session`.
+  Returns the static Runtime binding profile for `:oneshot`, `:session` or `:interactions`.
 
   `:session` has id `:opcua_session` and adds `observeproperty` and
   `unobserveproperty` for Value-attribute monitored items. Any other mode returns
-  `unsupported_profile`. Both use an empty media-type list, so a Form that
+  `unsupported_profile`. All use an empty media-type list, so a Form that
   supplies `contentType` is rejected by the Transport before I/O.
   """
   @spec profile(term()) :: {:ok, Wotex.Runtime.BindingProfile.t()} | {:error, Error.t()}
@@ -74,6 +74,15 @@ defmodule Wotex.OPCUA do
         id: :opcua_session,
         schemes: ["opc.tcp"],
         operations: [:readproperty, :writeproperty, :observeproperty, :unobserveproperty],
+        media_types: []
+      )
+
+  def profile(:interactions),
+    do:
+      Wotex.Runtime.BindingProfile.new(
+        id: :opcua_interactions,
+        schemes: ["opc.tcp"],
+        operations: [:invokeaction, :subscribeevent, :unsubscribeevent],
         media_types: []
       )
 

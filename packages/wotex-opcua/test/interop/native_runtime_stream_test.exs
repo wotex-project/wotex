@@ -259,6 +259,95 @@ defmodule Wotex.OPCUA.NativeRuntimeStreamInteropTest do
     assert :ok = Wotex.OPCUA.disconnect(observer)
   end
 
+  test "WOP08-T2 T4 T6 secure Method, ordered Events and confirmed deletion", ctx do
+    alias Wotex.OPCUA.Interactions
+    {:ok, profile} = Wotex.OPCUA.profile(:interactions)
+    peer = ctx.peer
+    {:ok, method} = Wotex.OPCUA.Address.new(peer["method_id"])
+    namespaces = %{method.namespace => "urn:wotex:fixture"}
+    action = peer["endpoint"] <> "?id=" <> URI.encode_www_form("ns=#{method.namespace};s=subtract")
+    event = peer["endpoint"] <> "?id=" <> URI.encode_www_form("ns=0;i=2253")
+
+    schema = fn names ->
+      %{
+        "type" => "object",
+        "required" => names,
+        "properties" => Map.new(names, &{&1, %{"type" => "number"}})
+      }
+    end
+
+    raw = Jason.decode!(File.read!("priv/fixtures/interactions/thing.json"))
+
+    doc =
+      raw
+      |> put_in(["actions", "subtract"], %{
+        "uav:componentOf" => ["ns=0;i=85"],
+        "forms" => [%{"href" => action, "op" => "invokeaction"}],
+        "input" => schema.(["left", "right"]),
+        "output" => schema.(["difference"])
+      })
+      |> put_in(["events", "alarm", "forms"], [
+        %{"href" => event, "op" => ["subscribeevent", "unsubscribeevent"]}
+      ])
+
+    assert {:ok, td} = Wotex.ThingDescription.from_map(doc)
+
+    assert {:ok, routes} =
+             Interactions.new(td, [
+               %{
+                 kind: :action,
+                 name: "subtract",
+                 href: action,
+                 namespaces: namespaces,
+                 object_id: "ns=0;i=85",
+                 inputs: [{"left", "Double"}, {"right", "Double"}],
+                 outputs: [{"difference", "Double"}]
+               },
+               %{kind: :event, name: "alarm", href: event, namespaces: namespaces}
+             ])
+
+    config = Keyword.put(Keyword.delete(ctx.config, :subscription), :interactions, routes)
+
+    assert {:ok, thing} =
+             ConsumedThing.new(td,
+               profiles: [profile],
+               transports: %{opcua_interactions: {Transport, config}},
+               credentials: {TestNosecCredentials, nil}
+             )
+
+    {:ok, spec} =
+      ConsumedThing.event_subscription_child_spec(thing, "alarm", ctx.context,
+        id: :events,
+        receiver: self(),
+        restart: :temporary
+      )
+
+    owner = start_supervised!(spec)
+    assert eventually(fn -> resources(ctx.observer, peer) == {1, 1} end, 5000)
+    assert {:ok, _} = write(ctx.observer, peer["node_id"], 11.5)
+    refute_receive {:wotex_runtime, :events, {:ok, _, _}}, 550
+
+    assert {:ok, %{payload: %{"difference" => 8.0}}} =
+             ConsumedThing.invoke_action(
+               thing,
+               "subtract",
+               %{"right" => 3.0, "left" => 11.0},
+               ctx.context
+             )
+
+    assert_receive {:wotex_runtime, :events, {:ok, first, %{sequence: seq, position: 0}}}, 3000
+    assert_receive {:wotex_runtime, :events, {:ok, second, %{sequence: ^seq, position: 1}}}, 3000
+    assert first["EventId"] != second["EventId"]
+    assert [first["Severity"], second["Severity"]] == [700, 701]
+    assert first["Message"] == %{"text" => "difference", "locale" => "en"}
+    assert first["SourceNode"].identifier == 2253
+    assert first["EventType"].identifier == 2041
+    assert is_integer(first["Time"])
+    assert :ok = Subscription.stop(owner)
+    assert {0, 0} = resources(ctx.observer, peer)
+    assert :ok = Wotex.OPCUA.disconnect(ctx.observer)
+  end
+
   defp consumed(peer, config) do
     href = &(peer["endpoint"] <> "?id=" <> URI.encode_www_form(&1))
     observe = ["readproperty", "observeproperty", "unobserveproperty"]

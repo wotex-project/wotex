@@ -35,3 +35,13 @@ says which parts are implemented.
 ## Errors
 
 - Match on the fields of `Wotex.OPCUA.Error`, not on its message.
+
+## Actions and Events
+
+- Select `:interactions` explicitly. Supply a validated Thing Description,
+  approved Object and Method ids, ordered argument pairs and namespace URIs
+  to `Wotex.OPCUA.Interactions.new/2`. Replace routes with the description.
+- Use a persistent SignAndEncrypt client. Never retry a Call with unknown
+  effect. A notification alone cannot verify the effect.
+- Supervise Event subscriptions, check sequence and position, and stop
+  on continuity loss. Close each subscription before replacing it.

@@ -10,7 +10,8 @@ defmodule Wotex.OPCUA.Transport do
   | Read | The value, with its status and times |
   | Write | `nil`, with the status |
   | Observe | A new value each time, until you stop |
-  | Subscribe to an Event | `unsupported_operation` |
+  | Invoke an Action | Ordered Method arguments and named outputs with `:interactions` |
+  | Subscribe to an Event | Selected BaseEventType fields with `:interactions` |
 
   A read or write opens a session and closes it again. Observing keeps its own session open in a `Wotex.OPCUA.RuntimeRelay`.
   With `:subscription` you set the interval, queue, keepalive and lifetime. `:max_queue_length` is the number of messages that
@@ -21,7 +22,7 @@ defmodule Wotex.OPCUA.Transport do
   """
   @behaviour Wotex.Runtime.Transport
   alias Wotex.OPCUA
-  alias Wotex.OPCUA.{Address, Error, Mapping, RuntimeRelay, Value}
+  alias Wotex.OPCUA.{Address, Error, Events, Interactions, Mapping, RuntimeRelay, Value}
   alias Wotex.Runtime.{Context, ExecutionContext, Request, Result}
 
   @impl Wotex.Runtime.Transport
@@ -41,6 +42,30 @@ defmodule Wotex.OPCUA.Transport do
 
   defp classified({:error, %Error{} = error}), do: {:error, Error.classify(error)}
   defp classified(result), do: result
+
+  defp run_request(
+         %Request{operation: :invokeaction} = request,
+         %ExecutionContext{credential: nil},
+         config
+       )
+       when is_list(config) do
+    with {:ok, route, options, deadline} <- interaction(request, config),
+         {:ok, arguments} <- Interactions.input(route.inputs, request.input) do
+      OPCUA.with_connection(options, fn session ->
+        with :ok <- Interactions.verify(session, route),
+             {:ok, timeout} <- budget(deadline, 5000),
+             message = %{
+               type: :call,
+               node_id: route.node,
+               value: %{object_id: route.object_id, arguments: arguments}
+             },
+             {:ok, reply} <- OPCUA.send(%{session | timeout: timeout}, message),
+             {:ok, payload, metadata} <- Interactions.output(route, reply) do
+          Result.new(request.request_id, :invokeaction, payload, metadata: metadata)
+        end
+      end)
+    end
+  end
 
   defp run_request(%Request{operation: operation}, %ExecutionContext{credential: nil}, _)
        when operation not in [:readproperty, :writeproperty],
@@ -89,6 +114,66 @@ defmodule Wotex.OPCUA.Transport do
     "raw_datetime_ticks_available" => :raw_datetime_ticks_available
   }
 
+  defp interaction(request, config) do
+    with true <-
+           Keyword.keyword?(config) and
+             length(config) == length(Keyword.keys(config) |> Enum.uniq()),
+         {:ok, route} <- Interactions.route(config[:interactions], request),
+         :ok <- target(config, route),
+         true <- config[:endpoint] === route.target and config[:security_mode] == :sign_and_encrypt,
+         true <-
+           config[:security_policy] in [
+             :basic256sha256,
+             :aes128_sha256_rsaoaep,
+             :aes256_sha256_rsapss
+           ],
+         true <- Keyword.get(config, :lifecycle, :persistent) == :persistent,
+         {:ok, timeout} <- budget(request.deadline, Keyword.get(config, :timeout, 5000)) do
+      options =
+        config
+        |> Keyword.drop([:interactions, :target, :max_queue_length])
+        |> Keyword.put(:timeout, min(timeout, 5000))
+
+      {:ok, route, options, System.monotonic_time(:millisecond) + options[:timeout]}
+    else
+      false -> {:error, Error.new(:invalid_transport_context)}
+      error -> error
+    end
+  end
+
+  defp run_subscribe(
+         %Request{operation: :subscribeevent, input: nil} = request,
+         owner,
+         %ExecutionContext{credential: nil},
+         config
+       )
+       when is_list(config) and is_pid(owner) and node(owner) == node() do
+    with {:ok, route, options, deadline} <- interaction(request, config),
+         {:ok, max_queue} <- max_queue_length(Keyword.get(config, :max_queue_length, 16)),
+         true <- Process.alive?(owner) do
+      RuntimeRelay.open(%{
+        owner: owner,
+        node_id: Address.to_string(route.node),
+        event: route,
+        parameters: %{
+          publishing_interval_ms: 500,
+          sampling_interval_ms: 0,
+          queue_size: 16,
+          discard_oldest: true,
+          keepalive_count: 10,
+          lifetime_count: 30,
+          capability: "events@1"
+        },
+        connection: options,
+        max_queue_length: min(max_queue, 16),
+        deadline: deadline
+      })
+    else
+      false -> {:error, Error.new(:invalid_transport_context)}
+      error -> error
+    end
+  end
+
   defp run_subscribe(%Request{operation: :subscribeevent}, _, _, _),
     do: {:error, Error.new(:unsupported_operation)}
 
@@ -122,11 +207,34 @@ defmodule Wotex.OPCUA.Transport do
 
   defp run_subscribe(_, _, _, _), do: {:error, Error.new(:invalid_transport_context)}
 
+  defp run_unsubscribe(
+         handle,
+         %Request{operation: :unsubscribeevent} = request,
+         %ExecutionContext{credential: nil},
+         config
+       )
+       when is_list(config) do
+    with {:ok, route} <- Interactions.route(config[:interactions], request),
+         :ok <- target(config, route) do
+      RuntimeRelay.close(handle, route)
+    end
+  end
+
   defp run_unsubscribe(handle, _, %ExecutionContext{credential: nil}, _),
     do: RuntimeRelay.close(handle)
 
   defp run_unsubscribe(handle, _, _, _) do
     with :ok <- RuntimeRelay.close(handle), do: {:error, Error.new(:invalid_transport_context)}
+  end
+
+  defp run_decode_frame(
+         {:event, value, metadata},
+         %Request{operation: :subscribeevent} = request,
+         config
+       )
+       when is_list(config) do
+    with {:ok, route} <- Interactions.route(config[:interactions], request),
+         do: Events.project(value, metadata, route.namespaces)
   end
 
   defp run_decode_frame({:value, value, metadata}, %Request{operation: :observeproperty}, _) do

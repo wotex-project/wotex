@@ -222,6 +222,12 @@ defmodule Wotex.OPCUA.Native.Frame do
 
   def report(_, _, _), do: {:error, Error.new(:invalid_native_frame, :report)}
 
+  defp report_body("events@1", value, metadata) when is_map(value) and is_map(metadata) do
+    if byte_size(Jason.encode!(value)) <= 4096 and map_size(metadata) == 5,
+      do: {:ok, {:data, value, Map.put(metadata, "capability", "events@1")}},
+      else: :error
+  end
+
   defp report_body("data", value, metadata) do
     with {:ok, data_value} <- native_data_value(value),
          {:ok, _} <- Binary.encode_data_value(data_value),
@@ -383,6 +389,13 @@ defmodule Wotex.OPCUA.Native.Frame do
   end
 
   defp response_result(_, _, _, _), do: {:error, Error.new(:invalid_native_frame, :response)}
+
+  defp subscribe_result?(%{"capability" => "events@1"} = result) do
+    subscribe_result?(Map.delete(result, "capability")) and result["publishing_interval_ms"] >= 100 and
+      result["publishing_interval_ms"] <= 1000 and result["queue_size"] <= 16 and
+      result["sampling_interval_ms"] == 0 and result["keepalive_count"] == 10 and
+      result["lifetime_count"] == 30 and result["item_status"] < 0x40000000
+  end
 
   defp subscribe_result?(
          %{

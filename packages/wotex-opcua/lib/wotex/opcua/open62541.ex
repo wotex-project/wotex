@@ -98,6 +98,11 @@ defmodule Wotex.OPCUA.Open62541 do
         "lifetime_count" => request.lifetime_count
       }
 
+      parameters =
+        if Map.get(request, :capability) == "events@1",
+          do: Map.put(parameters, "capability", "events@1"),
+          else: parameters
+
       Host.subscribe(host, parameters, receiver, request.max_queue_length, timeout)
     end
   end

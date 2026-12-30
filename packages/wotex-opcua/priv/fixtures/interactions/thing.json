@@ -1,0 +1,70 @@
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "uav": "urn:example:uav:"
+    }
+  ],
+  "title": "Test cell",
+  "id": "urn:example:test:cell",
+  "securityDefinitions": {
+    "none": {
+      "scheme": "nosec"
+    }
+  },
+  "security": [
+    "none"
+  ],
+  "actions": {
+    "subtract": {
+      "uav:componentOf": [
+        "ns=2;i=100"
+      ],
+      "input": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "integer"
+          },
+          "right": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "difference": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "difference"
+        ]
+      },
+      "forms": [
+        {
+          "href": "opc.tcp://127.0.0.1:4840/server?id=ns%3D2%3Bi%3D101",
+          "op": "invokeaction"
+        }
+      ]
+    }
+  },
+  "events": {
+    "alarm": {
+      "forms": [
+        {
+          "href": "opc.tcp://127.0.0.1:4840/server?id=ns%3D0%3Bi%3D2253",
+          "op": [
+            "subscribeevent",
+            "unsubscribeevent"
+          ]
+        }
+      ]
+    }
+  }
+}

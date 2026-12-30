@@ -80,6 +80,7 @@ bool wop_subscription_prepare(WopSession *session, WopSessionOperation *operatio
         return true;
     }
     if(!wop_subscription_read(parameters, &operation->requested)) return false;
+    operation->events = yyjson_obj_get(parameters, "capability") != NULL;
     if(reserved(session) >= WOP_SESSION_SUBSCRIPTIONS ||
        session->subscription_serial >= UINT32_MAX) {
         wop_fail(failure, "busy", "admission", false);
@@ -112,6 +113,23 @@ static void receive_create_subscription(UA_Client *client, void *userdata, UA_UI
     operation->valid = response->subscriptionId != 0;
 }
 
+/* A server may omit filterResult on success. A supplied result must
+ * describe this exact six-field projection and contain no failed selection. */
+static bool valid_filter(const UA_ExtensionObject *filter) {
+    if (filter->encoding == UA_EXTENSIONOBJECT_ENCODED_NOBODY) return true;
+    if (filter->encoding != UA_EXTENSIONOBJECT_DECODED ||
+        filter->content.decoded.type != &UA_TYPES[UA_TYPES_EVENTFILTERRESULT])
+        return false;
+    const UA_EventFilterResult *result = filter->content.decoded.data;
+    if (!result || result->selectClauseResultsSize != 6 || !result->selectClauseResults ||
+        result->whereClauseResult.elementResultsSize != 0)
+        return false;
+    for (size_t i = 0; i < 6; i++) {
+        if (result->selectClauseResults[i] != UA_STATUSCODE_GOOD) return false;
+    }
+    return true;
+}
+
 static void receive_create_items(UA_Client *client, void *userdata, UA_UInt32 request_id,
                                  void *raw) {
     (void)client;
@@ -123,6 +141,7 @@ static void receive_create_items(UA_Client *client, void *userdata, UA_UInt32 re
     if (response->resultsSize != 1 || !response->results || response->diagnosticInfosSize != 0)
         return;
     const UA_MonitoredItemCreateResult *result = &response->results[0];
+    if (operation->events && !valid_filter(&result->filterResult)) return;
     operation->item_status = result->statusCode;
     operation->monitored_item_id = result->monitoredItemId;
     operation->revised.sampling_interval_ms = result->revisedSamplingInterval;
@@ -154,11 +173,33 @@ static void receive_delete(UA_Client *client, void *userdata, UA_UInt32 request_
     }
 }
 
+static const char *const fields[] = {"EventId", "EventType", "SourceNode",
+                                     "Time",    "Message",   "Severity"};
+
 static bool send_create_items(WopSession *session, WopSessionOperation *operation) {
     UA_MonitoredItemCreateRequest item;
     UA_MonitoredItemCreateRequest_init(&item);
     item.itemToMonitor.nodeId = operation->read_node;
     item.itemToMonitor.attributeId = UA_ATTRIBUTEID_VALUE;
+    UA_EventFilter filter;
+    UA_SimpleAttributeOperand clauses[6];
+    UA_QualifiedName paths[6];
+    if (operation->events) {
+        UA_EventFilter_init(&filter);
+        for (size_t i = 0; i < 6; i++) {
+            UA_SimpleAttributeOperand_init(&clauses[i]);
+            paths[i] = UA_QUALIFIEDNAME(0, (char *)fields[i]);
+            clauses[i].typeDefinitionId = UA_NODEID_NUMERIC(0, UA_NS0ID_BASEEVENTTYPE);
+            clauses[i].browsePathSize = 1;
+            clauses[i].browsePath = &paths[i];
+            clauses[i].attributeId = UA_ATTRIBUTEID_VALUE;
+        }
+        filter.selectClausesSize = 6;
+        filter.selectClauses = clauses;
+        item.itemToMonitor.attributeId = UA_ATTRIBUTEID_EVENTNOTIFIER;
+        UA_ExtensionObject_setValueNoDelete(&item.requestedParameters.filter, &filter,
+                                            &UA_TYPES[UA_TYPES_EVENTFILTER]);
+    }
     item.monitoringMode = UA_MONITORINGMODE_REPORTING;
     item.requestedParameters.clientHandle = (UA_UInt32)operation->serial;
     item.requestedParameters.samplingInterval = operation->requested.sampling_interval_ms;
@@ -182,9 +223,38 @@ static bool send_create_items(WopSession *session, WopSessionOperation *operatio
     return status == UA_STATUSCODE_GOOD;
 }
 
+static void receive_notifier(UA_Client *client, void *userdata, UA_UInt32 request_id, void *raw) {
+    (void)client;
+    WopSessionOperation *operation = userdata;
+    UA_ReadResponse *response = raw;
+    if (!response || !wop_session_accept(operation, request_id, &response->responseHeader)) return;
+    if (response->resultsSize != 1 || !response->results) return;
+    const UA_DataValue *value = &response->results[0];
+    operation->valid = (!value->hasStatus || value->status == UA_STATUSCODE_GOOD) &&
+                       value->hasValue &&
+                       UA_Variant_hasScalarType(&value->value, &UA_TYPES[UA_TYPES_BYTE]) &&
+                       (*(UA_Byte *)value->value.data & 1U) != 0;
+}
+
 bool wop_subscription_dispatch(WopSession *session, WopSessionOperation *operation,
                                const UA_RequestHeader *header) {
     UA_StatusCode status;
+    if (operation->events && operation->stage != 2) {
+        operation->stage = 2;
+        UA_ReadValueId target;
+        UA_ReadValueId_init(&target);
+        target.nodeId = operation->read_node;
+        target.attributeId = UA_ATTRIBUTEID_EVENTNOTIFIER;
+        UA_ReadRequest request;
+        UA_ReadRequest_init(&request);
+        request.requestHeader = *header;
+        request.nodesToReadSize = 1;
+        request.nodesToRead = &target;
+        request.timestampsToReturn = UA_TIMESTAMPSTORETURN_NEITHER;
+        return __UA_Client_AsyncService(session->client, &request, &UA_TYPES[UA_TYPES_READREQUEST],
+                                        receive_notifier, &UA_TYPES[UA_TYPES_READRESPONSE],
+                                        operation, &operation->request_id) == UA_STATUSCODE_GOOD;
+    }
     operation->stage = 0;
     if(operation->kind == WOP_OPERATION_SUBSCRIBE) {
         UA_CreateSubscriptionRequest request;
@@ -193,7 +263,7 @@ bool wop_subscription_dispatch(WopSession *session, WopSessionOperation *operati
         request.requestedPublishingInterval = operation->requested.publishing_interval_ms;
         request.requestedLifetimeCount = operation->requested.lifetime_count;
         request.requestedMaxKeepAliveCount = operation->requested.keepalive_count;
-        request.maxNotificationsPerPublish = WOP_SESSION_NOTIFICATIONS;
+        request.maxNotificationsPerPublish = operation->events ? 16U : WOP_SESSION_NOTIFICATIONS;
         request.publishingEnabled = true;
         status = __UA_Client_AsyncService(session->client, &request,
             &UA_TYPES[UA_TYPES_CREATESUBSCRIPTIONREQUEST], receive_create_subscription,
@@ -252,6 +322,22 @@ static bool write_parameters(yyjson_mut_doc *document, yyjson_mut_val *object,
 static WopCompletion subscribe_complete(WopSession *session, WopSessionOperation *operation,
                                         yyjson_mut_doc *document, yyjson_mut_val **result,
                                         WopFailure *failure) {
+    if (operation->stage == 2) {
+        if (operation->remote_error || !operation->valid) {
+            wop_fail(failure, "invalid_response", "decode", false);
+            return WOP_COMPLETION_FAILURE;
+        }
+        UA_RequestHeader header;
+        UA_RequestHeader_init(&header);
+        header.timeoutHint = 5000;
+        operation->pending = true;
+        operation->valid = false;
+        operation->delivered = false;
+        if (wop_subscription_dispatch(session, operation, &header)) return WOP_COMPLETION_PENDING;
+        operation->pending = false;
+        wop_fail(failure, "connection_failed", "exchange", false);
+        return WOP_COMPLETION_FAILURE;
+    }
     if(operation->stage == 0) {
         if(operation->remote_error || !operation->valid) {
             if(operation->remote_error)
@@ -271,9 +357,15 @@ static WopCompletion subscribe_complete(WopSession *session, WopSessionOperation
         return WOP_COMPLETION_PENDING;
     }
     UA_UInt32 remote = operation->created_subscription;
-    if(operation->remote_error || !operation->valid ||
-       (operation->item_status & 0x80000000U) || !operation->monitored_item_id ||
-       !wop_subscription_revision_valid(&operation->revised)) {
+    if (operation->remote_error || !operation->valid || (operation->item_status & 0x80000000U) ||
+        !operation->monitored_item_id ||
+        (operation->events &&
+         (operation->item_status != UA_STATUSCODE_GOOD ||
+          operation->revised.publishing_interval_ms < 100 ||
+          operation->revised.publishing_interval_ms > 1000 || operation->revised.queue_size > 16 ||
+          operation->revised.sampling_interval_ms != 0 ||
+          operation->revised.keepalive_count != 10 || operation->revised.lifetime_count != 30)) ||
+        !wop_subscription_revision_valid(&operation->revised)) {
         if(operation->remote_error)
             wop_fail_status(failure, "remote_error", "exchange", false, operation->status);
         else if(operation->valid && (operation->item_status & 0x80000000U))
@@ -299,12 +391,15 @@ static WopCompletion subscribe_complete(WopSession *session, WopSessionOperation
     uint64_t serial = operation->serial;
     (void)snprintf(token, sizeof(token), "s%" PRIu64, serial);
     yyjson_mut_val *object = yyjson_mut_obj(document);
-    if(!object || !yyjson_mut_obj_add_strcpy(document, object, "subscription", token) ||
-       !yyjson_mut_obj_add_uint(document, object, "subscription_id", remote) ||
-       !yyjson_mut_obj_add_uint(document, object, "monitored_item_id", operation->monitored_item_id) ||
-       !yyjson_mut_obj_add_uint(document, object, "client_handle", (uint64_t)serial) ||
-       !write_parameters(document, object, &operation->revised) ||
-       !yyjson_mut_obj_add_uint(document, object, "item_status", operation->item_status)) {
+    if (!object || !yyjson_mut_obj_add_strcpy(document, object, "subscription", token) ||
+        !yyjson_mut_obj_add_uint(document, object, "subscription_id", remote) ||
+        !yyjson_mut_obj_add_uint(document, object, "monitored_item_id",
+                                 operation->monitored_item_id) ||
+        !yyjson_mut_obj_add_uint(document, object, "client_handle", (uint64_t)serial) ||
+        (operation->events &&
+         !yyjson_mut_obj_add_str(document, object, "capability", "events@1")) ||
+        !write_parameters(document, object, &operation->revised) ||
+        !yyjson_mut_obj_add_uint(document, object, "item_status", operation->item_status)) {
         free(sequence);
         delete_remote(session, remote);
         operation->created_subscription = 0;
@@ -314,6 +409,7 @@ static WopCompletion subscribe_complete(WopSession *session, WopSessionOperation
     WopSubscription *subscription = &session->subscriptions[index];
     memset(subscription, 0, sizeof(*subscription));
     subscription->used = true;
+    subscription->events = operation->events;
     subscription->serial = serial;
     subscription->subscription_id = remote;
     subscription->monitored_item_id = operation->monitored_item_id;
@@ -428,7 +524,91 @@ static void add_ack(WopSubscription *subscription, UA_UInt32 sequence) {
 }
 
 /* Validates a complete data-change message and enqueues its notifications. */
+static bool selected_event(const UA_EventFieldList *event, UA_UInt32 handle) {
+    const size_t types[] = {UA_TYPES_BYTESTRING, UA_TYPES_NODEID,        UA_TYPES_NODEID,
+                            UA_TYPES_DATETIME,   UA_TYPES_LOCALIZEDTEXT, UA_TYPES_UINT16};
+    if (event->clientHandle != handle || event->eventFieldsSize != 6 || !event->eventFields)
+        return false;
+    UA_Variant *v = event->eventFields;
+    for (size_t i = 0; i < 6; i++) {
+        if (!UA_Variant_hasScalarType(&v[i], &UA_TYPES[types[i]]) || v[i].arrayDimensionsSize)
+            return false;
+    }
+    const UA_ByteString *id = v[0].data;
+    const UA_NodeId *type = v[1].data;
+    const UA_NodeId *source = v[2].data;
+    const UA_LocalizedText *message = v[4].data;
+    UA_UInt16 severity = *(UA_UInt16 *)v[5].data;
+    UA_NodeId overflow = UA_NODEID_NUMERIC(0, UA_NS0ID_EVENTQUEUEOVERFLOWEVENTTYPE);
+    return id->length && id->length <= 256 && message->locale.length <= 64 &&
+           message->text.length <= 1024 && severity >= 1 && severity <= 1000 &&
+           !UA_NodeId_isNull(type) && !UA_NodeId_isNull(source) &&
+           !UA_NodeId_equal(type, &overflow) &&
+           UA_calcSizeBinary(type, &UA_TYPES[UA_TYPES_NODEID], NULL) <= 768 &&
+           UA_calcSizeBinary(source, &UA_TYPES[UA_TYPES_NODEID], NULL) <= 768;
+}
+
+/* Store only bounded, validated scalar projections. The existing ready queue
+ * owns the Variant array and releases it on cancellation or report emission. */
+static bool enqueue_events(WopSession *session, size_t index,
+                           const UA_NotificationMessage *message) {
+    WopSubscription *sub = &session->subscriptions[index];
+    size_t position = 0;
+    for (size_t i = 0; i < message->notificationDataSize; i++) {
+        const UA_ExtensionObject *data = &message->notificationData[i];
+        if (data->encoding != UA_EXTENSIONOBJECT_DECODED ||
+            data->content.decoded.type != &UA_TYPES[UA_TYPES_EVENTNOTIFICATIONLIST] ||
+            !data->content.decoded.data)
+            return false;
+        const UA_EventNotificationList *list = data->content.decoded.data;
+        if (!list->events || !list->eventsSize || session->report_count >= 16 ||
+            list->eventsSize > 16 - session->report_count)
+            return false;
+        for (size_t j = 0; j < list->eventsSize; j++) {
+            const UA_EventFieldList *event = &list->events[j];
+            if (!selected_event(event, sub->client_handle)) return false;
+            WopReadyReport *report =
+                &session
+                     ->reports[(session->report_head + session->report_count) % WOP_SESSION_READY];
+            memset(report, 0, sizeof(*report));
+            if (UA_Variant_setArrayCopy(&report->value.value, event->eventFields, 6,
+                                        &UA_TYPES[UA_TYPES_VARIANT]) != UA_STATUSCODE_GOOD)
+                return false;
+            report->value.hasValue = true;
+            report->subscription = index;
+            report->serial = sub->serial;
+            report->sequence = message->sequenceNumber;
+            report->position = position++;
+            report->publish_time = message->publishTime;
+            report->client_handle = sub->client_handle;
+            session->report_count++;
+        }
+    }
+    return true;
+}
+
+static WopValueStatus project_event(WopSession *session, WopReadyReport *report,
+                                    yyjson_mut_doc *document, yyjson_mut_val **value) {
+    UA_Variant *values = report->value.value.data;
+    *value = yyjson_mut_obj(document);
+    if (!*value || !wop_session_publish(session, &UA_TYPES[UA_TYPES_VARIANT], values, 6))
+        return WOP_VALUE_INVALID;
+    for (size_t i = 0; i < 6; i++) {
+        yyjson_mut_val *variant = NULL;
+        if (wop_value_write_variant(&values[i], document, &variant) != WOP_VALUE_OK ||
+            !yyjson_mut_obj_add_val(document, *value, fields[i],
+                                    yyjson_mut_obj_remove_key(variant, "value")))
+            return WOP_VALUE_INVALID;
+    }
+    return WOP_VALUE_OK;
+}
+
 static bool enqueue(WopSession *session, size_t index, const UA_NotificationMessage *message) {
+    if (session->subscriptions[index].events) {
+        if (enqueue_events(session, index, message)) return true;
+        fail_subscription(&session->subscriptions[index], "sequence_gap", false, 0);
+        return false;
+    }
     WopSubscription *subscription = &session->subscriptions[index];
     size_t items = 0;
     for(size_t i = 0; i < message->notificationDataSize; i++) {
@@ -526,6 +706,10 @@ static void process_message(WopSession *session, size_t index, const UA_Notifica
         add_ack(subscription, message->sequenceNumber);
         return;
     case WOP_SEQUENCE_GAP:
+        if (subscription->events) {
+            fail_subscription(subscription, "sequence_gap", false, 0);
+            return;
+        }
         if(!wop_sequence_begin(subscription->sequence, message->sequenceNumber, digest, first, missing) ||
            UA_NotificationMessage_copy(message, &subscription->held[0].message) != UA_STATUSCODE_GOOD) {
             fail_subscription(subscription, "sequence_gap", false, 0);
@@ -791,11 +975,13 @@ bool wop_subscription_report(WopSession *session, yyjson_mut_doc *document,
         char token[24];
         (void)snprintf(token, sizeof(token), "s%" PRIu64, current.serial);
         yyjson_mut_val *value = NULL;
-        bool supported = !current.value.hasValue || wop_session_supported(current.value.value.type);
-        bool translated = supported &&
-            wop_session_publish(session, &UA_TYPES[UA_TYPES_DATAVALUE], &current.value, 1);
-        WopValueStatus status = translated ?
-            wop_value_write_data_value(&current.value, document, &value) : WOP_VALUE_UNSUPPORTED;
+        WopValueStatus status = WOP_VALUE_UNSUPPORTED;
+        if (subscription->events) {
+            status = project_event(session, &current, document, &value);
+        } else if ((!current.value.hasValue || wop_session_supported(current.value.value.type)) &&
+                   wop_session_publish(session, &UA_TYPES[UA_TYPES_DATAVALUE], &current.value, 1)) {
+            status = wop_value_write_data_value(&current.value, document, &value);
+        }
         UA_StatusCode code = current.value.hasStatus ? current.value.status : UA_STATUSCODE_GOOD;
         bool overflow = (code & 0x0C00U) == 0x0400U && (code & 0x0080U);
         UA_DataValue_clear(&current.value);
@@ -807,16 +993,22 @@ bool wop_subscription_report(WopSession *session, yyjson_mut_doc *document,
         }
         yyjson_mut_val *metadata = yyjson_mut_obj(document);
         *produced = true;
-        if(metadata && yyjson_mut_obj_add_strcpy(document, envelope, "subscription_id", token) &&
-           yyjson_mut_obj_add_str(document, envelope, "event", "data") &&
-           yyjson_mut_obj_add_val(document, envelope, "value", value) &&
-           yyjson_mut_obj_add_uint(document, metadata, "sequence", current.sequence) &&
-           yyjson_mut_obj_add_sint(document, metadata, "publish_time", current.publish_time) &&
-           yyjson_mut_obj_add_uint(document, metadata, "client_handle", current.client_handle) &&
-           yyjson_mut_obj_add_bool(document, metadata, "overflow", overflow) &&
-           yyjson_mut_obj_add_uint(document, metadata, "datetime_resolution_ns", 100) &&
-           yyjson_mut_obj_add_bool(document, metadata, "raw_datetime_ticks_available", true) &&
-           yyjson_mut_obj_add_val(document, envelope, "metadata", metadata))
+        if (metadata && yyjson_mut_obj_add_strcpy(document, envelope, "subscription_id", token) &&
+            yyjson_mut_obj_add_str(document, envelope, "event",
+                                   subscription->events ? "events@1" : "data") &&
+            yyjson_mut_obj_add_val(document, envelope, "value", value) &&
+            yyjson_mut_obj_add_uint(document, metadata, "sequence", current.sequence) &&
+            yyjson_mut_obj_add_sint(document, metadata, "publish_time", current.publish_time) &&
+            yyjson_mut_obj_add_uint(document, metadata, "client_handle", current.client_handle) &&
+            (subscription->events
+                 ? (yyjson_mut_obj_add_uint(document, metadata, "position", current.position) &&
+                    yyjson_mut_obj_add_uint(document, metadata, "subscription",
+                                            subscription->subscription_id))
+                 : (yyjson_mut_obj_add_bool(document, metadata, "overflow", overflow) &&
+                    yyjson_mut_obj_add_uint(document, metadata, "datetime_resolution_ns", 100) &&
+                    yyjson_mut_obj_add_bool(document, metadata, "raw_datetime_ticks_available",
+                                            true))) &&
+            yyjson_mut_obj_add_val(document, envelope, "metadata", metadata))
             return true;
         wop_fail(failure, "response_limit", "exchange", false);
         return false;

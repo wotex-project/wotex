@@ -393,6 +393,16 @@ static UA_StatusCode add_callback(UA_Server *server, const UA_NodeId *session_id
         !UA_Variant_hasScalarType(&input[1], &UA_TYPES[UA_TYPES_DOUBLE]))
         return UA_STATUSCODE_BADINVALIDARGUMENT;
     UA_Double result = *(UA_Double *)input[0].data + *(UA_Double *)input[1].data;
+    if (method_context == NULL) {
+        result = *(UA_Double *)input[0].data - *(UA_Double *)input[1].data;
+        for (UA_UInt16 severity = 700; severity < 702; severity++) {
+            UA_StatusCode event = UA_Server_createEvent(server, UA_NS0ID(SERVER),
+                                                        UA_NS0ID(BASEEVENTTYPE), severity,
+                                                        UA_LOCALIZEDTEXT("en", "difference"), NULL,
+                                                        NULL, NULL);
+            if (event != UA_STATUSCODE_GOOD) return event;
+        }
+    }
     return UA_Variant_setScalarCopy(&output[0], &result, &UA_TYPES[UA_TYPES_DOUBLE]);
 }
 
@@ -602,6 +612,9 @@ static UA_StatusCode add_nodes(UA_Server *server, UA_UInt16 namespace_index, Pee
     argument(&double_output, "sum", &UA_TYPES[UA_TYPES_DOUBLE]);
     status = add_method(server, namespace_index, "add", "Add", add_callback, 2, two_doubles, 1,
                         &double_output, state);
+    if (status == UA_STATUSCODE_GOOD)
+        status = add_method(server, namespace_index, "subtract", "Subtract", add_callback, 2,
+                            two_doubles, 1, &double_output, NULL);
     UA_Argument_clear(&two_doubles[0]);
     UA_Argument_clear(&two_doubles[1]);
     UA_Argument_clear(&double_output);

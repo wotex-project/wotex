@@ -384,8 +384,8 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-opcua/specs/WOP.07-native-executable.md"
       - id: "WOP.08"
-        version: "0.1.0"
-        implementation_status: "planned"
+        version: "0.2.0"
+        implementation_status: "partial"
         path: "docs/packages/wotex-opcua/specs/WOP.08-actions-and-events.md"
   wotex-profiles:
     app: "wotex_profiles"

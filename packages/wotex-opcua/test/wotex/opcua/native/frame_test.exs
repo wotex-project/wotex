@@ -457,6 +457,34 @@ defmodule Wotex.OPCUA.Native.FrameTest do
 
     assert {:ok, ^result} = subscribe.(result)
 
+    event = Map.merge(result, %{"capability" => "events@1", "sampling_interval_ms" => 0})
+    assert {:ok, ^event} = subscribe.(event)
+
+    for {field, bad} <- [
+          {"queue_size", 17},
+          {"sampling_interval_ms", 1},
+          {"lifetime_count", 40},
+          {"publishing_interval_ms", 1001},
+          {"keepalive_count", 7},
+          {"capability", "unknown"}
+        ] do
+      assert {:error, %Error{code: :invalid_native_frame}} = subscribe.(Map.put(event, field, bad))
+    end
+
+    vectors = Jason.decode!(File.read!("priv/fixtures/interactions/vectors.json"))
+
+    meta = %{
+      "sequence" => 1,
+      "position" => 0,
+      "subscription" => 11,
+      "publish_time" => 1,
+      "client_handle" => 7
+    }
+
+    notification = %{base | "event" => "events@1", "metadata" => meta, "value" => vectors["event"]}
+    assert {:data, _, %{"capability" => "events@1"}} = Frame.report(frame.(notification), 7, "s7")
+    assert {:error, _} = Frame.report(frame.(%{notification | "metadata" => %{}}), 7, "s7")
+
     assert {:ok, nil} =
              Frame.response(frame.(Map.put(response, "result", nil)), 7, "s1", "unsubscribe", nil)
 

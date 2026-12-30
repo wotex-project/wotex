@@ -331,6 +331,7 @@ defmodule Wotex.OPCUA.Native.Host do
       ) do
     admit(state, from, "subscribe", parameters, timeout, deadline, %{
       kind: :subscribe,
+      capability: parameters["capability"],
       receiver: receiver,
       max_queue: max_queue
     })
@@ -677,6 +678,9 @@ defmodule Wotex.OPCUA.Native.Host do
       subscription.closing ->
         {:ok, state}
 
+      not matching_report?(subscription, decoded) ->
+        terminate_generation(state, Error.new(:invalid_native_frame))
+
       match?({:error_report, _}, decoded) ->
         {:error_report, error} = decoded
         send(subscription.receiver, {:wotex_opcua, reference, {:error, error}})
@@ -685,6 +689,11 @@ defmodule Wotex.OPCUA.Native.Host do
 
       true ->
         {:data, value, metadata} = decoded
+
+        metadata =
+          if subscription.capability == "events@1",
+            do: Map.put(Map.delete(metadata, "capability"), "generation", state.generation),
+            else: metadata
 
         case Process.info(subscription.receiver, :message_queue_len) do
           nil ->
@@ -702,6 +711,14 @@ defmodule Wotex.OPCUA.Native.Host do
             {:ok, state}
         end
     end
+  end
+
+  defp matching_report?(_, {:error_report, _}), do: true
+
+  defp matching_report?(s, {:data, _, metadata}) do
+    s.capability == metadata["capability"] and
+      (s.capability == nil or
+         (s.client_handle == metadata["client_handle"] and s.remote == metadata["subscription"]))
   end
 
   defp delivered(result),
@@ -867,12 +884,21 @@ defmodule Wotex.OPCUA.Native.Host do
 
   defp orphaned(state, _, _), do: {:ok, state}
 
+  defp deliver(state, %{cursor: %{kind: :subscribe, capability: capability}}, {:ok, result}, _)
+       when (is_nil(capability) and is_map_key(result, "capability")) or
+              (not is_nil(capability) and not is_map_key(result, "capability")) do
+    terminate_generation(state, Error.new(:invalid_native_frame))
+  end
+
   defp deliver(state, %{cursor: %{kind: :subscribe} = cursor} = entry, {:ok, result}, _) do
     reference = make_ref()
     monitor = Process.monitor(cursor.receiver)
 
     subscription = %{
       token: result["subscription"],
+      remote: result["subscription_id"],
+      client_handle: result["client_handle"],
+      capability: cursor.capability,
       receiver: cursor.receiver,
       monitor: monitor,
       max_queue: cursor.max_queue,

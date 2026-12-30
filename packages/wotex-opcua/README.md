@@ -148,10 +148,39 @@ waiting request fails. Connect again and subscribe again; nothing is restored fo
 | --- | --- |
 | `Wotex.OPCUA.profile()` | Reading and writing Properties, with a connection for each |
 | `Wotex.OPCUA.profile(:session)` | The same plus observing Properties |
+| `Wotex.OPCUA.profile(:interactions)` | Method calls as Actions and subscriptions to Events |
 
 The endpoint in the Form must match the one you configured. Forms must not contain
-`contentType`, because values are OPC UA values, not JSON. Method calls and browsing are
-only available directly, not as Actions.
+a `contentType` field. Browse is a direct client operation.
+
+### Call a Method and subscribe to Events
+
+Use the separate `:interactions` profile and a persistent SignAndEncrypt
+connection. Construct the routes once per validated Thing Description. For
+example, for the supplied `priv/fixtures/interactions/thing.json` use
+
+```elixir
+alias Wotex.OPCUA.Interactions
+
+namespaces = %{2 => "urn:cell"}
+routes = [
+  %{kind: :action, name: "subtract", object_id: "ns=2;i=100", namespaces: namespaces,
+    href: "opc.tcp://127.0.0.1:4840/server?id=ns%3D2%3Bi%3D101",
+    inputs: [{"left", "Int32"}, {"right", "Int32"}], outputs: [{"difference", "Int32"}]},
+  %{kind: :event, name: "alarm", namespaces: namespaces,
+    href: "opc.tcp://127.0.0.1:4840/server?id=ns%3D0%3Bi%3D2253"}
+]
+{:ok, config} = Interactions.new(td, routes)
+```
+
+Add `interactions: config` and the matching `:target` to the client options
+for `Wotex.OPCUA.Transport`. Use `ConsumedThing.invoke_action/4` with
+`%{"left" => 11, "right" => 3}`. The example Method returns a named
+`difference`. Supervise the child from `ConsumedThing.event_subscription_child_spec/4`
+and stop it with `Wotex.Runtime.Subscription.stop/1`. Every Event has
+a binary EventId, typed EventType and SourceNode, raw Time ticks, Message
+and Severity. A gap requires an explicitly acquired replacement. Keep
+the original Action outcome separate from these observations.
 
 ## Work with values alone
 
@@ -165,7 +194,7 @@ These functions need no program and no server:
 
 ## Not supported
 
-History, PubSub, event subscriptions, switching to a redundant server and reverse connect.
+History, PubSub, custom EventFilters, switching to a redundant server and reverse connect.
 The package is not certified by the OPC Foundation.
 
 ## Development

@@ -23,7 +23,7 @@ defmodule Wotex.OPCUA.RuntimeRelay do
 
   use GenServer
   alias Wotex.OPCUA
-  alias Wotex.OPCUA.{Error, RuntimeHandle}
+  alias Wotex.OPCUA.{Error, Events, Interactions, PortCall, RuntimeHandle}
 
   @native_queue 64
   @release_ms 900
@@ -50,19 +50,23 @@ defmodule Wotex.OPCUA.RuntimeRelay do
 
   @doc false
   @spec close(term()) :: :ok | {:error, Error.t()}
-  def close(%RuntimeHandle{pid: pid, generation: generation})
+  def close(handle), do: close(handle, nil)
+
+  @doc false
+  @spec close(term(), term()) :: :ok | {:error, Error.t()}
+  def close(%RuntimeHandle{pid: pid, generation: generation}, route)
       when is_pid(pid) and is_reference(generation) and node(pid) == node() do
     case :erlang.process_info(pid, {:dictionary, @marker}) do
-      {{:dictionary, @marker}, ^generation} -> call_close(pid, generation)
+      {{:dictionary, @marker}, ^generation} -> call_close(pid, generation, route)
       :undefined -> :ok
       _ -> {:error, Error.new(:invalid_subscription)}
     end
   end
 
-  def close(_), do: {:error, Error.new(:invalid_subscription)}
+  def close(_, _), do: {:error, Error.new(:invalid_subscription)}
 
-  defp call_close(pid, generation) do
-    GenServer.call(pid, {:close, generation}, @release_ms + 200)
+  defp call_close(pid, generation, route) do
+    GenServer.call(pid, {:close, generation, route}, @release_ms + 200)
   catch
     :exit, {reason, _} when reason in [:noproc, :normal] ->
       :ok
@@ -82,6 +86,7 @@ defmodule Wotex.OPCUA.RuntimeRelay do
     {:ok,
      Map.merge(options, %{
        phase: :opening,
+       previous: nil,
        watcher: watcher,
        session: nil,
        subscription: nil,
@@ -113,7 +118,9 @@ defmodule Wotex.OPCUA.RuntimeRelay do
     end
   end
 
-  def handle_call({:close, generation}, _, %{generation: generation, phase: :bound} = state) do
+  def handle_call({:close, generation, route}, _, %{generation: generation, phase: :bound} = state)
+      when (is_nil(route) and not is_map_key(state, :event)) or
+             :erlang.map_get(:event, state) == route do
     result = release(state, true)
     {:stop, :normal, result, %{state | session: nil, subscription: nil}}
   end
@@ -121,6 +128,21 @@ defmodule Wotex.OPCUA.RuntimeRelay do
   def handle_call(_, _, state), do: {:reply, {:error, Error.new(:invalid_subscription)}, state}
 
   @impl GenServer
+  def handle_info(
+        {:wotex_opcua, ref, {:ok, value, metadata}},
+        %{phase: :bound, subscription: %{reference: ref}, event: route} = state
+      ) do
+    with {:ok, _, m} <- Events.project(value, metadata, route.namespaces),
+         true <- Events.next?(state.previous, m),
+         {:message_queue_len, n} when n < state.max_queue_length <-
+           Process.info(state.owner, :message_queue_len) do
+      send(state.owner, {:wotex_transport_frame, {:event, value, metadata}})
+      {:noreply, %{state | previous: m}}
+    else
+      _ -> terminal(state, Error.new(:sequence_gap), true)
+    end
+  end
+
   def handle_info(
         {:wotex_opcua, reference, {:ok, value, metadata}},
         %{phase: :bound, subscription: %{reference: reference}} = state
@@ -172,6 +194,23 @@ defmodule Wotex.OPCUA.RuntimeRelay do
         state.connection
         |> Keyword.put(:timeout, min(timeout, 60_000))
         |> OPCUA.connect()
+    end
+  end
+
+  defp subscribe(%{event: route, session: session} = state) do
+    with :ok <- Interactions.verify(session, route),
+         timeout when timeout > 0 <- remaining(state.deadline),
+         request =
+           Map.merge(state.parameters, %{
+             node_id: state.node_id,
+             max_queue_length: state.max_queue_length
+           }),
+         {:ok, %Wotex.OPCUA.Subscription{} = sub} <-
+           PortCall.invoke(session.client, :subscribe, [session.handle, request, self(), timeout]) do
+      {:ok, sub}
+    else
+      {:error, error} -> {:error, error, session}
+      _ -> {:error, Error.new(:deadline_exceeded), session}
     end
   end
 

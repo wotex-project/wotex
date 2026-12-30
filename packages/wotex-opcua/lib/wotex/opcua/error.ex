@@ -69,6 +69,7 @@ defmodule Wotex.OPCUA.Error do
       :invalid_form_address,
       :invalid_node_id,
       :invalid_value,
+      :invalid_arguments,
       :invalid_message,
       :invalid_options,
       :invalid_native_configuration,

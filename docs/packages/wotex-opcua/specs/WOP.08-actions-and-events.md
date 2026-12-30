@@ -1,8 +1,9 @@
 # WOP.08 — Runtime Actions and Event subscriptions
 
-Version: 0.1.0. Updated: 2026-12-30. Status: planned.
-Native Call and monitored Property values exist. Runtime Method invocation
-and native Event monitoring have no implementation or evidence under this profile.
+Version: 0.2.0. Updated: 2026-12-30. Status: partial.
+The Runtime profile and native client support Methods and Events. The
+secure open62541 fixture exercises both. Independent Rust peer and
+installed fault qualification remain open.
 
 ## Scope and ownership
 
@@ -94,7 +95,11 @@ Deliver a string-key map with exactly those six names. Validate creation
 status, revised limits and every returned select result before publishing a
 handle. Reject null required fields, incorrect order or types, failed
 clauses and extra fields. Never turn StatusCode placeholders into payload.
-Use a separately versioned native capability for Event monitoring. Old
+Use the separately versioned `events@1` capability for Event monitoring.
+It adds a `capability` field to the subscription request and response.
+The report uses `events@1` as its event name and includes the zero-based
+position and remote subscription id. A successful response may omit
+filter results. A supplied result must confirm all six selections. Old
 workers must refuse before creating an item. Keep the existing Property
 frame decoder and protocol intact.
 
