@@ -2,6 +2,7 @@
 
 import errno
 import functools
+import hashlib
 import operator
 import os
 import pty
@@ -63,14 +64,14 @@ def zdo(master, command, payload):
     emit(master, response + admission)
 
 
-def incoming(endpoint, secured, data, route=b"\x34\x12"):
+def incoming(endpoint, secured, data, route=b"\x34\x12", cluster=0):
     # The AF transaction byte (0x78) is independent of the ZCL sequence.
-    header = bytes(4) + route + bytes([endpoint, 2, 0, 200, secured])
+    header = bytes(2) + cluster.to_bytes(2, "little") + route + bytes([endpoint, 2, 0, 200, secured])
     header += bytes.fromhex("00 00 00 00 78")
     return frame(b"\x44\x81", header + bytes([len(data)]) + data)
 
 
-def read_basic(master, scenario):
+def read_basic(master, scenario, endpoint=None):
     admission = frame(b"\x64\x01", b"\x00")
     confirmed = frame(b"\x44\x80", b"\x00\x02\x00")
     if scenario == "interview_subset":
@@ -80,17 +81,19 @@ def read_basic(master, scenario):
         emit(master, admission + confirmed + incoming(3, 0, records))
         return
 
-    expect(master, bytes.fromhex(
-        "fe 15 24 01 34 12 03 02 00 00 00 50 05 0b "
-        "00 00 00 00 00 04 00 05 00 fd ff 4a"
-    ))
+    first = 3 if endpoint is None else endpoint
+    header = b"\x34\x12" + bytes([first]) + bytes.fromhex("02 00 00 00 50 05 0b")
+    read = bytes.fromhex("00 00 00 00 00 04 00 05 00 fd ff")
+    expect(master, frame(b"\x24\x01", header + read))
     records = bytes.fromhex(
         "fd ff 00 21 03 00 05 00 00 42 03 6c 75 78 "
         "00 00 00 20 08 04 00 00 42 04 64 65 6d 6f"
     )
-    reply = incoming(3, 0, b"\x08\x00\x01" + records)
+    reply = incoming(first, 0, b"\x08\x00\x01" + records)
     emit(master, reply[:7])
     emit(master, reply[7:] + confirmed + admission)
+    if endpoint is not None:
+        return
 
     expect(master, bytes.fromhex(
         "fe 15 24 01 34 12 0b 02 00 00 01 50 05 0b "
@@ -104,7 +107,7 @@ def read_basic(master, scenario):
     emit(master, admission + report + stale + current + confirmed)
 
 
-def interview(master, scenario):
+def interview(master, scenario, selector=None):
     expect(master, bytes.fromhex("fe 04 25 01 34 12 00 00 06"))
     zdo(master, 1, "00 08 07 06 05 04 03 02 01 34 12 00 00")
     if scenario == "interview_mismatch":
@@ -113,6 +116,8 @@ def interview(master, scenario):
     expect(master, bytes.fromhex("fe 04 25 02 34 12 34 12 23"))
     zdo(master, 2, "34 12 00 34 12 02 40 80 34 12 50 80 00 00 00 80 00 00")
     expect(master, ACTIVE_EP)
+    if selector is not None:
+        return selected_server(master, *selector[:3])
     if scenario == "interview_restricted":
         zdo(master, 5, "34 12 00 34 12 01 f2")
         return
@@ -132,6 +137,54 @@ def interview(master, scenario):
         zdo(master, 4, "34 12 00 34 12 0c 0b 04 01 00 01 04 02 06 00 00 00 00")
 
     read_basic(master, scenario)
+
+
+def selected_server(master, endpoint, profile, cluster):
+    # One server. Only a Home Automation Basic server requires a Basic read.
+    address = bytes.fromhex("34 12 00 34 12")
+    ep = bytes([endpoint])
+    zdo(master, 5, (address + b"\x01" + ep).hex())
+    expect(master, frame(b"\x25\x04", b"\x34\x12\x34\x12" + ep))
+    early = incoming(endpoint, 1, bytes.fromhex("08 01 0a 00 00 20 08"))
+    emit(master, early * 2)
+    descriptor = ep + profile.to_bytes(2, "little") + bytes.fromhex("00 01 01 01")
+    descriptor += cluster.to_bytes(2, "little") + b"\x00"
+    zdo(master, 4, (address + bytes([len(descriptor)]) + descriptor).hex())
+    if profile == 0x0104 and cluster == 0:
+        read_basic(master, "selected", endpoint)
+
+
+def sample_bytes(kind):
+    if kind == 0x10:
+        return b"\x01"
+    if kind in (0x41, 0x42):
+        return b"\x03abc"
+    if 0x18 <= kind <= 0x31:
+        size = kind % 8 + 1
+        if 0x28 <= kind <= 0x2F:
+            return (-17).to_bytes(size, "little", signed=True)
+        if kind < 0x20:
+            return b"\xff" * size
+        return ((1 << (8 * size - 2)) + 3).to_bytes(size, "little")
+    raise ValueError("unsupported scalar")
+
+
+def selected_reports(master, endpoint, profile, cluster, attribute, kind, code):
+    attr = attribute.to_bytes(2, "little") + bytes([kind])
+    record = attr + sample_bytes(kind)
+    tag = b"\x00" if code is None else b"\x01" + code.to_bytes(2, "little")
+    raw = bytes([endpoint]) + profile.to_bytes(2, "little") + cluster.to_bytes(2, "little")
+    header = b"\x08" if code is None else b"\x0c" + tag[1:]
+    wrong = b"\x0c\x00\x00" if code is None else b"\x08"
+    other = b"\xfc\x0a" + record
+    emit(master, incoming(endpoint % 240 + 1, 1, header + other, cluster=cluster))
+    emit(master, incoming(endpoint, 1, header + other, cluster=cluster ^ 1))
+    emit(master, incoming(endpoint, 1, wrong + other, cluster=cluster))
+    for seq in (254, 255, 255, 0, 1):
+        time.sleep(0.01)
+        report = header + bytes([seq, 10]) + record
+        emit(master, incoming(endpoint, 1, report, cluster=cluster))
+    print("selector " + hashlib.sha256(raw + attr + tag).hexdigest())
 
 
 def configuration(master):
@@ -165,12 +218,18 @@ def reporting(master, scenario):
     if scenario == "report_network_drift":
         return released(master)
 
-    interview(master, "interview")
+    selector = None
+    if scenario.startswith("report_route:"):
+        selector = [None if x == "-" else int(x) for x in scenario.split(":")[1:]]
+    interview(master, "interview", selector)
     if scenario == "report_client":
         return released(master)
 
     # A private control channel separates the interview from the sample.
     expect(sys.stdin.fileno(), b"+")
+    if selector is not None:
+        selected_reports(master, *selector)
+        return released(master)
     report = bytes.fromhex("08 0f 0a 00 00 20 08")
     if scenario == "report_invalid":
         invalid = incoming(3, 0, report) + incoming(3, 1, report, b"\x35\x12")

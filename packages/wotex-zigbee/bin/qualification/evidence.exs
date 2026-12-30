@@ -5,12 +5,13 @@ defmodule Wotex.Zigbee.Check.Qualification.Evidence do
 
   @checks %{"negotiate" => 2, "interview" => 2, "reset" => 1, "loss" => 6, "offline" => 13}
   @sequence ~w(outside outside unrelated reports reports repeated reports reports)
+  @selected ~w(outside outside unrelated unrelated unrelated reports reports repeated reports reports)
 
   @spec record(map(), pos_integer(), integer(), map(), String.t()) :: map()
   def record(context, ordinal, elapsed, observation, cleanup) do
     id = Enum.fetch!(context.plan["cases"], ordinal - 1)
     expected = if id == "loss", do: "rejected", else: "accepted"
-    {actual, counters} = outcome(context.plan["inventory"], id, observation, expected)
+    {actual, counters} = outcome(context, id, observation, expected)
 
     %{
       "version" => 1,
@@ -36,19 +37,34 @@ defmodule Wotex.Zigbee.Check.Qualification.Evidence do
     {expected, observation}
   end
 
-  defp outcome(inventory, id, %{"events" => events, "counters" => counters} = observation, _)
-       when id in ["mains", "sleepy"] and map_size(observation) == 2 do
+  defp outcome(context, id, %{"events" => events, "counters" => counters} = observation, _)
+       when id in ["mains", "sleepy"] do
+    inventory = context.plan["inventory"]
     sample = Enum.find(inventory["samples"], &(&1["role"] == id))
-    ^counters = recount(sample, events, counters["cohort_sha256"])
+    version = inventory["version"]
+    extra = Map.drop(observation, ["events", "counters"])
+    ^extra = bindings(context, id, sample, version)
+    ^counters = recount(sample, events, counters["cohort_sha256"], version)
     {if(counters["within_limits"], do: "accepted", else: "failed"), counters}
   end
 
+  defp bindings(_, _, _, 1), do: %{}
+
+  defp bindings(context, id, sample, 2) do
+    %{
+      "input_sha256" => C.digest(C.worker_input(context, id)),
+      "selector_sha256" => C.selector_digest(sample)
+    }
+  end
+
   @spec recount(map(), list(), String.t()) :: map()
-  def recount(sample, events, cohort) do
+  @spec recount(map(), list(), String.t(), 1 | 2) :: map()
+  def recount(sample, events, cohort, version \\ 1) do
     true = C.pin?(cohort)
     duration = sample["duration_ms"]
+    sequence = Map.fetch!(%{1 => @sequence, 2 => @selected}, version)
 
-    @sequence =
+    ^sequence =
       Enum.map(events, fn [kind, offset] ->
         true = offset in -60_000..duration and kind == "outside" == offset <= 0
         kind

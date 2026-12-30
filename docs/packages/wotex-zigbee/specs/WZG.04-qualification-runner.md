@@ -1,6 +1,6 @@
 # WZG.04 — Qualification plans and repeatable software evidence
 
-Version: 0.4.0. Updated: 2026-12-30. Status: partial.
+Version: 0.4.1. Updated: 2026-12-30. Status: implemented.
 The [UART and offline store checks](../plans/wotex-zigbee-completion.md)
 provide the independent peers for a planner, simulation runner and offline verifier.
 
@@ -75,6 +75,13 @@ and no manufacturer. The owner admits batches up to 32 and timeouts up to
 3,000 ms. All inputs and outputs are direct children of the workspace.
 Only archive preparation and simulation execute other programs.
 
+Retain a separate observation per record. Positive reporting observations
+contain the event category and millisecond offset for each receipt. The
+other observations count completed assertions at the ExUnit case level.
+A final `receipt.json` binds ordered record hashes to the plan. It cannot
+establish who generated those records. The verifier derives the physical
+checklist from the pinned contract and ignores no extra file.
+
 ## Selectable reporting targets
 
 **WZG04-05.** Version 2 changes only the inventory's selector policy.
@@ -108,13 +115,6 @@ octet (0 or 1) followed by the little-endian manufacturer if present.
 Verify both independently before recounting events. These digests bind
 the inputs and detect accidental transplants. They confer no authority
 to trust a peer. Preserve the existing version 1 observation format.
-
-Retain a separate observation per record. Positive reporting observations
-contain the event category and millisecond offset for each receipt. The
-other observations count completed assertions at the ExUnit case level.
-A final `receipt.json` binds ordered record hashes to the plan. It cannot
-establish who generated those records. The verifier derives the physical
-checklist from the pinned contract and ignores no extra file.
 
 ## Requirements and transitions
 

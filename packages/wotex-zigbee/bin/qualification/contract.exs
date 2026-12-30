@@ -51,20 +51,56 @@ defmodule Wotex.Zigbee.Check.Qualification.Contract do
   @spec validate!(map()) :: :ok
   def validate!(inventory) do
     true = Enum.sort(Map.keys(inventory)) == Enum.sort(@fields)
-    %{"version" => 1, "firmware_sha256" => @firmware, "samples" => [a, b]} = inventory
+    %{"version" => version, "firmware_sha256" => @firmware, "samples" => [a, b]} = inventory
+    true = version in [1, 2]
     true = pin?(inventory["inventory_sha256"]) and pin?(inventory["installation_sha256"])
-    sample!(a, "mains")
-    sample!(b, "sleepy")
+    sample!(a, "mains", version)
+    sample!(b, "sleepy", version)
   end
 
-  defp sample!(sample, role) do
-    true = Map.drop(sample, @limits) === @target
+  defp sample!(sample, role, version) do
+    true = target?(Map.drop(sample, @limits), version)
     true = sample["role"] == role and sample["duration_ms"] in 100..5_000
     true = sample["minimum_reports"] in 1..1_000_000 and sample["batch"] in 1..32
     true = sample["max_gap_ms"] in 1..sample["duration_ms"]
     true = sample["poll_ms"] in 1..min(1_000, sample["duration_ms"])
     true = sample["timeout_ms"] in 1..3_000
     :ok
+  end
+
+  defp target?(selector, 1), do: selector === @target
+
+  defp target?(selector, 2) do
+    Enum.sort(Map.keys(selector)) == Enum.sort(Map.keys(@target)) and
+      selector["remote_endpoint"] in 1..240 and
+      Enum.all?(~w(profile_id cluster attribute_id), &(selector[&1] in 0..65_535)) and
+      (is_nil(selector["manufacturer"]) or selector["manufacturer"] in 0..65_535) and
+      match?({:ok, _}, Wotex.Zigbee.ZCL.Value.category(selector["type"]))
+  end
+
+  @spec worker_input(map(), binary()) :: binary()
+  def worker_input(context, role) when role in ["mains", "sleepy"] do
+    inventory = context.plan["inventory"]
+
+    encode(%{
+      "version" => inventory["version"],
+      "inventory_sha256" => inventory["inventory_sha256"],
+      "plan_sha256" => context.pin,
+      "sample" => Enum.find(inventory["samples"], &(&1["role"] == role))
+    })
+  end
+
+  def worker_input(_, _), do: encode(%{})
+
+  @spec selector_digest(map()) :: binary()
+  def selector_digest(sample) do
+    code = sample["manufacturer"]
+    tag = if is_nil(code), do: <<0>>, else: <<1, code::little-16>>
+
+    digest(
+      <<sample["remote_endpoint"], sample["profile_id"]::little-16, sample["cluster"]::little-16,
+        sample["attribute_id"]::little-16, sample["type"], tag::binary>>
+    )
   end
 
   @spec pin?(term()) :: boolean()

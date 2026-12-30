@@ -9,7 +9,7 @@ defmodule Wotex.Zigbee.Check.InstalledQualificationTest do
 
   alias Wotex.Zigbee.Check.Qualification.{Contract, Installation, Runner}
 
-  @moduletag timeout: 1_820_000
+  @moduletag timeout: 3_650_000
 
   test "the pinned installation rejects drift before launch and gives two equivalent runs" do
     source = System.fetch_env!("WOTEX_ZIGBEE_QUALIFICATION_INSTALL")
@@ -28,19 +28,49 @@ defmodule Wotex.Zigbee.Check.InstalledQualificationTest do
 
     File.chmod!(Path.join(root, "installation"), 0o700)
     assert Installation.verify!(root) == manifest
-    inventory = File.read!("test/support/qualification/inventory.json")
+
+    for fixture <- ["inventory", "inventory-v2"] do
+      exercise(root, pin, fixture)
+    end
+
+    assert Installation.verify!(source) == manifest
+  end
+
+  defp exercise(root, pin, fixture) do
+    inventory = File.read!("test/support/qualification/#{fixture}.json")
     data = Contract.decode(inventory)
     data = %{data | "installation_sha256" => pin, "inventory_sha256" => Contract.digest(inventory)}
-    input = Path.join(root, "inventory.json")
-    plan = Path.join(root, "plan.json")
+    input = Path.join(root, fixture <> ".json")
+    plan = Path.join(root, fixture <> "-plan.json")
     Contract.write!(input, Contract.encode(data))
     assert {0, %{"plan_sha256" => digest}} = Runner.command(["plan", input, plan])
     assert digest == Contract.digest(Contract.read!(plan))
     reject_changes(root, plan, digest)
-    first = run(root, "first", plan, digest)
-    second = run(root, "second", plan, digest)
+    first = run(root, fixture <> "-first", plan, digest)
+    second = run(root, fixture <> "-second", plan, digest)
     assert first == second
-    assert Installation.verify!(source) == manifest
+
+    if data["version"] == 2 do
+      verify_bindings(Path.join(root, fixture <> "-first"), plan, digest)
+    end
+  end
+
+  defp verify_bindings(output, plan, digest) do
+    file = Path.join(output, "mains.observation.json")
+    bytes = Contract.read!(file)
+    other = Contract.read!(Path.join(output, "sleepy.observation.json"))
+    sample = Contract.decode(bytes)
+    altered = %{sample | "selector_sha256" => sample["input_sha256"]}
+
+    for bad <- [other, Contract.encode(altered)] do
+      File.write!(file, bad)
+      assert {1, report} = Runner.command(["verify", plan, digest, output])
+      assert %{"id" => "mains", "status" => "failed"} = Enum.at(report["cases"], 3)
+      assert report["physical_cases"] == Contract.physical()
+    end
+
+    File.write!(file, bytes)
+    assert {0, _} = Runner.command(["verify", plan, digest, output])
   end
 
   defp reject_changes(root, plan, digest) do

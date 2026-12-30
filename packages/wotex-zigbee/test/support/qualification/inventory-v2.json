@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "installation_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "firmware_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+  "inventory_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "samples": [
+    {
+      "role": "mains",
+      "duration_ms": 350,
+      "max_gap_ms": 350,
+      "minimum_reports": 4,
+      "poll_ms": 5,
+      "batch": 8,
+      "timeout_ms": 3000,
+      "remote_endpoint": 1,
+      "profile_id": 260,
+      "cluster": 1794,
+      "attribute_id": 0,
+      "type": 37,
+      "manufacturer": null
+    },
+    {
+      "role": "sleepy",
+      "duration_ms": 475,
+      "max_gap_ms": 475,
+      "minimum_reports": 4,
+      "poll_ms": 5,
+      "batch": 8,
+      "timeout_ms": 3000,
+      "remote_endpoint": 12,
+      "profile_id": 260,
+      "cluster": 1030,
+      "attribute_id": 0,
+      "type": 24,
+      "manufacturer": null
+    }
+  ]
+}

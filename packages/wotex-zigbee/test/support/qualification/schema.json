@@ -57,22 +57,69 @@
           "maximum": 3000
         },
         "remote_endpoint": {
-          "const": 3
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
         },
         "profile_id": {
-          "const": 260
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
         },
         "cluster": {
-          "const": 0
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
         },
         "attribute_id": {
-          "const": 0
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
         },
         "type": {
-          "const": 32
+          "enum": [
+            16,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            65,
+            66
+          ]
         },
         "manufacturer": {
-          "const": null
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            }
+          ]
         }
       }
     },
@@ -88,7 +135,10 @@
       ],
       "properties": {
         "version": {
-          "const": 1
+          "enum": [
+            1,
+            2
+          ]
         },
         "inventory_sha256": {
           "type": "string",
@@ -99,8 +149,7 @@
           "pattern": "^[0-9a-f]{64}$"
         },
         "firmware_sha256": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
+          "const": "0000000000000000000000000000000000000000000000000000000000000001"
         },
         "samples": {
           "type": "array",
@@ -136,6 +185,41 @@
               ]
             }
           ]
+        }
+      },
+      "if": {
+        "properties": {
+          "version": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "samples": {
+            "items": {
+              "properties": {
+                "remote_endpoint": {
+                  "const": 3
+                },
+                "profile_id": {
+                  "const": 260
+                },
+                "cluster": {
+                  "const": 0
+                },
+                "attribute_id": {
+                  "const": 0
+                },
+                "type": {
+                  "const": 32
+                },
+                "manufacturer": {
+                  "const": null
+                }
+              }
+            }
+          }
         }
       }
     },

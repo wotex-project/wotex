@@ -34,18 +34,26 @@ defmodule Wotex.Zigbee.Check.Qualification.Worker do
     Code.require_file("test/wotex/zigbee/serial_pty_test.exs", root)
 
     if id in ["mains", "sleepy"] do
-      data = :json.decode(Base.decode64!(encoded), :ok, %{null: nil})
-      {%{"samples" => samples, "inventory_sha256" => inventory}, :ok, ""} = data
-      sample = Enum.find(samples, &(&1["role"] == id))
+      bytes = Base.decode64!(encoded)
+      {data, :ok, ""} = :json.decode(bytes, :ok, %{null: nil})
+
+      %{
+        "sample" => %{"role" => ^id} = sample,
+        "inventory_sha256" => inventory,
+        "version" => version,
+        "plan_sha256" => _
+      } = data
+
+      true = map_size(data) == 4 and version in [1, 2]
       plan = Map.new(@fields, &{&1, Map.fetch!(sample, Atom.to_string(&1))})
       role = if id == "mains", do: :mains, else: :sleepy
 
       plan =
         Map.merge(plan, %{role: role, inventory_sha256: Base.decode16!(inventory, case: :lower)})
 
-      {offsets, counters} = Map.pop!(measure(plan), :offsets)
+      {offsets, counters} = Map.pop!(measure(plan, version), :offsets)
       counters = Map.update!(counters, :cohort_sha256, &Base.encode16(&1, case: :lower))
-      %{events: offsets, counters: counters}
+      observation(version, bytes, offsets, counters)
     else
       ExUnit.configure(exclude: [:test], include: [qualification: id])
       run_tests()
@@ -54,7 +62,20 @@ defmodule Wotex.Zigbee.Check.Qualification.Worker do
 
   # This module is compiled from the installed fixture only after the code path checks.
   @compile {:no_warn_undefined, Wotex.Zigbee.SerialPtyTest}
-  defp measure(plan), do: Wotex.Zigbee.SerialPtyTest.qualification_sample(plan)
+  defp measure(plan, version), do: Wotex.Zigbee.SerialPtyTest.qualification_sample(plan, version)
+
+  defp observation(1, _, offsets, counters), do: %{events: offsets, counters: counters}
+
+  defp observation(2, bytes, offsets, sample) do
+    {selector, counters} = Map.pop!(sample, :selector_sha256)
+
+    %{
+      events: offsets,
+      counters: counters,
+      selector_sha256: selector,
+      input_sha256: Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
+    }
+  end
 
   defp run_tests do
     %{total: total, failures: 0, excluded: excluded, skipped: 0} = ExUnit.run()

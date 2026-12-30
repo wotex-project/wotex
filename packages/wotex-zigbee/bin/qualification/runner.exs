@@ -120,7 +120,7 @@ defmodule Wotex.Zigbee.Check.Qualification.Runner do
       Path.join(root, "circuits_uart/ebin"),
       worker,
       id,
-      Base.encode64(C.encode(context.plan["inventory"]))
+      Base.encode64(C.worker_input(context, id))
     ]
 
     env =

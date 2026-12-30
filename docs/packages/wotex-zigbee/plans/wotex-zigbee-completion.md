@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.19.0. The catalogue is authoritative for implementation status.
+Version: 1.19.1. The catalogue is authoritative for implementation status.
 
 ## Scalar values for reporting
 
@@ -15,8 +15,9 @@ physical behavior require their own qualification.
 
 ## M6 · Qualification tooling
 
-Extend the software peer in WZG04-T6–T7 after the scalar codecs.
-Freeze both inventory versions and worker inputs first. Exercise wrong
+WZG04-T6–T7 extend the software peer after the scalar codecs.
+Use the inventory v2 fixture to select one server per sample. Keep the
+version 1 fixture for the original Basic profile. Exercise wrong
 sources and sequence rollover against a real driver on a disposable
 pseudo-terminal. Check both versions twice against the installed package,
 including offline recounts, evidence transplants and release. This

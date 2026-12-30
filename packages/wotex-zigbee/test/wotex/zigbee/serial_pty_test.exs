@@ -456,6 +456,37 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     assert_lost(handle)
   end
 
+  test "selected reporting routes use the advertised server, type and manufacturer" do
+    for {ep, profile, cluster, attribute, type, manufacturer} <- [
+          {1, 260, 0x0702, 0, 0x25, nil},
+          {12, 260, 0x0406, 0, 0x18, nil},
+          {240, 0xFFFF, 0xFFFF, 0xFFFF, 0x31, 0},
+          {8, 260, 0x0B04, 0x050B, 0x29, 0xFFFF},
+          {2, 260, 0, 5, 0x42, nil},
+          {5, 0, 0, 1, 0x10, 1}
+        ] do
+      plan = %{
+        reporting_plan()
+        | remote_endpoint: ep,
+          profile_id: profile,
+          cluster: cluster,
+          attribute_id: attribute,
+          type: type,
+          manufacturer: manufacturer
+      }
+
+      assert {:ok, sample} = observe(report_route(plan), plan, profile(), :offsets)
+      assert sample.within_limits and sample.reports == 4 and sample.repeated == 1
+      assert sample.unrelated == 3 and sample.outside == 2 and sample.events == 10
+      tag = if is_nil(manufacturer), do: <<0>>, else: <<1, manufacturer::little-16>>
+
+      bytes =
+        <<ep, profile::little-16, cluster::little-16, attribute::little-16, type, tag::binary>>
+
+      assert sample.selector_sha256 == Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
+    end
+  end
+
   defp reporting_plan do
     %{
       role: :mains,
@@ -500,11 +531,33 @@ defmodule Wotex.Zigbee.SerialPtyTest do
   end
 
   @spec qualification_sample(map()) :: map()
-  def qualification_sample(plan) do
+  @spec qualification_sample(map(), 1 | 2) :: map()
+  def qualification_sample(plan, version \\ 1) do
     :ets.new(TestPtyUART, [:named_table, :protected])
-    assert {:ok, sample} = observe("report_good", plan, profile(), :offsets)
+    scenario = if version == 2, do: report_route(plan), else: "report_good"
+    assert {:ok, sample} = observe(scenario, plan, profile(), :offsets)
     sample
   end
+
+  defp report_route(plan) do
+    fields = ~w(remote_endpoint profile_id cluster attribute_id type manufacturer)a
+
+    "report_route:" <>
+      Enum.map_join(fields, ":", fn field ->
+        case Map.fetch!(plan, field) do
+          nil -> "-"
+          number -> Integer.to_string(number)
+        end
+      end)
+  end
+
+  defp proof("report_route:" <> _, peer, {:ok, sample}) do
+    assert_receive {^peer, {:data, {:eol, "selector " <> digest}}}, 3_000
+    assert digest =~ ~r/\A[0-9a-f]{64}\z/
+    {:ok, Map.put(sample, :selector_sha256, digest)}
+  end
+
+  defp proof(_, _, result), do: result
 
   defp observe(scenario, plan, profile \\ profile(), mode \\ :ordinary) do
     peer = peer(scenario)
@@ -540,6 +593,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
       end
 
     assert :ok = Zigbee.close(handle)
+    result = proof(scenario, peer, result)
     released(peer, monitors)
     result
   end

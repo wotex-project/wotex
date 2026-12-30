@@ -36,6 +36,89 @@ defmodule Wotex.Zigbee.QualificationTest do
     assert Contract.plan(bound, manifest) == %{plan | "inventory" => bound}
   end
 
+  test "the inventory version selects the wire targets without weakening the first version" do
+    data = fixture("inventory-v2")
+    assert :ok = Contract.validate!(data)
+    assert_raise MatchError, fn -> Contract.validate!(%{data | "version" => 1}) end
+    assert :ok = Contract.validate!(%{fixture("inventory") | "version" => 2})
+
+    for type <- 0..255 do
+      changed = put_in(data, ["samples", Access.at(0), "type"], type)
+
+      if type in 0x18..0x31 or type in [0x10, 0x41, 0x42] do
+        assert Contract.validate!(changed) == :ok
+      else
+        assert_raise MatchError, fn -> Contract.validate!(changed) end
+      end
+    end
+
+    for {field, low, high} <- [
+          {"remote_endpoint", 1, 240},
+          {"profile_id", 0, 65_535},
+          {"cluster", 0, 65_535},
+          {"attribute_id", 0, 65_535},
+          {"manufacturer", 0, 65_535}
+        ] do
+      for value <- [low, high] do
+        assert Contract.validate!(put_in(data, ["samples", Access.at(1), field], value)) == :ok
+      end
+
+      for change <- [
+            &Map.delete(&1, field),
+            &Map.put(&1, field, low - 1),
+            &Map.put(&1, field, high + 1),
+            &Map.put(&1, field, "1"),
+            &Map.put(&1, "extra", 0)
+          ] do
+        changed = update_in(data, ["samples", Access.at(1)], change)
+        assert_raise MatchError, fn -> Contract.validate!(changed) end
+      end
+    end
+  end
+
+  test "a version 2 observation binds the worker input and independent peer selector" do
+    data = fixture("inventory-v2")
+    [main, _] = data["samples"]
+    plan = %{fixture("plan") | "inventory" => data}
+    context = %{plan: plan, pin: Contract.digest(Contract.encode(plan))}
+    bytes = Contract.worker_input(context, "mains")
+
+    assert Contract.decode(bytes) == %{
+             "sample" => main,
+             "version" => 2,
+             "plan_sha256" => context.pin,
+             "inventory_sha256" => data["inventory_sha256"]
+           }
+
+    assert Contract.decode(Contract.worker_input(context, "loss")) == %{}
+    events = List.insert_at(fixture("sample")["events"], 3, ["unrelated", 4])
+    events = List.insert_at(events, 4, ["unrelated", 5])
+    counters = Evidence.recount(main, events, String.duplicate("a", 64), 2)
+
+    data = %{
+      "events" => events,
+      "counters" => counters,
+      "input_sha256" => Contract.digest(bytes),
+      "selector_sha256" => Contract.digest(<<1, 4, 1, 2, 7, 0, 0, 0x25, 0>>)
+    }
+
+    assert %{"observed" => "accepted"} = Evidence.record(context, 4, 100, data, "released")
+
+    for {source, ordinal, observation} <- [
+          {context, 5, data},
+          {%{context | pin: String.duplicate("a", 64)}, 4, data},
+          {context, 4, Map.delete(data, "selector_sha256")},
+          {context, 4, %{data | "input_sha256" => data["selector_sha256"]}},
+          {context, 4, %{data | "events" => List.delete_at(events, 4)}},
+          {context, 4,
+           %{data | "selector_sha256" => Contract.digest(<<1, 4, 1, 2, 7, 0, 0, 0x25, 1, 0, 0>>)}}
+        ] do
+      assert_raise MatchError, fn ->
+        Evidence.record(source, ordinal, 100, observation, "released")
+      end
+    end
+  end
+
   test "duplicate keys, floats and over-budget JSON are invalid before a device is selected" do
     for bytes <- [
           ~S({"a":1,"\u0061":2}),

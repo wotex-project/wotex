@@ -19,7 +19,7 @@ defmodule Wotex.Zigbee.Check.Archive do
 
   @uart %{
     name: "UART",
-    count: 17,
+    count: 19,
     test: "test/wotex/zigbee/serial_pty_test.exs",
     support: ~w(test/support/reporting.exs test/support/znp_pty.py)
   }

@@ -536,6 +536,6 @@ packages:
         implementation_status: "partial"
         path: "docs/packages/wotex-zigbee/specs/WZG.03-hardware-evidence.md"
       - id: "WZG.04"
-        version: "0.4.0"
-        implementation_status: "partial"
+        version: "0.4.1"
+        implementation_status: "implemented"
         path: "docs/packages/wotex-zigbee/specs/WZG.04-qualification-runner.md"

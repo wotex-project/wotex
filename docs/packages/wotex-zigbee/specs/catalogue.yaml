@@ -33,9 +33,9 @@ specifications:
     required_cases: ["WZG3-T1", "WZG3-T2", "WZG3-T3", "WZG3-T4", "WZG3-T5"]
     compatibility_classification: "Pure fixtures, a simulated peer and an independent Python peer using a private pseudoterminal and the real Circuits.UART driver cover software behavior. An isolated archive consumer checks the package inventory, locked driver sources, installed code origins and the complete private UART suite. Nine installations on macOS and Linux passed all sixteen private cases, including reset, fresh route adoption, firmware pinning and cohort-bound reporting samples with synthetic mains and sleepy roles. Real coordinator, mains and sleepy endpoint, recovery and physical soak evidence remain open. No certification claim."
   - id: "WZG.04"
-    version: "0.4.0"
+    version: "0.4.1"
     path: "docs/specs/WZG.04-qualification-runner.md"
-    implementation_status: "partial"
+    implementation_status: "implemented"
     standards:
       - name: "TI CC26x2 ZNP Monitor/Test"
         revision: "SimpleLink CC26x2 SDK 2.30.00.34, SWRA198 revision 1.14"
