@@ -143,7 +143,7 @@
     "is_ubsan"
   ],
   "source_manifest": "test/support/software/sources.json",
-  "source_manifest_sha256": "5620101346187154f16f965d2f17534e07ad21595feef0a5e1f1241f2771126f",
+  "source_manifest_sha256": "f2377dccc2fbebbba63abe7722ba094d4bf7abb25d72cc75dd114bb71b7fc777",
   "test_attestation": {
     "build_defines": [
       "CHIP_DEVICE_CONFIG_DEVICE_VENDOR_ID=0xFFF1",

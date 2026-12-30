@@ -15,7 +15,7 @@ defmodule Wotex.Matter.Check.P03Advisories do
      "c5892c5ae43830f939ed660ff8ac5f1b91d336d3"},
     {"nlio", "GIT", "https://github.com/nestlabs/nlio", "0e725502c2b17bb0a0c22ddd4bcaee9090c8fb5c"},
     {"uriparser", "GIT", "https://github.com/uriparser/uriparser",
-     "9b2bed92f5deecf740819f9bf27724bee2fe9c12"},
+     "fe754ef0d62c882747222c4455cb028b03dca33b"},
     {"click", "PyPI", "click", "8.3.3"},
     {"coloredlogs", "PyPI", "coloredlogs", "15.0.1"},
     {"humanfriendly", "PyPI", "humanfriendly", "10.0"},

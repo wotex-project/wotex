@@ -3,9 +3,9 @@ spec:
   id: WMA.08
   title: "Native backend, build and IPC contract"
   status: accepted
-  version: 1.2.0
+  version: 1.2.1
   owner: wotex-matter
-  updated: 2026-12-29
+  updated: 2026-12-30
 ---
 
 # WMA.08 Native backend, build and IPC contract
@@ -371,9 +371,9 @@ Required transitive source/toolchain hashes and enabled features are mandatory
 manifest entries. A passing current native dependency audit is still required;
 a pinned hash alone is not a security acceptance. Python wheels are not built or packaged for production.
 
-The uriparser transitive source uses the reviewed 1.0.2 security override at
-`9b2bed92f5deecf740819f9bf27724bee2fe9c12`, archive SHA-256
-`879a0c62cd34216ad1076f3f1a6b4877078ac6cb55b5b38204eb94128a1eea2a`.
+The uriparser transitive source uses the reviewed 1.0.3 security override at
+`fe754ef0d62c882747222c4455cb028b03dca33b`, archive SHA-256
+`dcc9dbac9df69845e20fe79b63157242ec1d18d32458eb6b9be0e87c63993f7b`.
 The [source register](../provenance/primary-sources.md) identifies the original
 SDK gitlink and fixed advisories. Every controller and software-peer build uses
 this override; the manifest records its actual revision separately from the SDK.

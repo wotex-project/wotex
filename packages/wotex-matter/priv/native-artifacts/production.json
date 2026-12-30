@@ -18,7 +18,7 @@
       {"name": "nlio", "url": "https://codeload.github.com/nestlabs/nlio/tar.gz/0e725502c2b17bb0a0c22ddd4bcaee9090c8fb5c", "revision": "0e725502c2b17bb0a0c22ddd4bcaee9090c8fb5c", "sha256": "f7ffbc6fd3e9029c6aa558aec8f80819d1e9a8daba67633d512de23560147f34"},
       {"name": "nlohmann-json", "url": "https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp", "revision": "3.11.3", "sha256": "9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6"},
       {"name": "pigweed", "url": "https://codeload.github.com/google/pigweed/tar.gz/c9687b52fa704606d19952255c78142fdb2a131a", "revision": "c9687b52fa704606d19952255c78142fdb2a131a", "sha256": "2e8d3380080d2ae9cc56f69d05d6f008989b092d6c9f71dc0c0fa25d4a2c3651"},
-      {"name": "uriparser", "url": "https://codeload.github.com/uriparser/uriparser/tar.gz/9b2bed92f5deecf740819f9bf27724bee2fe9c12", "revision": "9b2bed92f5deecf740819f9bf27724bee2fe9c12", "sha256": "879a0c62cd34216ad1076f3f1a6b4877078ac6cb55b5b38204eb94128a1eea2a"}
+      {"name": "uriparser", "url": "https://codeload.github.com/uriparser/uriparser/tar.gz/fe754ef0d62c882747222c4455cb028b03dca33b", "revision": "fe754ef0d62c882747222c4455cb028b03dca33b", "sha256": "dcc9dbac9df69845e20fe79b63157242ec1d18d32458eb6b9be0e87c63993f7b"}
     ]
   },
   "patches": [],

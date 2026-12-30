@@ -54,12 +54,13 @@ archives, with the explicit uriparser security override below:
   archive SHA-256 `2e8d3380080d2ae9cc56f69d05d6f008989b092d6c9f71dc0c0fa25d4a2c3651`;
 - [BoringSSL `9cac8a6`](https://github.com/google/boringssl/tree/9cac8a6b38c1cbd45c77aee108411d588da006fe),
   archive SHA-256 `4d0310f2d8dc2bb19598ecc46907d44a93cc3bfbde97943c0e9e34ef4f0698b8`;
-- [uriparser 1.0.2 `9b2bed9`](https://github.com/uriparser/uriparser/tree/9b2bed92f5deecf740819f9bf27724bee2fe9c12),
-  archive SHA-256 `879a0c62cd34216ad1076f3f1a6b4877078ac6cb55b5b38204eb94128a1eea2a`.
+- [uriparser 1.0.3 `fe754ef`](https://github.com/uriparser/uriparser/tree/fe754ef0d62c882747222c4455cb028b03dca33b),
+  archive SHA-256 `dcc9dbac9df69845e20fe79b63157242ec1d18d32458eb6b9be0e87c63993f7b`.
   This is a first-party build override of the SDK gitlink
   `04d8b8df5e0c6bf6c06e472540c015943a613bd2`.
-  The [upstream security fixes](https://github.com/uriparser/uriparser/blob/uriparser-1.0.2/ChangeLog)
-  cover CVE-2026-42371, CVE-2026-44927 and CVE-2026-44928.
+  The [upstream security fixes](https://github.com/uriparser/uriparser/blob/uriparser-1.0.3/ChangeLog)
+  cover CVE-2026-42371, CVE-2026-44927, CVE-2026-44928 and
+  [CVE-2026-48841](https://osv.dev/vulnerability/CVE-2026-48841).
 
 Native advisory queries use the OSV `commit` field for source revisions and
 package/version fields for Python artifacts, as specified by the

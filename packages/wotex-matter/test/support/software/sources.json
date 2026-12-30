@@ -50,9 +50,9 @@
       "filename": "uriparser.tar.gz",
       "name": "uriparser",
       "purpose": "native_source",
-      "revision": "9b2bed92f5deecf740819f9bf27724bee2fe9c12",
-      "sha256": "879a0c62cd34216ad1076f3f1a6b4877078ac6cb55b5b38204eb94128a1eea2a",
-      "url": "https://codeload.github.com/uriparser/uriparser/tar.gz/9b2bed92f5deecf740819f9bf27724bee2fe9c12"
+      "revision": "fe754ef0d62c882747222c4455cb028b03dca33b",
+      "sha256": "dcc9dbac9df69845e20fe79b63157242ec1d18d32458eb6b9be0e87c63993f7b",
+      "url": "https://codeload.github.com/uriparser/uriparser/tar.gz/fe754ef0d62c882747222c4455cb028b03dca33b"
     },
     {
       "destination": "sdk/third_party/jsoncpp/repo",
