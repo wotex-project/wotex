@@ -1,3 +1,7 @@
+---
+id: zigbee-nerves-guest
+---
+
 # Run the serial driver without a board
 
 Use this optional development check for one selected Nerves system. It

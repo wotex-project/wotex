@@ -1,3 +1,7 @@
+---
+id: zigbee-device-review
+---
+
 # Prepare a device review
 
 Use this offline command for the final device milestone. For a software
