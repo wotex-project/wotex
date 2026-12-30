@@ -15,6 +15,55 @@ enter the Lab package archive or production application.
 | MQTT energy meter | Lab's MQTT fixture publishes device values through the disposable Mosquitto broker. |
 | Modbus zone controller | Independent PyModbus 3.16.1 server; Elixir Testcontainers 2.4.0 owns each disposable device. |
 
+## Rehearse a change
+
+Open the Board menu and select **Rehearse a change**. You can also open
+`/rehearsal` directly. This page works without Docker, a room or any
+connected Things. Each tab owns its trace. Reloading starts over.
+
+1. Select **Separate sensors**. Notice that motion and ambient light
+   have different sources. The initial reading is 19,999 millilux.
+2. Select **Motion detected**. Open **Go to outcome** on a narrow screen.
+   The proposed lamp level is 65%. **Cancel** ends a review immediately.
+3. Instead, choose **Lose reply** to record an uncertain attempt. Advance
+   **1 ms**, then choose **Report 65%** for the lamp. The new reading
+   matches. A report at the same instant would leave the attempt open.
+4. Choose **Reset trace**. Try **Limit · 20,000 mlx** before motion, or
+   press the manual button first. Neither sequence offers a review.
+5. In **Sources**, disconnect the light meter and inspect the other
+   readings. Repeat with **Combined sensor**. One disconnection now
+   removes both motion and ambient light. **Replace** starts a fresh
+   generation with no readings.
+
+Try **Blind position** with an open window, **Media volume** with a
+manual change, or **Meter and climate** with falling cumulative energy.
+The last example has no Action. These examples use local test values.
+No signal or successful reply establishes a physical effect.
+
+Use `Wotex.Lab.Rehearsal.play/2` for other channels, units and sources.
+The [rehearsal contract](../specs/WLB.15-capability-rehearsal.md)
+defines event order and limits. For example, a test can count a reset
+without inferring the energy used between samples.
+
+```elixir
+channel = %{source: "meter", domain: {:counter, 0, 1_000_000, "mWh"}, max_age_ms: 60_000}
+plan = %{channels: %{"energy" => channel}, rule: nil}
+events = [{:sample, "energy", 1, 1, 0, 900}, {:advance, 1}, {:sample, "energy", 1, 2, 1, 0}]
+{:ok, result} = Wotex.Lab.Rehearsal.play(plan, events)
+1 = result.readings["energy"].resets
+```
+
+Run these checks from the repository root. Only the second command
+requires Docker. It receives HTTP motion and an authenticated MQTT reading,
+checks cancellation, writes a disposable register once and reads it back
+over a second Modbus connection. The replay itself owns no transport.
+
+```sh
+mix pkg wotex-lab test test/wotex/lab/rehearsal_test.exs test/wotex/lab/rehearsal_limits_test.exs
+WOTEX_LAB_SIMULATORS=1 WOTEX_LAB_BROKER=1 mix pkg wotex-lab test test/wotex/lab/rehearsal_simulator_test.exs
+mix pkg wotex-lab run bench/rehearsal_bench.exs
+```
+
 ## Mixed room
 
 The [mixed room](../specs/WLB.13-multi-protocol-room.md) combines all three

@@ -1,7 +1,8 @@
 # WLB.15: Rehearse a capability change
 
-Specification version: 0.1.0. Updated: 2026-12-30. Status: accepted.
-Implementation is planned. The catalogue records executed coverage separately.
+Specification version: 0.1.1. Updated: 2026-12-30. Status: accepted.
+Implementation status: implemented. Evidence status: partial.
+Adoption status: reference_available.
 
 ## Scope and ownership
 
@@ -86,7 +87,9 @@ dependent review or readback. A different source cannot clear the hold.
 Require fresh passing guards and feedback different from the desired
 value. Manual is an event input. Each accepted true observation cancels
 review or ends a readback as unconfirmed and starts the hold at receipt.
-A stale manual sample updates the visible reading without starting a hold. During the hold no edge opens review.
+A stale manual sample updates the visible reading without starting a
+hold. During the hold no edge opens review. An explicitly disconnected
+manual source blocks new reviews until replaced.
 Changes to the trigger, feedback or a guard invalidate an open review.
 Unrelated samples do not. New inputs cannot silently replace a decision
 or automatically replay an effect.

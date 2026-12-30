@@ -7,4 +7,6 @@ simulator = if System.get_env("WOTEX_LAB_SIMULATORS") == "1", do: [], else: [sim
 integration =
   if System.get_env("WOTEX_LAB_INTEGRATION") == "1", do: [], else: [integration: true]
 
-ExUnit.start(exclude: broker ++ maude ++ greptime ++ container ++ simulator ++ integration)
+peers = if broker == [] and simulator == [], do: [], else: [rehearsal_peers: true]
+
+ExUnit.start(exclude: broker ++ maude ++ greptime ++ container ++ simulator ++ integration ++ peers)

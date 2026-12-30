@@ -2024,3 +2024,103 @@ fieldset.wl-actions {
 .wl-answer-facts {
   padding-left: 16px;
 }
+
+/* A rehearsal is independent of the canvas and uses the document scroll. */
+.wl-rehearsal {
+  container: rehearsal / inline-size;
+  background: var(--wl-color-bg);
+  color: var(--wl-color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-rehearsal-content {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(0.875rem, 3cqw, 2rem);
+  overflow-wrap: anywhere;
+}
+
+.wl-rehearsal h1 {
+  margin: var(--wl-space-4) 0 0;
+  font-size: clamp(1.75rem, 4cqw, 2.5rem);
+  letter-spacing: -0.035em;
+}
+
+.wl-rehearsal p {
+  margin: var(--wl-space-2) 0 var(--wl-space-3);
+}
+
+.wl-rehearsal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--wl-space-4);
+  margin-top: var(--wl-space-6);
+}
+
+.wl-rehearsal-jump {
+  color: var(--wl-color-text);
+  padding-block: var(--wl-space-2);
+}
+
+@container rehearsal (width >= 48rem) {
+  .wl-rehearsal-jump {
+    display: none;
+  }
+
+  .wl-rehearsal-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+
+.wl-rehearsal .wl-card {
+  margin: 0;
+  padding: clamp(1rem, 2.5cqw, 1.5rem);
+}
+
+.wl-rehearsal summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.wl-rehearsal-row {
+  border-top: 1px solid var(--wl-border-subtle);
+  margin-top: var(--wl-space-4);
+  padding-top: var(--wl-space-4);
+}
+
+.wl-rehearsal-row h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.wl-rehearsal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wl-space-2);
+}
+
+.wl-rehearsal .wl-button {
+  min-height: 2.75rem;
+  height: auto;
+  padding: var(--wl-space-2) var(--wl-space-3);
+  white-space: normal;
+}
+
+.wl-rehearsal :focus-visible {
+  outline: 2px solid var(--wl-color-text);
+  outline-offset: 3px;
+}
+
+.wl-rehearsal-status {
+  border-top: 3px solid var(--wl-color-accent);
+}
+
+#rehearsal-trace {
+  padding-left: 2rem;
+  font-size: 0.9rem;
+}
+
+#rehearsal-trace li {
+  margin-top: var(--wl-space-3);
+}

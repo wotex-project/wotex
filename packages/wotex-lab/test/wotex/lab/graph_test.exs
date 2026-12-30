@@ -491,7 +491,8 @@ defmodule Wotex.Lab.GraphTest do
     # and must never become part of this fixture's source snapshot. The
     # documentation tree is copied beside mix.exs, the copied-tree layout.
     for entry <-
-          ~w(lib test bin clients hosts/workbench/lib hosts/workbench/test
+          ~w(lib test bin clients bench/rehearsal_bench.exs
+             hosts/workbench/lib hosts/workbench/test
              hosts/workbench/assets hosts/workbench/tools hosts/workbench/storybook
              hosts/nerves/test
              priv/fixtures priv/cookbooks priv/provenance priv/conformance/native/src

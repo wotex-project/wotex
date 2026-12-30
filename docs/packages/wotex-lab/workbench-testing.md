@@ -52,7 +52,9 @@ WOTEX_LAB_E2E=1 mix pkg wotex-lab cmd --cd hosts/workbench mix test test/e2e
 ```
 
 The tests start the Workbench on a free local port. They cover the board, connections, experiments,
-approval, pins, downloads, lost connections, narrow windows and pages without JavaScript. `mix test`
+approval, pins, downloads, lost connections, narrow windows and pages without JavaScript.
+`test/e2e/rehearsal_test.exs` exercises a [capability rehearsal](labs/simulators.md#rehearse-a-change)
+with keyboard input, session isolation and accessible controls at 320 and 1280 CSS pixels. `mix test`
 alone skips them and starts no browser. Continuous integration runs them.
 
 | Command | Runs only |

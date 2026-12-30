@@ -14,6 +14,9 @@ says which parts are implemented.
 
 - Start each `Wotex.Lab` under your own supervisor.
 - Check a scenario before starting it, and set limits for steps and time.
+- For a `Wotex.Lab.Rehearsal`, supply normalized values and simulated time.
+  Keep review tickets inside one replay and read feedback independently.
+  A rehearsal never invokes a Thing.
 - Clean up after a run that was cancelled or only partly started.
 - Expect an error from a feature whose optional package is missing.
 

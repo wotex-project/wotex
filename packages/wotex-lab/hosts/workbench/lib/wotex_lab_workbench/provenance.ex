@@ -7,8 +7,8 @@ defmodule WotexLabWorkbench.Provenance do
   `:missing`. `source_mode/0` says which kind of build it is.
   """
 
-  alias Wotex.Lab.Documentation
   alias Wotex.Lab.Evidence.Digest
+  alias WotexLabWorkbench.Provenance.Inputs
 
   @lab_path Mix.Project.deps_paths()[:wotex_lab]
   @lock Mix.Dep.Lock.read()
@@ -27,30 +27,25 @@ defmodule WotexLabWorkbench.Provenance do
   # A source checkout keeps its specifications in the documentation tree, which
   # only `Wotex.Lab.Documentation` locates; a Hex archive ships none and
   # records no specification digests.
-  @docs_path (case Documentation.directory(@lab_path) do
-                {:ok, directory} -> directory
-                :error -> nil
-              end)
-  @external_resource Path.join(@lab_path, "priv/provenance/source-cohort.json")
-  @external_resource Path.join(@lab_path, "priv/provenance/source-index.json")
+  inputs = Inputs.scan(@lab_path)
+  @membership inputs.membership
+  for path <- inputs.files do
+    @external_resource path
+  end
+
   @external_resource "mix.lock"
 
   @source_mode if(Map.has_key?(@lock, :wotex_lab), do: "hex artifact", else: "workspace path")
   @lock_digest Digest.bytes(File.read!("mix.lock"))
-  @source_tree_digest elem(
-                        Digest.tree(@lab_path, ["lib/**/*.ex", "mix.exs", "priv/**/*"]),
-                        1
-                      )
+  {:ok, tree_digest} = Digest.tree(@lab_path, Inputs.patterns())
+  @source_tree_digest tree_digest
   @fixtures Map.new(
               Path.wildcard(Path.join(@lab_path, "priv/{fixtures,models}/**/*.{json,maude}")),
               fn path ->
                 {Path.relative_to(path, Path.join(@lab_path, "priv")), Digest.file!(path)}
               end
             )
-  @specs Map.new(
-           if(@docs_path, do: Path.wildcard(Path.join(@docs_path, "specs/WLB.*.md")), else: []),
-           fn path -> {Path.basename(path), Digest.file!(path)} end
-         )
+  @specs Map.new(inputs.specs, fn path -> {Path.basename(path), Digest.file!(path)} end)
   @cohort @lab_path
           |> Path.join("priv/provenance/source-cohort.json")
           |> File.read!()
@@ -74,6 +69,14 @@ defmodule WotexLabWorkbench.Provenance do
                     end
                   end
                 )
+
+  # Mix notices content changes via @external_resource. Also check the
+  # membership of each wildcard so a newly added input initiates a rebuild.
+  @doc false
+  @spec __mix_recompile__?() :: boolean()
+  def __mix_recompile__? do
+    Inputs.scan(Mix.Project.deps_paths()[:wotex_lab]).membership != @membership
+  end
 
   @doc "`hex artifact` when the Lab came from a lock entry, `workspace path` for a checkout."
   @spec source_mode() :: String.t()

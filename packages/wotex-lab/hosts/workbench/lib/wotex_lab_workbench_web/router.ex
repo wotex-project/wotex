@@ -67,6 +67,7 @@ defmodule WotexLabWorkbenchWeb.Router do
 
     live_session :workbench, on_mount: [WotexLabWorkbenchWeb.Scope] do
       live("/", WorkbenchLive, :workbench)
+      live("/rehearsal", RehearsalLive, :rehearsal)
       live("/experiments", WorkbenchLive, :experiments)
       live("/runs/:id", WorkbenchLive, :run)
       live("/things", WorkbenchLive, :things)

@@ -1024,6 +1024,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive do
           <button :if={@scope.room} id="wl-end-room" type="button" phx-click="end_room">End room</button>
           <button type="button" phx-click="open_connections">Connections</button>
           <button type="button" phx-click="import_thing">Add Thing Description</button>
+          <.link navigate="/rehearsal" class="wl-nav-link">Rehearse a change</.link>
           <.link :if={@scope.room} patch="/evidence" class="wl-nav-link">Session report</.link>
         </:actions>
         <div :if={Phoenix.Flash.get(@flash, :info)} class="wl-flash" role="status">

@@ -252,8 +252,8 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-lab/specs/WLB.14-external-collector.md"
       - id: "WLB.15"
-        version: "0.1.0"
-        implementation_status: "planned"
+        version: "0.1.1"
+        implementation_status: "implemented"
         path: "docs/packages/wotex-lab/specs/WLB.15-capability-rehearsal.md"
   wotex-matter:
     app: "wotex_matter"

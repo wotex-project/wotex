@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.49.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.49.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -21,7 +21,10 @@ for M8.
 
 ## Capability rehearsal
 
-Version 1.49.0 adds [WLB.15](../specs/WLB.15-capability-rehearsal.md).
+Version 1.49.1 clarifies manual control in
+[WLB.15](../specs/WLB.15-capability-rehearsal.md). When the source of a
+manual override is explicitly offline, wait for a replacement before
+offering a new review. A stale report cannot begin a hold.
 C03 validates and replays bounded samples first. Compare combined,
 split and monitoring-only sources before testing a proposal. C06 checks
 the independent feedback and peer trace. C13 supplies a session-scoped
