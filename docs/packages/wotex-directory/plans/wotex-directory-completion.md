@@ -1,11 +1,18 @@
 # Wotex Directory completion contract
 
-Plan `WTD-C`, revision `1.2.1`. This is a work-definition baseline, not a
+Plan `WTD-C`, revision `1.2.2`. This is a work-definition baseline, not a
 progress report. Preserve work IDs and accepted evidence requirements; change
 scope only through an explicit revision of this plan. Revision 1.1.0 restates
 the listing continuation requirement after the WTD.01 1.1.0 keyset cursor
 decision and adds no work item. Implementation status in the catalogue
 describes WTD.01's bounded implementation, not release readiness.
+
+Revision 1.2.2 adds fractional registration deadlines and malformed
+repository responses to C01 and C02. Verify the instant on both sides
+of expiry, a read before the stored modification time, rejection of
+response metadata in storage, an altered write acknowledgement, and refusal of unordered, improper and
+oversized replies before expensive Thing Description checks. Repeat
+deadline checks through both independent archive consumers.
 
 ## Ownership and implementation boundary
 

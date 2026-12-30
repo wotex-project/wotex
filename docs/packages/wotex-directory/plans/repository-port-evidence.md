@@ -1,6 +1,6 @@
 # Repository port evidence contract
 
-This document maps the reusable repository tests to WTD.01 version 1.1.0 and
+This document maps the reusable repository tests to WTD.01 version 1.1.1 and
 completion work items WTD-C01 through WTD-C06. It adds evidence for the existing
 contract without changing callback signatures, return values, public types,
 operation order, or the W3C baseline. Discovery and Thing Description 1.1
@@ -133,7 +133,7 @@ probe continues to observe only public callback boundaries.
 
 | Scenario | Public evidence |
 |---|---|
-| `lifecycle` | Anonymous creation, retrieval, complete replacement, merge patch, named registration update, listing and deletion preserve versions, creation history and extension terms. Relative expiry overrides supplied absolute expiry and refreshes from the injected clock. Retrieval metadata never reaches storage. Invalid merged TDs, writes to server-owned registration fields, mismatched identifiers and stale deletion preconditions leave storage unchanged. Successful mutations project all three lifecycle Event types. |
+| `lifecycle` | Anonymous creation, retrieval, complete replacement, merge patch, named registration update, listing and deletion preserve versions, creation history and extension terms. Relative expiry overrides supplied absolute expiry and refreshes from the injected clock, preserving fractional seconds. Retrieval metadata never reaches storage. Invalid merged TDs, writes to server-owned registration fields, mismatched identifiers and stale deletion preconditions leave storage unchanged. Successful mutations project all three lifecycle Event types. |
 | `isolation` | Two contexts hold different values under the same identifier. Deletion affects only its context. Authorization receives the explicit principal and policy context; denial of get/list/expire performs no storage or clock callback and does not disclose existence. |
 | `time_and_pages` | Unicode-ordered collection-format continuation retains its limit and revision across expiry-only drift. A retained-expiry mutation invalidates the cursor; repeated retention is a no-op; purge removes retained entries. Separate service values can read at different injected times without a hidden sweep. Clock regression, invalid limits/cursors and all three unsupported search profiles are rejected. |
 | `failed_ports` | Independent authorization, clock and identifier failures are redacted before storage access. Invalid generated identifiers cannot reach storage. An anonymous collision invokes its generator and insertion once, without retry or overwrite. A failed conditional replacement produces a redacted error and leaves the committed entry unchanged. |

@@ -6,7 +6,7 @@ specification:
   id: WTD.01
   title: Storage-neutral Thing Description Directory contract
   status: accepted
-  version: 1.1.0
+  version: 1.1.1
   target_revision: 2023-12-05
 ---
 
@@ -161,7 +161,10 @@ context in its adapter.
 
 When `ttl` is present, `expires` is calculated as `modified + ttl` and a client
 assignment to `expires` is ignored. `created`, `modified`, and `retrieved` are
-read-only. Stored entries must have `retrieved: nil`.
+read-only. Stored entries must have `retrieved: nil`. Keep the fractional
+part and precision of `modified` when adding a whole number of seconds.
+Reject expiry outside the supported clock range. The last instant
+before the deadline remains active. Equality is due.
 
 Registration information is embedded under `registration` only when producing
 an enriched Thing Description. That value includes the exact Discovery context
@@ -334,6 +337,8 @@ now(state)
 The callback returns `{:ok, DateTime.t()}`. All timestamps and expiry decisions
 use this clock. A replacement, patch, or named registration update rejects a
 time earlier than the stored `modified` time as `clock_regression`.
+Retrieval and listing reject the same regression before assigning
+`retrieved`. An incomplete clock result is a `clock_failure`.
 
 `Wotex.Directory.Clock.System` is the one port implementation the package
 ships. It is a stateless UTC system clock returning `DateTime.utc_now/0`, and
@@ -458,6 +463,29 @@ unchanged.
 authorization, repository, clock, or identifier callback. A transport host may
 serve the value at the standardized path.
 
+### 7.9 Repository result checks
+
+Reject malformed query and cursor values before invoking a port.
+At the repository boundary, first check the number and order of
+entries in a page or expiry batch. Inspect at most the permitted
+number of entries and the presence of a further element. Refuse an
+improper tail, duplicate or descending identifier before validating
+individual Thing Descriptions. Check every admitted entry using the
+public core validation contract, including entries a repository built
+with `Page.new/1`. For insert and replace the package validates the
+entry before writing. Accept only that exact immutable value in the
+reply. Numerical equality between different JSON number representations
+does not establish identical values. A response timestamp in storage, an incomplete
+entry or registration, or a malformed page cannot become a successful
+read, expiry result, Mutation or Event. Use `invalid_page` for a
+malformed page and `repository_failure` for malformed fetch, write
+or expiry replies. An otherwise valid continuation under a different
+generation still yields `collection_changed`.
+
+This bound applies after the callback returns. The consumer controls
+the cost of constructing a reply, including the repository's own use
+of `Page.new/1`. No validation path authorizes a second callback.
+
 ## 8. Error contract
 
 Every public failure is `{:error, %Wotex.Directory.Error{}}`. No public
@@ -507,9 +535,9 @@ The stable `code` set is:
 | `unsupported_query_profile` | Query asks for an unimplemented profile |
 | `invalid_page` | Repository returned an invalid page contract |
 | `authorization_failure` | Authorization adapter failed rather than denied |
-| `repository_failure` | Repository adapter returned an unknown failure |
+| `repository_failure` | Repository adapter returned an unknown failure or an invalid result |
 | `clock_failure` | Clock adapter failed or returned an invalid value |
-| `clock_regression` | Mutation time precedes stored registration history |
+| `clock_regression` | Mutation or retrieval time precedes stored registration history |
 | `identifier_failure` | Identifier adapter failed or returned an invalid IRI |
 
 Messages are deterministic and exclude Thing Description bodies, principals,
@@ -553,6 +581,15 @@ minor version change. Once 1.0 is released:
 - a new W3C target revision requires explicit vectors and a compatibility
   decision rather than silent reinterpretation.
 
+Version 1.1.1 corrects relative expiry and validates repository replies
+within the existing limits. Public signatures, port order, cursor bytes
+and error vocabulary stay the same. A whole-second expiry previously
+derived from a fractional `modified` value may be too early. Consumers
+with persisted relative registrations must reconcile those values
+against the original `modified` and `ttl` under their storage policy
+before upgrading. The library never rewrites storage during a read or
+reactivates an expired record.
+
 ## 11. Acceptance evidence
 
 | Requirement | Executable evidence |
@@ -566,6 +603,7 @@ minor version change. Once 1.0 is released:
 | RFC 7396 plus validation-before-write | merge patch and patch tests |
 | Stable deletion semantics | deletion tests |
 | Bounded, ordered, cursor-bound listing | query, cursor, page, mutation-change, and expiry-drift tests |
+| Fractional TTL, clock regression on reads, stored response metadata, malformed and oversized batches | `test/wotex/directory/batch_validation_test.exs` and `test/wotex/directory/registration_test.exs` |
 | Explicit unsupported search | query-profile test |
 | Relative, absolute, retained, purged, and no-op expiry | registration and expiry tests |
 | Introduction isolation | Introduction test |

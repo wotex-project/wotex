@@ -1,6 +1,6 @@
 # Directory claim and compatibility matrix
 
-This matrix reviews WTD.01 version 1.1.0 against the 0.1.0 public library
+This matrix reviews WTD.01 version 1.1.1 against the 0.1.0 public library
 contract. It defines reusable evidence, not a release receipt. Its standards
 baseline is the WoT Discovery Recommendation and Thing Description 1.1
 Recommendation, both dated 2023-12-05, plus RFC 7396. The normative source
@@ -25,6 +25,7 @@ marker is not itself proof that an assertion passes.
 | V | `test/wotex/directory/value_contract_test.exs` |
 | S | `test/wotex/directory/service_test.exs` |
 | G | `test/wotex/directory/registration_test.exs` |
+| T | `test/wotex/directory/batch_validation_test.exs` |
 | M | `test/wotex/directory/merge_patch_test.exs` |
 | E | `test/wotex/directory/error_contract_test.exs` |
 | B | `test/wotex/directory/robustness_test.exs` |
@@ -55,6 +56,7 @@ boundary assertion is the evidence; no invented successful operation applies.
 | 5.1, 9 | Only the core limit vocabulary controls TD admission | `S:accepts the core limit vocabulary and rejects every invalid limit` | `E:core limits bound admission before any repository write` |
 | 5.2, 6.1, 6.2 | Opaque principal/auth/repository context separation | `S:constructs context values without interpreting opaque consumer state`; `R:verify(:isolation` | `F:verify(:isolation`; `B:every operation rejects malformed service, context, and options deterministically` |
 | 2, 4, 7.1, 9 | Core TD validation and extension preservation | `F:verify(:lifecycle`; `D:owns Discovery registration input and emits an enriched Thing Description` | `E:rejects invalid core values and bounded merge patches without repository writes`; `D:rejects registration metadata without the Discovery context` |
+| 5.3, 6.3, 7.2, 7.6, 7.7, 7.9 | Precise deadlines and bounded repository replies | `G:relative expiry preserves precision` and `T:retrieval and expiry meet at the exact deadline` | `T:invalid batches`, `T:write acknowledgements` and `T:reads reject regressed clocks` |
 | 5.3, 7.1 | Server times, unsigned TTL and TTL precedence | `G:assigns server times and gives ttl precedence over absolute expiry`; `G:accepts both exact unsigned 32-bit ttl endpoints` | `G:rejects client assignment to server fields and invalid ttl`; `E:registration rejects ambiguous out-of-band and enriched metadata` |
 | 5.3, 6.3 | Absolute RFC 3339 time and refresh history | `G:accepts RFC 3339 offsets and normalizes absolute time`; `G:refresh preserves creation and recalculates relative expiry` | `G:reports clock regression deterministically`; `F:verify(:time_and_pages` |
 | 5.3, 7.2, 7.6 | Return-only retrieval enrichment | `G:retrieved is return-only and expiry is inclusive`; `R:verify(:public_order` | `F:verify(:lifecycle`; `P:verify(:paging_expiry` |
@@ -85,6 +87,11 @@ boundary assertion is the evidence; no invented successful operation applies.
 | 3, 4 | Only listing is supported; search, offset and stream transport are not emulated | `V:constructs defaults and validates every public query bound` | `F:verify(:time_and_pages`; `F:verify(:authority`; `C:listing defaults and the absence of offset retain the accepted query behavior` |
 
 ## Compatibility review
+
+WTD.01 1.1.1 corrects the deadline for registrations with fractional
+creation or modification times. See section 10 for the storage review.
+It also rejects malformed replies and read times that would produce
+invalid entries. No port, value shape or error code changes.
 
 `compatibility_test.exs` checks the nine required port callbacks, listing
 defaults and offset rejection, and all 17 stable error messages. The operation,
@@ -155,7 +162,7 @@ The release manifest has schema version `1.0.0`:
 | `verification_source` | Source commit and cleanliness, per-file SHA-256 for code/tests/specifications/gate configuration/lock/provenance, runtime versions, and the explicit path-dependency source commit/input hashes when selected. |
 | `archive` | Directory/core versions and input mode, archive and consumer-lock SHA-256, locked Hex versions/checksums, archive-consumer commands and actual test totals with zero failures/exclusions/skips. `package_exclusion` binds every public member hash and the complete excluded-sentinel inventory to one fresh Directory build. |
 | `checks` | Every preceding authoritative check's command, explicit environment override and successful exit code. |
-| `specification` | WTD.01 1.1.0 and its 2023-12-05 target revision. |
+| `specification` | WTD.01 1.1.1 and its 2023-12-05 target revision. |
 | `claims` | Bounded Directory mechanics and two test consumers; no transport conformance, certification or stable API. |
 | `publication_authorized` | Always false. |
 
