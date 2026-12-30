@@ -1,6 +1,6 @@
 # WNX.01: Observation and numerical boundary
 
-**Specification version**: 1.2.0. **Contract**: Accepted initial public API.
+**Specification version**: 1.2.1. **Contract**: Accepted initial public API.
 Implementation coverage is indexed in `catalogue.yaml`; acceptance of this
 contract does not assert archive, reference-consumer or stable-API readiness.
 
@@ -163,6 +163,29 @@ the public core package. Tensor windows, quality codes and inert numerical outpu
 are project extensions, not a W3C numerical profile or certification. Nx 0.13.1
 is the declared dependency cohort; broader backend/version claims require evidence.
 
+## Row and batch validation
+
+Validate the complete set of rows before the first unit conversion. A
+missing field, a substituted field or a provenance entry from another
+observation invalidates the enclosing row. Reject improper lists and
+unknown option names including `nil` and `false`. A malformed
+observation, feature, schema, output schema or window must reach the
+same tagged error boundary as any invalid instance of that type.
+
+Preserve row order and, inside each row, schema order when checking
+values and invoking the unit converter. Stop at the first failing cell.
+Never run a converter for a rejected quality or a fill. Validate each
+converted or filled value before representing it as a tensor. The
+finite check must admit finite `f8` and `bf16` results under the declared
+Nx release, including a finite result after rounding. An integer anomaly
+threshold must be an integer within the exact signed or unsigned
+range. Any threshold that would wrap, exceed host floating-point
+range or round to a non-finite value returns `invalid_threshold`. A batch
+may group compatible rows internally. Splitting it at any row and
+merging the parts in order must preserve all values, masks, quality
+codes, dtypes, shapes, names and the batch key. Batch size still counts
+rows. Accessors retain the input timestamps and provenance.
+
 ## Executable acceptance
 
 | Contract | Owning executable evidence |
@@ -170,6 +193,7 @@ is the declared dependency cohort; broader backend/version claims require eviden
 | Closed option lists, opaque-value reconstruction, exact identity/category joins and all six error phases | `test/wotex/nx/contract_matrix_test.exs` |
 | Observation/feature/schema construction, identity, bounds and closed options | `test/wotex/nx/observation_feature_schema_test.exs` |
 | Window order/ties/age, units, fill masks, quality, encoded batch, unknown row features, accessors, template and lazy container | `test/wotex/nx/window_encoder_test.exs` |
+| Mixed scalar and array batches, unit callback order, malformed structures, column alignment, split and merge | `test/wotex/nx/batch_layout_test.exs` |
 | Binary-search latest/exact/nearest selection equivalence to an exhaustive reference, all small tie permutations, reversed input, empty windows and age boundaries | `test/wotex/nx/window_selection_property_test.exs` |
 | Integer endpoints and one-beyond rejection, conjunctive schema checks, revalidation, normalization/dtype overflow, finite conversion and exact dtype-rounded anomaly comparisons | `test/wotex/nx/numerical_integrity_test.exs` |
 | Fixed-shape generation and preservation | `test/wotex/nx/shape_property_test.exs` |
@@ -225,6 +249,10 @@ Any selection implementation is compatible only when selected observations,
 timestamp/ID tie-breaking, row order, missing markers and age rejection remain
 identical to the exhaustive reference in the property tests. The bound does
 not imply a measured latency guarantee.
+
+Version `1.2.1` makes the existing closed inputs and batch semantics
+testable across grouping strategies. It preserves accepted input forms,
+the numerical representation, the quality codes and mask polarity.
 
 Version `1.2.0` reconciles the obsolete scan-based table with the existing
 selection-work score and makes its zero/singleton convention explicit. This is

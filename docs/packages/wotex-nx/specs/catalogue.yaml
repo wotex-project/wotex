@@ -3,9 +3,9 @@ package: wotex_nx
 completion_plan: docs/plans/wotex-nx-completion.md
 specifications:
   - id: WNX.01
-    version: "1.2.0"
+    version: "1.2.1"
     path: docs/specs/WNX.01-observation-numerical-boundary.md
-    implementation_status: implemented
+    implementation_status: partial
     standards:
       - name: W3C Web of Things Thing Description
         revision: "1.1 Recommendation 2023-12-05"
