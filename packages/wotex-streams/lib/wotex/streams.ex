@@ -5,6 +5,7 @@ defmodule Wotex.Streams do
   | Task | Module |
   | --- | --- |
   | Run a stream | `Wotex.Streams.Session` |
+  | Receive a loopback RTSP camera | `Wotex.Streams.LiveCamera` |
   | Read recorded RTP packets | `Wotex.Streams.RTP` |
   | Read a WebRTC data channel | `Wotex.Streams.WebRTC` |
   | Read a Sendspin player stream | `Wotex.Streams.Sendspin` |
@@ -15,7 +16,7 @@ defmodule Wotex.Streams do
   Values are maps with string keys, and large numbers are decimal strings, so they survive
   JSON unchanged. This module has the shared result types.
 
-  The package opens no connection and plays nothing. An accepted frame was received; that
+  Only an authorized live camera open connects. An accepted frame was received. That
   does not mean that anyone saw or heard it.
   """
 

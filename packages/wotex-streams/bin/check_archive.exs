@@ -1,7 +1,7 @@
 defmodule Wotex.Streams.Check.Archive do
   @moduledoc """
   Builds a package archive or reads an explicitly pinned archive and exercises it
-  through five isolated Mix consumers with no live source path dependency.
+  through six isolated Mix consumers with no live source path dependency.
   """
 
   @prefix "wotex-streams-archive."
@@ -31,6 +31,7 @@ defmodule Wotex.Streams.Check.Archive do
             {"rtp", 8},
             {"waveform", 6},
             {"rtsp", 6},
+            {"live_camera", 14},
             {"webrtc", 7},
             {"sendspin", 7}
           ] do
@@ -144,6 +145,20 @@ defmodule Wotex.Streams.Check.Archive do
     }
   end
 
+  defp identities("live_camera", extracted) do
+    files =
+      ~w(live_camera.ex live_camera/producer.ex live_camera/wire.ex live_camera/receiver.ex rtsp/message.ex rtp/packet.ex)
+
+    implementation = Enum.map(files, &File.read!(Path.join([extracted, "lib/wotex/streams", &1])))
+
+    %{
+      "implementation" => sha256(implementation),
+      "peer" => digest("test/support/live_camera.exs"),
+      "schema" => digest(Path.join(extracted, "priv/schemas/live-camera.json")),
+      "vectors" => digest(Path.join(extracted, "priv/vectors/live-camera.json"))
+    }
+  end
+
   defp identities("rtsp", extracted) do
     implementation =
       for path <- ~w(rtsp.ex rtsp/message.ex rtsp/transcript.ex) do
@@ -225,6 +240,12 @@ defmodule Wotex.Streams.Check.Archive do
     if name == "rtp" do
       File.cp!("test/support/rtp_sender.json", Path.join(consumer, "test/rtp_sender.json"))
       IO.puts("offline sender sha256=#{pins["sender"]}")
+    end
+
+    if name == "live_camera" do
+      File.mkdir!(Path.join(consumer, "support"))
+      File.cp!("test/support/live_camera.exs", Path.join(consumer, "support/live_camera.exs"))
+      IO.puts("loopback camera sha256=#{pins["peer"]}")
     end
 
     if name == "rtsp" do

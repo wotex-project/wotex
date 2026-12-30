@@ -22,6 +22,15 @@ says which parts are implemented.
   connection reserved until you have checked it.
 - Accepted, sent and played are different things. Do not report one as the other.
 
+## Live camera
+
+- Limit the cleartext route to an isolated loopback simulator. Pin `LiveCamera.registration/0`
+  and bind the exact descriptor and route with `LiveCamera.basis/2`.
+- Supervise a fresh temporary producer and session for each play. Open before starting.
+  Release each frame token once. Stop only after all releases and always close locally.
+- Treat H.264 payloads as individual NAL units. Neither marker bits nor RTCP give
+  verified pictures or a trusted wall clock.
+
 ## RTP
 
 - Use only recorded, unencrypted packets from a source that you approved.

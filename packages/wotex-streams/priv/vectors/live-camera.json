@@ -1,0 +1,52 @@
+{
+  "uri": "rtsp://127.0.0.1:8554/camera/",
+  "track": "video",
+  "ssrc": 16909060,
+  "cname": "test",
+  "session": "sess-1",
+  "responses": [
+    "RTSP/1.0 200 OK\r\nCSeq: 1\r\nContent-Type: application/sdp\r\nContent-Length: 163\r\n\r\nv=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=Camera\r\nc=IN IP4 127.0.0.1\r\nt=0 0\r\nm=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\na=fmtp:96 packetization-mode=0\r\na=control:video\r\n",
+    "RTSP/1.0 200 OK\r\nCSeq: 2\r\nTransport: RTP/AVP/TCP;unicast;interleaved=0-1\r\nSession: sess-1;timeout=30\r\n\r\n",
+    "RTSP/1.0 200 OK\r\nCSeq: 3\r\nSession: sess-1\r\nRange: npt=0.000-\r\nRTP-Info: url=rtsp://127.0.0.1:8554/camera/video;seq=65534;rtptime=4294967280\r\n\r\n",
+    "RTSP/1.0 200 OK\r\nCSeq: 4\r\nSession: sess-1\r\n\r\n"
+  ],
+  "frames": [
+    "2400000E8060FFFEFFFFFFF0010203046101",
+    "2400000E80E0FFFFFFFFFFFF010203046502",
+    "2400000E8060000000000000010203040103",
+    "2400000E8060000000000000010203040103",
+    "2400000E8060000200000060010203040804",
+    "2400000E8060000100000001010203040805"
+  ],
+  "expected": [
+    [
+      "65534",
+      "4294967280",
+      "6101"
+    ],
+    [
+      "65535",
+      "4294967295",
+      "6502"
+    ],
+    [
+      "65536",
+      "4294967296",
+      "0103"
+    ],
+    [
+      "65538",
+      "4294967392",
+      "0804"
+    ]
+  ],
+  "report": "2401002C80C8000601020304000000018000000000000060000000040000000681CA0003010203040104746573740000",
+  "invalid": [
+    "24020001FF",
+    "2400000C",
+    "240004B1",
+    "24010000",
+    "240104B1",
+    "2400000D8060FFFEFFFFFFF001020304FC"
+  ]
+}

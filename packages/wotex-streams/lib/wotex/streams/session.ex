@@ -148,10 +148,12 @@ defmodule Wotex.Streams.Session do
   defp validate(%{ingress: :sendspin} = c, :receive, value),
     do: Sendspin.Packet.validate(value, c.limits)
 
+  defp validate(%{ingress: :camera}, :receive, _), do: Schema.error("unsupported_operation")
   defp validate(c, _, value), do: validated(Frame.new(value, c.descriptor, c.limits))
   defp validated({:ok, _}), do: :ok
   defp validated(error), do: error
 
+  defp ingress({Wotex.Streams.LiveCamera.Receiver, _}), do: :camera
   defp ingress({Receiver, _}), do: :rtp
   defp ingress({Sendspin.Receiver, _}), do: :sendspin
   defp ingress(_), do: :frame
@@ -160,6 +162,13 @@ defmodule Wotex.Streams.Session do
   def init(options) do
     Process.flag(:trap_exit, true)
 
+    case Wotex.Streams.LiveCamera.attach(options) do
+      {:ok, options} -> initialize(options)
+      {:error, error} -> {:stop, error}
+    end
+  end
+
+  defp initialize(options) do
     options =
       options
       |> WebRTC.attach(self())
@@ -246,8 +255,12 @@ defmodule Wotex.Streams.Session do
 
   defp dispatch(state, :release, token, _) do
     case Delivery.release(state, token) do
-      {:ok, state} -> {:reply, :ok, state}
-      error -> {:reply, error, state}
+      {:ok, state} ->
+        Wotex.Streams.LiveCamera.Receiver.credit(state, :release)
+        {:reply, :ok, state}
+
+      error ->
+        {:reply, error, state}
     end
   end
 
@@ -288,6 +301,13 @@ defmodule Wotex.Streams.Session do
   end
 
   @impl GenServer
+  def handle_info({:camera, token, item}, %{handle: %{camera_token: token}} = state) do
+    case Wotex.Streams.LiveCamera.Receiver.receive_item(state, item) do
+      {:ok, updated} -> {:noreply, updated}
+      {:error, error} -> lost(state, error)
+    end
+  end
+
   def handle_info(:poll, state) do
     sweep(state.meta.table)
     schedule(state.options)

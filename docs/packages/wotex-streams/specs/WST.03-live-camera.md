@@ -1,7 +1,8 @@
 # WST.03 — Live RTSP camera with interleaved RTP
 
-Version: 0.1.0. Updated: 2026-12-30. Status: planned.
-There is no live camera implementation or execution evidence for this profile.
+Version: 0.2.0. Updated: 2026-12-30. Status: implemented.
+The loopback simulator and extracted archive exercise this profile.
+There is no physical camera or remote transport claim.
 
 ## Scope and ownership
 
@@ -29,8 +30,9 @@ The consumer supplies a private plain string-key map with exactly
 with host exactly `127.0.0.1`, an explicit port, a nonzero uint32 SSRC
 and 1–64 printable ASCII bytes of CNAME. No host lookup, credentials,
 redirect, wildcard, query, proxy, authentication fallback or remote access.
-Reject duplicate and unknown fields. Bind route and descriptor digests to
-the consumer guard. This narrow cleartext profile requires an isolated
+Reject duplicate and unknown fields. Use `LiveCamera.basis(descriptor, route)` as the exact reference
+for the consumer guard. This returns the SHA-256 digest of the deterministic
+Erlang external term encoding of the pair. This narrow cleartext profile requires an isolated
 simulator. It must refuse any demand for protected or off-host delivery.
 
 The consumer supervises a temporary camera producer and a temporary

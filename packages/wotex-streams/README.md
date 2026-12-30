@@ -6,13 +6,15 @@ A camera or sensor can send faster than your program can work. This package hand
 frame at a time, waits until you are done with it, and counts what was lost. It stops when
 your permission ends or a process disappears.
 
-It does not play, record or decode anything, and it does not open network connections.
-Your application has the connection and passes the packets in.
+The live camera profile connects only to a loopback simulator after an authorized open.
+For the other profiles your application owns the connection. The library never plays,
+records or decodes media.
 
 ## What it can read
 
 | Source | Module | Tested with |
 | --- | --- | --- |
+| Loopback RTSP camera | `Wotex.Streams.LiveCamera` | One H.264 single-NAL track over interleaved TCP at 90 kHz |
 | Recorded RTP packets, not encrypted | `Wotex.Streams.RTP` | Payload type 96 at 48 kHz |
 | Binary messages on a WebRTC data channel | `Wotex.Streams.WebRTC` | Firefox ESR 153.9.0 and aiortc 1.14.0 |
 | A Sendspin audio player stream | `Wotex.Streams.Sendspin` | aiosendspin 10.0.2 |
@@ -33,6 +35,48 @@ def deps do
   ]
 end
 ```
+
+## Run a loopback camera
+
+For a complete working session run `mix pkg wotex-streams test test/wotex/streams/live_camera_test.exs`
+from the repository root. The test starts its own software camera on a free loopback
+port and verifies outbound requests, payload bytes and socket closure.
+
+Use an isolated simulator. Pin `LiveCamera.registration/0` independently. Use a
+receive descriptor with one camera role and format from that pin, a 90000/1 clock,
+an empty `requires` list and a maximum frame size of 1,188 bytes.
+
+```elixir
+alias Wotex.Streams.{LiveCamera, Session}
+
+start_camera = fn supervisor, pin, options ->
+  route = %{"uri" => "rtsp://127.0.0.1:8554/camera/", "track" => "video",
+            "ssrc" => 16_909_060, "cname" => "test"}
+  child = LiveCamera.child_spec(%{owner: options.owner, id: options.descriptor["id"]})
+
+  with {:ok, config} <- LiveCamera.install(pin, options.descriptor, options.limits, route),
+       {:ok, producer} <- DynamicSupervisor.start_child(supervisor, child) do
+    basis = LiveCamera.basis(options.descriptor, route)
+    config = Map.merge(config, %{producer: producer, basis: basis})
+    session = Session.child_spec(Map.merge(options, config))
+
+    case DynamicSupervisor.start_child(supervisor, session) do
+      {:ok, pid} -> {:ok, pid}
+      error ->
+        DynamicSupervisor.terminate_child(supervisor, producer)
+        error
+    end
+  end
+end
+```
+
+Pass the supervisor, saved pin and session options to `start_camera`. As in the example
+below, supply the clock, owner, receiver, initial status, lease and epochs. The guard must confirm the same basis on every operation. Send `open` then `start`
+using `Session.control/2`. Each frame contains a single NAL unit. Release its token
+promptly. Withheld credit ends reception after one second. Send `stop` after the
+last release for a confirmed TEARDOWN, then `close` for local cleanup. On failure,
+retire both children and use fresh identities for any new session. There is no
+automatic retry. A session lasts at most ten seconds.
 
 ## Read recorded RTP packets
 

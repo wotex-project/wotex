@@ -14,6 +14,13 @@ defmodule Wotex.Streams.ReadmeTest do
       |> Enum.join("\n")
       |> Code.eval_string()
 
+    assert {:error, %{"code" => "unsupported_profile"}} =
+             binding[:start_camera].(binding[:supervisor], %{}, %{
+               owner: self(),
+               descriptor: binding[:descriptor],
+               limits: binding[:limits]
+             })
+
     assert binding[:frame]["sequence"] == "1"
     assert binding[:frame]["source_ticks"] == "960"
     assert :ok = DynamicSupervisor.stop(binding[:supervisor])

@@ -16,6 +16,7 @@ defmodule Wotex.Streams.Admission do
          true <- configuration?(options),
          true <- template?(options.initial_status) do
       with :ok <- profile(options),
+           :ok <- Wotex.Streams.LiveCamera.check(options),
            :ok <- Wotex.Streams.RTP.check(options),
            :ok <- Wotex.Streams.WebRTC.check(options),
            do: Wotex.Streams.Sendspin.check(options)

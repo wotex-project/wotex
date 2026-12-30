@@ -468,8 +468,8 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-streams/specs/WST.02-protocol-profile-allocation.md"
       - id: "WST.03"
-        version: "0.1.0"
-        implementation_status: "planned"
+        version: "0.2.0"
+        implementation_status: "implemented"
         path: "docs/packages/wotex-streams/specs/WST.03-live-camera.md"
   wotex-thread:
     app: "wotex_thread"
