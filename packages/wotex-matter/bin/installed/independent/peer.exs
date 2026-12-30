@@ -60,9 +60,18 @@ defmodule InstalledBridge.Peer do
 
   @doc "Starts one local controller with private state and a bounded lifetime."
   @spec start!() :: port()
-  def start! do
-    home = "/run/controller"
-    File.mkdir!(home)
+  def start!, do: spawn_peer("/run/controller", [], 65, 64)
+
+  @doc "Opens or resumes one private store for a reviewed multi-fabric case."
+  @spec start!(String.t(), String.t(), pos_integer(), 1 | 2) :: port()
+  def start!(id, who, generation, store)
+      when who in ["a", "b"] and generation in 1..3 and store in [1, 2] do
+    home = "/run/controllers/#{who}-#{store}"
+    spawn_peer(home, [id, who, to_string(generation)], 180, 4096)
+  end
+
+  defp spawn_peer(home, arguments, timeout, limit) do
+    File.mkdir_p!(home)
     File.chmod!(home, 0o700)
 
     env =
@@ -79,8 +88,8 @@ defmodule InstalledBridge.Peer do
       :exit_status,
       :use_stdio,
       :stderr_to_stdout,
-      line: 64,
-      args: ["--kill-after=2", "65", @node, @entry],
+      line: limit,
+      args: ["--kill-after=2", to_string(timeout), @node, @entry | arguments],
       cd: home,
       env:
         Enum.map(env, fn {name, value} ->

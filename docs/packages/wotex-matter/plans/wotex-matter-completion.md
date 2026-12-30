@@ -5,7 +5,7 @@ Plan version: 1.3.0. Package baseline: 0.1.0. Normative owner:
 
 ## M2 · Independent bridge controllers
 
-[WMA.10](../specs/WMA.10-independent-bridge.md) is planned. Start with
+[WMA.10](../specs/WMA.10-independent-bridge.md) has a selectable harness. Start with
 the [installed software profile](exposed-bridge-profile.md#independent-software-controller)
 and verify the client capabilities and pins. Run WMA10-T1–T3 for
 commissioning, independent conflicts and group and scene isolation.

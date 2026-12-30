@@ -80,3 +80,29 @@ an explicit refusal without a handler, and an independent fresh command
 after local cancellation. Local cancellation proves only that the client
 stops delivering reports. Keep raw logs private. No production trust,
 commercial controller, physical change or certification follows.
+
+## Two independent fabrics
+
+Review the new script and remeasure the installation. Keep `cases.json`,
+`records.exs` and `fabrics_test.exs` in the trusted harness. The peer tree
+still contains only the three input files and the locked installation.
+In the candidate directory run `node controller.mjs vectors` to check the
+selected client operations before freezing the mount. From the repository
+root run `mix pkg wotex-matter test bin/installed/independent/records_test.exs --no-start`
+to check record validation separately.
+
+Run each id from `WMA10-T1` through `WMA10-T5` in **both** modes, one
+fresh container per invocation. Use the same isolated network with two
+controller processes and one bridge. For example, run the first case with
+
+```sh
+elixir /harness/installed/independent/run.exs normal "$CONSUMER_PIN" "$PEER_PIN" WMA10-T1
+```
+
+The sequence has 180 seconds and a further ten seconds for cleanup.
+Controller stores and the one-use commissioning window live on private
+tmpfs. Only explicit reopen steps keep a store. Check the final record for
+the requested case, the two approved measurements, a matching count of
+non-host observations, a passed outcome and joined cleanup. Reject any
+missing case or nonzero exit. Destroy the container and volumes even on
+timeout. The vector and record checks alone establish no interoperability.

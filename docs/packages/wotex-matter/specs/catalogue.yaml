@@ -87,13 +87,13 @@ specifications:
   - id: "WMA.10"
     version: "0.1.0"
     path: "docs/specs/WMA.10-independent-bridge.md"
-    implementation_status: "planned"
+    implementation_status: "partial"
     standards:
       - name: "Matter software bridge"
         revision: "connectedhomeip v1.6.0.0, Matter.js 0.18.2, Node.js 26.15.1"
-        claim: "Planned independent software checks across two fabrics."
+        claim: "Independent harness for two fabrics. Installed runs pending."
     requires: ["WMA.05", "WMA.08", "WMA.09"]
     implementation_modules: []
-    executable_evidence: []
+    executable_evidence: ["bin/installed/independent/records_test.exs", "bin/installed/independent/fabrics_test.exs", "bin/installed/independent/run.exs", "bin/installed/independent/controller.mjs"]
     required_cases: ["WMA10-T1", "WMA10-T2", "WMA10-T3", "WMA10-T4", "WMA10-T5"]
     compatibility_classification: "Adds opt-in controller cases without changing the shipped bridge API."

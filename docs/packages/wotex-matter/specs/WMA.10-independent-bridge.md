@@ -1,6 +1,8 @@
 # WMA.10 — Independent controllers on two bridge fabrics
 
-Version: 0.1.0. Updated: 2026-12-30. Status: planned.
+Version: 0.1.0. Updated: 2026-12-30. Status: partial.
+The [controller harness](https://github.com/wotex-project/wotex/blob/main/packages/wotex-matter/bin/installed/independent/independent-controller.md)
+includes the five selectable cases. Installed verification remains outstanding.
 The [installed results](../provenance/authenticated-bridge-2026-12.md)
 cover one Matter.js principal. The two-fabric and conflict results use
 the shared SDK. No independent result is claimed for the cases below.
