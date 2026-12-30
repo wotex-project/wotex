@@ -106,6 +106,27 @@ CHIP_ERROR SdkBridgeLightCluster::SerializeSave(chip::EndpointId endpoint, chip:
   value.valueUnsigned8.SetValue(*approved ? 1 : 0);
   return EncodeAttributeValueList(chip::app::DataModel::List<Pair>(&value, 1), serialized);
 }
+CHIP_ERROR SdkBridgeLightCluster::ApplyScene(chip::EndpointId endpoint, chip::ClusterId cluster,
+                                             const chip::ByteSpan &serialized,
+                                             chip::scenes::TransitionTimeMs) {
+  impl_->Healthy();
+  if (!SupportsCluster(endpoint, cluster)) return CHIP_ERROR_INVALID_ARGUMENT;
+  // The consumer owns the transition. Validate the stored target without
+  // sending it through SetOnOff, which would dirty the observed attribute
+  // immediately or when the SDK scene timer fires.
+  using Pair =
+      chip::app::Clusters::ScenesManagement::Structs::AttributeValuePairStruct::DecodableType;
+  chip::app::DataModel::DecodableList<Pair> targets;
+  ReturnErrorOnFailure(DecodeAttributeValueList(serialized, targets));
+  auto entries = targets.begin();
+  while (entries.Next()) {
+    const auto &target = entries.GetValue();
+    if (target.attributeID != 0 || !target.valueUnsigned8.HasValue() ||
+        target.valueUnsigned8.Value() > 1)
+      return CHIP_ERROR_INVALID_ARGUMENT;
+  }
+  return entries.GetStatus();
+}
 void SdkBridgeLightCluster::Observed() {
   impl_->Healthy();
   const auto approved = impl_->approved;

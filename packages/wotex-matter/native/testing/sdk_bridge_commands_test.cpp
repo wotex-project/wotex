@@ -210,7 +210,11 @@ std::vector<Case> Cases(std::string_view mode) {
                   1, {{"0", 0}, {"1", 7}, {"2", 1}, {"3", 0}, {"4", ""}, {"5", Extensions(1)}}};
   if (mode == "seed") return {add, scene};
   if (mode == "restore") return {view, {3, 98, 5, {{"0", 7}, {"1", 1}}, -1, {}}};
-  if (mode == "observations") return {add, scene, {3, 98, 5, {{"0", 7}, {"1", 1}}, -1, {}}};
+  if (mode == "observations")
+    return {add,
+            scene,
+            {3, 98, 5, {{"0", 7}, {"1", 1}}, -1, {}},
+            {3, 98, 5, {{"0", 7}, {"1", 1}, {"2", 100}}, -1, {}}};
   if (mode == "unavailable")
     return {{3, 98, 4, {{"0", 0}, {"1", 1}}, 4, {{"0", static_cast<unsigned>(Status::Failure)}}}};
   if (mode == "multi")
@@ -397,6 +401,38 @@ class Fixture final : public BridgeSdkProcessReceiver {
            data.GetData(&value) == CHIP_NO_ERROR);
     return Decode(value);
   }
+  SdkBridgeLightCluster &Light() {
+    auto *cluster = chip::app::CodegenDataModelProvider::Instance().Registry().Get({3, 6});
+    assert(cluster);
+    return *static_cast<SdkBridgeLightCluster *>(cluster);
+  }
+
+  void RefuseInvalidScenes() {
+    auto &light = Light();
+    using Pair = chip::app::Clusters::ScenesManagement::Structs::AttributeValuePairStruct::Type;
+    std::uint8_t raw[64];
+    chip::MutableByteSpan bytes(raw);
+    assert(light.SerializeSave(3, 6, bytes) == CHIP_NO_ERROR);
+    assert(light.ApplyScene(5, 6, bytes, 0) == CHIP_ERROR_INVALID_ARGUMENT);
+    assert(light.ApplyScene(3, 4, bytes, 0) == CHIP_ERROR_INVALID_ARGUMENT);
+    assert(light.ApplyScene(3, 6, bytes.SubSpan(0, bytes.size() - 1), 0) != CHIP_NO_ERROR);
+    const auto invalid = [&](Pair &value) {
+      chip::MutableByteSpan target(raw);
+      assert(light.EncodeAttributeValueList(chip::app::DataModel::List<Pair>(&value, 1), target) ==
+             CHIP_NO_ERROR);
+      assert(light.ApplyScene(3, 6, target, 0) == CHIP_ERROR_INVALID_ARGUMENT);
+    };
+    Pair value;
+    invalid(value);
+    value.valueUnsigned8.SetValue(2);
+    invalid(value);
+    value.valueUnsigned8.SetValue(1);
+    value.attributeID = 1;
+    invalid(value);
+  }
+
+  chip::DataVersion LightVersion() { return Light().GetDataVersion({3, 6}); }
+
   std::optional<bool> ReadOnOff(unsigned endpoint = 3) {
     const auto value = ReadValue(endpoint, 6, 0);
     if (!value) return {};
@@ -507,10 +543,13 @@ int RunSdkCommandsProbe(const std::string &root, std::string_view mode) {
   std::thread consumer([&] {
     Send(input[1], Control("open"));
     assert(Json::parse(Line(output[0]))["type"] == "ready");
+    std::optional<chip::DataVersion> before_recall;
     for (std::size_t i = 0; i < fixture.cases.size(); ++i) {
       const auto &test = fixture.cases[i];
       {
         Lock lock;
+        if (mode == "observations" && test.cluster == 98 && test.command == 5 && !before_recall)
+          before_recall = fixture.LightVersion();
         fixture.handler.Reset();
         fixture.step = i;
         fixture.work_done = false;
@@ -578,12 +617,8 @@ int RunSdkCommandsProbe(const std::string &root, std::string_view mode) {
                    fixture.ReadValue(test.endpoint, 3, 1) == Json(0));
           if (test.cluster == 3 && test.command == 64)
             assert(fixture.ReadValue(3, 3, 0) == Json(0));
-          if (test.cluster == 6 && test.command <= 2) {
-            auto *cluster = chip::app::CodegenDataModelProvider::Instance().Registry().Get({3, 6});
-            assert(cluster &&
-                   static_cast<SdkBridgeLightCluster *>(cluster)->GetOnOff() ==
-                       (test.command != 0));
-          }
+          if (test.cluster == 6 && test.command <= 2)
+            assert(fixture.Light().GetOnOff() == (test.command != 0));
           if (test.cluster == 6 && test.command == 64)
             assert(fixture.ReadValue(3, 6, 0x4000) == Json(false));
           if (test.cluster == 6 && test.command == 65)
@@ -595,6 +630,8 @@ int RunSdkCommandsProbe(const std::string &root, std::string_view mode) {
                    fixture.ReadValue(3, 6, 0x4002) == test.body["2"]);
           }
         }
+        if (before_recall)
+          assert(!fixture.Light().GetOnOff() && fixture.LightVersion() == *before_recall);
         fixture.Volatile();
         if (mode == "multi") fixture.Volatile(5);
       }
@@ -606,6 +643,15 @@ int RunSdkCommandsProbe(const std::string &root, std::string_view mode) {
       assert(!groups->HasEndpoint(fabric, 7, 3) && !groups->HasEndpoint(fabric, 8, 3));
     }
     if (mode == "observations") {
+      // Let the SDK event loop run past the second scene's 100 ms transition.
+      std::this_thread::sleep_for(std::chrono::milliseconds(350));
+      {
+        Lock lock;
+        fixture.RefuseInvalidScenes();
+        assert(before_recall && fixture.LightVersion() == *before_recall);
+        assert(fixture.ReadOnOff() == false && !fixture.Light().GetOnOff());
+        fixture.Volatile();
+      }
       Send(input[1],
            {{"v", 1},
             {"backend", "matter-bridge"},
@@ -620,7 +666,7 @@ int RunSdkCommandsProbe(const std::string &root, std::string_view mode) {
       const auto receipt = Json::parse(Line(output[0]));
       assert(receipt["type"] == "observation-receipt" && receipt["outcome"] == "applied");
       Lock lock;
-      assert(fixture.ReadOnOff() == true);
+      assert(fixture.ReadOnOff() == true && fixture.LightVersion() != *before_recall);
       const auto info = fixture.ReadValue(3, 98, 2);
       assert(info && info->is_array() && info->size() == 1 && (*info)[0]["3"] == false);
       fixture.Volatile();

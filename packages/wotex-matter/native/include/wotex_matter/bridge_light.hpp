@@ -30,6 +30,8 @@ class SdkBridgeLightCluster final : public chip::app::Clusters::OnOffLightingClu
       chip::app::AttributeValueDecoder &decoder) override;
   CHIP_ERROR SerializeSave(chip::EndpointId endpoint, chip::ClusterId cluster,
                            chip::MutableByteSpan &serialized) override;
+  CHIP_ERROR ApplyScene(chip::EndpointId endpoint, chip::ClusterId cluster,
+                        const chip::ByteSpan &serialized, chip::scenes::TransitionTimeMs) override;
   // Called only for an actual change in the approved observation reference.
   void Observed();
 
