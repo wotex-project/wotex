@@ -83,7 +83,7 @@ must increment it once. The result 9 exceeds the Action output limit
 of 8, so the caller receives an error. Verify that both server resource
 counts return to zero.
 A successful baseline archive case alone does not establish this result.
-The [Rust fixture notes](../../../../packages/wotex-opcua/test/interop/rust_peer/README.md)
+The [Rust fixture notes](https://github.com/wotex-project/wotex/blob/main/packages/wotex-opcua/test/interop/rust_peer/README.md)
 describe the Event-specific changes in the pinned test server. Keep the
 same-stack C result separate from the independent peer observation.
 

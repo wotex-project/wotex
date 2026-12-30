@@ -301,7 +301,7 @@ cover both suites on all nine combinations of archive and host.
 ### Installed target software
 
 Exercise [WZG3-04](../specs/WZG.03-hardware-evidence.md#installed-target-builds)
-before M8 using the [target runbook](../../../../packages/wotex-zigbee/bin/nerves/README.md).
+before M8 using the [target runbook](https://github.com/wotex-project/wotex/blob/main/packages/wotex-zigbee/bin/nerves/README.md).
 Keep the cross-build and the guest outside the shipped package
 and the default test gate. Check the selected target, locked inputs and
 archive identity before running either suite. Require the unmodified
@@ -320,7 +320,7 @@ bytes and the offline review. Exercise them with temporary synthetic
 records, mismatched pins and a private pseudo-terminal. The resulting
 software checks cannot supply WZG.03 device evidence.
 
-The [reader guide](../../../../packages/wotex-zigbee/bin/device/README.md)
+The [reader guide](https://github.com/wotex-project/wotex/blob/main/packages/wotex-zigbee/bin/device/README.md)
 describes the private run. Check the versioned contracts, independent
 case inventory, UART window and consumer-owned release locally.
 

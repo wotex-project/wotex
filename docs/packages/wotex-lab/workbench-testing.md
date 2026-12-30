@@ -1,6 +1,6 @@
 # Test the Workbench
 
-These optional [Workbench](../../../packages/wotex-lab/hosts/workbench/README.md)
+These optional [Workbench](https://github.com/wotex-project/wotex/blob/main/packages/wotex-lab/hosts/workbench/README.md)
 checks run separately from `mix check`. The table lists the extra tools
 for each check. For other Lab checks, see [Test lanes](test-lanes.md).
 

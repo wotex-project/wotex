@@ -1,6 +1,6 @@
 # Operate the Workbench
 
-How to collect metrics from the [Workbench](../../../packages/wotex-lab/hosts/workbench/README.md),
+How to collect metrics from the [Workbench](https://github.com/wotex-project/wotex/blob/main/packages/wotex-lab/hosts/workbench/README.md),
 make them available to other programs or people, and run the released container. Everything on this
 page is off until you turn it on. A wrong or incomplete setting stops the Workbench from starting.
 

@@ -19,7 +19,7 @@ used Runtime admission and lifecycle 1.2.0. The private
 `wotex.ble.private-gatt` descriptor, `wotex.ble.gatt` API and
 `bluez.private` binding were all version 1.0.0.
 
-Follow the [installed procedure](../../../../packages/wotex-ble/test/interop/provisioned/README.md)
+Follow the [installed procedure](https://github.com/wotex-project/wotex/blob/main/packages/wotex-ble/test/interop/provisioned/README.md)
 with the [frozen workload](../../../../packages/wotex-ble/test/interop/provisioned/installed/workload.json)
 and [Linux tools and system inputs](../../../../packages/wotex-ble/test/interop/provisioned/assembly/linux.json).
 All consumers ran in isolated Linux AArch64 containers on kernel
