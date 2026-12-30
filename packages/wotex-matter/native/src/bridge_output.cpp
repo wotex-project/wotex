@@ -59,10 +59,21 @@ BridgeOutputOwner::BridgeOutputOwner(BridgeHandoffOwner &custody, BridgeOutputSi
     : custody_(custody), sink_(sink) {}
 
 BridgeOutputOwner::~BridgeOutputOwner() {
-  std::scoped_lock lock(admission_mutex_, writer_mutex_);
+  std::scoped_lock lock(request_mutex_, control_mutex_, observation_mutex_, writer_mutex_);
   if (running_) std::_Exit(kUnjoinedExit);
   for (const auto &slot : slots_)
     if (slot.state != SlotState::Free) std::_Exit(kUnjoinedExit);
+}
+
+// Distinct publishers can reach the last identity concurrently. Zero is
+// reserved for refusal and is never published, even transiently.
+std::uint64_t BridgeOutputOwner::NextIdentity() noexcept {
+  static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
+  auto value = next_.load();
+  while (value != std::numeric_limits<std::uint64_t>::max()) {
+    if (next_.compare_exchange_strong(value, value + 1)) return value + 1;
+  }
+  return 0;
 }
 
 BridgeOutputOwner::Admission BridgeOutputOwner::Push(Kind kind, std::string_view frame) {
@@ -73,7 +84,8 @@ BridgeOutputOwner::Admission BridgeOutputOwner::Push(Kind kind, std::string_view
       frame.substr(0, frame.size() - 1).find('\n') != std::string_view::npos ||
       frame.find('\0') != std::string_view::npos || frame.find('\r') != std::string_view::npos)
     return Admission::Malformed;
-  std::unique_lock<std::mutex> lock(admission_mutex_, std::try_to_lock);
+  std::unique_lock<std::mutex> lock(kind == Kind::Request ? request_mutex_ : control_mutex_,
+                                    std::try_to_lock);
   if (!lock.owns_lock()) return Admission::Busy;
   if (state_ != State::Open || terminal_ != 0) return Admission::Closed;
   if (next_ == std::numeric_limits<std::uint64_t>::max()) return Admission::Exhausted;
@@ -85,12 +97,14 @@ BridgeOutputOwner::Admission BridgeOutputOwner::Push(Kind kind, std::string_view
     if (slot.state != SlotState::Free) continue;
     try {
       std::string owned(frame);
+      const auto identity = NextIdentity();
+      if (!identity) return Admission::Exhausted;
+      slot.identity = identity;
       slot.frame.swap(owned);
     } catch (const std::bad_alloc &) {
       return Admission::NoMemory;
     }
     slot.bytes = frame.size();
-    slot.identity = ++next_;
     slot.state = SlotState::Queued;
     Notify();
     return Admission::Accepted;
@@ -99,13 +113,15 @@ BridgeOutputOwner::Admission BridgeOutputOwner::Push(Kind kind, std::string_view
 }
 
 BridgeOutputOwner::Admission BridgeOutputOwner::ReserveObservation(ObservationTicket &ticket) {
-  std::lock_guard<std::mutex> lock(admission_mutex_);
+  std::lock_guard<std::mutex> lock(observation_mutex_);
   if (state_ != State::Open || terminal_ != 0) return Admission::Closed;
   if (next_ == std::numeric_limits<std::uint64_t>::max()) return Admission::Exhausted;
   for (std::size_t i = kRequestCapacity + kControlCapacity; i < slots_.size(); ++i) {
     auto &slot = slots_[i];
     if (slot.state != SlotState::Free) continue;
-    slot.identity = ++next_;
+    const auto identity = NextIdentity();
+    if (!identity) return Admission::Exhausted;
+    slot.identity = identity;
     slot.state = SlotState::Reserved;
     ticket = {i, slot.identity};
     return Admission::Accepted;
@@ -122,7 +138,7 @@ BridgeOutputOwner::Admission BridgeOutputOwner::CommitObservation(const Observat
       ticket.slot < kRequestCapacity + kControlCapacity || ticket.slot >= slots_.size() ||
       ticket.identity == 0)
     return Admission::Malformed;
-  std::lock_guard<std::mutex> lock(admission_mutex_);
+  std::lock_guard<std::mutex> lock(observation_mutex_);
   if (state_ != State::Open || terminal_ != 0) return Admission::Closed;
   auto &slot = slots_[ticket.slot];
   if (slot.state != SlotState::Reserved || slot.identity != ticket.identity)
@@ -145,7 +161,7 @@ BridgeOutputOwner::Admission BridgeOutputOwner::Finish(std::string_view frame) {
       frame.substr(0, frame.size() - 1).find('\n') != std::string_view::npos ||
       frame.find('\0') != std::string_view::npos || frame.find('\r') != std::string_view::npos)
     return Admission::Malformed;
-  std::scoped_lock lock(admission_mutex_, writer_mutex_);
+  std::scoped_lock lock(request_mutex_, control_mutex_, observation_mutex_, writer_mutex_);
   if (state_ != State::Open || terminal_ != 0) return Admission::Closed;
   if (next_ == std::numeric_limits<std::uint64_t>::max()) return Admission::Exhausted;
   std::string owned;
@@ -193,8 +209,8 @@ std::optional<std::size_t> BridgeOutputOwner::Select() const {
   return request;
 }
 
-// Every publisher holds admission_mutex_. End synchronizes with all
-// publishers before the writer may close either end of its private pipe.
+// End takes every publisher lock before the writer may close either end
+// of its private pipe. Notify always runs under at least one such lock.
 // A full pipe already has a pending wake. Cancellation and consumer loss
 // are checked on the bounded poll even if a signal interrupts the write.
 void BridgeOutputOwner::Notify() {
@@ -237,7 +253,7 @@ BridgeOutputOwner::State BridgeOutputOwner::End(State state) {
   State terminal;
   bool notify = false;
   {
-    std::scoped_lock lock(admission_mutex_, writer_mutex_);
+    std::scoped_lock lock(request_mutex_, control_mutex_, observation_mutex_, writer_mutex_);
     if (state_ == State::Open) {
       state_ = state;
       for (auto &slot : slots_)
@@ -248,7 +264,7 @@ BridgeOutputOwner::State BridgeOutputOwner::End(State state) {
     Notify();
   }
   // An SDK callback may hold custody while admitting output. Never acquire
-  // custody or call the notification port under the output mutex.
+  // custody or call the notification port under an output lock.
   if (notify) {
     custody_.Close();
     sink_.Closed();
@@ -322,7 +338,7 @@ BridgeOutputOwner::State BridgeOutputOwner::Run(int descriptor, const std::atomi
       if (Release(*pending)) End(State::Ended);
     }
     if (fcntl(descriptor, F_SETFL, flags) != 0) {
-      std::scoped_lock lock(admission_mutex_, writer_mutex_);
+      std::scoped_lock lock(request_mutex_, control_mutex_, observation_mutex_, writer_mutex_);
       state_ = State::Write;
     }
   }

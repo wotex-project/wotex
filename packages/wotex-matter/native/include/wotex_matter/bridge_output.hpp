@@ -23,10 +23,10 @@ class BridgeOutputSink {
 };
 
 // Explicit single-writer owner. SDK callbacks copy bounded frame bytes with
-// try-lock admission; they never wait for output or perform descriptor I/O.
+// per-class try-lock admission. They never wait for the output writer.
 // Sixteen request slots, four control slots and sixty-four observation receipt
-// reservations include an active
-// write until every byte is sent or discarded. Controls precede queued requests
+// reservations include an active write until every byte is sent or discarded.
+// Controls precede queued requests
 // without interleaving an already started frame; each class preserves FIFO.
 // The borrowed custody/clock/sink outlive every caller. Close and join every
 // user before destruction; destruction with queued bytes or an active writer
@@ -58,8 +58,8 @@ class BridgeOutputOwner final {
   // already admitted request rather than silently retrying or granting Success.
   Admission Push(Kind kind, std::string_view frame);
   // Input-owner reservation before SDK work; capacity stays charged through
-  // full receipt transmission. These two operations may take the short output
-  // queue mutex, which is never held across SDK/custody calls or descriptor I/O.
+  // full receipt transmission. These two operations take only the observation
+  // publisher mutex, which is never held across SDK or custody calls.
   // Never call them under an SDK/custody lock. Commit accepts only the exact
   // live reservation and a bounded control-sized frame. Failure preserves it;
   // the process owner closes on failed completion instead of retrying mutation.
@@ -109,6 +109,7 @@ class BridgeOutputOwner final {
   };
   std::optional<std::size_t> First(std::size_t begin, std::size_t end, std::uint64_t through) const;
   std::optional<std::size_t> Select() const;
+  std::uint64_t NextIdentity() noexcept;
   void Notify();
   std::optional<Pending> Take(const std::atomic<bool> &stop, int signal);
   bool Release(Pending &pending);
@@ -117,10 +118,12 @@ class BridgeOutputOwner final {
 
   BridgeHandoffOwner &custody_;
   BridgeOutputSink &sink_;
-  // Producers serialize admission. The writer never takes this mutex to
-  // select, poll, write or retire a frame. Finish and state transitions
-  // acquire both locks before discarding slots or changing shared state.
-  std::mutex admission_mutex_;
+  // Each publisher owns its slot range. The writer selects and retires
+  // frames without taking publisher locks. Finish and state transitions
+  // acquire all four before discarding slots or changing shared state.
+  std::mutex request_mutex_;
+  std::mutex control_mutex_;
+  std::mutex observation_mutex_;
   std::mutex writer_mutex_;
   std::atomic<int> waiting_{-1};
   std::array<Slot, kRequestCapacity + kControlCapacity + kObservationCapacity> slots_;

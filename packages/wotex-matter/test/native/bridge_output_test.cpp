@@ -34,26 +34,31 @@ void operator delete[](void *memory, std::size_t) noexcept { std::free(memory); 
 namespace wotex::matter {
 struct BridgeOutputOwnerTestAccess {
   static bool Writing(BridgeOutputOwner &owner) {
-    std::scoped_lock lock(owner.admission_mutex_, owner.writer_mutex_);
+    std::scoped_lock lock(owner.request_mutex_, owner.control_mutex_, owner.observation_mutex_,
+                          owner.writer_mutex_);
     for (const auto &slot : owner.slots_)
       if (slot.state == BridgeOutputOwner::SlotState::Writing) return true;
     return false;
   }
   static std::size_t Bytes(BridgeOutputOwner &owner, BridgeOutputOwner::Kind kind) {
-    std::scoped_lock lock(owner.admission_mutex_, owner.writer_mutex_);
+    std::scoped_lock lock(owner.request_mutex_, owner.control_mutex_, owner.observation_mutex_,
+                          owner.writer_mutex_);
     const auto begin = kind == BridgeOutputOwner::Kind::Request ? 0 : owner.kRequestCapacity;
-    const auto end = kind == BridgeOutputOwner::Kind::Request ? owner.kRequestCapacity
-                                                              : owner.slots_.size();
+    const auto end = kind == BridgeOutputOwner::Kind::Request
+        ? owner.kRequestCapacity
+        : owner.kRequestCapacity + owner.kControlCapacity;
     std::size_t result = 0;
     for (std::size_t i = begin; i < end; ++i) result += owner.slots_[i].bytes;
     return result;
   }
-  static void Exhaust(BridgeOutputOwner &owner) {
-    std::scoped_lock lock(owner.admission_mutex_, owner.writer_mutex_);
-    owner.next_ = std::numeric_limits<std::uint64_t>::max();
+  static void Exhaust(BridgeOutputOwner &owner, std::uint64_t left = 0) {
+    std::scoped_lock lock(owner.request_mutex_, owner.control_mutex_, owner.observation_mutex_,
+                          owner.writer_mutex_);
+    owner.next_ = std::numeric_limits<std::uint64_t>::max() - left;
   }
   static std::size_t ObservationCharge(BridgeOutputOwner &owner) {
-    std::scoped_lock lock(owner.admission_mutex_, owner.writer_mutex_);
+    std::scoped_lock lock(owner.request_mutex_, owner.control_mutex_, owner.observation_mutex_,
+                          owner.writer_mutex_);
     std::size_t result = 0;
     for (std::size_t i = owner.kRequestCapacity + owner.kControlCapacity; i < owner.slots_.size();
          ++i)
@@ -63,6 +68,27 @@ struct BridgeOutputOwnerTestAccess {
   static void Idle(BridgeOutputOwner &owner, int wake) {
     std::atomic<bool> stop{false};
     assert(!owner.Take(stop, wake));
+  }
+  static void IndependentPublishers(BridgeOutputOwner &owner) {
+    using Output = BridgeOutputOwner;
+    for (auto *held : {&owner.request_mutex_, &owner.control_mutex_, &owner.observation_mutex_}) {
+      std::unique_lock<std::mutex> paused(*held);
+      auto submitting = std::async(std::launch::async, [&] {
+        if (held != &owner.request_mutex_ &&
+            owner.Push(Output::Kind::Request, "request\n") != Output::Admission::Accepted)
+          return false;
+        if (held != &owner.control_mutex_ &&
+            owner.Push(Output::Kind::Control, "control\n") != Output::Admission::Accepted)
+          return false;
+        if (held == &owner.observation_mutex_) return true;
+        Output::ObservationTicket ticket;
+        return owner.ReserveObservation(ticket) == Output::Admission::Accepted &&
+            owner.CommitObservation(ticket, "observed\n") == Output::Admission::Accepted;
+      });
+      const auto done = submitting.wait_for(std::chrono::seconds(3));
+      paused.unlock();
+      assert(done == std::future_status::ready && submitting.get());
+    }
   }
   static void PauseWriter(BridgeOutputOwner &owner) {
     std::unique_lock<std::mutex> writer(owner.writer_mutex_);
@@ -81,7 +107,7 @@ struct BridgeOutputOwnerTestAccess {
     assert(done == std::future_status::ready && submitting.get());
   }
   static BridgeOutputOwner::Admission Busy(BridgeOutputOwner &owner) {
-    std::lock_guard<std::mutex> lock(owner.admission_mutex_);
+    std::lock_guard<std::mutex> lock(owner.control_mutex_);
     auto result = BridgeOutputOwner::Admission::Accepted;
     std::thread contender([&] { result = owner.Push(BridgeOutputOwner::Kind::Control, "test\n"); });
     contender.join();
@@ -145,6 +171,56 @@ void WriterDoesNotCompete() {
          Output::kRequestCapacity * 8);
   assert(BridgeOutputOwnerTestAccess::Bytes(fixture.output, Kind::Control) == 8);
   fixture.output.Close();
+}
+
+void PublishersDoNotCompete() {
+  Fixture fixture;
+  auto &owner = fixture.output;
+  BridgeOutputOwnerTestAccess::IndependentPublishers(owner);
+  assert(BridgeOutputOwnerTestAccess::Bytes(owner, Kind::Request) == 16);
+  assert(BridgeOutputOwnerTestAccess::Bytes(owner, Kind::Control) == 16);
+  assert(BridgeOutputOwnerTestAccess::ObservationCharge(owner) == 2);
+  owner.Close();
+}
+
+void LastIdentityIsExclusive() {
+  Fixture fixture;
+  auto &owner = fixture.output;
+  BridgeOutputOwnerTestAccess::Exhaust(owner, 1);
+  std::promise<void> start;
+  auto ready = start.get_future().share();
+  auto push = [&](Kind kind) {
+    ready.wait();
+    return owner.Push(kind, "frame\n");
+  };
+  auto request = std::async(std::launch::async, push, Kind::Request);
+  auto control = std::async(std::launch::async, push, Kind::Control);
+  Output::ObservationTicket ticket{7, 42};
+  auto receipt = std::async(std::launch::async, [&] {
+    ready.wait();
+    return owner.ReserveObservation(ticket);
+  });
+  start.set_value();
+  const auto a = request.get(), b = control.get(), c = receipt.get();
+  unsigned accepted = 0;
+  for (auto result : {a, b, c}) {
+    assert(result == Admission::Accepted || result == Admission::Exhausted);
+    if (result == Admission::Accepted) ++accepted;
+  }
+  assert(accepted == 1);
+  assert(BridgeOutputOwnerTestAccess::Bytes(owner, Kind::Request) ==
+         (a == Admission::Accepted ? 6 : 0));
+  assert(BridgeOutputOwnerTestAccess::Bytes(owner, Kind::Control) ==
+         (b == Admission::Accepted ? 6 : 0));
+  if (c == Admission::Accepted) {
+    assert(ticket.identity == std::numeric_limits<std::uint64_t>::max());
+    assert(owner.CommitObservation(ticket, "observed\n") == Admission::Accepted);
+  } else {
+    assert(ticket.slot == 7 && ticket.identity == 42);
+  }
+  assert(owner.Push(Kind::Request, "again\n") == Admission::Exhausted);
+  assert(owner.Finish("end\n") == Admission::Exhausted);
+  owner.Close();
 }
 
 void ReusedSlotsStayOrdered() {
@@ -613,6 +689,8 @@ int main() {
   std::signal(SIGPIPE, SIG_IGN);
   WakePipeUnavailable();
   WriterDoesNotCompete();
+  PublishersDoNotCompete();
+  LastIdentityIsExclusive();
   WakeBeforePoll();
   ReusedSlotsStayOrdered();
   AdmissionBounds();
