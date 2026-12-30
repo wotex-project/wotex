@@ -4,11 +4,14 @@ id: lab-home-bench
 
 # Home bench cohort
 
-This lab instance documents the hardware currently available on the maintainer's bench. It is one cohort under the broader physical lab programme; it does not define the full hardware requirements of WoTEx.
+This lab uses one set of available devices. Select another device with
+the required capabilities when it suits the test. Record its own baseline,
+firmware and results. The [physical lab catalogue](../README.md) covers
+other combinations.
 
 ## Goals
 
-Use existing hardware to close the first physical evidence gaps cheaply:
+Use existing hardware for the first physical checks.
 
 1. Pi 3 Model B v1.2 as Linux/BlueZ host.
 2. Nano 33 IoT #1 as BLE/GATT Thing.
@@ -19,12 +22,17 @@ Use existing hardware to close the first physical evidence gaps cheaply:
 7. Shelly Motion 2 as independently manufactured LAN device after local API qualification.
 8. Run the universal WoT comparison across BLE and HTTP/MQTT.
 
+For the [reference Nerves check](../../plans/qualification.md#optional-nerves-hardware-qualification),
+use a Pi 5 and dedicated media. A separate `rpi3` image can exercise
+the existing Pi 3. Boot the Linux and Nerves hosts separately.
+
 ## Non-goals
 
-- claiming Pi 4 Nerves acceptance from Pi 3;
-- claiming all protocol packages physically qualified;
-- LoRaWAN;
-- cloud-only integrations;
+- carrying a boot result from one target to another
+- claiming all protocol packages physically qualified
+- LoRaWAN
+- cloud-only integrations
 - any unidentified board.
 
-See ../inventory/README.md and ../universal-wot.md.
+See the [inventory](../inventory/README.md) and
+[universal WoT comparison](../universal-wot.md).

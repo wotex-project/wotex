@@ -177,5 +177,6 @@ execution, evidence manifests, source cohort), `WOTEX_LAB_BROKER=1`,
 `elixir bin/check_source_cohort.exs`, and
 `WOTEX_PATH_DEPS=1 mix run --no-start bin/check_reference_consumer.exs`,
 `bin/check_archive_consumer.exs` and `bin/check_workbench_archive.exs`, and
-the Nerves rpi4 firmware build (`MIX_TARGET=rpi4 mix firmware`, which needs
-the Nerves toolchain, `nerves_bootstrap` and `fwup`).
+the Nerves firmware builds (`MIX_TARGET=rpi5 mix firmware` for the
+reference board). The [Nerves host](hosts/nerves/README.md) lists the
+other targets, toolchain, `nerves_bootstrap` and `fwup` prerequisites.

@@ -140,9 +140,15 @@ Do not integrate or modify it until exact model/local protocol are recorded. Mai
 
 Record hardware revision, firmware revision/digest, wiring, power, host OS/kernel/BlueZ, WoTEx commit, commands, capture identity, result and limitations.
 
-## Missing for the wider Lab programme
+## Equipment for later checks
 
-The current bench is sufficient for the first BLE/Wi-Fi/serial experiments. It does not visibly contain the Pi 4 required by the current Lab Nerves target, protocol-specific Matter/Thread/BACnet/Modbus/OPC UA devices, or LoRaWAN hardware. None is required to start.
+Start the BLE, Wi-Fi and serial experiments on the existing Pi 3. Use a
+Pi 5 for the reference Nerves boot and reconnect tests. A Pi 3 boot
+qualifies only the separate `rpi3` target. No Pi 4 purchase is needed.
+
+Select protocol devices only for the physical tests you plan to run.
+The inventory does not establish a Matter, Thread, BACnet, Modbus, OPC UA
+or LoRaWAN installation. Keep those results separate by device and firmware.
 
 A multimeter is required before mixed-voltage wiring. A logic analyzer is strongly useful for serial/SPI/I2C evidence.
 
