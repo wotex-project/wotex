@@ -58,13 +58,18 @@ defmodule Wotex.Zigbee.Check.Qualification.Contract do
     sample!(b, "sleepy", version)
   end
 
-  defp sample!(sample, role, version) do
+  defp sample!(sample, role, version), do: sample!(sample, role, version, 5_000, 32, 3_000)
+
+  @spec device_sample!(map(), binary()) :: :ok
+  def device_sample!(sample, role), do: sample!(sample, role, 2, 86_200_000, 1_024, 60_000)
+
+  defp sample!(sample, role, version, duration, capacity, timeout) do
     true = target?(Map.drop(sample, @limits), version)
-    true = sample["role"] == role and sample["duration_ms"] in 100..5_000
-    true = sample["minimum_reports"] in 1..1_000_000 and sample["batch"] in 1..32
+    true = sample["role"] == role and sample["duration_ms"] in 100..duration
+    true = sample["minimum_reports"] in 1..1_000_000 and sample["batch"] in 1..capacity
     true = sample["max_gap_ms"] in 1..sample["duration_ms"]
     true = sample["poll_ms"] in 1..min(1_000, sample["duration_ms"])
-    true = sample["timeout_ms"] in 1..3_000
+    true = sample["timeout_ms"] in 1..timeout
     :ok
   end
 

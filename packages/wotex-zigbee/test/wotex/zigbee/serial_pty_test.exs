@@ -539,6 +539,12 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     sample
   end
 
+  @spec exercise_reader(map(), function()) :: {:ok, map()} | {:error, atom()}
+  def exercise_reader(plan, callback) when is_function(callback, 5) do
+    :ets.new(TestPtyUART, [:named_table, :protected])
+    observe(report_route(plan), plan, profile(), callback)
+  end
+
   defp report_route(plan) do
     fields = ~w(remote_endpoint profile_id cluster attribute_id type manufacturer)a
 
@@ -582,7 +588,7 @@ defmodule Wotex.Zigbee.SerialPtyTest do
         Reporting.observe(handle, profile, request(), plan)
       else
         signal = {self(), make_ref()}
-        reader = if mode == :offsets, do: &Reporting.observe_offsets/5, else: &Reporting.observe/5
+        reader = reader(mode)
         work = Task.async(fn -> reader.(handle, profile, request(), plan, signal) end)
         {_, ref} = signal
         assert_receive {:reporting_started, ^ref}, 3_000
@@ -597,6 +603,10 @@ defmodule Wotex.Zigbee.SerialPtyTest do
     released(peer, monitors)
     result
   end
+
+  defp reader(:offsets), do: &Reporting.observe_offsets/5
+  defp reader(:ordinary), do: &Reporting.observe/5
+  defp reader(callback) when is_function(callback, 5), do: callback
 
   defp interview(scenario, options, capacity \\ 2) do
     peer = peer(scenario)

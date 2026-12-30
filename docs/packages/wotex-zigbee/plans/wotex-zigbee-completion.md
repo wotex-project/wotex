@@ -1,6 +1,6 @@
 # Wotex Zigbee completion contract
 
-Version: 1.20.0. The catalogue is authoritative for implementation status.
+Version: 1.20.1. The catalogue is authoritative for implementation status.
 
 ## Scalar values for reporting
 
@@ -307,6 +307,15 @@ the independent observation and witness checks, an index of retained
 bytes and the offline review. Exercise them with temporary synthetic
 records, mismatched pins and a private pseudo-terminal. The resulting
 software checks cannot supply WZG.03 device evidence.
+
+The [reader guide](../../../../packages/wotex-zigbee/bin/device/README.md)
+describes the private run. Check the versioned contracts, independent
+case inventory, UART window and consumer-owned release locally.
+
+```console
+mix pkg wotex-zigbee test test/wotex/zigbee/{device_evidence,qualification}_test.exs --no-start --warnings-as-errors
+mix pkg wotex-zigbee test bin/device_reader_test.exs --no-start --warnings-as-errors
+```
 
 ## M8 · Physical execution and evidence
 

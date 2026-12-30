@@ -1,6 +1,10 @@
 # WZG.05 — Preparing and reviewing private device observations
 
-Version: 0.1.0. Updated: 2026-12-30. Status: planned.
+Version: 0.1.1. Updated: 2026-12-30. Status: implemented.
+
+The [development guide](../../../../packages/wotex-zigbee/bin/device/README.md)
+shows the offline commands and the consumer-owned reader. No device
+measurements or acceptance are claimed.
 
 ## Purpose
 

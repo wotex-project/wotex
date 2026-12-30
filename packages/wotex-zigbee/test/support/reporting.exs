@@ -255,6 +255,13 @@ defmodule Wotex.Zigbee.Reporting do
     end)
   end
 
+  @spec installation_digest() :: {:ok, binary()} | {:error, :installation_unavailable}
+  def installation_digest do
+    with {:ok, digest} <- installation() do
+      {:ok, Base.encode16(digest, case: :lower)}
+    end
+  end
+
   defp installation do
     driver = Application.app_dir(:circuits_uart, "priv/circuits_uart")
 

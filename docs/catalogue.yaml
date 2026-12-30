@@ -540,6 +540,6 @@ packages:
         implementation_status: "implemented"
         path: "docs/packages/wotex-zigbee/specs/WZG.04-qualification-runner.md"
       - id: "WZG.05"
-        version: "0.1.0"
-        implementation_status: "planned"
+        version: "0.1.1"
+        implementation_status: "implemented"
         path: "docs/packages/wotex-zigbee/specs/WZG.05-device-evidence.md"
