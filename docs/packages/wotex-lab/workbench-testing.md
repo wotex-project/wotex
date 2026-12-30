@@ -14,6 +14,7 @@ accessibility and does not cover every browser.
 | [Storybook](#storybook) | Chromium |
 | [The documentation](#the-documentation-in-a-browser) | Chromium, Firefox for one of the checks |
 | [Standalone external collector](plans/qualification.md#external-collection-without-a-dashboard) | Pinned Prometheus agent only |
+| [Collector and session isolation](#collector-and-session-isolation) | Pinned Prometheus agent and Chromium |
 | [Optional Grafana import](#grafana) | Docker |
 | [Optional dashboard rendering](plans/qualification.md#external-collection-in-chromium) | Pinned Prometheus agent, Docker and Chromium |
 | [The release archive](#the-release-archive) | A built documentation site for the complete check |
@@ -154,6 +155,29 @@ file=test/e2e/documentation_height_test.exs
 
 All three pictures must be exactly the same. Repeat it with `dark` and `contrast`, each with a new
 directory. It does not replace the check in Chromium.
+
+## Collector and session isolation
+
+This optional browser check exercises the session boundary in
+[WLB.14](specs/WLB.14-external-collector.md). It uses the Workbench's
+own measurements page and an in-memory receiver. It needs no database,
+dashboard, container engine or account. Prepare the browser assets and
+the [standalone collector](plans/qualification.md#external-collection-without-a-dashboard)
+first. Leave dashboard and database switches unset.
+
+```sh
+WOTEX_LAB_PROMETHEUS="${WOTEX_LAB_PROMETHEUS:?set the pinned binary path}" \
+  WOTEX_PATH_DEPS=1 WOTEX_LAB_E2E=1 WOTEX_LAB_E2E_BROWSER=chromium \
+  mix test test/e2e/collector_isolation_test.exs --warnings-as-errors
+```
+
+Check that captured host samples leave a fresh session empty. Run an
+experiment in the browser and compare its displayed and frozen samples
+with the session's own records. Interrupt and restore collection, then
+stop the agent. Verify that a later experiment still records new data
+and leaves the earlier dataset unchanged. An unrelated session must
+remain empty throughout. These results cover the Workbench. A separate
+dashboard import is optional.
 
 ## Grafana
 
