@@ -1,6 +1,6 @@
 # WOP.08 — Runtime Actions and Event subscriptions
 
-Version: 0.3.0. Updated: 2026-12-30. Status: implemented.
+Version: 0.4.0. Updated: 2026-12-30. Status: partial.
 The Runtime profile and native client support Methods and Events. The
 secure open62541 and independent Rust fixtures exercise both. The installed
 consumer repeats the interaction cases from the Rust fixture. Each run
@@ -117,6 +117,27 @@ per notification. A skipped sequence, EventQueueOverflowEventType, full
 relay or invalid frame signals continuity loss and retires the stream.
 Keepalives carry no Event. A new subscription has no synthetic baseline.
 
+**WOP08-06.** Validate the named argument map against the matching input
+or output DataSchema on the exact Action. A value must satisfy both the
+declared Variant type and the Thing Description. Apply `const`, `enum`,
+inclusive and exclusive numeric bounds and `multipleOf` together. A
+`oneOf` value must satisfy exactly one branch along with its enclosing
+constraints. Apply the same rules to a branch's `type`, `required`
+names and declared properties. Keep the four scalar wire types and
+the existing exact argument list. Unrelated annotations do not execute.
+
+For a finite Double, apply decimal divisibility to the shortest
+round-tripping decimal representation of the value and of the given
+step. Use integer arithmetic without a tolerance. For example, `0.3`
+fits `0.1` and `0.30000000000000004` does not. This comparison belongs
+to the adapter. The Variant still carries a binary64 value.
+
+Reject input that fails these checks with `invalid_arguments` before
+Session acquisition. Reject invalid output with `invalid_response`
+and unknown effect after the Call, even with a Good status. Do not retry
+or expose a partial result. Existing routes with unconstrained operands
+and zero-argument Methods keep their behavior.
+
 ## Failure and continuation
 
 Before acquisition use structured `unsupported_operation`,
@@ -155,8 +176,14 @@ custody ports before and after each termination.
 | WOP08-T4 | 04–05 | Trigger two server Events with different ids in one Publish. Compare each field independently. Update a Property separately and require no Event from it. | Secure peers |
 | WOP08-T5 | 04–05 | Reject a filter, overflow a queue, skip a sequence, repeat a batch, and send an early or late frame. Assert ordered bounded delivery or explicit loss, never fabricated data. | Native and Runtime |
 | WOP08-T6 | 01, 05 | Start two subscriptions. Cancel, lose a receiver and kill an owner separately. Count remaining server items and owned workers. Check replacement and old-handle refusal. | Installed consumer |
+| WOP08-T7 | 02–03, 06 | Test exact integer bounds, Boolean constants, decimal steps and overlapping alternatives. Count zero connections on refused input. In the independent server and installed consumer, refuse an in-range Int32 outside the TD limit and a Good output outside its declared limit. Verify server counts and resource cleanup. | Runtime and installed consumer |
 
 ## Sources and decisions
+
+The [Thing Description 1.1 Recommendation of 5 December 2023](https://www.w3.org/TR/2023/REC-wot-thing-description11-20231205/#dataschema)
+defines the DataSchema terms. This adapter enforces them for its selected
+argument objects and scalar fields. It does not interpret arbitrary JSON
+Schema extensions.
 
 Use [WOP.02](WOP.02-protocol.md) and its OPC 10000 Parts 4 and 6
 revision 1.05.07, [EventFilter section 7.22.3](https://reference.opcfoundation.org/specs/OPC-10000-4/7.22.3)

@@ -67,9 +67,9 @@ specifications:
     evidence_status: "partial"
     compatibility_classification: "The sanitizer build uses the verified native compiler and Make paths. The December 2026 checks covered both runtimes on macOS and Linux arm64 plus translated Linux x86_64 using OpenSSL 3.5.10 and the refreshed Rust and audit locks. Native x86_64 remains unqualified. Earlier 3.5.8 and development build receipts remain historical. The IPC and public value contracts are unchanged. P00 through P08 are implemented: exact source admission and static build, executable identity, guardian custody, bounded framed IPC and output credit, secure Session services, cancellation, subscriptions, Browse continuations, Runtime ownership, same-stack and independent-peer matrices, audits, sanitizer tests, C09 stress and the exact-archive consumer. The profile is intentionally limited to the services in WOP.04. Fresh platform, architecture and published-artifact receipts are maintained by qualification and do not change source implementation status."
   - id: "WOP.08"
-    version: "0.3.0"
+    version: "0.4.0"
     path: "docs/specs/WOP.08-actions-and-events.md"
-    implementation_status: "implemented"
+    implementation_status: "partial"
     standards:
       - name: "OPC UA and WoT Binding"
         revision: "OPC 10000 Parts 4 and 6 1.05.07, OPC 10101 1.00"
@@ -77,5 +77,5 @@ specifications:
     requires: ["WOP.03", "WOP.04", "WOP.06", "WOP.07", "wotex:WTX.02", "wotex_runtime:WRT.01"]
     implementation_modules: ["Wotex.OPCUA.Interactions", "Wotex.OPCUA.Events", "Wotex.OPCUA.Transport", "Wotex.OPCUA.RuntimeRelay", "Wotex.OPCUA.Open62541"]
     executable_evidence: ["test/wotex/opcua/interactions_test.exs", "test/interop/native_runtime_stream_test.exs", "test/interop/interaction_peer_test.exs", "test/wotex/opcua/native/software_test.exs"]
-    required_cases: ["WOP08-T1", "WOP08-T2", "WOP08-T3", "WOP08-T4", "WOP08-T5", "WOP08-T6"]
-    compatibility_classification: "New explicit Runtime profile and versioned native Event capability. Existing modes keep their operations."
+    required_cases: ["WOP08-T1", "WOP08-T2", "WOP08-T3", "WOP08-T4", "WOP08-T5", "WOP08-T6", "WOP08-T7"]
+    compatibility_classification: "Method values must satisfy the Action DataSchema and the declared wire types. No change to public types, profiles or the native wire format."

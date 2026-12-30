@@ -1,6 +1,6 @@
 # Wotex OPCUA completion contract
 
-Plan version: 1.4.0. Package baseline: 0.1.0.
+Plan version: 1.5.0. Package baseline: 0.1.0.
 
 ## M4 · Runtime Actions and Events
 
@@ -10,7 +10,10 @@ Event capability, filters, delivery and loss. The secure C and independent
 Rust fixtures use the public Runtime. T6 repeats the Rust cases in the
 archive consumer. Count entries, resource release and Event contents
 independently. The [qualification runbook](qualification.md) separates
-source and installed results. Real equipment remains in M8.
+source and installed results. T7 compares input refusal before connection
+with a bad output after a single Method call. Verify the Thing Description
+constraints and resource counts in the independent and installed runs.
+Real equipment remains in M8.
 
 ## Existing package contract
 
