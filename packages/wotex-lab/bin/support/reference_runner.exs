@@ -77,12 +77,17 @@ defmodule Wotex.Lab.Check.ReferenceRunner do
 
     task =
       Task.async(fn ->
-        System.cmd(runner.executable, command, env: env, stderr_to_stdout: true)
+        try do
+          System.cmd(runner.executable, command, env: env, stderr_to_stdout: true)
+        rescue
+          _ in [ArgumentError, ErlangError] -> :unavailable
+        end
       end)
 
     outer_deadline = deadline_ms + 10_000
 
     case Task.yield(task, outer_deadline) || Task.shutdown(task, :brutal_kill) do
+      {:ok, :unavailable} -> abort("could not start the native reference runner")
       {:ok, {encoded, status}} -> admit!(encoded, status, output_bytes, profile)
       nil -> abort("native reference runner exceeded its fail-safe deadline")
     end
@@ -155,8 +160,6 @@ defmodule Wotex.Lab.Check.ReferenceRunner do
   defp valid_arguments?(args),
     do: is_list(args) and length(args) <= 118 and Enum.all?(args, &is_binary/1)
 
-  defp abort(message) do
-    IO.puts(:stderr, message)
-    System.halt(1)
-  end
+  # Unwind the caller's fixture and registry cleanup on a bad receipt.
+  defp abort(message), do: raise(message)
 end

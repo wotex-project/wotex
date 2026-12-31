@@ -10,6 +10,16 @@ defmodule Wotex.Lab.Test.ChildEnvironment do
 
   @credential ~r/TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|CREDENTIAL/
 
+  # Only the extracted reference runner supplies a per-suite owner.
+  @doc false
+  @spec docker_run() :: [String.t()]
+  def docker_run do
+    case System.get_env("WOTEX_LAB_REFERENCE_SERVICES") do
+      nil -> ["run"]
+      root -> ["run", "--pull", "never", "--label", "wotex-lab-reference=" <> Path.basename(root)]
+    end
+  end
+
   @spec cleared() :: [{String.t(), nil}]
   def cleared, do: Enum.map(System.get_env(), fn {name, _} -> {name, nil} end)
 

@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.15.0. Contract: accepted. Source status: the workspace
+Specification version: 0.15.1. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,11 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.15.1 implements the [parent check](../test-lanes.md#cleanup-after-a-test-process-exits).
+Service discovery, startup and cleanup use the same pinned images.
+The reference runner bounds each engine query. Failure to read a
+valid runner receipt unwinds the checks for surviving services.
 
 Version 0.15.0 adds [service cleanup](#service-cleanup-in-the-extracted-tests)
 outside the extracted test VM. It changes the test harness and adds an
@@ -474,6 +479,13 @@ with that identifier. Keep broker configuration inside the directory.
 The normal test exit hooks still remove their resources. A service
 owned by the container engine can outlive every process in the native
 runner's receipt, for example if a test VM exits during setup.
+
+Use the same digest-qualified image references for local availability,
+container startup and inspection. A local tag on its own cannot select
+a lane. The record's `fixtures` map includes `broker-image` and
+`greptime-image` only for the corresponding selected lanes. Each value
+is the digest from the image reference. Use the local image cache
+throughout the extracted check.
 
 On success, nonzero exit, exception, missing receipt or timeout, the
 surviving parent must check for containers with that exact label and

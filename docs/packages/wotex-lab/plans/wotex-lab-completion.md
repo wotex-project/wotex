@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.53.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.53.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -48,10 +48,17 @@ examples add no sibling dependency, profile requirement or device access.
 
 ## Service ownership in extracted tests
 
+Version 1.53.1 supplies [the WLB-C10 checks](../test-lanes.md#cleanup-after-a-test-process-exits).
+The ordinary tests exercise admission and error handling. The broker
+test stops a child VM and checks the surviving control fixture. Report
+the extracted suite results separately for each source revision.
+
 Version 1.53.0 extends WLB-C10 with [parent cleanup](../specs/WLB.08-distribution-and-compatibility.md#service-cleanup-in-the-extracted-tests).
 First model the unselected path and a bounded engine query with scripted
 replies. Test mismatched owners, ambiguous output, lost receipts and
-failed cleanup. Then run a disposable broker through an interrupted
+failed cleanup. Confirm that availability uses the same pinned images
+as startup and removal, including a cache without a local tag.
+Then run a disposable broker through an interrupted
 child and a concurrent control fixture. Check normal broker and database
 teardown in the Git-free reference consumer. Renew transport evidence
 against the changed fixtures. This adds no host service or CI lane.

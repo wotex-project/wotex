@@ -31,6 +31,7 @@ defmodule Wotex.Lab.WLB05EvidenceManifestTest do
     "lib/wotex/lab/smart_room/scenario.ex",
     "priv/cookbooks/*.livemd",
     "priv/fixtures/loopback/thing-description.json",
+    "test/support/child_environment.ex",
     "test/support/continuum_fixtures.ex",
     "test/support/cookbook_runner.ex",
     "test/support/http_server.ex",

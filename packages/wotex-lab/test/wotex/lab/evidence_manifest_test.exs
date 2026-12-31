@@ -31,6 +31,7 @@ defmodule Wotex.Lab.EvidenceManifestTest do
     "test/fixtures/tls/ca-cert.pem",
     "test/fixtures/tls/localhost-cert.pem",
     "test/fixtures/tls/localhost-key.pem",
+    "test/support/child_environment.ex",
     "test/support/http_server.ex",
     "test/support/mqtt_broker.ex",
     "test/support/mqtt_server.ex",

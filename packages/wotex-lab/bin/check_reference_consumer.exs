@@ -13,6 +13,7 @@ Code.require_file("support/reference_summary.exs", __DIR__)
 Code.require_file("support/source_archive.exs", __DIR__)
 Code.require_file("support/reference_inputs.exs", __DIR__)
 Code.require_file("support/reference_runner.exs", __DIR__)
+Code.require_file("support/reference_services.exs", __DIR__)
 Code.require_file("support/work_directory.exs", __DIR__)
 Code.require_file("support/child_environment.exs", __DIR__)
 
@@ -24,6 +25,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     ChildEnvironment,
     ReferenceInputs,
     ReferenceRunner,
+    ReferenceServices,
     ReferenceSummary,
     SourceArchive
   }
@@ -40,10 +42,6 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
                   test/wotex_lab_workbench/formal_test.exs
                   test/wotex_lab_workbench/sessions_room_test.exs
                   test/wotex_lab_workbench_web/workbench_live_test.exs)
-  @images %{
-    broker: "eclipse-mosquitto:2",
-    greptime: "greptime/greptimedb:v1.1.4"
-  }
   @packages [
     {:wotex, "wotex"},
     {:wotex_nx, "wotex-nx"},
@@ -79,7 +77,8 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     started = System.monotonic_time()
     identities = source_identities(root, host_source)
     engine = maude_engine()
-    lanes = lanes(engine)
+    runner = ReferenceRunner.build!(root, work)
+    lanes = lanes(engine, runner, work)
     IO.puts("lanes: " <> Enum.map_join(lanes, ", ", fn {lane, on?} -> "#{lane}=#{on?}" end))
 
     checkout = checkout!(root, host_source, work)
@@ -108,7 +107,6 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     {httpd, port} = ArchiveRepository.serve!(work, registry)
 
     try do
-      runner = ReferenceRunner.build!(root, work)
       bin = ArchiveRepository.restricted_path!(work)
       environment = environment(work, port, bin)
       assert_git_absent!(bin, environment)
@@ -495,17 +493,37 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     restricted_mix = Path.join(bin, "mix")
     File.regular?(restricted_mix) || abort("restricted reference PATH has no Mix executable")
 
-    ReferenceRunner.run!(
-      runner,
-      consumer,
-      restricted_mix,
-      ["test", "--no-color", "--seed", Integer.to_string(@seed) | args],
-      file_profile: if(args == @large_tests, do: :workbench, else: :standard),
-      deadline_ms: @deadline_ms,
-      output_bytes: @output_bytes,
-      env: Map.to_list(Map.new(env)),
-      temp_dir: work
-    )
+    ReferenceServices.run!(work, Map.new(env), &docker!(runner, work, &1), fn scoped ->
+      ReferenceRunner.run!(
+        runner,
+        consumer,
+        restricted_mix,
+        ["test", "--no-color", "--seed", Integer.to_string(@seed) | args],
+        file_profile: if(args == @large_tests, do: :workbench, else: :standard),
+        deadline_ms: @deadline_ms,
+        output_bytes: @output_bytes,
+        env: Map.to_list(scoped),
+        temp_dir: work
+      )
+    end)
+  end
+
+  defp docker!(runner, work, args) do
+    case docker(runner, work, args) do
+      %{status: 0, outcome: "exit", cleanup: :ok, output: output} -> output
+      _ -> raise "reference fixture cleanup command failed"
+    end
+  end
+
+  defp docker(runner, work, args) do
+    if executable = System.find_executable("docker") do
+      ReferenceRunner.run!(runner, work, executable, args,
+        deadline_ms: 10_000,
+        output_bytes: 16_384,
+        env: ChildEnvironment.scrubbed(),
+        temp_dir: work
+      )
+    end
   end
 
   defp successful?(result, summary) do
@@ -544,14 +562,13 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
     }
   end
 
-  defp lanes(engine) do
-    docker = docker?()
-    greptime = docker and image?(@images.greptime)
+  defp lanes(engine, runner, work) do
+    images = ReferenceServices.images()
 
     %{
-      broker: docker and image?(@images.broker),
+      broker: image?(runner, work, images.broker),
       grafana: System.get_env("WOTEX_LAB_GRAFANA") == "1",
-      greptime: greptime,
+      greptime: image?(runner, work, images.greptime),
       maude: engine != nil
     }
   end
@@ -579,30 +596,9 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       )
   end
 
-  defp docker? do
-    case System.find_executable("docker") do
-      nil ->
-        false
-
-      _ ->
-        match?(
-          {_, 0},
-          System.cmd("docker", ["info"],
-            env: ChildEnvironment.scrubbed(),
-            stderr_to_stdout: true
-          )
-        )
-    end
-  end
-
-  defp image?(image) do
-    match?(
-      {_, 0},
-      System.cmd("docker", ["image", "inspect", image],
-        env: ChildEnvironment.scrubbed(),
-        stderr_to_stdout: true
-      )
-    )
+  defp image?(runner, work, image) do
+    args = ["image", "inspect", "--format", "{{.Id}}", image]
+    match?(%{status: 0, outcome: "exit", cleanup: :ok}, docker(runner, work, args))
   end
 
   defp maude_engine do
@@ -752,6 +748,10 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
       %{id: "WLB-C10:reference-consumer:unchanged-source", status: suite_status(unchanged?)},
       %{id: "WLB-C10:reference-consumer:runner-containment", status: suite_status(passed?)},
       %{
+        id: "WLB-C10:reference-consumer:service-cleanup",
+        status: if(lanes.broker or lanes.greptime, do: :pass, else: :not_run)
+      },
+      %{
         id: "WLB-C10:reference-consumer:complete-reference-programme",
         status: suite_status(passed?)
       }
@@ -775,7 +775,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
         source_tree_digest: source_tree_digest,
         lock_digest: lock_digest,
         dependencies: dependencies,
-        fixtures: result.formal.fixtures,
+        fixtures: Map.merge(result.formal.fixtures, ReferenceServices.fixtures(lanes)),
         seed: @seed,
         toolchain: Digest.toolchain(Nx.BinaryBackend),
         budgets: %{

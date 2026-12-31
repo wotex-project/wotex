@@ -119,8 +119,9 @@ defmodule Wotex.Lab.Test.MqttBroker do
   def token, do: Base.url_encode64(:crypto.strong_rand_bytes(6), padding: false)
 
   defp configure(opts) do
-    directory = Path.join(System.tmp_dir!(), "wotex-lab-mqtt-" <> token())
-    File.mkdir_p!(directory)
+    root = System.get_env("WOTEX_LAB_REFERENCE_SERVICES") || System.tmp_dir!()
+    directory = Path.join(root, "wotex-lab-mqtt-" <> token())
+    File.mkdir!(directory)
     File.chmod!(directory, 0o755)
 
     certs = certificates(Keyword.get(opts, :tls, false))
@@ -165,7 +166,8 @@ defmodule Wotex.Lab.Test.MqttBroker do
     {_, 0} =
       System.cmd(
         "docker",
-        ["run", "--rm", "--volume", directory <> ":/work", @image] ++
+        ChildEnvironment.docker_run() ++
+          ["--rm", "--volume", directory <> ":/work", @image] ++
           ["mosquitto_passwd", "-b"] ++ create ++ ["/work/passwd", user, password],
         env: ChildEnvironment.scrubbed(),
         stderr_to_stdout: true
@@ -248,7 +250,8 @@ defmodule Wotex.Lab.Test.MqttBroker do
     {output, 0} =
       System.cmd(
         "docker",
-        ["run", "--detach", "--rm", "--publish", "127.0.0.1::#{listener}"] ++
+        ChildEnvironment.docker_run() ++
+          ["--detach", "--rm", "--publish", "127.0.0.1::#{listener}"] ++
           ["--volume", directory <> ":/mosquitto/config:ro", @image],
         env: ChildEnvironment.scrubbed(),
         stderr_to_stdout: true

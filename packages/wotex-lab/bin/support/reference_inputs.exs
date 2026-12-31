@@ -27,7 +27,7 @@ defmodule Wotex.Lab.Check.ReferenceInputs do
                clients/typescript/dist/index.d.ts clients/typescript/test/client.test.mjs
                bin/support/compatibility_review.exs
                bin/support/distribution.exs bin/support/renderer_sources.exs
-               bin/support/reference_inputs.exs bin/support/reference_runner.exs
+               bin/support/reference_inputs.exs bin/support/reference_runner.exs bin/support/reference_services.exs
                bin/support/source_archive.exs
                bin/support/reference_summary.exs
                bin/support/work_directory.exs .check.exs .formatter.exs mix.exs mix.lock

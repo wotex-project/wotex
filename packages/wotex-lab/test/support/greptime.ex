@@ -15,7 +15,7 @@ defmodule Wotex.Lab.Test.Greptime do
 
   alias Wotex.Lab.Test.ChildEnvironment
 
-  @image "greptime/greptimedb:v1.1.4"
+  @image "greptime/greptimedb:v1.1.4@sha256:9726587eac95d0360755254cd59a528dbf48abfdf268478aea6a644f62afe44c"
   @identifier ~r/\A[a-zA-Z_][a-zA-Z0-9_]*\z/
   @value ~r/\A[a-zA-Z0-9_.:+-]*\z/
 
@@ -184,22 +184,22 @@ defmodule Wotex.Lab.Test.Greptime do
     {output, 0} =
       System.cmd(
         "docker",
-        [
-          "run",
-          "--detach",
-          "--rm",
-          "--cpus",
-          "2",
-          "--memory",
-          "1g",
-          "--memory-swap",
-          "1g",
-          "--pids-limit",
-          "256",
-          "--publish",
-          "127.0.0.1::4000",
-          @image
-        ] ++
+        ChildEnvironment.docker_run() ++
+          [
+            "--detach",
+            "--rm",
+            "--cpus",
+            "2",
+            "--memory",
+            "1g",
+            "--memory-swap",
+            "1g",
+            "--pids-limit",
+            "256",
+            "--publish",
+            "127.0.0.1::4000",
+            @image
+          ] ++
           ["standalone", "start", "--http-addr", "0.0.0.0:4000"],
         env: ChildEnvironment.scrubbed(),
         stderr_to_stdout: true

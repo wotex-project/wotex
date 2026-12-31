@@ -121,6 +121,35 @@ Source-cohort snapshots, external services, native tools and
 cookbook execution refresh evidence; separate release gates do not claim
 OCI runtime, hosted or hardware evidence.
 
+## Cleanup after a test process exits
+
+From `packages/wotex-lab` run the parent checks without any containers.
+
+```sh
+WOTEX_PATH_DEPS=1 mix test test/wotex/lab/reference_services_test.exs
+```
+
+With Docker available, run the interruption test. It starts a control
+broker and waits for a second broker to answer MQTT. The child then
+halts before its test exit hook can run. The parent must report the
+leak even when recovery succeeds. The test checks the container,
+its volumes and its private directory, then publishes to the control
+broker. It needs no device or standing service.
+
+```sh
+WOTEX_PATH_DEPS=1 WOTEX_LAB_BROKER=1 mix test test/wotex/lab/reference_services_broker_test.exs
+```
+
+For the full [reference check](specs/WLB.08-distribution-and-compatibility.md#service-cleanup-in-the-extracted-tests),
+cache the exact images from `bin/support/reference_services.exs` for
+the lanes you want to run. The parent checks them locally and records
+the selected digests. A missing image leaves its lane at `not_run`.
+After a selected suite exits, each inventory or removal command has
+a ten-second deadline and 16 KiB output limit. The parent accepts
+at most 32 full IDs. A failure to confirm ownership stops removal.
+If the parent or engine itself is lost, inspect the affected private
+run directory and its matching `wotex-lab-reference` label manually.
+
 ## Extracted test sources and MQTT dependency selection
 
 The [archive checks](specs/WLB.08-distribution-and-compatibility.md)
