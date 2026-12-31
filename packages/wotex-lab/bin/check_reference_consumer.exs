@@ -139,6 +139,7 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
           environment ++
             workbench_lane_env(lanes) ++
             [
+              {"WOTEX_LAB_REFERENCE_OVERSIZED_SITE", oversized_site!(work)},
               {"WOTEX_LAB_REFERENCE_STORYBOOK", Path.join(work, "storybook")},
               {"WOTEX_LAB_REFERENCE_STORYBOOK_MANIFEST", checkout.storybook}
             ],
@@ -286,6 +287,21 @@ defmodule Wotex.Lab.Check.ReferenceConsumer do
 
     reject_symlinks!(consumer)
     {archive, consumer}
+  end
+
+  # The reader must reject an existing 256 MiB + 1 byte site. Its test
+  # process has an 8 MiB write limit, so supply a sparse, read-only input
+  # on the consumer's filesystem, outside either extracted project.
+  defp oversized_site!(work) do
+    path = Path.join(work, "packages/oversized-site.etf")
+
+    :ok =
+      File.open!(path, [:write, :binary, :exclusive], fn file ->
+        :file.pwrite(file, 256 * 1024 * 1024, "!")
+      end)
+
+    File.chmod!(path, 0o400)
+    path
   end
 
   defp copy_files!(root, target, files) do

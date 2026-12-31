@@ -109,12 +109,10 @@ defmodule WotexLabWorkbench.DocumentationIndexTest do
     assert {:error, :invalid_documentation_site_artifact} = Documentation.for_reader(@home)
     File.rm!(path)
 
-    File.open!(path, [:write, :binary], fn io ->
-      {:ok, _} = :file.position(io, 256 * 1024 * 1024)
-      IO.binwrite(io, "!")
-    end)
-
+    put_oversized_site!(path)
+    assert %File.Stat{type: :regular, size: 268_435_457} = File.lstat!(path)
     assert {:error, :invalid_documentation_site_artifact} = Documentation.for_reader(@home)
+    File.rm!(path)
 
     for damaged <- [
           binary_part(bytes, 0, byte_size(bytes) - 1),
@@ -126,6 +124,18 @@ defmodule WotexLabWorkbench.DocumentationIndexTest do
       File.write!(path, damaged)
       assert {:error, _} = Documentation.for_reader(@home)
       assert {:error, _} = Documentation.site()
+    end
+  end
+
+  defp put_oversized_site!(path) do
+    if System.get_env("WOTEX_LAB_REFERENCE_ARCHIVE") == "1" do
+      source = System.fetch_env!("WOTEX_LAB_REFERENCE_OVERSIZED_SITE")
+      assert %File.Stat{type: :regular, mode: mode} = File.lstat!(source)
+      assert Bitwise.band(mode, 0o777) == 0o400
+      File.ln!(source, path)
+    else
+      :ok =
+        File.open!(path, [:write, :binary, :exclusive], &:file.pwrite(&1, 256 * 1024 * 1024, "!"))
     end
   end
 
