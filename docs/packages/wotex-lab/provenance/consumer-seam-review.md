@@ -303,3 +303,20 @@ Binary/Evaluator and EXLA CPU cases. Only the Nx entry changed in
 the output of `elixir bin/check_source_cohort.exs --print`. Recheck
 selection and numerical outputs when the observation model or a
 backend changes.
+
+## Short JSON strings reviewed on 2026-12-31
+
+At `dc1c309b479c83fe802b3e3ee4045b914fe3f3c4` in `packages/wotex`,
+[WTX.03](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex/specs/WTX.03-errors-extensions-and-compatibility.md)
+still requires complete UTF-8 for values and object member names.
+Native validation now checks short strings with a bounded fast path.
+There is no change to escaping, source limits, error paths or the
+bytes used to identify an evidence record. The core suite passed
+116 tests plus two installed-consumer tests on each supported toolchain.
+
+At the same revision in `packages/wotex-lab`, the `scenario`,
+`scenario_frontends`, `evidence`, `reference_inputs`, `mcp` and
+`graph_render` test files passed 28 tests with
+`WOTEX_LAB_INTEGRATION=1`. Only the core entry changed in the output
+of `elixir bin/check_source_cohort.exs --print`. Recheck the consuming
+paths if text admission, encoding or error details change.
