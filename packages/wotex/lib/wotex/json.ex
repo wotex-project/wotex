@@ -304,11 +304,22 @@ defmodule Wotex.JSON do
      )}
   end
 
+  # Most keys are short. Check the high bits of up to seven bytes at once.
+  # OTP returns a binary only for complete UTF-8. Limit this path to short
+  # strings because its error tuple can include the converted prefix.
+  @compile {:inline, valid_text?: 1}
+  defp valid_text?(text) when byte_size(text) <= 64 do
+    (byte_size(text) <= 7 and Bitwise.band(:binary.decode_unsigned(text), 0x80808080808080) == 0) or
+      is_binary(:unicode.characters_to_binary(text))
+  end
+
+  defp valid_text?(text), do: String.valid?(text, :fast_ascii)
+
   defp string_bytes(value, path, bytes, limits) do
     size = byte_size(value)
 
     cond do
-      not String.valid?(value, :fast_ascii) ->
+      not valid_text?(value) ->
         {:error,
          Error.new(
            :invalid_string,

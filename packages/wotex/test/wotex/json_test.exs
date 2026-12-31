@@ -84,6 +84,35 @@ defmodule Wotex.JSONTest do
     assert Jason.decode!(encoded) == value
   end
 
+  test "every high bit matters before the string limit, even in short keys" do
+    for size <- [1, 2, 3, 4, 5, 6, 7, 8, 63, 64, 65], index <- 0..(size - 1) do
+      bytes = String.duplicate("x", index) <> <<0x80>> <> String.duplicate("x", size - index - 1)
+      opts = [max_string_bytes: max(1, size - 1)]
+
+      assert {:error, %Error{code: :invalid_string, phase: :value, path: "/0"}} =
+               JSON.validate([bytes], opts)
+
+      assert {:error, %Error{code: :invalid_string, phase: :value, path: "/0"}} =
+               JSON.encode([%{bytes => 1}], opts)
+    end
+  end
+
+  test "multibyte keys and values preserve their exact length across validation paths" do
+    for size <- [6, 7, 8, 63, 64, 65], tail <- ["å", "温", "𝄞", "\uFEFF"] do
+      text = String.duplicate("x", size - byte_size(tail)) <> tail
+      value = %{text => text}
+      assert JSON.encode(value, max_string_bytes: size) == {:ok, Jason.encode!(value)}
+
+      assert {:error, %Error{code: :string_limit_exceeded, path: "/"}} =
+               JSON.validate(value, max_string_bytes: size - 1)
+
+      broken = binary_part(text, 0, size - 1)
+
+      assert {:error, %Error{code: :invalid_string, path: "/a~1b~0/0"}} =
+               JSON.validate(%{"a/b~" => [%{broken => text}]})
+    end
+  end
+
   test "canonical strings and keys match the JSON encoder for every escape boundary" do
     codepoints =
       Enum.concat([0..0x2FF, 0x2000..0x20FF, 0xD7F0..0xD7FF, 0xE000..0xE00F, 0xFFF0..0x1000F])
