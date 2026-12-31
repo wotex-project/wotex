@@ -1,6 +1,6 @@
 # Software first, devices last
 
-Plan version: 1.2.0. Updated: 2026-12-30. Status: in progress.
+Plan version: 1.3.0. Updated: 2026-12-31. Status: in progress.
 
 Start with a room that a developer can operate on one machine. Use real
 protocol exchanges with disposable software peers throughout M1–M7. M8
@@ -8,9 +8,28 @@ is the only milestone that touches physical devices. A developer can build,
 test and deploy the software without scheduling M8.
 
 The [family catalogue](../catalogue.yaml) records implementation separately.
-Each row links to the package contract that defines the inputs, failures,
-limits and acceptance cases. A green check on existing functionality does
-not establish any of these additions.
+The software for M1–M7 is implemented. Qualification applies to the
+specific versions, peers and environments actually tested. The native
+[OPC UA dependency check](../packages/wotex-opcua/plans/qualification.md#openssl-release-constraint)
+remains open. Physical testing belongs to M8.
+
+## What you can run before connecting a device
+
+| Milestone | Available software | Scope of the result |
+| --- | --- | --- |
+| M1 | Use separate HTTP, MQTT and Modbus peers or the loopback defaults. Exercise the [capability rehearsal](../packages/wotex-lab/specs/WLB.15-capability-rehearsal.md) for missing, split and replaced sources. | Review, wire acknowledgement, subsequent observation and physical effect are distinct. A rehearsal sends no command. |
+| M2 | Run the [two-fabric bridge](../packages/wotex-matter/provenance/two-fabric-bridge-2026-12.md) with independent controllers. | Compare competing writes, group membership, scenes and recovery within the tested cluster set. |
+| M3 | Check recorded packets and loopback sessions independently. Select a separate synthetic camera for [authenticated live sessions](../packages/wotex-streams/specs/WST.04-protected-camera.md). | The test checks session and packet handling. It makes no claim about an installed camera. |
+| M4 | Exercise typed Method calls, Action input and output limits, Event selection and cancellation against software servers. | Preserve failed dependency checks separately from successful protocol cases. Refresh the pinned cohort when a compatible fixed release is available. |
+| M5 | Run the [installed Joiner scenarios](../packages/wotex-thread/plans/qualification.md#installed-joiner-scenarios) with simulated OpenThread nodes. | Successful attachment applies to the isolated network. Verify cancellation, late results and explicit recovery there. |
+| M6 | Use the simulated coordinator, serial peers and [private evidence tools](../packages/wotex-zigbee/specs/WZG.05-device-evidence.md). | A successful rehearsal leaves the corresponding physical cases unrun. |
+| M7 | Use the [independent collector](../packages/wotex-lab/provenance/independent-collector-2026-12.md) and check a room in Chromium during a collector outage. | The application, CI and deployment need no monitoring stack. A consumer can choose compatible collection, storage and presentation tools independently. |
+
+For board-specific preparation, start with the
+[Pi 5 user space under emulation](../packages/wotex-lab/provenance/standards-and-dependencies.md#board-runtimes-on-the-isolated-virtual-kernel).
+An existing Pi 3 has its own build and can be selected independently.
+Either check uses the chosen firmware's runtime on a virtual kernel.
+No other board is required.
 
 ## Build order and exit criteria
 
@@ -22,7 +41,7 @@ not establish any of these additions.
 | M4 · [OPC UA Actions and Events](../packages/wotex-opcua/specs/WOP.08-actions-and-events.md) | Prove Method routing and typed Call results first. Add native Event filtering, then Runtime subscription delivery and teardown. | A ConsumedThing invokes a Method once and receives an independent server Event. Bad arguments, wrong targets, lost replies and cancelled handles have separate assertions. |
 | M5 · [Thread Joiner](../packages/wotex-thread/specs/WTH.08-simulated-commissioning.md) | Reproduce the existing two-node exchange. Add expired admission, stop, owner loss and explicit recovery on simulation radios. | Only a final SDK success followed by explicit enablement and peer agreement counts as attachment. A retired attempt cannot complete its successor. |
 | M6 · [Zigbee qualification tools](../packages/wotex-zigbee/specs/WZG.04-qualification-runner.md) | Validate a private plan. Drive the existing synthetic coordinator and offline store. Verify and summarize the results separately. | A complete simulation is reproducible. Changed inputs, missing cases and failed limits prevent a pass. Physical rows stay unrun. |
-| M7 · [Lab observability](../packages/wotex-lab/specs/WLB.14-external-collector.md) | Check the protected scrape and remote write path with a local receiver. Keep dashboard compatibility separately selectable. | The operator can distinguish values, gaps and failures without dashboard software. Verify one writer and no host data in a room. The optional Chromium check compares the imported dashboard with the same workload. |
+| M7 · [Lab observability](../packages/wotex-lab/specs/WLB.14-external-collector.md) | Check the protected scrape and remote write path with a local receiver. Keep presentation software independently selectable. | Distinguish values, gaps and failures. Verify one writer and no host data in a room. Use Chromium to check that losing collection cannot interrupt a room or authorize a write. |
 | M8 · [Physical qualification](#m8-physical-qualification) | Select individual devices and test environments only after the software work. | Record results for each exact combination of device, firmware, host and operation. Leave every unexecuted combination unqualified. |
 
 This order sets priorities. M2–M6 use their own package fixtures and have
@@ -34,13 +53,13 @@ failure must never grant or repeat an Action.
 
 ## Software qualification before M8
 
-Use the following order for the next software pass. A row is an acceptance
-target. The owning specification and catalogue distinguish source, executed
-cases and adoption. Keep the existing profiles available throughout.
+Repeat the affected checks when their inputs change. The owning
+specification and catalogue distinguish source, executed cases and
+adoption. Keep the existing profiles available throughout.
 
 | Step | Scope | Independent check |
 | --- | --- | --- |
-| 1 | [Lab firmware](../packages/wotex-lab/specs/WLB.08-distribution-and-compatibility.md) | Make Pi 5 the reference target. Assemble Pi 3 and Pi 4 compatibility builds separately. Check the bundle identity for each. Exercise startup and reconnect in a separate AArch64 guest. No software result marks a board as booted. |
+| 1 | [Lab firmware](../packages/wotex-lab/specs/WLB.08-distribution-and-compatibility.md) | Use Pi 5 for the reference run. Select any other supported build independently. Check the selected bundle, live executable and reconnect reports. Keep the standalone AArch64 guest available. No software result marks a board as booted. |
 | 2 | [Lab scenarios](../packages/wotex-lab/specs/WLB.15-capability-rehearsal.md) | Supply interchangeable bindings and input traces. Combine motion, ambient light, manual input and separate lamp state. Repeat with a different device arrangement. Include meter, environmental, position and media feedback where available. A disabled or missing capability grants no substitute authority. |
 | 3 | [Mixed room](../packages/wotex-lab/specs/WLB.13-multi-protocol-room.md) | Select routes independently under host policy. Exercise real HTTP, MQTT and Modbus peers in isolation, including peer replacement, missing feedback and stale approvals. Retain the loopback defaults. |
 | 4 | [Matter](../packages/wotex-matter/specs/WMA.10-independent-bridge.md) and [Thread](../packages/wotex-thread/specs/WTH.08-simulated-commissioning.md) | Compare separate controller and bridge traces for both fabrics and recoveries. Keep installation, simulated attachment, and independent physical commissioning as separate results. |
