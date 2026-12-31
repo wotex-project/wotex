@@ -45,7 +45,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 15,
+  "attempt": 16,
   "budgets": {
     "deadline_ms": 60000,
     "max_inflight": 2,
@@ -134,7 +134,7 @@
     }
   ],
   "durations": {
-    "run_ms": 9200
+    "run_ms": 7700
   },
   "fixtures": {
     "tls/ca-cert.pem": "sha256:f8fa6c43f51909fd87f28bae9fd227ffd10df539261c26accf62bb09611457b6",
@@ -148,7 +148,7 @@
     "profile:single-header-https-and-owner-lifetime",
     "profile:mqtt-local-and-mqtts",
     "source:packages/wotex-lab",
-    "workspace:sha256:23ac01ad2ea021d3ba05a36c88d6716804217959a8bb7ab1f2eb1dacc1f0da2f",
+    "workspace:sha256:970c234223a251e9e7f16ff64c8a39ca6a075167a64c26594163ccf89b0eabcd",
     "verification:2026-12-31-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
   "lock_digest": "sha256:af6d5cd1035311d5b7c8cfdbb008973964a15819a159bae9dcdbb844891de4a3",
@@ -156,11 +156,11 @@
     "broker_enabled": true,
     "test_count": 84
   },
-  "revision": "5c320b109e890059077b85133c28dc0c864b4de3",
+  "revision": "3e13c013e87120a3ddd07af4e414a51223d35289",
   "scenario_id": "WLB.04-runtime-and-network-adapters",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:f4769b55bb37729e69d0594a9b984621b76502961a523fad60947108a6202df0",
+  "source_tree_digest": "sha256:0c98d2b5dec61218151607fbd828a614b04267e683617f4dd0c4f665c75c2232",
   "toolchain": {
     "backend": "BEAM-network",
     "elixir": "1.20.2",

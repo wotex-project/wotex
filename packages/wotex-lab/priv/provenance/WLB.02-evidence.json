@@ -53,7 +53,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 31,
+  "attempt": 32,
   "budgets": {
     "children_per_role": 128,
     "cleanup_ms": 5000,
@@ -103,7 +103,7 @@
     }
   ],
   "durations": {
-    "run_ms": 1400
+    "run_ms": 1300
   },
   "fixtures": {
     "loopback/thing-description.json": "sha256:59da3c2a80403a794cbc38bb8a4a91d0d671df481fa2dd441004b4f3c99d90ec"
@@ -115,7 +115,7 @@
     "frontends:cli+mcp-resource+workbench-control-api+cookbook",
     "exclusions:runner-allocates-no-broker-topic-or-repository-context",
     "source:packages/wotex-lab",
-    "workspace:sha256:23ac01ad2ea021d3ba05a36c88d6716804217959a8bb7ab1f2eb1dacc1f0da2f",
+    "workspace:sha256:970c234223a251e9e7f16ff64c8a39ca6a075167a64c26594163ccf89b0eabcd",
     "verification:2026-12-31-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
   "lock_digest": "sha256:af6d5cd1035311d5b7c8cfdbb008973964a15819a159bae9dcdbb844891de4a3",
@@ -125,11 +125,11 @@
     "test_count": 31,
     "workbench_test_count": 2
   },
-  "revision": "5c320b109e890059077b85133c28dc0c864b4de3",
+  "revision": "3e13c013e87120a3ddd07af4e414a51223d35289",
   "scenario_id": "WLB.02-scenarios-and-reference-components",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:e9cc0054b44b658871e1f44d41f1e58d74b79ea1c853248289e4b505d56f6185",
+  "source_tree_digest": "sha256:8a92d1551785c82e1a7caa43a9ecc4295ea9d6593bf3ba16d384ff0b3fbcd8a8",
   "toolchain": {
     "backend": "BEAM-supervision",
     "elixir": "1.20.2",

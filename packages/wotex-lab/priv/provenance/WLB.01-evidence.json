@@ -25,7 +25,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 38,
+  "attempt": 39,
   "budgets": {
     "default_children_per_role": 128,
     "max_children_per_role": 10000,
@@ -68,18 +68,18 @@
     "command:WOTEX_PATH_DEPS=1 WOTEX_LAB_INTEGRATION=1 mix test test/wotex/lab/library_contract_test.exs test/wotex/lab/supervisor_test.exs --seed 1 --warnings-as-errors",
     "cohort:source-and-public-api-review",
     "source:packages/wotex-lab",
-    "workspace:sha256:23ac01ad2ea021d3ba05a36c88d6716804217959a8bb7ab1f2eb1dacc1f0da2f",
+    "workspace:sha256:970c234223a251e9e7f16ff64c8a39ca6a075167a64c26594163ccf89b0eabcd",
     "verification:2026-12-31-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
   "lock_digest": "sha256:af6d5cd1035311d5b7c8cfdbb008973964a15819a159bae9dcdbb844891de4a3",
   "outcomes": {
     "test_count": 12
   },
-  "revision": "5c320b109e890059077b85133c28dc0c864b4de3",
+  "revision": "3e13c013e87120a3ddd07af4e414a51223d35289",
   "scenario_id": "WLB.01-library-foundation",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:be051e4cc4e26cedd73a0678a9b517828482b5ac109818662b5f81a6cbc4ab60",
+  "source_tree_digest": "sha256:4609baa888bf9a1ec7ebf0c808b4b0fd85262f9fdd0b93f02f73d3af4a37d377",
   "toolchain": {
     "backend": "BEAM-supervision",
     "elixir": "1.20.2",

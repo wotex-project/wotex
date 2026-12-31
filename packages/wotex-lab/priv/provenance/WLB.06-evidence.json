@@ -69,7 +69,7 @@
       "status": "not_run"
     }
   ],
-  "attempt": 58,
+  "attempt": 59,
   "budgets": {
     "cpu_seconds": 8,
     "deadline_ms": 30000,
@@ -169,11 +169,11 @@
     }
   ],
   "durations": {
-    "container_concurrent_ms": 787,
-    "container_corpora_td_ms": 5797,
-    "container_corpora_tm_ms": 2504,
-    "container_isolation_ms": 350,
-    "run_ms": 31600
+    "container_concurrent_ms": 610,
+    "container_corpora_td_ms": 3026,
+    "container_corpora_tm_ms": 1474,
+    "container_isolation_ms": 192,
+    "run_ms": 17200
   },
   "fixtures": {
     "corpus:thing-description-1.1": "sha256:b1f9c259c24c7edf9faf8979204bf3105efcdf49e9b3dc69330c9475c4903154",
@@ -186,16 +186,16 @@
     "containment:darwin-sandbox-exec+linux-bubblewrap+profile-2.0.2+contained-exec-2.0.0",
     "kernel-containment:oci-linux-namespaces-cgroup-v2+profile-1.1.0",
     "kernel-client:private-local-unix-context",
-    "linux-lane:image=sha256:577cd138d0c775c3e7cf8536130956a8cccabd5605a470bd9bb89c992c04ee88;log=sha256:3a05640159e5de0e9257e15520996cf1bd381fa241ed03c53320df33d13998ff",
+    "linux-lane:image=sha256:94e961ca78466f3b713fc8e5c0349644d531e140014a3fcd991f742293eb9b82;log=sha256:87d6a31101fcde4a840f2fefc4afdce99f3b2719bb2ed6f021e6a24ab38c7228",
     "linux-lane-security:seccomp-unconfined+systempaths-unconfined+calling-user",
     "cargo-lock:sha256:c86f994b6a0399af6bfc161a21e31dd4a65337a528df538cc0e55c59e5c2784f",
     "fault-schedule:1.0.0",
     "excluded-corpus:WCF-C05-discovery-not-applicable-to-core-target",
-    "launcher-executable:sha256:045bdddecd4d49853769d62f9ae5342227211c47485142b2aa9f44a00973458f",
+    "launcher-executable:sha256:73d59c020761ea6bb2e23f92ea0990bbdc0d3d7e3e187a349375b5553879868c",
     "launcher-toolchain:rustc-1.97.1",
     "exclusion-scope:one-discovery-corpus;exunit-excluded=0",
     "source:packages/wotex-lab",
-    "workspace:sha256:23ac01ad2ea021d3ba05a36c88d6716804217959a8bb7ab1f2eb1dacc1f0da2f",
+    "workspace:sha256:970c234223a251e9e7f16ff64c8a39ca6a075167a64c26594163ccf89b0eabcd",
     "verification:2026-12-31-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
   "lock_digest": "sha256:af6d5cd1035311d5b7c8cfdbb008973964a15819a159bae9dcdbb844891de4a3",
@@ -207,11 +207,11 @@
     "thing_description_vectors": 16,
     "thing_model_vectors": 8
   },
-  "revision": "5c320b109e890059077b85133c28dc0c864b4de3",
+  "revision": "3e13c013e87120a3ddd07af4e414a51223d35289",
   "scenario_id": "WLB.06-evidence-conformance-and-observability",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:72fd4a60346f8d228d3d9b3decc15951786d30485f074df88f8a4cdfc8905f11",
+  "source_tree_digest": "sha256:672a52b2bf07e87deaf69b24eca3e1941dc1559e754b7a3c414ee89abeb811d1",
   "toolchain": {
     "backend": "Nx.BinaryBackend-and-Darwin-sandbox-exec",
     "elixir": "1.20.2",
