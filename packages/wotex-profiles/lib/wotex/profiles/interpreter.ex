@@ -12,7 +12,6 @@ defmodule Wotex.Profiles.Interpreter do
 
   alias Wotex.Profiles.{
     Arithmetic,
-    Binding,
     Error,
     Grammar,
     Instance,
@@ -78,11 +77,23 @@ defmodule Wotex.Profiles.Interpreter do
 
   defp prepare(projection, limits) do
     with {:ok, data} <- Projection.to_map(projection, limits),
-         bindings = projection.inputs["closure"]["bindings"],
-         selected = Enum.find(bindings, &(Map.take(&1, ~w(id version sha256)) == data["binding"])),
-         {:ok, binding} <- Binding.new(selected, limits) do
+         {:ok, binding} <-
+           selected_binding(projection.inputs["closure"]["bindings"], data["binding"]) do
       plans = Map.new(data["channel_plans"], &{&1["channel_id"], &1})
-      {:ok, %{data: data, binding: binding.data, plans: plans, limits: limits}}
+      {:ok, %{data: data, binding: binding, plans: plans, limits: limits}}
+    end
+  end
+
+  # Projection.to_map/2 just recompiled these immutable inputs. It checked
+  # every installed binding and checked the selected one against the capture.
+  # Only the matching registration map from this call is usable here.
+  defp selected_binding(bindings, %{"id" => id, "version" => version, "sha256" => digest}) do
+    case Enum.find(
+           bindings,
+           &match?(%{"id" => ^id, "version" => ^version, "sha256" => ^digest}, &1)
+         ) do
+      nil -> Error.refusal(:invalid_input, "/binding")
+      binding -> {:ok, binding}
     end
   end
 

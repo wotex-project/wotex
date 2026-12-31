@@ -3,7 +3,7 @@ defmodule Wotex.Profiles.ReportBatchTest do
 
   use ExUnit.Case, async: false
 
-  alias Wotex.Profiles.{Compiler, Error, Interpreter, Projection, Proposal}
+  alias Wotex.Profiles.{Binding, Compiler, Error, Interpreter, Projection, Proposal}
   alias Wotex.Profiles.Test.Fixtures, as: F
 
   defp projection(limits, channels \\ nil) do
@@ -127,6 +127,59 @@ defmodule Wotex.Profiles.ReportBatchTest do
     end
   end
 
+  test "uses the selected registration regardless of order and rechecks every binding" do
+    limits = F.limits()
+    [binding] = F.closure()["bindings"]
+
+    unrelated =
+      binding
+      |> Map.delete("sha256")
+      |> Map.put("id", "urn:example:auxiliary")
+      |> Map.put("raw_value_schema", %{"type" => "integer", "maximum" => 0})
+
+    {:ok, digest} = Binding.digest(unrelated, limits)
+    other = Map.put(unrelated, "sha256", digest)
+    closure = Map.put(F.closure(), "bindings", [other, binding])
+
+    {:ok, projection} =
+      Compiler.compile(F.json("compiler-profile"), closure, F.json("capture"), limits)
+
+    report = F.report(projection)
+    {:ok, expected} = Interpreter.project(projection, report, limits)
+
+    for entries <- [[other, binding], [binding, other]] do
+      reordered = put_in(projection.inputs["closure"]["bindings"], entries)
+      assert {:ok, ^expected} = Interpreter.project(reordered, report, limits)
+      assert {:ok, [^expected]} = Interpreter.project_many(reordered, [report], limits)
+    end
+
+    for index <- [0, 1] do
+      altered =
+        List.update_at([binding, other], index, &put_in(&1["raw_value_schema"]["maximum"], 5))
+
+      invalid = put_in(projection.inputs["closure"]["bindings"], altered)
+
+      assert {:error, %Error{code: :reference_conflict, path: "/binding/sha256"} = error} =
+               Interpreter.project(invalid, report, limits)
+
+      assert {:error, ^error} = Interpreter.project_many(invalid, [report], limits)
+    end
+  end
+
+  test "requires a map for the selected registration in a retained projection" do
+    limits = F.limits()
+    projection = projection(limits)
+    report = F.report(projection)
+    [raw] = projection.inputs["closure"]["bindings"]
+    {:ok, wrapper} = Binding.new(raw, limits)
+    forged = put_in(projection.inputs["closure"]["bindings"], [wrapper])
+
+    assert {:error, %Error{code: :invalid_input, path: "/binding"} = error} =
+             Interpreter.project(forged, report, limits)
+
+    assert {:error, ^error} = Interpreter.project_many(forged, [report], limits)
+  end
+
   test "checks the list shape and count before interpreting or retaining entries" do
     limits = %{F.limits() | "max_channels" => 2}
     projection = projection(limits)
@@ -200,7 +253,14 @@ defmodule Wotex.Profiles.ReportBatchTest do
     limits = F.limits()
     projection = multi(limits)
     reports = List.duplicate(F.report(projection), 24)
-    calls = [{Compiler, :compile, 4}, {Projection, :to_map, 2}, {Proposal, :new, 2}]
+
+    calls = [
+      {Compiler, :compile, 4},
+      {Projection, :to_map, 2},
+      {Binding, :new, 2},
+      {Proposal, :new, 2}
+    ]
+
     for {module, _, _} <- calls, do: Code.ensure_loaded!(module)
     session = :trace.session_create(__MODULE__, self(), [])
 
@@ -209,8 +269,9 @@ defmodule Wotex.Profiles.ReportBatchTest do
       assert {:ok, output} = Interpreter.project_many(projection, reports, limits)
       assert length(output) == 24
 
+      # The closure and the capture each check the single binding.
       assert Enum.map(calls, &:trace.info(session, &1, :call_count)) ==
-               [call_count: 1, call_count: 1, call_count: 24]
+               [call_count: 1, call_count: 1, call_count: 2, call_count: 24]
     after
       :trace.session_destroy(session)
     end

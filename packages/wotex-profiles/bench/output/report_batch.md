@@ -68,21 +68,21 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap; text-align: right">1.94 K</td>
-    <td style="white-space: nowrap; text-align: right">516.53 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;15.19%</td>
-    <td style="white-space: nowrap; text-align: right">479.58 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">714.30 &micro;s</td>
+    <td style="white-space: nowrap">individual calls</td>
+    <td style="white-space: nowrap; text-align: right">2.07 K</td>
+    <td style="white-space: nowrap; text-align: right">482.59 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;25.31%</td>
+    <td style="white-space: nowrap; text-align: right">431.21 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">908.70 &micro;s</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap; text-align: right">1.83 K</td>
-    <td style="white-space: nowrap; text-align: right">546.48 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;25.77%</td>
-    <td style="white-space: nowrap; text-align: right">481.33 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">1038.50 &micro;s</td>
+    <td style="white-space: nowrap">one ordered batch</td>
+    <td style="white-space: nowrap; text-align: right">1.63 K</td>
+    <td style="white-space: nowrap; text-align: right">612.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;26.62%</td>
+    <td style="white-space: nowrap; text-align: right">596.33 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">1062.95 &micro;s</td>
   </tr>
 
 </table>
@@ -96,15 +96,15 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap;text-align: right">1.94 K</td>
+    <td style="white-space: nowrap">individual calls</td>
+    <td style="white-space: nowrap;text-align: right">2.07 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap; text-align: right">1.83 K</td>
-    <td style="white-space: nowrap; text-align: right">1.06x</td>
+    <td style="white-space: nowrap">one ordered batch</td>
+    <td style="white-space: nowrap; text-align: right">1.63 K</td>
+    <td style="white-space: nowrap; text-align: right">1.27x</td>
   </tr>
 
 </table>
@@ -120,14 +120,14 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap">829.98 KB</td>
+    <td style="white-space: nowrap">individual calls</td>
+    <td style="white-space: nowrap">704.35 KB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap">783.25 KB</td>
-    <td>0.94x</td>
+    <td style="white-space: nowrap">one ordered batch</td>
+    <td style="white-space: nowrap">751.21 KB</td>
+    <td>1.07x</td>
   </tr>
 </table>
 
@@ -142,14 +142,14 @@ Reduction Count
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap">109.20 K</td>
+    <td style="white-space: nowrap">individual calls</td>
+    <td style="white-space: nowrap">93.58 K</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap">103.95 K</td>
-    <td>0.95x</td>
+    <td style="white-space: nowrap">one ordered batch</td>
+    <td style="white-space: nowrap">98.86 K</td>
+    <td>1.06x</td>
   </tr>
 </table>
 
@@ -170,20 +170,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap; text-align: right">150.20</td>
-    <td style="white-space: nowrap; text-align: right">6.66 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;4.57%</td>
-    <td style="white-space: nowrap; text-align: right">6.63 ms</td>
-    <td style="white-space: nowrap; text-align: right">7.49 ms</td>
+    <td style="white-space: nowrap; text-align: right">158.18</td>
+    <td style="white-space: nowrap; text-align: right">6.32 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;6.76%</td>
+    <td style="white-space: nowrap; text-align: right">6.21 ms</td>
+    <td style="white-space: nowrap; text-align: right">8.06 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap; text-align: right">8.93</td>
-    <td style="white-space: nowrap; text-align: right">112.00 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;15.49%</td>
-    <td style="white-space: nowrap; text-align: right">102.27 ms</td>
-    <td style="white-space: nowrap; text-align: right">141.84 ms</td>
+    <td style="white-space: nowrap; text-align: right">9.07</td>
+    <td style="white-space: nowrap; text-align: right">110.30 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;4.29%</td>
+    <td style="white-space: nowrap; text-align: right">109.77 ms</td>
+    <td style="white-space: nowrap; text-align: right">122.96 ms</td>
   </tr>
 
 </table>
@@ -198,14 +198,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap;text-align: right">150.20</td>
+    <td style="white-space: nowrap;text-align: right">158.18</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap; text-align: right">8.93</td>
-    <td style="white-space: nowrap; text-align: right">16.82x</td>
+    <td style="white-space: nowrap; text-align: right">9.07</td>
+    <td style="white-space: nowrap; text-align: right">17.45x</td>
   </tr>
 
 </table>
@@ -222,13 +222,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap">9.95 MB</td>
+    <td style="white-space: nowrap">9.88 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap">189.57 MB</td>
-    <td>19.04x</td>
+    <td style="white-space: nowrap">187.15 MB</td>
+    <td>18.95x</td>
   </tr>
 </table>
 
@@ -244,13 +244,13 @@ Reduction Count
   </tr>
   <tr>
     <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap">1.35 M</td>
+    <td style="white-space: nowrap">1.34 M</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap">24.79 M</td>
-    <td>18.34x</td>
+    <td style="white-space: nowrap">24.52 M</td>
+    <td>18.29x</td>
   </tr>
 </table>
 
@@ -271,20 +271,20 @@ Run Time
 
   <tr>
     <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap; text-align: right">452.13</td>
-    <td style="white-space: nowrap; text-align: right">2.21 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;44.78%</td>
-    <td style="white-space: nowrap; text-align: right">2.22 ms</td>
-    <td style="white-space: nowrap; text-align: right">4.52 ms</td>
+    <td style="white-space: nowrap; text-align: right">555.25</td>
+    <td style="white-space: nowrap; text-align: right">1.80 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;8.49%</td>
+    <td style="white-space: nowrap; text-align: right">1.77 ms</td>
+    <td style="white-space: nowrap; text-align: right">2.43 ms</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap; text-align: right">89.53</td>
-    <td style="white-space: nowrap; text-align: right">11.17 ms</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;26.28%</td>
-    <td style="white-space: nowrap; text-align: right">11.73 ms</td>
-    <td style="white-space: nowrap; text-align: right">20.22 ms</td>
+    <td style="white-space: nowrap; text-align: right">96.39</td>
+    <td style="white-space: nowrap; text-align: right">10.37 ms</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;21.01%</td>
+    <td style="white-space: nowrap; text-align: right">9.35 ms</td>
+    <td style="white-space: nowrap; text-align: right">18.42 ms</td>
   </tr>
 
 </table>
@@ -299,14 +299,14 @@ Run Time Comparison
     <th style="text-align: right">Slower</th>
   <tr>
     <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap;text-align: right">452.13</td>
+    <td style="white-space: nowrap;text-align: right">555.25</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap; text-align: right">89.53</td>
-    <td style="white-space: nowrap; text-align: right">5.05x</td>
+    <td style="white-space: nowrap; text-align: right">96.39</td>
+    <td style="white-space: nowrap; text-align: right">5.76x</td>
   </tr>
 
 </table>
@@ -323,13 +323,13 @@ Memory Usage
   </tr>
   <tr>
     <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap">2.87 MB</td>
+    <td style="white-space: nowrap">2.80 MB</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap">15.44 MB</td>
-    <td>5.38x</td>
+    <td style="white-space: nowrap">14.82 MB</td>
+    <td>5.3x</td>
   </tr>
 </table>
 
@@ -345,12 +345,12 @@ Reduction Count
   </tr>
   <tr>
     <td style="white-space: nowrap">one ordered batch</td>
-    <td style="white-space: nowrap">0.39 M</td>
+    <td style="white-space: nowrap">0.38 M</td>
     <td>&nbsp;</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">individual calls</td>
-    <td style="white-space: nowrap">2.05 M</td>
-    <td>5.26x</td>
+    <td style="white-space: nowrap">1.96 M</td>
+    <td>5.17x</td>
   </tr>
 </table>
