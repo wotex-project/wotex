@@ -1,7 +1,13 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.13.11. Contract: accepted. Implementation status:
-implemented. Evidence status: partial. Adoption status: reference_available.
+Specification version: 0.14.0. Contract: accepted. Implementation status:
+partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.14.0 adds [bounded reuse of the built-in site](#reading-the-built-in-site)
+and limits what each LiveView retains. WLB-S12-13 and WLB-V12-15 extend
+the hosted and static reader checks. The existing 0.13.11 results cover
+their original inputs. Only Chromium runs in CI. The additional engine
+comparisons are optional local checks and never block deployment.
 
 Version 0.13.11 makes wide tables reachable from the keyboard. While an
 article table scrolls sideways, it takes one tab stop with a visible
@@ -282,7 +288,7 @@ test exits for every batch and check the whole set against the original
 inventory. Repeat separately for a repository prefix. These checks cover
 the rendered viewport and document semantics.
 
-For a separate full-height comparison, select the two independently
+For an optional local full-height comparison, select the two independently
 verified extractions of the same cohort, one at the domain root and
 one below the repository prefix. In
 `hosts/workbench/test/e2e/documentation_height_test.exs`, pair every
@@ -716,6 +722,41 @@ state, and empty/error/404 pages that preserve navigation and search. It does
 not reproduce another project's brand or require an external font, icon, CSS,
 script, analytics, or search service.
 
+### Reading the built-in site
+
+The Workbench may keep one immutable index of its local Pagefind site.
+The host supervisor owns its lifetime. Only the owner can populate it.
+Publish it to readers only after validating the source, preparing the
+shared navigation, catalogues and filters and indexing the pages and
+redirects. Release it when the owner stops. It stores no user, session,
+return path, query or experiment data. It requires no sweep, file watcher,
+network service or operator setting.
+
+On each mount, prefer the explicitly configured site. For a file, check
+that it is regular and at most 256 MiB, then read and check the actual
+size. Only an exact byte match admits an indexed answer. A path, revision,
+timestamp, size or digest field alone is insufficient. Read all parts
+from one generation. If it disappears or differs, decode the bytes from
+that read with the same safe decoder and validation used on a cold load.
+Never serve an earlier file in place of a missing, invalid, oversized or
+symlinked file. A missing route on a valid site retains its navigation
+and search. An unavailable site uses the unavailable view.
+
+Use the same 256 MiB ceiling for the declared expanded size of a
+compressed term considered for indexing and for the table storage
+reported by the runtime. These are separate admission checks. They do
+not measure total process or binary memory. A site outside this optional
+index budget keeps the ordinary load path. A site with embedded search
+keeps its records and needs no index. Absence of an index must never
+prevent Workbench startup or operation.
+
+Keep the selected page and the fields needed for presentation on the
+socket. Omit other pages, route maps, Pagefind records and build-time
+asset digests. Leave the complete site, validation of search assets,
+explicit redirect priority, route limits and the public lookup results
+unchanged. Both renderers must preserve navigation order, anchors,
+catalogue links, search facets, fallback text and accessible names.
+
 ## Design-system publication
 
 The documentation build also publishes the Wotex Lab Svelte Storybook at
@@ -873,6 +914,7 @@ content or documentation dependencies.
 | WLB-S12-10 | Keep source documents authoritative where they are maintained and reject copied, private, unallowlisted, unresolved, or stale aggregate inputs. |
 | WLB-S12-11 | Apply one Lab-owned design-system contract to Workbench, LiveView docs, static docs and Storybook, with Svelte islands confined to explicit progressive-enhancement boundaries. |
 | WLB-S12-12 | Build the production Svelte component catalogue as a separately manifested static Storybook while keeping live-only examples in an optional isolated Phoenix host. |
+| WLB-S12-13 | Share only a complete, byte-matched built-in index. Preserve direct reads and keep unrelated content out of LiveView state. |
 
 ## Executable vectors
 
@@ -892,6 +934,7 @@ content or documentation dependencies.
 | WLB-V12-12 | A fresh Workbench release serves built-in docs with Git unavailable and no source checkout; a fresh static archive serves from a local HTTP server. |
 | WLB-V12-13 | Workbench, LiveView docs, static docs and Storybook report the same Lab token, CSS, component-registry and fixture digests; Phoenix Assets contains no product component catalogue. |
 | WLB-V12-14 | The combined static artifact serves docs and `/design-system/` from a local HTTP server below root and repository subpaths, contains no route/asset collision or live socket URL, and retains the prior complete staged output when either build fails. |
+| WLB-V12-15 | Compare cold, shared and static reader output. Change bytes without changing size, remove or damage the file, use a symlink, stop the owner during reads and replace the configured site. Check fallback, cleanup, redirects, absent routes, both search modes and per-socket state. |
 
 ## Evidence boundary
 

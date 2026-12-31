@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.54.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.55.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -18,6 +18,15 @@ Use the [qualification runbook](qualification.md) for recording results.
 The new browser cases run explicitly in Chromium only. They add no CI
 matrix or deployment prerequisite. Hardware qualification is reserved
 for M8.
+
+## Built-in reader
+
+Version 1.55.0 adds [WLB-S12-13](../specs/WLB.12-unified-documentation.md#reading-the-built-in-site)
+to WLB-C14. Follow [WLB-D05 and WLB-D06](unified-documentation.md#reader-work-for-wlb-d05-and-wlb-d06).
+Check direct and shared reads, changed and missing files, owner lifetime,
+memory limits, site overrides and both search modes with WLB-V12-15.
+Compare full publication and fixture behavior in Chromium. Keep the
+additional browser engines outside CI and deployment.
 
 ## Named header credentials
 

@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.13.11. Its explicit cohort contains all twenty-one registered packages, each
+0.14.0. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -15,10 +15,11 @@ build time. Supply that independent pin when staging a fresh copy. The
 generated fixture alone cannot prove full-corpus release adoption.
 Use the published renderer for hosted and static tests and the local
 Pagefind executable for indexing. Keep candidate-source checks separate.
-Run the fixture journeys in each pinned browser engine. Confirm that
+Run the fixture journeys in Chromium. Other browser comparisons are
+optional local diagnostics. Confirm that
 the return link retains its full contents at 600 pixels. Inject a
 quarter-pixel displacement and require rejection in both directions.
-For a hosted WebKit screenshot, identify the driver's empty stylesheet
+For an optional hosted WebKit screenshot, identify the driver's empty stylesheet
 and its exact policy rejection before checking for unexpected errors.
 Check for duplicate titles across all routes, ignoring case. Verify
 the title, language and direction of each rendered document. Include
@@ -57,12 +58,31 @@ Storybook bytes through the manifests before adopting either artifact.
 | WLB-D02 | implemented | Isolated package and documentation-only extraction, immutable checkout and source admission | Actual collection extraction renews each locked source digest; WLB-V12-02/V12-03. Runtime dependency closures are unchanged. |
 | WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | The expanded cohort has 2,977 unique routes at both bases. Every served route matches its file. See WLB-V12-04 and WLB-V12-05. |
 | WLB-D04 | implemented | Pagefind index, canonical search records, seven facets, scope filters and machine documents | Real-index browser cases cover member search and all facets. Repeated bilingual builds and reordered filter fixtures exercise WLB-V12-04, WLB-V12-07 and WLB-V12-11. |
-| WLB-D05 | implemented | Inert Workbench documentation routes and compact Lab reader | Both readers handle keyboard, pointer, touch, unavailable search and recovery. The [Workbench checks](../provenance/workbench-validation-2026-12.md) distinguish the earlier archive from the subsequent changes to native and enhanced navigation. The [revised reader checks](../provenance/revised-reader-2026-12.md) cover both after those changes. |
+| WLB-D05 | partial | Inert Workbench routes and a shared built-in reader | WLB-V12-15 adds exact source identity, bounded reuse, fallback and cleanup. The [revised reader checks](../provenance/revised-reader-2026-12.md) cover the previous version. |
 | WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The [repeated build and archive checks](../provenance/reproduced-publication-2026-12.md) cover three identical release payloads, a fresh extraction and both base paths. See WLB-V12-05/V12-06/V12-09/V12-12. |
 | WLB-D07 | implemented | Browser, accessibility, visual, fallback and semantic parity acceptance | The fixture suite covers all three browser engines. The [revised reader checks](../provenance/revised-reader-2026-12.md) compared every route and full page height in both publication profiles. The [earlier publication comparison](../provenance/reader-comparison-2026-12.md) remains specific to its original inputs. Repeat the full comparisons after another reader change. |
 | WLB-D08 | implemented | Lab-owned static Storybook and collision-free publication composition | Loopback checks cover the combined archive, the Storybook index and shared design identities at both base paths. See WLB-V12-13/V12-14. |
 | WLB-D09 | implemented | Pinned release build, rolling resolver, preflight and fail-closed Pages workflow | Disposable repositories exercise the workflow script, both base paths, profile selection, branch agreement and a missed guide change. The workflow checks the assembled artifact before upload. The maintainer controls deployment. See WLB-V12-10/V12-11/V12-14. |
 | WLB-D10 | implemented | Fresh archive consumers, inspection and provenance handoff | Freshly extracted static archives and a pinned Workbench release passed local checks. The [revised reader checks](../provenance/revised-reader-2026-12.md) repeated them after the navigation changes. Hosted adoption remains separate. |
+
+## Reader work for WLB-D05 and WLB-D06
+
+1. Establish a cold baseline with a small fixture and a complete
+   publication. Compare the HTML, ordered links and filters with the
+   previous reader. Include embedded records and Pagefind.
+2. Derive a common presentation value. Separate the shared controls
+   from the article and use the same code for hosted and static pages.
+   Verify return paths and unavailable states without retaining the
+   whole site in a LiveView.
+3. Give the Workbench supervisor a single optional owner for a compressed,
+   protected table. Admit only [the built-in site](../specs/WLB.12-unified-documentation.md#reading-the-built-in-site).
+   Test the byte comparison, file limits, simultaneous reads, shutdown,
+   replacement, explicit configuration and uncached recovery.
+4. Compare route and render time with Benchee, including cold preparation,
+   table storage and retained state. Report measurements separately from
+   pass criteria. Check fixture journeys and both full static base paths
+   against hosted output in Chromium. Keep production source checks and
+   maintainer archive results distinct.
 
 ## Implementation layout
 
@@ -114,9 +134,9 @@ dependencies change. Steps 3 and 4 remain open.
    static archive at each base path.
 2. Check both widths of every route using the Workbench's
    `documentation_batch` cases. Use separate output directories and verified
-   publication digests for the two base paths. Separately compare the
-   full document height in Firefox across all three mounts in Light,
-   Dark and Contrast. Check each complete set with
+   publication digests for the two base paths. For the optional local
+   Firefox comparison, check the full document height across all three
+   mounts in Light, Dark and Contrast. Check each complete set with
    `documentation_coverage`. Retain the exit status of every run.
 3. Renew archive/release, SBOM, visual and accessibility receipts through their
    owning checks; preserve historical records until those checks succeed.
