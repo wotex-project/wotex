@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.15.1. Contract: accepted. Source status: the workspace
+Specification version: 0.16.0. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -21,6 +21,12 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 `hosts/nerves/`. Firmware targets start the pinned bootstrap and include the
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
+
+Version 0.16.0 specifies an [optional ARM runtime check](#running-a-board-runtime-in-a-virtual-machine).
+It exercises the packaged Pi 5 application before a board is available.
+Each compatible target can also be checked independently. This addition
+is pending. Offline inspection, the existing virtual system and all host
+defaults remain unchanged.
 
 Version 0.15.1 implements the [parent check](../test-lanes.md#cleanup-after-a-test-process-exits).
 Service discovery, startup and cleanup use the same pinned images.
@@ -654,6 +660,49 @@ in one boot with no leftover Things, thermal proposal 22.0 and separate
 reads of 20.0 then 21.0. Refuse mismatched targets, missing or malformed
 observations, timeouts and unconfirmed process exits. Stop the guest and
 remove the temporary disk on all outcomes. Never write to block devices.
+
+#### Running a board runtime in a virtual machine
+
+WLB-C10-F is a separate development command. It starts code from one
+trusted local firmware archive on QEMU's [virtual ARM platform](https://www.qemu.org/docs/master/system/arm/virt.html).
+It must never run during inspection, an ordinary build, CI, application
+startup or deployment. A successful result covers the selected application,
+runtime and root filesystem under a different kernel. Leave the board
+kernel, bootloader, persistent storage, hardware and signing unassessed.
+
+1. Require one target, the firmware, its expected SHA-256 as 64 lowercase
+   hexadecimal digits, the virtual kernel and a new private workspace.
+   Use absolute paths and regular input files. Compare the digest of
+   the private copy before processing it. A match checks identity only.
+   Apply all [offline checks](#offline-firmware-inspection) to that copy.
+   Select `rpi5` with Cortex-A76, `rpi3` with Cortex-A53 or the existing
+   `rpi4` target with Cortex-A72. Reject `host`, `qemu_aarch64` and unknown
+   targets. Never retry with another CPU or firmware.
+2. Use the unmodified `images/Image` from
+   [nerves_system_qemu_aarch64 0.4.2](https://github.com/nerves-project/nerves_system_qemu_aarch64/releases/tag/v0.4.2).
+   Limit the kernel to 32 MiB. Require the copied file's SHA-256
+   `33f2d8aa71b67cec15c8445d8144fd92564caf62bfea679a66fa61ca04a45d1c`.
+   Use one emulated CPU, 384 MiB of RAM and a single read-only raw drive
+   containing exactly the inspected SquashFS bytes. Redirect the serial
+   console to the local process. Use a 32 MiB temporary filesystem at
+   `/root`. Do not attach networking, a shared directory, host devices,
+   writable drives or a persistent data partition.
+3. Give the console 120 seconds to start, 30 seconds per exchange and
+   512 KiB per response. Match the executing `/proc/self/exe` digest
+   against the inspected `beam.smp`. Check the word size, Linux ABI,
+   read-only root, temporary data mount and the loaded smoke module's
+   path. Require two identical, canonical smoke records from one VM.
+   Verify target, toolchain platform, source, lock, fixture, budgets,
+   thermal result, both readings, cleanup and unrun boot assertion.
+   Refuse an echo, a missing, repeated or reordered result, a different
+   runtime and an oversized or incomplete record.
+4. Require the emulator to exit successfully within five seconds of the
+   shutdown request. On failure stop the owned process and confirm its
+   exit. Recheck the root filesystem digest after execution and remove
+   the private directory before returning the result. Retain the checked
+   firmware and runtime identities, root and kernel digests, CPU,
+   execution environment and both records. Never retain a raw console
+   or promote either observation to a physical result.
 
 Maude licensing, binary provenance and platform support follow WLB.09. The
 native containment distributions follow WLB.06 profile 2.0.2: ship reviewed

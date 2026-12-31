@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.53.2. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.54.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -85,6 +85,15 @@ replace an extracted test.
 
 ## Reference firmware and guest
 
+Version 1.54.0 adds [WLB-C10-F](../specs/WLB.08-distribution-and-compatibility.md#running-a-board-runtime-in-a-virtual-machine)
+before M8. Bind the input digests first. Reuse the inspection and
+smoke verifiers. Check CPU choice, running executable, read-only
+storage and both records with synthetic inputs before exercising an
+actual development archive. Include broken inputs, a silent peer,
+wrong builds and failed cleanup. Run the existing host, inspection
+and virtual-system tests separately. Keep every additional prerequisite
+out of the ordinary build.
+
 Version 1.51.1 maps WLB-C10-B to
 `test/wotex/workspace/native_artifact/nerves_test.exs` at the root,
 `test/wotex/lab/nerves_firmware_test.exs` in the package and
@@ -110,6 +119,7 @@ preserves the host-only record. Check these cases separately.
 | C10-C | An isolated AArch64 guest reports two complete runs. Kill a stalled guest and reject wrong-target output. No result can qualify a board. |
 | C10-D | The source bundle contains all required files. Distribution accepts one current or historical source name and rejects omission, repetition and ambiguity. |
 | C10-E | M8 alone verifies the chosen board, installed firmware, offline boot, smoke, reconnect and cleanup. No board inherits another's result. |
+| C10-F | Run the inspected Pi 5 runtime on an isolated virtual platform. Repeat independently for any selected compatibility build. Require a matching executable, two matching smoke records, an unchanged root filesystem, a confirmed exit and no board result. |
 
 ## Earlier contract revisions
 
