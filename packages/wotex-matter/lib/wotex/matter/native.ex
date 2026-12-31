@@ -13,7 +13,7 @@ defmodule Wotex.Matter.Native do
 
   A controller needs keys and an identity that it keeps in a directory.
 
-  | | First time | After that |
+  | Option | First time | After that |
   | --- | --- | --- |
   | `storage_mode` | `:create_new` | `:open_existing` |
   | `authority` | `:generate_root` | `:stored` |
