@@ -39,7 +39,7 @@ defmodule WotexLabWorkbench.Connections do
     bindings =
       Map.new(@ports, fn port ->
         expected = @defaults[port]
-        found = Enum.find(options(things, port), &matches?(&1, expected))
+        found = selected(things, port, expected)
         {port, if(found, do: expected)}
       end)
 
@@ -50,11 +50,8 @@ defmodule WotexLabWorkbench.Connections do
   @spec options([map()], String.t()) :: [map()]
   def options(things, port) when port in @ports do
     things
-    |> Enum.filter(&(Map.get(&1, :consumable) == true))
-    |> Enum.sort_by(& &1.id)
-    |> Enum.take(31)
-    |> Enum.flat_map(&thing_options(&1, port))
-    |> Enum.sort_by(&{&1.thing_id, &1.affordance != port, &1.affordance})
+    |> eligible()
+    |> options_for(port, :all)
   end
 
   def options(_, _), do: []
@@ -62,9 +59,7 @@ defmodule WotexLabWorkbench.Connections do
   @doc "Resolves an exact configured binding against current declarations without executing it."
   @spec fetch(t(), [map()], String.t()) :: {:ok, map()} | {:error, Error.t()}
   def fetch(model, things, port) when port in @ports do
-    binding = model.bindings[port]
-
-    case Enum.find(options(things, port), &matches?(&1, binding)) do
+    case selected(things, port, model.bindings[port]) do
       nil -> error(:missing_connection, title(port) <> " connection is required")
       option -> {:ok, option}
     end
@@ -106,8 +101,7 @@ defmodule WotexLabWorkbench.Connections do
   def change(model, things, raw) do
     with true <- draft?(raw),
          :ok <- current(model, raw["revision"]),
-         %{} = option <-
-           Enum.find(options(things, raw["port"]), &matches?(&1, raw)) do
+         %{} = option <- selected(things, raw["port"], raw) do
       put(model, raw["port"], %{"thing" => option.thing, "affordance" => option.affordance})
     else
       {:error, error} -> {:error, error}
@@ -138,7 +132,7 @@ defmodule WotexLabWorkbench.Connections do
          true <- Enum.all?(Map.values(raw), &text?/1),
          {:ok, port, node} <- direction(raw),
          %{} = thing <- Enum.find(things, &(Canvas.id(&1) == node)),
-         options when options != [] <- Enum.filter(options(things, port), &(&1.thing == thing.key)),
+         options when options != [] <- choices(things, port, thing.key, :all),
          option <- Enum.find(options, &matches?(&1, model.bindings[port])) || hd(options) do
       {:ok,
        %{
@@ -210,7 +204,33 @@ defmodule WotexLabWorkbench.Connections do
     |> Base.encode16(case: :lower)
   end
 
-  defp thing_options(thing, "proposal") do
+  defp selected(things, port, %{"thing" => key, "affordance" => name} = binding),
+    do: Enum.find(choices(things, port, key, name), &matches?(&1, binding))
+
+  defp selected(_, _, _), do: nil
+
+  # Restrict the search only after applying the same bounds as the full list.
+  defp choices(things, port, key, name) do
+    things
+    |> eligible()
+    |> Enum.filter(&(&1.key == key))
+    |> options_for(port, name)
+  end
+
+  defp eligible(things) do
+    things
+    |> Enum.filter(&(Map.get(&1, :consumable) == true))
+    |> Enum.sort_by(& &1.id)
+    |> Enum.take(31)
+  end
+
+  defp options_for(things, port, name) do
+    things
+    |> Enum.flat_map(&thing_options(&1, port, name))
+    |> Enum.sort_by(&{&1.thing_id, &1.affordance != port, &1.affordance})
+  end
+
+  defp thing_options(thing, "proposal", _) do
     action = get_in(thing, [:document, "actions", "setTarget"])
     schema = action && action["input"]
 
@@ -221,19 +241,16 @@ defmodule WotexLabWorkbench.Connections do
     end
   end
 
-  defp thing_options(thing, port) do
+  defp thing_options(thing, port, name) do
     unit = if port == "temperature", do: "Cel", else: "W"
 
-    thing
-    |> ThingProperties.rows()
-    |> Enum.filter(& &1.readable)
-    |> Enum.flat_map(fn row ->
-      schema = get_in(thing, [:document, "properties", row.name])
+    eligible? = fn field, schema ->
+      (name == :all or field == name) and scalar?(schema, unit)
+    end
 
-      if scalar?(schema, unit),
-        do: [option(thing, row.name, unit, :property, schema)],
-        else: []
-    end)
+    for {field, schema} <- ThingProperties.readable(thing, eligible?) do
+      option(thing, field, unit, :property, schema)
+    end
   end
 
   defp option(thing, name, unit, kind, schema),

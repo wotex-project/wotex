@@ -25,18 +25,13 @@ defmodule WotexLabWorkbenchWeb.Components.ThingsView do
   @spec things_view(map()) :: Phoenix.LiveView.Rendered.t()
   def things_view(assigns) do
     selected = Enum.find(assigns.things, &(Canvas.id(&1) == assigns.selection))
+    properties = properties(selected, assigns.readings, assigns.errors)
 
     assigns =
-      assigns
-      |> assign(:selected, selected)
-      |> assign(:properties, if(selected, do: ThingProperties.rows(selected), else: []))
-      |> assign(
-        :receipts,
-        if(selected, do: property_receipts(selected, assigns.readings), else: [])
-      )
-      |> assign(
-        :failures,
-        if(selected, do: property_failures(selected, assigns.errors), else: [])
+      assign(assigns,
+        selected: selected,
+        properties: properties,
+        close: close_inspector(assigns.selection, assigns.search_return)
       )
 
     ~H"""
@@ -46,18 +41,7 @@ defmodule WotexLabWorkbenchWeb.Components.ThingsView do
       class="wl-thing-inspector"
       aria-label="Thing inspector"
       phx-mounted={JS.focus_first(to: "#wl-thing-inspector-#{@selection}")}
-      phx-window-keydown={
-        if !@menu_open,
-          do:
-            JS.push("close_thing")
-            |> JS.focus(
-              to:
-                if(@selection == "import" || @search_return,
-                  do: "#wl-board-toggle",
-                  else: ".svelte-flow__node[data-id='#{@selection}']"
-                )
-            )
-      }
+      phx-window-keydown={if !@menu_open, do: @close}
       phx-key="Escape"
     >
       <header>
@@ -78,155 +62,217 @@ defmodule WotexLabWorkbenchWeb.Components.ThingsView do
         <button
           type="button"
           class="wl-panel-close"
-          phx-click={
-            JS.push("close_thing")
-            |> JS.focus(
-              to:
-                if(@selection == "import" || @search_return,
-                  do: "#wl-board-toggle",
-                  else: ".svelte-flow__node[data-id='#{@selection}']"
-                )
-            )
-          }
+          phx-click={@close}
           data-canvas-close
           aria-label="Close inspector"
         ><img class="wl-menu-icon" src="/icons/x.svg" alt="" width="14" height="14" /></button>
       </header>
       <%= cond do %>
         <% @selection == "import" -> %>
-          <button :if={is_nil(@room)} class="wl-button wl-button-primary" phx-click="start_room">Start room</button>
-          <form
-            :if={@room}
-            id="register-td"
-            phx-submit="register_td"
-            phx-hook="WotexThingRegistration"
-            class="wl-stack"
-            phx-mounted={JS.focus(to: "#thing-description")}
-          >
-            <.field
-              id="thing-description"
-              name="thing_description"
-              label="Thing Description JSON"
-              type="textarea"
-              maxlength="16384"
-              rows="8"
-              help="Inert Directory entry"
-              error={registration_error(@registration)}
-            />
-            <button
-              class="wl-button wl-button-secondary"
-              type="submit"
-              phx-disable-with="Registering…"
-            >Register TD</button>
-            <div role="status" aria-atomic="true">
-              <h3 :if={@registration == :registered} id="registration-result" tabindex="-1">
-                Registered in this room's Directory. No transport is enabled.
-              </h3>
-            </div>
-          </form>
+          <.registration room={@room} registration={@registration} />
         <% @selected -> %>
           <p :if={!@selected.consumable} class="wl-muted">Directory entry · not connected</p>
-          <section :for={property <- @properties} class="wl-thing-property" aria-label={property.name}>
-            <% reading = ThingReadings.get(@readings, @selected.key, property.name) %>
-            <% watching = Map.has_key?(@observations, @selected.key <> "/" <> property.name) %>
-            <% error = Map.get(@errors, {@selected.key, property.name}) %>
-            <% error_id = "wl-property-error-#{@selected.key}-#{property.name}" %>
-            <header>
-              <h3>{property.name}</h3><span class="wl-muted">{if reading,
-                do: ThingReadings.status(reading),
-                else: "Not read"}</span>
-            </header>
-            <div class="wl-inspector-reading">
-              <strong>{if reading, do: inspect(reading.value), else: "—"}</strong><span>{property.unit}</span>
-            </div>
-            <.history :if={@selected.stats[:samples] != nil} stats={@selected.stats} />
-            <p :if={reading} class="wl-muted wl-receipt-time">
-              <time datetime={reading.read_at} title={reading.read_at}>{ThingReadings.time(reading)}</time>
-            </p>
-            <div class="wl-actions">
-              <form
-                :if={property.readable}
-                id={"read-#{@selected.key}-#{property.name}"}
-                phx-submit="read"
-                phx-hook="WotexPropertyRead"
-              >
-                <input type="hidden" name="thing" value={@selected.key} /><input
-                  type="hidden"
-                  name="property"
-                  value={property.name}
-                />
-                <button
-                  class="wl-button wl-button-secondary"
-                  type="submit"
-                  phx-disable-with="Reading…"
-                  aria-describedby={if error, do: error_id}
-                >Read {property.name}</button>
-                <.form_notice id={"read-status-#{@selected.key}-#{property.name}"} />
-              </form>
-              <button
-                :if={property.observable}
-                class="wl-button wl-button-secondary"
-                type="button"
-                phx-click={if watching, do: "pause_observation", else: "observe"}
-                phx-value-thing={@selected.key}
-                phx-value-property={property.name}
-                aria-describedby={if error, do: error_id}
-              >
-                {if watching,
-                  do: if(@selected.stats[:samples], do: "Stop", else: "Pause"),
-                  else: "Observe"}
-              </button>
-            </div>
-            <%!-- A manual read already has a post-submit status. A second,
-            assertive alert can move a screen reader out of the form. --%>
-            <p
-              :if={error}
-              id={error_id}
-              class="wl-error wl-help wl-property-error"
-              role={if error.operation != "read" or not property.readable, do: "alert"}
-            >
-              {property_error_text(error)}
-            </p>
-          </section>
-          <details
-            id={"wl-thing-#{@selection}-#{@panel}-statistics"}
-            class="wl-disclosure"
-            open={@panel == :statistics}
-            phx-mounted={JS.ignore_attributes("open")}
-          >
-            <summary>Statistics</summary>
-            <dl class="wl-thing-stats">
-              <dt>Requests</dt><dd>{@selected.stats.handler_calls}</dd>
-              <dt>Rejected</dt><dd>{@selected.stats.rejected}</dd>
-              <dt>Observers</dt><dd>{@selected.stats.subscriptions}</dd>
-            </dl>
-          </details>
-          <details
-            id={"wl-thing-#{@selection}-#{@panel}-sources"}
-            class="wl-disclosure"
-            open={@panel == :sources}
-            phx-mounted={JS.ignore_attributes("open")}
-          >
-            <summary>Sources</summary>
-            <dl>
-              <dt>Thing ID</dt><dd>{@selected.id}</dd><dt>Transport</dt><dd>{@selected.transport}</dd>
-            </dl>
-            <dl :for={{property, reading} <- @receipts}>
-              <dt>{property} receipt</dt><dd>
-                <time datetime={reading.read_at}>{reading.read_at}</time>
-              </dd>
-            </dl>
-            <dl :if={@failures != []} class="wl-property-errors">
-              <%= for {property, error} <- @failures do %>
-                <dt>{property} error</dt><dd><code>{error.code}</code></dd>
-              <% end %>
-            </dl>
-            <pre class="wl-thing-source"><code>{Jason.encode!(@selected.document, pretty: true)}</code></pre>
-          </details>
+          <.property_row
+            :for={property <- @properties}
+            property={property}
+            thing_key={@selected.key}
+            stats={@selected.stats}
+            watching={Map.has_key?(@observations, @selected.key <> "/" <> property.name)}
+          />
+          <.details
+            selected={@selected}
+            selection={@selection}
+            panel={@panel}
+            properties={@properties}
+          />
         <% true -> %>
           <p>Observe and propose</p><.link patch="/experiments?experiment=smart_room">Configure experiment</.link>
       <% end %>
     </aside>
+    """
+  end
+
+  defp close_inspector(selection, search_return) do
+    target =
+      if selection == "import" || search_return,
+        do: "#wl-board-toggle",
+        else: ".svelte-flow__node[data-id='#{selection}']"
+
+    JS.push("close_thing") |> JS.focus(to: target)
+  end
+
+  defp properties(nil, _, _), do: []
+
+  defp properties(thing, readings, errors) do
+    for property <- ThingProperties.rows(thing) do
+      Map.merge(property, %{
+        reading: ThingReadings.get(readings, thing.key, property.name),
+        error: Map.get(errors, {thing.key, property.name})
+      })
+    end
+  end
+
+  attr(:room, :any, required: true)
+  attr(:registration, :atom, required: true)
+
+  defp registration(assigns) do
+    ~H"""
+    <button :if={is_nil(@room)} class="wl-button wl-button-primary" phx-click="start_room">Start room</button>
+    <form
+      :if={@room}
+      id="register-td"
+      phx-submit="register_td"
+      phx-hook="WotexThingRegistration"
+      class="wl-stack"
+      phx-mounted={JS.focus(to: "#thing-description")}
+    >
+      <.field
+        id="thing-description"
+        name="thing_description"
+        label="Thing Description JSON"
+        type="textarea"
+        maxlength="16384"
+        rows="8"
+        help="Inert Directory entry"
+        error={registration_error(@registration)}
+      />
+      <button
+        class="wl-button wl-button-secondary"
+        type="submit"
+        phx-disable-with="Registering…"
+      >Register TD</button>
+      <div role="status" aria-atomic="true">
+        <h3 :if={@registration == :registered} id="registration-result" tabindex="-1">
+          Registered in this room's Directory. No transport is enabled.
+        </h3>
+      </div>
+    </form>
+    """
+  end
+
+  attr(:property, :map, required: true)
+  attr(:thing_key, :string, required: true)
+  attr(:stats, :map, required: true)
+  attr(:watching, :boolean, required: true)
+
+  defp property_row(assigns) do
+    assigns =
+      assign(assigns,
+        reading: assigns.property.reading,
+        error: assigns.property.error,
+        error_id: "wl-property-error-#{assigns.thing_key}-#{assigns.property.name}"
+      )
+
+    ~H"""
+    <section class="wl-thing-property" aria-label={@property.name}>
+      <header>
+        <h3>{@property.name}</h3><span class="wl-muted">{if @reading,
+          do: ThingReadings.status(@reading),
+          else: "Not read"}</span>
+      </header>
+      <div class="wl-inspector-reading">
+        <strong>{if @reading, do: inspect(@reading.value), else: "—"}</strong><span>{@property.unit}</span>
+      </div>
+      <.history :if={@stats[:samples] != nil} stats={@stats} />
+      <p :if={@reading} class="wl-muted wl-receipt-time">
+        <time datetime={@reading.read_at} title={@reading.read_at}>{ThingReadings.time(@reading)}</time>
+      </p>
+      <div class="wl-actions">
+        <form
+          :if={@property.readable}
+          id={"read-#{@thing_key}-#{@property.name}"}
+          phx-submit="read"
+          phx-hook="WotexPropertyRead"
+        >
+          <input type="hidden" name="thing" value={@thing_key} /><input
+            type="hidden"
+            name="property"
+            value={@property.name}
+          />
+          <button
+            class="wl-button wl-button-secondary"
+            type="submit"
+            phx-disable-with="Reading…"
+            aria-describedby={if @error, do: @error_id}
+          >Read {@property.name}</button>
+          <.form_notice id={"read-status-#{@thing_key}-#{@property.name}"} />
+        </form>
+        <button
+          :if={@property.observable}
+          class="wl-button wl-button-secondary"
+          type="button"
+          phx-click={if @watching, do: "pause_observation", else: "observe"}
+          phx-value-thing={@thing_key}
+          phx-value-property={@property.name}
+          aria-describedby={if @error, do: @error_id}
+        >
+          {if @watching,
+            do: if(@stats[:samples], do: "Stop", else: "Pause"),
+            else: "Observe"}
+        </button>
+      </div>
+      <%!-- A manual read already has a post-submit status. A second,
+      assertive alert can move a screen reader out of the form. --%>
+      <p
+        :if={@error}
+        id={@error_id}
+        class="wl-error wl-help wl-property-error"
+        role={if @error.operation != "read" or not @property.readable, do: "alert"}
+      >
+        {property_error_text(@error)}
+      </p>
+    </section>
+    """
+  end
+
+  attr(:selected, :map, required: true)
+  attr(:selection, :string, required: true)
+  attr(:panel, :atom, required: true)
+  attr(:properties, :list, required: true)
+
+  defp details(assigns) do
+    assigns =
+      assign(assigns,
+        receipts: for(p <- assigns.properties, p.reading, do: {p.name, p.reading}),
+        failures: for(p <- assigns.properties, p.error, do: {p.name, p.error})
+      )
+
+    ~H"""
+    <details
+      id={"wl-thing-#{@selection}-#{@panel}-statistics"}
+      class="wl-disclosure"
+      open={@panel == :statistics}
+      phx-mounted={JS.ignore_attributes("open")}
+    >
+      <summary>Statistics</summary>
+      <dl class="wl-thing-stats">
+        <dt>Requests</dt><dd>{@selected.stats.handler_calls}</dd>
+        <dt>Rejected</dt><dd>{@selected.stats.rejected}</dd>
+        <dt>Observers</dt><dd>{@selected.stats.subscriptions}</dd>
+      </dl>
+    </details>
+    <details
+      id={"wl-thing-#{@selection}-#{@panel}-sources"}
+      class="wl-disclosure"
+      open={@panel == :sources}
+      phx-mounted={JS.ignore_attributes("open")}
+    >
+      <summary>Sources</summary>
+      <dl>
+        <dt>Thing ID</dt><dd>{@selected.id}</dd><dt>Transport</dt><dd>{@selected.transport}</dd>
+      </dl>
+      <dl :for={{property, reading} <- @receipts}>
+        <dt>{property} receipt</dt><dd>
+          <time datetime={reading.read_at}>{reading.read_at}</time>
+        </dd>
+      </dl>
+      <dl :if={@failures != []} class="wl-property-errors">
+        <%= for {property, error} <- @failures do %>
+          <dt>{property} error</dt><dd><code>{error.code}</code></dd>
+        <% end %>
+      </dl>
+      <pre class="wl-thing-source"><code>{Jason.encode!(@selected.document, pretty: true)}</code></pre>
+    </details>
     """
   end
 
@@ -240,12 +286,14 @@ defmodule WotexLabWorkbenchWeb.Components.ThingsView do
     samples = assigns.stats.samples
     {low, high} = Enum.min_max(Enum.map(samples, & &1.value))
 
+    segments = max(1, length(samples) - 1)
+    range = max(1, high - low)
+
     points =
       samples
       |> Enum.reverse()
       |> Enum.with_index(fn point, i ->
-        {point, 4 + 232 * i / max(1, length(samples) - 1),
-         44 - (point.value - low) * 40 / max(1, high - low)}
+        {point, 4 + 232 * i / segments, 44 - (point.value - low) * 40 / range}
       end)
 
     assigns = assign(assigns, points: points, latest: hd(samples))
@@ -285,20 +333,6 @@ defmodule WotexLabWorkbenchWeb.Components.ThingsView do
       </figcaption>
     </figure>
     """
-  end
-
-  defp property_receipts(thing, readings) do
-    for property <- ThingProperties.rows(thing),
-        reading <- [ThingReadings.get(readings, thing.key, property.name)],
-        not is_nil(reading),
-        do: {property.name, reading}
-  end
-
-  defp property_failures(thing, errors) do
-    for property <- ThingProperties.rows(thing),
-        error <- [Map.get(errors, {thing.key, property.name})],
-        not is_nil(error),
-        do: {property.name, error}
   end
 
   @doc "Describes a failed Property operation in a few words."

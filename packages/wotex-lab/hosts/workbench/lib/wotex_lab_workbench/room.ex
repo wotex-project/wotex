@@ -570,9 +570,9 @@ defmodule WotexLabWorkbench.Room do
       with {:ok, thing} <-
              Map.fetch(state.things, key) |> known(:unknown_thing, "Thing is not in this room"),
            true <-
-             Enum.any?(
-               ThingProperties.rows(%{document: thing.document, consumable: true}),
-               &(&1.name == name and &1.observable)
+             match?(
+               %{observable: true},
+               ThingProperties.find(%{document: thing.document, consumable: true}, name)
              ) ||
                {:error,
                 Error.new(:not_observable, :things, "Property does not support observation")},

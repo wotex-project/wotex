@@ -44,7 +44,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive.ThingOperations do
     with {:ok, scope} <- Scope.verify(socket),
          true <- is_pid(scope.room) and Process.alive?(scope.room),
          %{} = thing <- Enum.find(socket.assigns.things, &(&1.key == key)),
-         %{} = property <- Enum.find(ThingProperties.rows(thing), &(&1.name == name)),
+         %{} = property <- ThingProperties.find(thing, name),
          true <-
            (operation == "read" and property.readable) or
              (operation in ~w(observe pause) and property.observable),
@@ -89,7 +89,7 @@ defmodule WotexLabWorkbenchWeb.WorkbenchLive.ThingOperations do
     with {:ok, scope} <- Scope.verify(socket),
          true <- is_pid(scope.room) and scope.room == socket.assigns.board_room,
          %{} = thing <- Enum.find(socket.assigns.things, &(&1.key == key)),
-         %{} = property <- Enum.find(ThingProperties.rows(thing), &(&1.name == name)) do
+         %{} = property <- ThingProperties.find(thing, name) do
       failure = %{operation: operation, code: code}
 
       socket =
