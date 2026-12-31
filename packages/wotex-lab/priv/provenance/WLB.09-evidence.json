@@ -49,7 +49,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 52,
+  "attempt": 53,
   "budgets": {
     "deadline_ms": 120000,
     "max_depth": 1000,
@@ -103,7 +103,7 @@
     }
   ],
   "durations": {
-    "run_ms": 28000
+    "run_ms": 28100
   },
   "fixtures": {
     "model:thermal-control-v1": "sha256:04d49d3e2f8c80e4b1e1199bbc41a22f410c76bbb7606a378a5b0be3ae005b13"
@@ -115,8 +115,8 @@
     "cookbook:formal-control",
     "exclusions:two-broker-cookbook-cases",
     "source:packages/wotex-lab",
-    "workspace:sha256:373896e46963c104b5671361535c9fda959024a233991604885eccb80c8b048c",
-    "verification:2026-12-30-integration-lane;seed=1;manifest-integrity-checked-separately"
+    "workspace:sha256:23ac01ad2ea021d3ba05a36c88d6716804217959a8bb7ab1f2eb1dacc1f0da2f",
+    "verification:2026-12-31-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
   "lock_digest": "sha256:af6d5cd1035311d5b7c8cfdbb008973964a15819a159bae9dcdbb844891de4a3",
   "outcomes": {
@@ -127,11 +127,11 @@
     "safe_properties": 5,
     "test_count": 50
   },
-  "revision": "79a4fba7407cfa3142d328201a727f95618a5402",
+  "revision": "3e0e2e7ad022d918514a799bc5740c0aaaad355b",
   "scenario_id": "WLB.09-formal-control-verification",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:db4b6614af5d800d6bd19266e6139057d8c121a15667910c547934e369a30f0c",
+  "source_tree_digest": "sha256:1334dcada4b90cc35987f97cd1ef1e8ef4bc26a0dca21083dc751e1d1d256675",
   "toolchain": {
     "backend": "Maude-3.5.1-port",
     "elixir": "1.20.2",

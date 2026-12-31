@@ -33,7 +33,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 35,
+  "attempt": 36,
   "budgets": {
     "deadline_ms": 60000,
     "max_samples": 4096,
@@ -81,7 +81,7 @@
     }
   ],
   "durations": {
-    "run_ms": 27700
+    "run_ms": 27300
   },
   "fixtures": {
     "expected-output.json": "sha256:ae6f8b18388457d6f8b279ad8dfc0ee49dc7a9a142fe5ca235b5cca6886d56aa",
@@ -93,8 +93,8 @@
     "backend:Nx.BinaryBackend-and-EXLA-CPU",
     "exclusions:three-real-broker-cases-owned-by-WLB.04",
     "source:packages/wotex-lab",
-    "workspace:sha256:373896e46963c104b5671361535c9fda959024a233991604885eccb80c8b048c",
-    "verification:2026-12-30-integration-lane;seed=1;manifest-integrity-checked-separately"
+    "workspace:sha256:23ac01ad2ea021d3ba05a36c88d6716804217959a8bb7ab1f2eb1dacc1f0da2f",
+    "verification:2026-12-31-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
   "lock_digest": "sha256:af6d5cd1035311d5b7c8cfdbb008973964a15819a159bae9dcdbb844891de4a3",
   "outcomes": {
@@ -102,11 +102,11 @@
     "required_lanes": 6,
     "test_count": 52
   },
-  "revision": "79a4fba7407cfa3142d328201a727f95618a5402",
+  "revision": "3e0e2e7ad022d918514a799bc5740c0aaaad355b",
   "scenario_id": "WLB.03-nx-experiments",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:88ebec54b9bc388d261266d46d4738b900758b5407d48bfc61ec9f842490cdd0",
+  "source_tree_digest": "sha256:a4f2aaeb67cd1c3ebcf17cd414dc90f9f8c4f91cd043d5070ac8da63ba6abf06",
   "toolchain": {
     "backend": "Nx.BinaryBackend-Evaluator-and-EXLA-CPU",
     "elixir": "1.20.2",

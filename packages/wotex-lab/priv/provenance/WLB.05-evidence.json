@@ -41,7 +41,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 20,
+  "attempt": 21,
   "budgets": {
     "capacity": 64,
     "deadline_ms": 60000,
@@ -130,7 +130,7 @@
     }
   ],
   "durations": {
-    "run_ms": 29000
+    "run_ms": 30300
   },
   "fixtures": {
     "loopback/thing-description.json": "sha256:59da3c2a80403a794cbc38bb8a4a91d0d671df481fa2dd441004b4f3c99d90ec"
@@ -140,8 +140,8 @@
     "broker-image:eclipse-mosquitto:2",
     "fault-schedule:1.0.0",
     "source:packages/wotex-lab",
-    "workspace:sha256:373896e46963c104b5671361535c9fda959024a233991604885eccb80c8b048c",
-    "verification:2026-12-30-integration-lane;seed=1;manifest-integrity-checked-separately"
+    "workspace:sha256:23ac01ad2ea021d3ba05a36c88d6716804217959a8bb7ab1f2eb1dacc1f0da2f",
+    "verification:2026-12-31-integration-lane;seed=1;manifest-integrity-checked-separately"
   ],
   "lock_digest": "sha256:af6d5cd1035311d5b7c8cfdbb008973964a15819a159bae9dcdbb844891de4a3",
   "outcomes": {
@@ -149,11 +149,11 @@
     "excluded_count": 0,
     "test_count": 63
   },
-  "revision": "79a4fba7407cfa3142d328201a727f95618a5402",
+  "revision": "3e0e2e7ad022d918514a799bc5740c0aaaad355b",
   "scenario_id": "WLB.05-directory-continuum-and-smart-room",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:a1fb8c316664ff55b0c7630c3831aeb4baddb26efcdc450cb58b4c759115530c",
+  "source_tree_digest": "sha256:f77dfd5690a6ea29c77aab61cef1d58be961b6294df3564b9a5375f8557e3597",
   "toolchain": {
     "backend": "Nx.BinaryBackend-and-BEAM-network",
     "elixir": "1.20.2",
