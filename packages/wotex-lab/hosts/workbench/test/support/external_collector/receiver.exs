@@ -63,8 +63,18 @@ defmodule WotexLabWorkbench.Test.CollectorReceiver do
     with ["snappy"] <- get_req_header(conn, "content-encoding"),
          ["application/x-protobuf"] <- get_req_header(conn, "content-type"),
          ["0.1.0"] <- get_req_header(conn, "x-prometheus-remote-write-version"),
-         {:ok, body, conn} <- read_body(conn, length: @max_bytes, read_timeout: 2_000),
-         {:ok, raw} <- Snappy.decompress(body, max_bytes: @max_bytes),
+         {:ok, body, conn} <- read_body(conn, length: @max_bytes, read_timeout: 2_000) do
+      store_batch(conn, owner, names, body)
+    else
+      {:more, _, partial} -> send_resp(partial, 400, "")
+      _ -> send_resp(conn, 400, "")
+    end
+  end
+
+  # Even a rejected batch must return the connection from read_body/2.
+  # Otherwise the adapter can try to drain the same bytes again on keep-alive.
+  defp store_batch(conn, owner, names, body) do
+    with {:ok, raw} <- Snappy.decompress(body, max_bytes: @max_bytes),
          {:ok, batch} <- decode(raw, names) do
       status =
         Agent.get_and_update(owner, fn rows ->

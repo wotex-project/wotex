@@ -44,6 +44,27 @@ defmodule WotexLabWorkbench.ExternalCollectorTest do
     assert actual == Map.new([{"profile", "thermal"} | labels])
   end
 
+  test "a rejected write leaves only the unread suffix on the connection" do
+    auth = "Basic " <> Base.encode64("writer:test-writer")
+    opts = CollectorReceiver.init({self(), :crypto.hash(:sha256, auth), []})
+    assert {:ok, invalid} = Snappy.compress(<<10, 1>>)
+    large = :binary.copy(<<0>>, 1_048_576) <> "tail"
+
+    for {body, unread} <- [{<<1>>, ""}, {invalid, ""}, {large, "tail"}] do
+      conn =
+        Plug.Test.conn(:post, "/v1/prometheus/write", body)
+        |> Plug.Conn.put_req_header("authorization", auth)
+        |> Plug.Conn.put_req_header("content-encoding", "snappy")
+        |> Plug.Conn.put_req_header("content-type", "application/x-protobuf")
+        |> Plug.Conn.put_req_header("x-prometheus-remote-write-version", "0.1.0")
+        |> CollectorReceiver.call(opts)
+
+      assert conn.status == 400
+      assert {:ok, rest, _} = Plug.Conn.read_body(conn)
+      assert rest == unread
+    end
+  end
+
   @tag external_collector: true, timeout: 180_000
   test "a standalone agent delivers catalogue samples and recovers after denied scrapes" do
     credentials = Collector.credentials()
