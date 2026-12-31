@@ -69,7 +69,7 @@
       "status": "not_run"
     }
   ],
-  "attempt": 57,
+  "attempt": 58,
   "budgets": {
     "cpu_seconds": 8,
     "deadline_ms": 30000,
@@ -169,11 +169,11 @@
     }
   ],
   "durations": {
-    "container_concurrent_ms": 564,
-    "container_corpora_td_ms": 4638,
-    "container_corpora_tm_ms": 1968,
-    "container_isolation_ms": 225,
-    "run_ms": 19600
+    "container_concurrent_ms": 787,
+    "container_corpora_td_ms": 5797,
+    "container_corpora_tm_ms": 2504,
+    "container_isolation_ms": 350,
+    "run_ms": 31600
   },
   "fixtures": {
     "corpus:thing-description-1.1": "sha256:b1f9c259c24c7edf9faf8979204bf3105efcdf49e9b3dc69330c9475c4903154",
@@ -186,7 +186,7 @@
     "containment:darwin-sandbox-exec+linux-bubblewrap+profile-2.0.2+contained-exec-2.0.0",
     "kernel-containment:oci-linux-namespaces-cgroup-v2+profile-1.1.0",
     "kernel-client:private-local-unix-context",
-    "linux-lane:image=sha256:af739b306be5d969e0e2c2d8b77305f09a4290d9fa379963a5746c8df71a20b5;log=sha256:87a6adc3daffcba9a4d849f297772947ac8de0aab72bdb627b7ebee02813d3a0",
+    "linux-lane:image=sha256:577cd138d0c775c3e7cf8536130956a8cccabd5605a470bd9bb89c992c04ee88;log=sha256:3a05640159e5de0e9257e15520996cf1bd381fa241ed03c53320df33d13998ff",
     "linux-lane-security:seccomp-unconfined+systempaths-unconfined+calling-user",
     "cargo-lock:sha256:c86f994b6a0399af6bfc161a21e31dd4a65337a528df538cc0e55c59e5c2784f",
     "fault-schedule:1.0.0",
@@ -207,11 +207,11 @@
     "thing_description_vectors": 16,
     "thing_model_vectors": 8
   },
-  "revision": "3e0e2e7ad022d918514a799bc5740c0aaaad355b",
+  "revision": "5c320b109e890059077b85133c28dc0c864b4de3",
   "scenario_id": "WLB.06-evidence-conformance-and-observability",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:1dbf80cff32bea489eb200f654fa6c6d07801ddce558010e68b6f3b0acfe77ef",
+  "source_tree_digest": "sha256:72fd4a60346f8d228d3d9b3decc15951786d30485f074df88f8a4cdfc8905f11",
   "toolchain": {
     "backend": "Nx.BinaryBackend-and-Darwin-sandbox-exec",
     "elixir": "1.20.2",
