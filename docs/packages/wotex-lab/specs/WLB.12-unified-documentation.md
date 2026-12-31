@@ -1,7 +1,13 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.15.0. Contract: accepted. Implementation status:
-partial. Evidence status: partial. Adoption status: reference_available.
+Specification version: 0.15.1. Contract: accepted. Implementation status:
+implemented. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.15.1 implements the shared outline in
+`WotexLabWorkbench.Documentation.ApiMembers`. The module and member
+vectors compare parsed prose and the generated pages at both mounts.
+[Publication checks](../plans/unified-documentation.md#api-heading-order-for-wlb-d03-and-wlb-d07)
+apply separately to each input revision.
 
 Version 0.15.0 specifies [warning labels in API pages](#warning-labels-in-api-pages).
 Apply the heading rule before generating page anchors, search entries

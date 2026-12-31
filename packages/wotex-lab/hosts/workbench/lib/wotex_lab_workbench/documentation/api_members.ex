@@ -13,6 +13,7 @@ defmodule WotexLabWorkbench.Documentation.ApiMembers do
   @max_members 2_048
   @max_member_bytes 262_144
   @max_module_bytes 4_194_304
+  @admonitions ~w(warning error info tip neutral)
 
   @doc false
   @spec project([map()]) :: {:ok, [map()], map()} | {:error, term()}
@@ -83,7 +84,7 @@ defmodule WotexLabWorkbench.Documentation.ApiMembers do
     with :ok <- validate_members(members),
          {:ok, admitted} <- public_members(members),
          {:ok, pages} <- member_pages(document, admitted) do
-      overview = Map.update!(document, "ast", &(&1 ++ member_index(pages)))
+      overview = Map.update!(document, "ast", &(align_labels(&1) ++ member_index(pages)))
 
       {:ok, [overview | pages],
        %{included: length(pages), excluded: length(members) - length(pages)}}
@@ -199,10 +200,38 @@ defmodule WotexLabWorkbench.Documentation.ApiMembers do
       "document_id" => document["document_id"] <> ":" <> key,
       "kind" => member["kind"],
       "title" => label,
-      "ast" => [back] ++ signatures ++ member_notes(member["metadata"]) ++ ast,
+      "ast" => [back] ++ signatures ++ member_notes(member["metadata"]) ++ align_labels(ast),
       "meta" => metadata
     }
   end
+
+  # ExDoc labels use h3 or h4 even directly under a page title. Align
+  # them before DocShell derives the outline, leaving the section open
+  # for any following labels. Most API pages have no block quotes.
+  defp align_labels(nodes) do
+    if Enum.any?(nodes, &match?(%{"tag" => "blockquote"}, &1)) do
+      {aligned, _} = Enum.map_reduce(nodes, ?1, &outline/2)
+      aligned
+    else
+      nodes
+    end
+  end
+
+  defp outline(%{"tag" => <<"h", rank>>} = node, _) when rank in ?1..?6, do: {node, rank}
+
+  defp outline(
+         %{
+           "tag" => "blockquote",
+           "content" => [%{"tag" => <<"h", rank>>, "attrs" => %{"class" => kind}} = label | rest]
+         } = block,
+         section
+       )
+       when kind in @admonitions and rank in ?3..?4 and rank > section + 1 do
+    title = %{label | "tag" => <<"h", section + 1>>}
+    {%{block | "content" => [title | rest]}, section}
+  end
+
+  defp outline(node, section), do: {node, section}
 
   defp member_notes(metadata) do
     for {key, label} <- [{"deprecated", "Deprecated"}, {"since", "Since"}],

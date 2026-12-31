@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.57.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.57.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -20,6 +20,10 @@ matrix or deployment prerequisite. Hardware qualification is reserved
 for M8.
 
 ## API heading order
+
+Version 1.57.1 maps WLB-V12-16 to `documentation_api_members_test.exs`,
+`documentation_build_test.exs` and the publication journeys. Check
+the projected markup and the hosted heading and search records together.
 
 Version 1.57.0 adds [WLB-S12-14](../specs/WLB.12-unified-documentation.md#warning-labels-in-api-pages)
 to C14. First reproduce the skipped levels in a module, a member page

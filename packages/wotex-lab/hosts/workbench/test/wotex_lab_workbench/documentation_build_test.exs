@@ -83,6 +83,7 @@ defmodule WotexLabWorkbench.Documentation.BuildTest do
         member_html = File.read!(member_file)
         assert member_html =~ "decode(document)"
         assert member_html =~ "Decode one Thing Description."
+        assert member_html =~ ~s(<h2 id="check-the-limit">Check the limit</h2>)
         assert member_html =~ ~s(href="#{base_path}api/wotex/wotex-thing-description/")
         assert member_html =~ ~s(href="#{base_path}runtime/overview/")
 
@@ -116,7 +117,15 @@ defmodule WotexLabWorkbench.Documentation.BuildTest do
         assert hosted.search == built.site.search
         assert built.site.metadata["api_members"]["included"] == 1
         assert built.site.metadata["api_members"]["excluded_not_publicly_documented"] == 1
-        assert Enum.any?(Map.values(hosted.pages), &(&1.route == member_route))
+        page = Map.fetch!(hosted.pages, Map.fetch!(hosted.routes, member_route))
+        assert page.route == member_route
+        assert [%{id: "check-the-limit", level: 2, title: "Check the limit"}] = page.headings
+
+        assert Enum.any?(
+                 hosted.search,
+                 &(&1.page_id == page.id and &1.section == "Check the limit")
+               )
+
         assert built.site.redirects[base_path] == base_path <> "start/"
         assert built.manifest["base_path"] == base_path
         assert {:ok, contract} = WotexLabWorkbench.Documentation.DesignContract.current()
@@ -237,7 +246,13 @@ defmodule WotexLabWorkbench.Documentation.BuildTest do
               "name" => "decode",
               "arity" => 1,
               "signatures" => ["decode(document)"],
-              "doc" => "Decode one Thing Description. See [Runtime](doc:wotex_runtime:overview).",
+              "doc" => """
+              Decode one Thing Description. See [Runtime](doc:wotex_runtime:overview).
+
+              > #### Check the limit {: .warning}
+              >
+              > Use the input byte limit.
+              """,
               "metadata" => %{}
             },
             %{

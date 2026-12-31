@@ -29,6 +29,61 @@ defmodule WotexLabWorkbench.Documentation.ApiMembersTest do
     assert Enum.drop(again.documents, 1) == Enum.drop(projected.documents, 1)
   end
 
+  test "module and member admonitions follow the page title or the surrounding section" do
+    for kind <- ~w(warning error info tip neutral), marks <- ["###", "####"] do
+      note = "> #{marks} Read **this** {: .#{kind}}\n>\n> A [link](#example)."
+      markdown = Enum.join([note, "Between.", note, "## Example", note], "\n\n")
+
+      assert {:ok, [quote, text, quote, section, quote] = ast} =
+               DocShell.Ast.from_markdown(markdown)
+
+      anchored = put_in(ast, [Access.at(0), "content", Access.at(0), "attrs", "id"], "first")
+      original = %{module_document([member("read_property", 2, markdown)]) | "ast" => anchored}
+
+      assert {:ok, [%{documents: [overview, member]}], _} =
+               ApiMembers.project([%{documents: [original]}])
+
+      top = put_in(quote, ["content", Access.at(0), "tag"], "h2")
+      nested = put_in(quote, ["content", Access.at(0), "tag"], "h3")
+      expected = [top, text, top, section, nested]
+
+      assert Enum.take(overview["ast"], 5) ==
+               put_in(expected, [Access.at(0), "content", Access.at(0), "attrs", "id"], "first")
+
+      assert Enum.take(member["ast"], -5) == expected
+    end
+  end
+
+  test "projection preserves ordinary quotes, nested blocks and valid ranks" do
+    markdown = """
+    > #### Quoted heading
+
+    > #### Other class {: .custom}
+
+    > Preamble
+    >
+    > #### Later heading {: .warning}
+
+    > > #### Nested quote {: .warning}
+
+    ## Example
+
+    ### Detail
+
+    > #### Already nested {: .info}
+
+    #### Outside {: .warning}
+    """
+
+    assert {:ok, ast} = DocShell.Ast.from_markdown(markdown)
+    original = %{module_document([]) | "ast" => ast}
+    assert {:ok, guide_ast} = DocShell.Ast.from_markdown("> #### Guide label {: .warning}")
+    guide = %{original | "kind" => "guide", "ast" => guide_ast}
+
+    assert {:ok, [%{documents: [^original, ^guide]}], _} =
+             ApiMembers.project([%{documents: [original, guide]}])
+  end
+
   test "hidden modules and hidden or absent member prose remain excluded" do
     members = [
       member("visible", 0),

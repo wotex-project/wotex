@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.15.0. Its explicit cohort contains all twenty-one registered packages, each
+0.15.1. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -56,7 +56,7 @@ Storybook bytes through the manifests before adopting either artifact.
 | --- | --- | --- | --- |
 | WLB-D01 | implemented | Closed twenty-three-source catalogue, pinned/rolling resolution and explicit membership | Catalogue and workspace-graph regressions reject omissions, unknown sources and malformed identities; WLB-V12-01/V12-02. |
 | WLB-D02 | implemented | Isolated package and documentation-only extraction, immutable checkout and source admission | Actual collection extraction renews each locked source digest; WLB-V12-02/V12-03. Runtime dependency closures are unchanged. |
-| WLB-D03 | partial | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | The earlier 2,977-route cohort covers WLB-V12-04 and WLB-V12-05. Repeat both and check label order with WLB-V12-16. |
+| WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | Check routes and links with WLB-V12-04 and WLB-V12-05. WLB-V12-16 covers module and member labels, the hosted outline and static markup. |
 | WLB-D04 | implemented | Pagefind index, canonical search records, seven facets, scope filters and machine documents | Real-index browser cases cover member search and all facets. Repeated bilingual builds and reordered filter fixtures exercise WLB-V12-04, WLB-V12-07 and WLB-V12-11. |
 | WLB-D05 | implemented | Inert Workbench routes and a shared built-in reader | WLB-V12-15 maps to `documentation_index_test.exs` and `documentation_live_test.exs`. They check exact source identity, bounded reuse, fallback and cleanup. The [revised reader checks](../provenance/revised-reader-2026-12.md) cover the previous version. |
 | WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The [repeated build and archive checks](../provenance/reproduced-publication-2026-12.md) cover three identical release payloads, a fresh extraction and both base paths. See WLB-V12-05/V12-06/V12-09/V12-12. |
