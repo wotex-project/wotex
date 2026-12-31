@@ -608,7 +608,7 @@ GNU toolchain, ABI and production image path. Reject hosted output as
 firmware. A developer image remains development evidence even if it
 passes the checks below.
 
-#### Offline firmware inspection
+### Offline firmware inspection
 
 Inspect a locally built archive only on explicit request. Require a
 known non-host target, a nonempty regular file of at most 256 MiB
@@ -636,7 +636,7 @@ runtime is 64-bit. Verify the following independently.
    or access a block device during inspection. These checks do not
    establish signer trust, deployment or device behavior.
 
-#### Source distribution and startup
+### Source distribution and startup
 
 Use `source/wotex-lab-nerves.tar` for the common source. Accept the old
 `source/wotex-lab-nerves-rpi4.tar` in a distribution v1 inventory for
@@ -666,7 +666,7 @@ reads of 20.0 then 21.0. Refuse mismatched targets, missing or malformed
 observations, timeouts and unconfirmed process exits. Stop the guest and
 remove the temporary disk on all outcomes. Never write to block devices.
 
-#### Running a board runtime in a virtual machine
+### Running a board runtime in a virtual machine
 
 WLB-C10-F is a separate development command. It starts code from one
 trusted local firmware archive on QEMU's [virtual ARM platform](https://www.qemu.org/docs/master/system/arm/virt.html).

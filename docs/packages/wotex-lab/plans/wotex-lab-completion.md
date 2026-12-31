@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.56.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.57.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -18,6 +18,16 @@ Use the [qualification runbook](qualification.md) for recording results.
 The new browser cases run explicitly in Chromium only. They add no CI
 matrix or deployment prerequisite. Hardware qualification is reserved
 for M8.
+
+## API heading order
+
+Version 1.57.0 adds [WLB-S12-14](../specs/WLB.12-unified-documentation.md#warning-labels-in-api-pages)
+to C14. First reproduce the skipped levels in a module, a member page
+and a guide. Correct guide headings at their source. Project ExDoc
+labels before the site builder computes heading anchors. Use WLB-V12-16
+to compare link targets, section order and generated pages at both
+prefixes. Bind the results to the tested inputs. CI continues to use
+Chromium.
 
 ## Native chart scales
 

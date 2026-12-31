@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.14.1. Its explicit cohort contains all twenty-one registered packages, each
+0.15.0. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -56,14 +56,28 @@ Storybook bytes through the manifests before adopting either artifact.
 | --- | --- | --- | --- |
 | WLB-D01 | implemented | Closed twenty-three-source catalogue, pinned/rolling resolution and explicit membership | Catalogue and workspace-graph regressions reject omissions, unknown sources and malformed identities; WLB-V12-01/V12-02. |
 | WLB-D02 | implemented | Isolated package and documentation-only extraction, immutable checkout and source admission | Actual collection extraction renews each locked source digest; WLB-V12-02/V12-03. Runtime dependency closures are unchanged. |
-| WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | The expanded cohort has 2,977 unique routes at both bases. Every served route matches its file. See WLB-V12-04 and WLB-V12-05. |
+| WLB-D03 | partial | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | The earlier 2,977-route cohort covers WLB-V12-04 and WLB-V12-05. Repeat both and check label order with WLB-V12-16. |
 | WLB-D04 | implemented | Pagefind index, canonical search records, seven facets, scope filters and machine documents | Real-index browser cases cover member search and all facets. Repeated bilingual builds and reordered filter fixtures exercise WLB-V12-04, WLB-V12-07 and WLB-V12-11. |
 | WLB-D05 | implemented | Inert Workbench routes and a shared built-in reader | WLB-V12-15 maps to `documentation_index_test.exs` and `documentation_live_test.exs`. They check exact source identity, bounded reuse, fallback and cleanup. The [revised reader checks](../provenance/revised-reader-2026-12.md) cover the previous version. |
 | WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The [repeated build and archive checks](../provenance/reproduced-publication-2026-12.md) cover three identical release payloads, a fresh extraction and both base paths. See WLB-V12-05/V12-06/V12-09/V12-12. |
-| WLB-D07 | implemented | Browser, accessibility, visual, fallback and semantic parity acceptance | The fixture suite covers all three browser engines. The [revised reader checks](../provenance/revised-reader-2026-12.md) compared every route and full page height in both publication profiles. The [earlier publication comparison](../provenance/reader-comparison-2026-12.md) remains specific to its original inputs. Repeat the full comparisons after another reader change. |
+| WLB-D07 | implemented | Browser, accessibility, visual, fallback and semantic parity acceptance | Use Chromium for CI. Other engines remain optional local comparisons. The [revised reader checks](../provenance/revised-reader-2026-12.md) compared every route and full page height in both publication profiles. The [earlier publication comparison](../provenance/reader-comparison-2026-12.md) remains specific to its original inputs. Repeat the full comparisons after another reader change. |
 | WLB-D08 | implemented | Lab-owned static Storybook and collision-free publication composition | Loopback checks cover the combined archive, the Storybook index and shared design identities at both base paths. See WLB-V12-13/V12-14. |
 | WLB-D09 | implemented | Pinned release build, rolling resolver, preflight and fail-closed Pages workflow | Disposable repositories exercise the workflow script, both base paths, profile selection, branch agreement and a missed guide change. The workflow checks the assembled artifact before upload. The maintainer controls deployment. See WLB-V12-10/V12-11/V12-14. |
 | WLB-D10 | implemented | Fresh archive consumers, inspection and provenance handoff | Freshly extracted static archives and a pinned Workbench release passed local checks. The [revised reader checks](../provenance/revised-reader-2026-12.md) repeated them after the navigation changes. Hosted adoption remains separate. |
+
+## API heading order for WLB-D03 and WLB-D07
+
+1. Reproduce the [skipped heading levels](../specs/WLB.12-unified-documentation.md#warning-labels-in-api-pages)
+   in `documentation_api_members_test.exs`. Include quotes after a section,
+   adjacent labels, already valid levels and markup that must stay intact.
+2. Keep the conversion in the common document projection. Compare the
+   input collections, emitted page ids, anchors and all unrelated article
+   nodes with the preceding implementation. Measure projection cost on
+   the same 23 inputs.
+3. Build from the pinned and rolling inputs. Run the existing publication
+   tests at 320 and 1280 CSS pixels on `/docs/` and `/wotex/docs/`. Verify
+   the hosted view at its supported root mount. Keep search, navigation,
+   accessibility, archive extraction and prior failure checks separate.
 
 ## Reader work for WLB-D05 and WLB-D06
 

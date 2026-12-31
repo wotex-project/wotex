@@ -1,7 +1,11 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.14.1. Contract: accepted. Implementation status:
-implemented. Evidence status: partial. Adoption status: reference_available.
+Specification version: 0.15.0. Contract: accepted. Implementation status:
+partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.15.0 specifies [warning labels in API pages](#warning-labels-in-api-pages).
+Apply the heading rule before generating page anchors, search entries
+and the two reader views. The source packages retain their ExDoc syntax.
 
 Version 0.14.1 implements the shared reader in the Workbench host.
 `Documentation.Reader` selects the presentation fields for both
@@ -728,6 +732,29 @@ state, and empty/error/404 pages that preserve navigation and search. It does
 not reproduce another project's brand or require an external font, icon, CSS,
 script, analytics, or search service.
 
+### Warning labels in API pages
+
+[ExDoc admonitions](https://ex-doc.hexdocs.pm/#admonition-blocks)
+use level-three or level-four headings at the start of a block quote.
+The shared reader places a module or member title at level one.
+Readers navigating by heading need a label to follow the surrounding
+section without skipping a level.
+
+When projecting module and public member prose, recognize a top-level
+block quote whose first child is an `h3` or `h4` with the class `warning`,
+`error`, `info`, `tip` or `neutral`. If the label skips a level, set it
+one level below the preceding top-level section heading. Begin at the
+page title and keep consecutive quotes in the same section. Leave
+other headings, deeper content and ordinary quotations as written.
+
+Preserve the title text, inline markup, attributes, heading order,
+anchor targets, links, member signatures and input collection digests.
+Derive the shared outline from the adjusted heading before the table
+of contents, search and either renderer consume it. Affected generated
+pages can have new content digests. Correct skipped headings in authored
+guides at their source. Keep the heading-order check active on every
+published route.
+
 ### Reading the built-in site
 
 The Workbench may keep one immutable index of its local Pagefind site.
@@ -921,6 +948,7 @@ content or documentation dependencies.
 | WLB-S12-11 | Apply one Lab-owned design-system contract to Workbench, LiveView docs, static docs and Storybook, with Svelte islands confined to explicit progressive-enhancement boundaries. |
 | WLB-S12-12 | Build the production Svelte component catalogue as a separately manifested static Storybook while keeping live-only examples in an optional isolated Phoenix host. |
 | WLB-S12-13 | Share only a complete, byte-matched built-in index. Preserve direct reads and keep unrelated content out of LiveView state. |
+| WLB-S12-14 | Project API admonition labels under their surrounding section before deriving the shared outline, anchors and search entries. |
 
 ## Executable vectors
 
@@ -941,11 +969,12 @@ content or documentation dependencies.
 | WLB-V12-13 | Workbench, LiveView docs, static docs and Storybook report the same Lab token, CSS, component-registry and fixture digests; Phoenix Assets contains no product component catalogue. |
 | WLB-V12-14 | The combined static artifact serves docs and `/design-system/` from a local HTTP server below root and repository subpaths, contains no route/asset collision or live socket URL, and retains the prior complete staged output when either build fails. |
 | WLB-V12-15 | Compare cold, shared and static reader output. Change bytes without changing size, remove or damage the file, use a symlink, stop the owner during reads and replace the configured site. Check fallback, cleanup, redirects, absent routes, both search modes and per-socket state. |
+| WLB-V12-16 | Check each label class and both accepted ranks under the page title and a section. Preserve adjacent labels, valid headings, nested content, links and ordinary quotations. Compare hosted and static outlines and run Chromium accessibility checks at both widths and both mounts. |
 
 ## Evidence boundary
 
 WLB.12 is complete only after DSH.01 and PHA.01 artifact versions are
-pinned and WLB-S12-01 through WLB-S12-12 have executable source or
+pinned and WLB-S12-01 through WLB-S12-14 have executable source or
 candidate-artifact evidence. A local workspace build is source evidence. A Pages
 workflow file is deployment-source evidence. A successful default-branch
 deployment with a recorded artifact and URL is hosted adoption evidence under
