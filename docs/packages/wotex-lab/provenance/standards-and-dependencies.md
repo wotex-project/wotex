@@ -453,6 +453,47 @@ restart and 21.0 after reconnect. No Thing remained after cleanup.
 Signer trust and all physical boot assertions remain untested.
 A guest run cannot qualify USB, GPIO, power behavior or radios.
 
+### Board runtimes on the isolated virtual kernel
+
+On 2026-12-31, `packages/wotex-lab/hosts/nerves` at
+`63042e61ccd9e65a422d83c9e961770d188f296e` produced four new
+unsigned development images with the same locked systems. The inspection
+and runtime commands in `packages/wotex-lab/bin` at
+`5c320b109e890059077b85133c28dc0c864b4de3` checked these
+images. The six smoke inputs and the thermal fixture were unchanged.
+
+| Target | QEMU CPU | Firmware SHA-256 | BEAM executable SHA-256 |
+| --- | --- | --- | --- |
+| `rpi5` | Cortex-A76 | `84ca63812964f873d4f56cb77a52a0bcc25b038883b3db1d80488506c0a40f0b` | `8bf020b7ea24fe56a90a96e0371280ea722ff10d3a397795c8d3fe92bb9b2b3a` |
+| `rpi3` | Cortex-A53 | `7356994651b0d2968ebc0476de039009711a82b7cc0d7b6c61b98a7faa5b5b6b` | `a020c546a1c645a8eb33e61b5a85116d33a68afb16c1eadf44aff73b22de2696` |
+| `rpi4` | Cortex-A72 | `b6919ef7892a99c3f37ba0167789b32650737c2ef1e4fd405ff71021e94a5f75` | `e3fe9e461e904bca5bd9278eedc9ff543210b444756237bea019bdd7a342b421` |
+
+`check_nerves_runtime.exs` ran each extracted SquashFS root read-only
+on [QEMU's virtual ARM machine](https://www.qemu.org/docs/master/system/arm/virt.html)
+with QEMU 11.2.0, one CPU, 384 MiB of RAM, a 32 MiB temporary data
+mount and no network device. The
+[0.4.2 portable system](https://github.com/nerves-project/nerves_system_qemu_aarch64/releases/tag/v0.4.2)
+archive `nerves_system_qemu_aarch64-portable-0.4.2-31CF801.tar.gz`
+had SHA-256 `f10b101fd49cc616060b2a8574b214ebf42c96fb4c4c2913f6c6aebe9a448491`.
+Its Linux `Image` had SHA-256
+`33f2d8aa71b67cec15c8445d8144fd92564caf62bfea679a66fa61ca04a45d1c`.
+The [kernel configuration](https://github.com/nerves-project/nerves_system_qemu_aarch64/blob/v0.4.2/linux/linux-6.18.defconfig)
+enables 32-bit execution for the Pi 3 user space.
+
+Each running executable matched the one extracted offline. The word
+size was four bytes for `rpi3` and eight for the other two systems.
+The separate `check_nerves_guest.exs` run used `qemu_aarch64` firmware
+`a7850145885e30dda47c3ffc7df246ad203f1f47a2a3d1a274095e38433c010c`
+(SHA-256) and the loader above. Each run produced two matching reports,
+with a proposal of 22.0, loopback Property values of 20.0 and 21.0
+across reconnect and zero remaining Things. Both the minimum and current
+host toolchains verified the Pi 5 and Pi 3 reports.
+
+The board data partition was absent. The virtual kernel used volatile
+storage. These checks cover the board user space with that kernel.
+They leave signature trust, boot firmware, board kernels, peripheral
+behavior and actual boot unverified.
+
 ### Historical Nerves Raspberry Pi 4 source cohort
 
 Observation date: 2026-09-08. `hosts/nerves/` pins Nerves 1.15.0,

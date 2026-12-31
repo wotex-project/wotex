@@ -54,6 +54,10 @@ The commands inspect the development bundle without writing it to media.
   mix local.hex 2.8.0 --force
   mix local.rebar --force
   mix archive.install hex nerves_bootstrap 1.15.0 --force
+  if [ "$(uname -s)" = Darwin ]; then
+    mix deps.get --check-locked
+    mix deps.compile file_system
+  fi
   export MIX_TARGET="$target"
   mix deps.get --check-locked
   mix firmware
@@ -62,6 +66,11 @@ The commands inspect the development bundle without writing it to media.
   fwup --metadata -i "$image"
 )
 ```
+
+On macOS, the development dependencies include a file watcher for
+the build machine. Compile it under `MIX_TARGET=host` before loading
+the ARM toolchain. Otherwise the watcher tries to build with ARM Linux
+flags. It has no role in the firmware.
 
 Keep the printed directory if you intend to reuse the private build
 tools. Otherwise remove that directory after the build. The firmware
