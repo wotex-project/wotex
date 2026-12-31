@@ -97,6 +97,51 @@ alone cannot distinguish every ARM target. A successful inspection
 leaves signing trust and hardware untested. Run it only on an archive
 you built locally.
 
+## Exercise a Pi build without a board
+
+This optional check starts the application and Erlang runtime from one
+board image. It uses a different kernel on QEMU's
+[virtual ARM platform](https://www.qemu.org/docs/master/system/arm/virt.html).
+It does not emulate the board's peripherals. A successful result leaves
+the physical boot assertion unrun.
+
+1. Select the `rpi5` image you built above, or set `target=rpi3` to use
+   the Pi 3 build. An existing `rpi4` build also works. Only one image
+   is needed. Use trusted code. Set `expected` to the 64 lowercase
+   hexadecimal digits of the firmware SHA-256 from the build record,
+   without the `sha256:` prefix. A checksum alone cannot establish trust.
+2. Install the offline inspection tools and `qemu-system-aarch64` with
+   TCG, the `virt` machine and the selected CPU. The Pi 5 build uses
+   `cortex-a76`. The Pi 3 build uses `cortex-a53` with 32-bit userspace.
+   The older compatibility build uses `cortex-a72`.
+3. Use the `Image` file from the
+   [0.4.2 virtual system](https://github.com/nerves-project/nerves_system_qemu_aarch64/releases/tag/v0.4.2).
+   The [isolated guest](#run-an-isolated-guest) uses the same system.
+   If you already have this kernel, you can skip building the guest
+   firmware. Run the command from the repository root with an unused
+   absolute workspace path.
+
+```sh
+target=rpi5
+host="$PWD/packages/wotex-lab/hosts/nerves"
+artifacts="${NERVES_ARTIFACTS_DIR:-$HOME/.nerves/artifacts}"
+mix pkg wotex-lab run --no-start bin/check_nerves_runtime.exs \
+  --target "$target" \
+  --firmware "$host/_build/${target}_dev/nerves/images/wotex_lab_nerves.fw" \
+  --sha256 "${expected:?Set the digest from the trusted build record}" \
+  --kernel "$artifacts/nerves_system_qemu_aarch64-portable-0.4.2/images/Image" \
+  --workspace "$PWD/.board-runtime"
+```
+
+The command checks a private copy, starts the inspected root filesystem
+read-only and uses a temporary filesystem for data. There is no network
+or SD card. The running executable must match the one inspected. Check
+`execution` for `qemu-virt` and compare the target and digests with
+your build record. Both runs must report a 22.0 proposal, 20.0 before
+restart, 21.0 afterwards and no remaining Things. A proposal performs
+no Action. A timeout, mismatch or unconfirmed exit fails the check.
+The workspace is removed on exit.
+
 ## Run an isolated guest
 
 Repeat the assembly with `target=qemu_aarch64`. Install

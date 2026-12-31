@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.54.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.54.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -84,6 +84,12 @@ after installing the Workbench. A successful checkout test does not
 replace an extracted test.
 
 ## Reference firmware and guest
+
+Version 1.54.1 maps WLB-C10-F to `test/wotex/lab/nerves_board_test.exs`,
+the guest, firmware and reference input suites and the
+[optional command](qualification.md#run-a-board-runtime-on-a-virtual-platform).
+The runtime helper belongs to the extracted test harness. No virtual
+machine or firmware is required to run those ExUnit tests.
 
 Version 1.54.0 adds [WLB-C10-F](../specs/WLB.08-distribution-and-compatibility.md#running-a-board-runtime-in-a-virtual-machine)
 before M8. Bind the input digests first. Reuse the inspection and

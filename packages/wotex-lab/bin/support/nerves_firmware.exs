@@ -15,6 +15,21 @@ defmodule Wotex.Lab.Check.NervesFirmware do
   @doc "Inspects one locally built image without running it or applying it to media."
   @spec run!(String.t(), Path.t(), Path.t()) :: map()
   def run!(target, firmware, workspace) do
+    inspect_image!(target, firmware, workspace, nil, &Function.identity/1)
+  end
+
+  @doc "Pins a private firmware copy before inspection and keeps its root available to the guest."
+  @spec with_root!(String.t(), Path.t(), Path.t(), String.t(), (map() -> map())) :: map()
+  def with_root!(target, firmware, workspace, expected, fun) do
+    if not (is_binary(expected) and byte_size(expected) == 64 and
+              Regex.match?(~r/\A[0-9a-f]{64}\z/, expected)) do
+      raise "expected a lowercase firmware SHA-256"
+    end
+
+    inspect_image!(target, firmware, workspace, "sha256:" <> expected, fun)
+  end
+
+  defp inspect_image!(target, firmware, workspace, expected, fun) do
     Map.has_key?(@targets, target) || raise "unknown firmware target"
     Path.type(workspace) == :absolute || raise "expected an absolute firmware workspace"
     check_image!(firmware)
@@ -25,7 +40,9 @@ defmodule Wotex.Lab.Check.NervesFirmware do
       image = Path.join(workspace, "lab.fw")
       File.cp!(firmware, image)
       check_image!(image)
-      inspect_copy!(target, workspace)
+      digest = Digest.file!(image)
+      (is_nil(expected) or digest == expected) || raise "wrong firmware digest"
+      fun.(inspect_copy!(target, workspace, digest))
     after
       File.rm_rf!(workspace)
     end
@@ -41,7 +58,7 @@ defmodule Wotex.Lab.Check.NervesFirmware do
     end
   end
 
-  defp inspect_copy!(target, workspace) do
+  defp inspect_copy!(target, workspace, digest) do
     GuestConsole.command!(workspace, "fwup", ~w(--verify -i lab.fw))
     metadata = GuestConsole.command!(workspace, "fwup", ~w(--metadata -i lab.fw))
     check_metadata!(target, metadata)
@@ -64,7 +81,7 @@ defmodule Wotex.Lab.Check.NervesFirmware do
       system: "nerves_system_#{target}",
       version: version,
       abi: abi,
-      firmware: Digest.file!(Path.join(workspace, "lab.fw")),
+      firmware: digest,
       runtime: Digest.file!(beam),
       integrity: "verified",
       signer_trust: "not-run",

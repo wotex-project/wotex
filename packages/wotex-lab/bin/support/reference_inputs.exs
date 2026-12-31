@@ -18,7 +18,7 @@ defmodule Wotex.Lab.Check.ReferenceInputs do
                bin/check_workbench_archive.exs bin/check_oci_source.exs bin/check_oci_runtime.exs
                bin/support/oci_runtime.exs
                bin/support/archive_repository.exs bin/support/child_environment.exs
-               bin/support/guest_console.exs bin/support/nerves_guest.exs
+               bin/support/guest_console.exs bin/support/nerves_guest.exs bin/support/nerves_board.exs
                bin/support/firmware_runtime.exs bin/support/nerves_firmware.exs
                bin/generate_typescript_client.exs bin/support/typescript_client.exs bin/support/client_archive.exs
                bin/check_control_client.exs bin/support/control_client.mts

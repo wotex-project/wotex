@@ -155,7 +155,8 @@ run directory and its matching `wotex-lab-reference` label manually.
 The [archive checks](specs/WLB.08-distribution-and-compatibility.md)
 apply to the packaged library and the extracted test consumer separately.
 Build the test harness with the guest console, guest supervisor, firmware
-inventory and runtime readers required by the two firmware test files.
+inventory and runtime readers required by `nerves_guest_test.exs`,
+`nerves_firmware_test.exs` and `nerves_board_test.exs`.
 Check that each helper contributes to the reference digest. A missing
 helper must fail before the hardware-free tests can count as executed.
 Do not add those test files or helpers to the published Lab library.

@@ -8,17 +8,11 @@ defmodule Wotex.Lab.Check.NervesGuest do
   @sources ~w(config/config.exs lib/wotex_lab_nerves/application.ex
               lib/wotex_lab_nerves/smoke.ex mix.exs mix.lock rel/vm.args.eex)
   @loader "sha256:bcac25387c9ee094d10c0c2d256144004b769af7df429632ba73dc1196e058f4"
-  @signature [
-    %{"id" => "WLB-C10:qemu-aarch64-boot", "status" => "not_run"},
-    %{"id" => "WLB-C03:thermal-binary", "status" => "pass"},
-    %{"id" => "WLB-C10:loopback-reconnect", "status" => "pass"}
-  ]
   @outcomes %{
     hardware: "not-run",
     proposal: 22.0,
     read_before_restart: 20.0,
-    read_after_restart: 21.0,
-    target: "qemu_aarch64"
+    read_after_restart: 21.0
   }
 
   @spec run!(Path.t(), Path.t(), Path.t()) :: map()
@@ -35,16 +29,13 @@ defmodule Wotex.Lab.Check.NervesGuest do
       image = Path.join(workspace, "lab.fw")
       File.cp!(firmware, image)
       prepare!(workspace)
-      commands = for index <- 1..2, do: command(index)
+      replies = GuestConsole.observe!(workspace, arguments(), smoke_commands())
 
-      [first, second] =
-        workspace
-        |> GuestConsole.observe!(arguments(), commands)
-        |> Enum.with_index(1)
-        |> Enum.map(fn {output, index} -> observation!(output, index) end)
-
-      first == second || raise "guest observations differ"
-      %{firmware: Digest.file!(image), loader: @loader, observations: [first, second]}
+      %{
+        firmware: Digest.file!(image),
+        loader: @loader,
+        observations: observations!(replies, "qemu_aarch64")
+      }
     after
       File.rm_rf!(workspace)
     end
@@ -79,45 +70,86 @@ defmodule Wotex.Lab.Check.NervesGuest do
   end
 
   # Split the prefix so the console's echo cannot be mistaken for a record.
-  defp command(index) do
-    ~s|{:ok, %{evidence: e}} = WotexLabNerves.Smoke.run(); {:ok, json} = Wotex.Lab.Evidence.Record.encode(e); IO.puts(["WO", "TEX#{index}>", json])|
+  @spec smoke_commands() :: [String.t()]
+  def smoke_commands do
+    for index <- 1..2 do
+      ~s|{:ok, %{evidence: e}} = WotexLabNerves.Smoke.run(); {:ok, json} = Wotex.Lab.Evidence.Record.encode(e); IO.puts(["WO", "TEX#{index}>", json])|
+    end
+  end
+
+  @doc "Reads exactly one ordered, terminated response, excluding console echoes."
+  @spec payload!(binary(), 0..2) :: binary()
+  def payload!(console, index) do
+    marker = "#{index}>"
+
+    with [_, line] <- String.split("\n" <> console, "\nWOTEX", parts: 3),
+         <<^marker::binary-size(2), rest::binary>> <- line,
+         [json, _] <- :binary.split(rest, "\n"),
+         true <- byte_size(json) in 1..16_385,
+         bytes = String.replace_suffix(json, "\r", ""),
+         true <- byte_size(bytes) in 1..16_384 do
+      bytes
+    else
+      _ -> raise "missing or invalid guest observation #{index}"
+    end
+  end
+
+  @doc "Verifies two smoke records from one VM against the selected Nerves project."
+  @spec observations!([binary()], String.t(), Path.t()) :: [map()]
+  def observations!(replies, target, host \\ @host) do
+    case replies do
+      [one, two] ->
+        first = observation!(one, 1, target, host)
+        second = observation!(two, 2, target, host)
+        first === second || raise "guest observations differ"
+        [first, second]
+
+      _ ->
+        raise "expected two guest observations"
+    end
   end
 
   @spec observation!(binary(), 1 | 2) :: map()
-  def observation!(console, index) do
-    prefix = "WOTEX#{index}>"
-    lines = String.split(console, "\n")
-    reports = Enum.filter(lines, &String.starts_with?(&1, "WOTEX"))
+  def observation!(console, index), do: observation!(console, index, "qemu_aarch64", @host)
 
-    with [line] <- reports,
-         true <- String.starts_with?(line, prefix),
-         json = String.replace_prefix(line, prefix, ""),
-         bytes = String.trim_trailing(json, "\r"),
-         true <- byte_size(bytes) <= 16_384,
-         {:ok, fields} <- Wotex.JSON.decode(bytes),
+  defp observation!(console, index, target, host) do
+    bytes = payload!(console, index)
+    outcomes = Map.put(@outcomes, :target, target)
+
+    with {:ok, fields} <- Wotex.JSON.decode(bytes),
          {:ok, record} <- Record.from_map(fields),
          {:ok, ^bytes} <- Record.encode(record),
-         true <- record.outcomes === @outcomes,
+         true <- record.outcomes === outcomes,
          true <- record.budgets == %{deadline_ms: 5_000, max_children: 8},
-         true <- expected?(fields) do
+         true <- expected?(fields, target, host) do
       fields
     else
       _ -> raise "missing or invalid guest observation #{index}"
     end
   end
 
-  defp expected?(fields) do
-    {:ok, source} = Digest.tree(@host, @sources)
+  defp expected?(fields, target, host) do
+    id = String.replace(target, "_", "-")
+    {:ok, source} = Digest.tree(host, @sources)
 
     fixture =
       Digest.file!(Application.app_dir(:wotex_lab, "priv/fixtures/thermal/thing-description.json"))
 
-    fields["scenario_id"] == "nerves-qemu-aarch64-smoke" and
-      fields["inputs"] == ["fixture:thermal/thing-description.json", "target:qemu_aarch64"] and
+    fields["scenario_id"] == "nerves-#{id}-smoke" and
+      fields["revision"] == "source" and fields["attempt"] == 1 and fields["seed"] == 42 and
+      fields["inputs"] == ["fixture:thermal/thing-description.json", "target:#{target}"] and
       fields["source_tree_digest"] == source and
-      fields["lock_digest"] == Digest.file!(Path.join(@host, "mix.lock")) and
+      fields["lock_digest"] == Digest.file!(Path.join(host, "mix.lock")) and
       fields["fixtures"] == %{"thermal/thing-description.json" => fixture} and
-      fields["assertions"] == @signature and
+      fields["assertions"] == assertions(id) and
       fields["cleanup"] == %{"status" => "ok", "details" => %{"things" => 0}}
+  end
+
+  defp assertions(id) do
+    [
+      %{"id" => "WLB-C10:#{id}-boot", "status" => "not_run"},
+      %{"id" => "WLB-C03:thermal-binary", "status" => "pass"},
+      %{"id" => "WLB-C10:loopback-reconnect", "status" => "pass"}
+    ]
   end
 end

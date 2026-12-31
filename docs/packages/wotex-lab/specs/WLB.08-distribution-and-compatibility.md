@@ -1,6 +1,6 @@
 # WLB.08: Distribution, compatibility and release evidence
 
-Specification version: 0.16.0. Contract: accepted. Source status: the workspace
+Specification version: 0.16.1. Contract: accepted. Source status: the workspace
 switch, the base/profile dependency split, the package content gate, the
 source-cohort guard, the base archive-consumer gate, the full-host Workbench
 archive/release gate, CycloneDX production-closure SBOM, public API snapshot and
@@ -22,10 +22,15 @@ system/toolchain lock, inert host smoke and source gate are implemented under
 required VM startup template. Source assembly requires the documented host
 tools; archive integrity, trusted signing and physical boot are separate checks.
 
+Version 0.16.1 implements the [board runtime check](../plans/qualification.md#run-a-board-runtime-on-a-virtual-platform)
+in `bin/check_nerves_runtime.exs`. It shares the inspection and smoke
+checks with the existing commands. Failure to start a target remains
+visible even when the emulator itself exits successfully.
+
 Version 0.16.0 specifies an [optional ARM runtime check](#running-a-board-runtime-in-a-virtual-machine).
 It exercises the packaged Pi 5 application before a board is available.
-Each compatible target can also be checked independently. This addition
-is pending. Offline inspection, the existing virtual system and all host
+Each compatible target can also be checked independently.
+Offline inspection, the existing virtual system and all host
 defaults remain unchanged.
 
 Version 0.15.1 implements the [parent check](../test-lanes.md#cleanup-after-a-test-process-exits).

@@ -216,6 +216,23 @@ missing, duplicate or wrong-target fields and any nonzero exit. Never
 substitute a host archive, another system or a development build for
 a production image.
 
+## Run a board runtime on a virtual platform
+
+Use the [board runtime check](https://github.com/wotex-project/wotex/blob/main/packages/wotex-lab/hosts/nerves/README.md#exercise-a-pi-build-without-a-board)
+for one explicitly selected trusted build. Keep the `rpi5` reference
+and any `rpi3` or legacy observations separate. Verify the SHA-256
+of `nerves_system_qemu_aarch64-portable-0.4.2-31CF801.tar.gz` against
+the [upstream asset list](https://github.com/nerves-project/nerves_system_qemu_aarch64/releases/expanded_assets/v0.4.2).
+Its `images/Image` file supplies the virtual kernel. The [runtime
+contract](../specs/WLB.08-distribution-and-compatibility.md#running-a-board-runtime-in-a-virtual-machine)
+pins that file separately.
+
+Record the emulator version, CPU, kernel, firmware, root and executable
+digests and both observations. Confirm teardown before accepting them.
+Keep the boot assertion unrun. The virtual machine lacks the physical
+data partition and redirects its serial console. Its results cannot
+establish that a board's storage, kernel, USB or radio works.
+
 ## Optional Nerves hardware qualification
 
 Use `rpi5` for the reference run. Select `rpi3` or `rpi4` separately
@@ -230,9 +247,9 @@ proposal cannot establish that the board booted.
 
 Host-target tests and firmware assembly are source or artifact evidence. They
 do not claim a physical boot. This additional deployment qualification is
-outside the default simulated Lab. A guest run uses `qemu_aarch64` and
-an isolated disposable disk. Check both readings on two runs and keep
-the boot assertion unrun. No board is required to exercise the guest.
+outside the default simulated Lab. The separate `qemu_aarch64` firmware
+uses an isolated disposable disk. Check both readings on two runs and
+keep the boot assertion unrun. Neither virtual check needs a board.
 
 ## Release and API decisions
 
