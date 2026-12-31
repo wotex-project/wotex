@@ -282,3 +282,24 @@ suite passed 63. With `WOTEX_LAB_SIMULATORS=1`,
 passed eight tests against the independent peer. The [extracted consumer](../test-lanes.md#extracted-test-sources-and-mqtt-dependency-selection)
 exercised the updated test dependency lock and parent cleanup with no
 Git on its path. No hardware or published package was assessed.
+
+## Window selection review on 2026-12-31
+
+At `4a0c1d89310f3b5b8d3e4a4a5717a700bc29c969` in `packages/wotex-nx`,
+[WNX.01](https://github.com/wotex-project/wotex/blob/main/docs/packages/wotex-nx/specs/WNX.01-observation-numerical-boundary.md)
+defines how repeated observations are selected. For the same Thing,
+affordance type, name and timestamp, the lowest observation ID wins.
+The first occurrence wins a complete tie. Give distinct IDs to samples
+that must remain distinguishable after reordering. Every observation
+still counts toward the work limit and must pass validation. The
+window, quality, provenance and tensor interfaces are unchanged.
+
+The Nx suite passed 81 tests including four properties and three
+doctests, plus four installed-consumer checks, on each supported
+toolchain. At `570198631cc153ea12dcd01904ca18448b3c0363` in `packages/wotex-lab`,
+the `window_anomaly`, `backend_cohort`, `reference_inputs` and
+`reference_summary` test files passed 16 tests, including the
+Binary/Evaluator and EXLA CPU cases. Only the Nx entry changed in
+the output of `elixir bin/check_source_cohort.exs --print`. Recheck
+selection and numerical outputs when the observation model or a
+backend changes.
