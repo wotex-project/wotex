@@ -1,7 +1,14 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.39.0. Contract: accepted. Implementation status:
+Specification version: 0.39.1. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.39.1 implements the native SVG scale rules in the Workbench.
+`Chart.geometry/2` keeps the complete series geometry. The HEEx renderer
+uses `Chart.for_display/2` to prepare only the shapes needed by the
+selected mark. When a number would be clipped, match the tick to its
+full value in a key below the plot. A preview cutoff must never hide
+an endpoint from that key. The design handoff remains open.
 
 Version 0.39.0 extends WLB-S11-07 and WLB-V11-07 to cover native
 SVG scales for closely spaced readings. Keep the existing chart inputs,

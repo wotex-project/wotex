@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.56.0. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.56.1. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -20,6 +20,13 @@ matrix or deployment prerequisite. Hardware qualification is reserved
 for M8.
 
 ## Native chart scales
+
+Version 1.56.1 maps these checks to `WotexLabWorkbench.Chart.Scale`,
+`WotexLabWorkbench.Chart` and the Workbench chart component. Run
+`chart_scale_test.exs` with `chart_contract_test.exs` and
+`chart_preview_test.exs`. Exercise the chart in `analytics_test.exs`,
+`layout_profiles_test.exs` and `run_pins_test.exs` in Chromium.
+Keep hardware and design review outside this source check.
 
 Version 1.56.0 extends WLB-C13 for WLB-S11-07 and WLB-V11-07.
 Check line, area and point charts at both sizes. Exercise adjacent

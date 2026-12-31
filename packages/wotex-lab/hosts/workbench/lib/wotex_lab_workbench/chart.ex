@@ -7,7 +7,7 @@ defmodule WotexLabWorkbench.Chart do
   """
 
   alias Wotex.Lab.Error
-  alias WotexLabWorkbench.Chart.Admission
+  alias WotexLabWorkbench.Chart.{Admission, Scale}
 
   @type series :: %{name: String.t(), points: [{number(), number() | nil}]}
   @type t :: %__MODULE__{
@@ -33,66 +33,102 @@ defmodule WotexLabWorkbench.Chart do
   @doc "Projects series, gaps, axes and a zero area baseline into an SVG box."
   @spec geometry(t(), keyword()) :: map()
   def geometry(%__MODULE__{} = chart, opts \\ []) do
+    layout(chart, opts, :all)
+  end
+
+  @doc "Computes the same axes and series with just the shapes used by the selected mark."
+  @spec for_display(t(), keyword()) :: map()
+  def for_display(%__MODULE__{} = chart, opts) do
+    layout(chart, opts, chart.mark)
+  end
+
+  defp layout(chart, opts, mark) do
     width = Keyword.get(opts, :width, 640)
     height = Keyword.get(opts, :height, 280)
     pad = %{left: 64, right: 16, top: 16, bottom: 48}
-    xs = for %{points: points} <- chart.series, {x, _} <- points, do: x
-    ys = for %{points: points} <- chart.series, {_, y} <- points, is_number(y), do: y
-    {x0, x1} = domain(xs)
-    {y0, y1} = domain(if(chart.mark == "area", do: [0 | ys], else: ys))
+    {x_bounds, y_bounds} = bounds(chart)
     inner_w = width - pad.left - pad.right
     inner_h = height - pad.top - pad.bottom
-    sx = fn x -> pad.left + (x - x0) / (x1 - x0) * inner_w end
-    sy = fn y -> pad.top + inner_h - (y - y0) / (y1 - y0) * inner_h end
+    {sx, x_ticks} = Scale.new(x_bounds, pad.left, inner_w, 5)
+    {sy, y_ticks} = Scale.new(y_bounds, pad.top + inner_h, -inner_h, 4)
+
+    baseline = if mark in [:all, "area"], do: coordinate(sy.(0))
 
     %{
       width: width,
       height: height,
       plot: %{x: pad.left, y: pad.top, width: inner_w, height: inner_h},
-      x_ticks: ticks(x0, x1, 5) |> Enum.map(&%{value: &1, px: sx.(&1)}),
-      y_ticks: ticks(y0, y1, 4) |> Enum.map(&%{value: &1, px: sy.(&1)}),
-      series: Enum.map(chart.series, &project(&1, sx, sy))
+      x_ticks: x_ticks,
+      y_ticks: y_ticks,
+      series: Enum.map(chart.series, &project(&1, sx, sy, baseline, mark))
     }
   end
 
-  defp project(series, sx, sy) do
-    chunks =
-      series.points
-      |> Enum.chunk_by(&is_nil(elem(&1, 1)))
-      |> Enum.reject(fn [{_, y} | _] -> is_nil(y) end)
+  defp bounds(chart) do
+    baseline = if chart.mark == "area", do: {0, 0}
 
-    segments = Enum.map(chunks, &Enum.map_join(&1, " ", fn {x, y} -> pair(sx.(x), sy.(y)) end))
-
-    areas =
-      Enum.zip_with(chunks, segments, fn chunk, segment ->
-        {first, _} = hd(chunk)
-        {last, _} = List.last(chunk)
-        "#{pair(sx.(first), sy.(0))} #{segment} #{pair(sx.(last), sy.(0))}"
+    Enum.reduce(chart.series, {nil, baseline}, fn series, bounds ->
+      Enum.reduce(series.points, bounds, fn {x, y}, {xs, ys} ->
+        {extend(xs, x), extend(ys, y)}
       end)
+    end)
+  end
+
+  defp extend(bounds, nil), do: bounds
+  defp extend(nil, n), do: {n, n}
+  defp extend({low, high}, n) when n < low, do: {n, high}
+  defp extend({low, high}, n) when n > high, do: {low, n}
+  defp extend(bounds, _), do: bounds
+
+  defp project(series, sx, sy, baseline, mark) do
+    {points, gaps} = dots(series.points, sx, sy, mark)
+    paths = if mark == "point", do: [], else: paths(series.points, sx, sy, baseline)
 
     %{
       name: series.name,
-      segments: segments,
-      bridges:
-        chunks
-        |> Enum.chunk_every(2, 1, :discard)
-        |> Enum.map(fn [left, right] ->
-          Enum.map_join([List.last(left), hd(right)], " ", fn {x, y} -> pair(sx.(x), sy.(y)) end)
-        end),
-      areas: areas,
-      points: for({x, y} <- series.points, is_number(y), do: %{x: sx.(x), y: sy.(y)}),
-      gaps: Enum.count(series.points, &is_nil(elem(&1, 1)))
+      segments: if(mark == "area", do: [], else: Enum.map(paths, & &1.line)),
+      bridges: if(mark == "area", do: [], else: bridges(paths)),
+      areas: if(baseline, do: Enum.map(paths, & &1.area), else: []),
+      points: points,
+      gaps: gaps
     }
   end
 
-  defp domain([]), do: {0, 1}
+  defp dots(points, _, _, "area"), do: {[], Enum.count(points, &is_nil(elem(&1, 1)))}
 
-  defp domain(values) do
-    {min, max} = Enum.min_max(values)
-    pad = max(abs(min) * 0.05, 1)
-    if min == max, do: {min - pad, max + pad}, else: {min, max}
+  defp dots(points, sx, sy, _) do
+    dots = for {x, y} <- points, is_number(y), do: %{x: sx.(x), y: sy.(y)}
+    {dots, length(points) - length(dots)}
   end
 
-  defp ticks(low, high, count), do: Enum.map(0..count, &(low + &1 * ((high - low) / count)))
-  defp pair(x, y), do: "#{Float.round(x * 1.0, 1)},#{Float.round(y * 1.0, 1)}"
+  defp paths(points, sx, sy, baseline) do
+    points
+    |> Enum.chunk_by(&is_nil(elem(&1, 1)))
+    |> Enum.flat_map(fn
+      [{_, nil} | _] -> []
+      run -> [path(run, sx, sy, baseline)]
+    end)
+  end
+
+  defp path(run, sx, sy, baseline) do
+    points = Enum.map(run, fn {x, y} -> coordinate(sx.(x)) <> "," <> coordinate(sy.(y)) end)
+    line = Enum.join(points, " ")
+
+    area =
+      if baseline do
+        left = coordinate(sx.(elem(hd(run), 0)))
+        right = coordinate(sx.(elem(List.last(run), 0)))
+        left <> "," <> baseline <> " " <> line <> " " <> right <> "," <> baseline
+      end
+
+    %{line: line, first: hd(points), last: List.last(points), area: area}
+  end
+
+  defp bridges([left, right | rest]) do
+    [left.last <> " " <> right.first | bridges([right | rest])]
+  end
+
+  defp bridges(_), do: []
+
+  defp coordinate(value), do: Float.to_string(Float.round(value, 1))
 end
