@@ -265,3 +265,20 @@ records against the new provider and stream tests. The Workbench
 development lock also selects `ws` 8.23.4 within its existing range.
 Repeat the [reference check](../test-lanes.md#extracted-test-sources-and-mqtt-dependency-selection)
 after this lock change. No device, release or hosted status follows.
+
+## Transport and test service review on 2026-12-31
+
+At `2c470b774bf724990080d183ec2c95a2a2f4ac98` in `packages/wotex-lab`,
+`elixir bin/check_source_cohort.exs` matched all eight source owners.
+The changed test harness passes the parent run identity to disposable
+services. The reference check uses the same pinned images for the
+availability check, startup and cleanup. Recovery of a surviving test
+service still fails the run.
+
+The broker and network suite passed 84 tests, including the header
+provider, listener and stream checks. The smart room and Directory
+suite passed 63. With `WOTEX_LAB_SIMULATORS=1`,
+`mix test test/wotex/lab/modbus_simulator_test.exs --warnings-as-errors --seed 1`
+passed eight tests against the independent peer. The [extracted consumer](../test-lanes.md#extracted-test-sources-and-mqtt-dependency-selection)
+exercised the updated test dependency lock and parent cleanup with no
+Git on its path. No hardware or published package was assessed.

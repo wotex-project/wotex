@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.53.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.53.2. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -21,6 +21,11 @@ for M8.
 
 ## Named header credentials
 
+Version 1.53.2 records the [WLB-C04 source checks](../provenance/consumer-seam-review.md#transport-and-test-service-review-on-2026-12-31)
+and the [WLB-C10 extracted tests](../test-lanes.md#extracted-test-sources-and-mqtt-dependency-selection).
+Renew each affected record after a change to the catalogue, contract
+or executable inputs it covers.
+
 Version 1.52.1 delivers WLB-C04 with [WLB04-T1–T3](../specs/WLB.04-runtime-and-network-adapters.md#https-header-api-keys).
 It also covers [WLB04-T4](../specs/WLB.04-runtime-and-network-adapters.md#sse-owner-lifetime).
 Test owner cleanup during and after a handshake. Check scheme selection
@@ -31,7 +36,6 @@ handshake, an Event, loss, re-resolution and owner cleanup. Verify that
 the base install needs no HTTP adapter. Compare short and maximum fields
 with Benchee and renew the API surface and transport evidence after
 running the owner suites. Keep hardware and product mappings private.
-
 
 ## Capability rehearsal
 

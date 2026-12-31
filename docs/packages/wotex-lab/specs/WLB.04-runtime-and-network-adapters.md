@@ -1,6 +1,11 @@
 # WLB.04: Runtime and real reference transports
 
-Specification version: 1.5.1. Contract: accepted. Source status: implemented.
+Specification version: 1.5.2. Contract: accepted. Source status: implemented.
+
+Version 1.5.2 records the [network checks](../provenance/consumer-seam-review.md#transport-and-test-service-review-on-2026-12-31)
+for the header provider, Event stream and test service cleanup.
+The eight Modbus simulator tests run separately. No adapter or
+credential requirements change.
 
 Version 1.5.1 provides a single HTTPS header key for finite exchanges
 and Event streams. It bounds unresolved Form addresses at 8192 bytes
