@@ -352,7 +352,7 @@ packages:
     catalogue: "docs/packages/wotex-nx/specs/catalogue.yaml"
     specifications:
       - id: "WNX.01"
-        version: "1.2.1"
+        version: "1.2.2"
         implementation_status: "implemented"
         path: "docs/packages/wotex-nx/specs/WNX.01-observation-numerical-boundary.md"
   wotex-opcua:

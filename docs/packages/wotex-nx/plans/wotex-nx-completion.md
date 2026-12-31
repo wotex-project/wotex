@@ -1,6 +1,6 @@
 # Wotex Nx completion contract
 
-Plan `WNX-C`, revision `1.1.1`. This immutable work-definition baseline has no
+Plan `WNX-C`, revision `1.1.2`. This immutable work-definition baseline has no
 rolling completion state. Preserve IDs; scope changes require an explicit
 successor. Catalogue implementation status is about WNX.01, not production,
 release or stable-API admission.
@@ -54,6 +54,14 @@ convert unsupported values into a silent coercion to make a model run.
 | WNX-C04 | WNX-C02, WNX-C03 | Independent reference consumer using explicit unit callback and declared Nx backend | Exact archive roundtrip preserves feature order, shapes, masks, quality, timestamps and provenance; missing/quality/unit policies and invalid output never produce an Action effect |
 | WNX-C05 | WNX-C04 | Supported runtime/backend cohort and compatibility evidence manifest | Independently cast f8, bf16, f16, f32 and f64 values in the archive consumer. Reject wrapping and overflowing thresholds. Run declared supported cohort. document numerical tolerance only where WNX.01 permits rounding; no claim of untested cross-backend byte identity |
 | WNX-C06 | None | Allowlisted package inputs that exclude documentation, governance and agent files and machine-local execution records | `mix hex.build` archive listing proves `docs/` (including local `docs/tasks/local/wotex-nx/`) absent including any local sentinel |
+
+For C01 and C02, compare all three selection strategies against an
+exhaustive search. Include shared and absent series, shuffled and
+repeated timestamps, negative times and inclusive age boundaries.
+Check the first occurrence when both time and identifier tie. Reversing
+those reports can change the selected value. Include one displaced map
+field, a malformed duplicate and work limits just below and exactly at
+the score computed from the full input.
 
 For C01 and C02, test missing fields and provenance drift before calling
 the converter. Compare mixed batches with an independent, row-by-row
