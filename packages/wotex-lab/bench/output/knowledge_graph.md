@@ -3,7 +3,7 @@
 `Wotex.Lab.Graph` over its real subject: this Lab checkout with the
 documentation tree `Wotex.Lab.Documentation` locates, the specification
 catalogue decoded before the run, a fixed source revision and a fixed
-generation time. For this run the graph has 250 nodes and 526
+generation time. For this run the graph has 260 nodes and 558
 edges. The subject changes with the repository, so results from
 different commits are not directly comparable.
 
@@ -19,8 +19,10 @@ one validated graph. `render ecosystem.ttl (Turtle)`,
 `Wotex.Lab.Graph.render/2` for the representations the Lab serializes
 itself: RDF 1.1 Turtle, the AsyncAPI document through the block YAML
 emitter, and `llms.txt`. Turtle and YAML quote string literals with
-`Wotex.JSON.encode/1`. The representations that are a projection passed
-whole to `Wotex.JSON.encode/1` are left out.
+`Wotex.JSON.encode/1`. The JSON-LD and OpenAPI jobs build maps and
+compare them with the expected projection before JSON encoding.
+This measures how edges are grouped by source and how paths,
+responses and schemas are assembled.
 `answer every ownership question` is `Wotex.Lab.Graph.answer/2` for each
 of the 8 ownership questions. Every job compares its
 result with the value computed before the run.
@@ -39,7 +41,7 @@ Benchmark suite executing on the following system:
     <td style="white-space: nowrap">Apple M5 Pro</td>
   </tr><tr>
     <th style="white-space: nowrap">Number of Available Cores</th>
-    <td style="white-space: nowrap">18</td>
+    <td style="white-space: nowrap">3</td>
   </tr><tr>
     <th style="white-space: nowrap">Available Memory</th>
     <td style="white-space: nowrap">48 GB</td>
@@ -88,48 +90,66 @@ Run Time
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">render llms.txt</td>
-    <td style="white-space: nowrap; text-align: right">66.83 K</td>
-    <td style="white-space: nowrap; text-align: right">14.96 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;51.23%</td>
-    <td style="white-space: nowrap; text-align: right">13.54 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">27.25 &micro;s</td>
+    <td style="white-space: nowrap">project openapi.json</td>
+    <td style="white-space: nowrap; text-align: right">200.49 K</td>
+    <td style="white-space: nowrap; text-align: right">4.99 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;951.46%</td>
+    <td style="white-space: nowrap; text-align: right">3.04 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">4.83 &micro;s</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">answer every ownership question</td>
-    <td style="white-space: nowrap; text-align: right">10.63 K</td>
-    <td style="white-space: nowrap; text-align: right">94.11 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;26.95%</td>
-    <td style="white-space: nowrap; text-align: right">90.42 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">244.06 &micro;s</td>
+    <td style="white-space: nowrap">render llms.txt</td>
+    <td style="white-space: nowrap; text-align: right">65.91 K</td>
+    <td style="white-space: nowrap; text-align: right">15.17 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;29.27%</td>
+    <td style="white-space: nowrap; text-align: right">13.96 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">27.63 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">render asyncapi.yaml</td>
-    <td style="white-space: nowrap; text-align: right">6.57 K</td>
-    <td style="white-space: nowrap; text-align: right">152.14 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;49.64%</td>
-    <td style="white-space: nowrap; text-align: right">182.71 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">294.92 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">14.96 K</td>
+    <td style="white-space: nowrap; text-align: right">66.83 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;22.80%</td>
+    <td style="white-space: nowrap; text-align: right">67.88 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">108.38 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">answer every ownership question</td>
+    <td style="white-space: nowrap; text-align: right">9.77 K</td>
+    <td style="white-space: nowrap; text-align: right">102.38 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;16.45%</td>
+    <td style="white-space: nowrap; text-align: right">94.29 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">141.21 &micro;s</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">project manifest.jsonld</td>
+    <td style="white-space: nowrap; text-align: right">0.37 K</td>
+    <td style="white-space: nowrap; text-align: right">2720.74 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;11.85%</td>
+    <td style="white-space: nowrap; text-align: right">2631.73 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">4642.26 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">render ecosystem.ttl (Turtle)</td>
-    <td style="white-space: nowrap; text-align: right">0.137 K</td>
-    <td style="white-space: nowrap; text-align: right">7299.66 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.75%</td>
-    <td style="white-space: nowrap; text-align: right">7322.79 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">7720.52 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.28 K</td>
+    <td style="white-space: nowrap; text-align: right">3511.50 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.56%</td>
+    <td style="white-space: nowrap; text-align: right">3627.92 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">4347.72 &micro;s</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">generate</td>
-    <td style="white-space: nowrap; text-align: right">0.0294 K</td>
-    <td style="white-space: nowrap; text-align: right">34057.49 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">&plusmn;3.85%</td>
-    <td style="white-space: nowrap; text-align: right">33736.04 &micro;s</td>
-    <td style="white-space: nowrap; text-align: right">40661.67 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">0.0166 K</td>
+    <td style="white-space: nowrap; text-align: right">60172.03 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">&plusmn;12.03%</td>
+    <td style="white-space: nowrap; text-align: right">60499.19 &micro;s</td>
+    <td style="white-space: nowrap; text-align: right">83657.42 &micro;s</td>
   </tr>
 
 </table>
@@ -143,33 +163,45 @@ Run Time Comparison
     <th style="text-align: right">IPS</th>
     <th style="text-align: right">Slower</th>
   <tr>
-    <td style="white-space: nowrap">render llms.txt</td>
-    <td style="white-space: nowrap;text-align: right">66.83 K</td>
+    <td style="white-space: nowrap">project openapi.json</td>
+    <td style="white-space: nowrap;text-align: right">200.49 K</td>
     <td>&nbsp;</td>
   </tr>
 
   <tr>
-    <td style="white-space: nowrap">answer every ownership question</td>
-    <td style="white-space: nowrap; text-align: right">10.63 K</td>
-    <td style="white-space: nowrap; text-align: right">6.29x</td>
+    <td style="white-space: nowrap">render llms.txt</td>
+    <td style="white-space: nowrap; text-align: right">65.91 K</td>
+    <td style="white-space: nowrap; text-align: right">3.04x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">render asyncapi.yaml</td>
-    <td style="white-space: nowrap; text-align: right">6.57 K</td>
-    <td style="white-space: nowrap; text-align: right">10.17x</td>
+    <td style="white-space: nowrap; text-align: right">14.96 K</td>
+    <td style="white-space: nowrap; text-align: right">13.4x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">answer every ownership question</td>
+    <td style="white-space: nowrap; text-align: right">9.77 K</td>
+    <td style="white-space: nowrap; text-align: right">20.53x</td>
+  </tr>
+
+  <tr>
+    <td style="white-space: nowrap">project manifest.jsonld</td>
+    <td style="white-space: nowrap; text-align: right">0.37 K</td>
+    <td style="white-space: nowrap; text-align: right">545.49x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">render ecosystem.ttl (Turtle)</td>
-    <td style="white-space: nowrap; text-align: right">0.137 K</td>
-    <td style="white-space: nowrap; text-align: right">487.85x</td>
+    <td style="white-space: nowrap; text-align: right">0.28 K</td>
+    <td style="white-space: nowrap; text-align: right">704.03x</td>
   </tr>
 
   <tr>
     <td style="white-space: nowrap">generate</td>
-    <td style="white-space: nowrap; text-align: right">0.0294 K</td>
-    <td style="white-space: nowrap; text-align: right">2276.12x</td>
+    <td style="white-space: nowrap; text-align: right">0.0166 K</td>
+    <td style="white-space: nowrap; text-align: right">12063.99x</td>
   </tr>
 
 </table>
@@ -185,28 +217,38 @@ Memory Usage
     <th style="text-align: right">Factor</th>
   </tr>
   <tr>
-    <td style="white-space: nowrap">render llms.txt</td>
-    <td style="white-space: nowrap">6.73 KB</td>
+    <td style="white-space: nowrap">project openapi.json</td>
+    <td style="white-space: nowrap">10.58 KB</td>
     <td>&nbsp;</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">render llms.txt</td>
+    <td style="white-space: nowrap">7.20 KB</td>
+    <td>0.68x</td>
+  </tr>
+    <tr>
+    <td style="white-space: nowrap">render asyncapi.yaml</td>
+    <td style="white-space: nowrap">151.04 KB</td>
+    <td>14.28x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">answer every ownership question</td>
     <td style="white-space: nowrap">6.54 KB</td>
-    <td>0.97x</td>
+    <td>0.62x</td>
   </tr>
     <tr>
-    <td style="white-space: nowrap">render asyncapi.yaml</td>
-    <td style="white-space: nowrap">193.63 KB</td>
-    <td>28.75x</td>
+    <td style="white-space: nowrap">project manifest.jsonld</td>
+    <td style="white-space: nowrap">1762.59 KB</td>
+    <td>166.63x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">render ecosystem.ttl (Turtle)</td>
-    <td style="white-space: nowrap">6046.97 KB</td>
-    <td>897.93x</td>
+    <td style="white-space: nowrap">2973.67 KB</td>
+    <td>281.12x</td>
   </tr>
     <tr>
     <td style="white-space: nowrap">generate</td>
-    <td style="white-space: nowrap">15505.36 KB</td>
-    <td>2302.42x</td>
+    <td style="white-space: nowrap">19351.08 KB</td>
+    <td>1829.35x</td>
   </tr>
 </table>

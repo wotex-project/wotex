@@ -36,16 +36,17 @@ defmodule Wotex.Lab.Graph.Render do
   @doc "Returns the graph as JSON-LD 1.1. The context is included."
   @spec jsonld(map()) :: map()
   def jsonld(graph) do
+    outgoing = Enum.group_by(graph["edges"], & &1["from"])
+
     nodes =
       Enum.map(graph["nodes"], fn node ->
         node
         |> Map.delete("id")
         |> Map.delete("type")
-        |> Enum.map(fn {key, value} -> {"wl:" <> camel(key), literal_ld(value)} end)
-        |> Map.new()
+        |> Map.new(fn {key, value} -> {"wl:" <> camel(key), literal_ld(value)} end)
         |> Map.put("@id", @lab_iri <> node["id"])
         |> Map.put("@type", "wl:" <> type_name(node["type"]))
-        |> Map.merge(edges_ld(graph["edges"], node["id"]))
+        |> Map.merge(edges_ld(Map.get(outgoing, node["id"], [])))
       end)
 
     %{
@@ -67,20 +68,13 @@ defmodule Wotex.Lab.Graph.Render do
   @doc "The RDF 1.1 Turtle form of the graph."
   @spec turtle(map()) :: binary()
   def turtle(graph) do
-    prefixes = [
-      "@prefix wl: <#{@wl}> .",
-      "@prefix rdfs: <#{@rdfs}> .",
-      "@prefix xsd: <#{@xsd}> ."
-    ]
-
-    nodes = Enum.map(graph["nodes"], &turtle_node/1)
-
-    edges =
-      Enum.map(graph["edges"], fn edge ->
-        "<#{@lab_iri}#{edge["from"]}> wl:#{camel(edge["relation"])} <#{@lab_iri}#{edge["to"]}> ."
-      end)
-
-    Enum.join(prefixes ++ [""] ++ nodes ++ edges, "\n") <> "\n"
+    IO.iodata_to_binary([
+      "@prefix wl: <#{@wl}> .\n",
+      "@prefix rdfs: <#{@rdfs}> .\n",
+      "@prefix xsd: <#{@xsd}> .\n\n",
+      Enum.map(graph["nodes"], &turtle_node/1),
+      Enum.map(graph["edges"], &turtle_edge/1)
+    ])
   end
 
   @doc "The fixture index."
@@ -241,37 +235,47 @@ defmodule Wotex.Lab.Graph.Render do
     end
   end
 
-  defp turtle_node(node) do
-    subject = "<#{@lab_iri}#{node["id"]}>"
+  defp turtle_edge(edge) do
+    [
+      "<",
+      @lab_iri,
+      edge["from"],
+      "> wl:",
+      camel(edge["relation"]),
+      " <",
+      @lab_iri,
+      edge["to"],
+      "> .\n"
+    ]
+  end
 
+  defp turtle_node(node) do
     properties =
       node
       |> Map.drop(["id", "type"])
       |> Enum.sort()
       |> Enum.flat_map(fn {key, value} -> turtle_property(key, value) end)
 
-    lines = ["#{subject} a wl:#{type_name(node["type"])} ;" | properties]
-
-    String.replace_suffix(Enum.join(lines, "\n"), " ;", "") <> " .\n"
+    ["<", @lab_iri, node["id"], "> a wl:", type_name(node["type"]), properties, " .\n\n"]
   end
 
-  defp turtle_property(key, value) when is_list(value) do
-    value
-    |> Enum.filter(&scalar?/1)
-    |> Enum.map(&"    wl:#{camel(key)} #{turtle_literal(&1)} ;")
+  defp turtle_property(key, values) when is_list(values) do
+    name = camel(key)
+    for value <- values, scalar?(value), do: predicate(name, value)
   end
 
-  defp turtle_property(key, value) when is_map(value) do
-    value
-    |> Enum.sort()
-    |> Enum.filter(fn {_, nested_value} -> scalar?(nested_value) end)
-    |> Enum.map(fn {nested, nested_value} ->
-      "    wl:#{camel(key)}_#{camel(nested)} #{turtle_literal(nested_value)} ;"
-    end)
+  defp turtle_property(key, values) when is_map(values) do
+    name = camel(key)
+
+    for {nested, value} <- Enum.sort(values), scalar?(value) do
+      predicate([name, "_", camel(nested)], value)
+    end
   end
 
   defp turtle_property(_, nil), do: []
-  defp turtle_property(key, value), do: ["    wl:#{camel(key)} #{turtle_literal(value)} ;"]
+  defp turtle_property(key, value), do: [predicate(camel(key), value)]
+
+  defp predicate(name, value), do: [" ;\n    wl:", name, " ", turtle_literal(value)]
 
   defp turtle_literal(value) when is_boolean(value), do: to_string(value)
   defp turtle_literal(value) when is_number(value), do: to_string(value)
@@ -283,9 +287,10 @@ defmodule Wotex.Lab.Graph.Render do
 
   defp scalar?(value), do: is_binary(value) or is_number(value) or is_boolean(value)
 
-  defp edges_ld(edges, id) do
+  defp edges_ld([]), do: %{}
+
+  defp edges_ld(edges) do
     edges
-    |> Enum.filter(&(&1["from"] == id))
     |> Enum.group_by(& &1["relation"], &%{"@id" => @lab_iri <> &1["to"]})
     |> Map.new(fn {relation, targets} -> {"wl:" <> camel(relation), targets} end)
   end
@@ -298,16 +303,16 @@ defmodule Wotex.Lab.Graph.Render do
 
   defp type_name(type) do
     type
-    |> String.split(~r/[_-]/)
+    |> :binary.split(["_", "-"], [:global])
     |> Enum.map_join(&String.capitalize/1)
   end
 
   defp camel(key) do
     key = to_string(key)
 
-    case String.split(key, ~r/[_-]/) do
+    case :binary.split(key, ["_", "-"], [:global]) do
+      [single] -> single
       [head | tail] -> head <> Enum.map_join(tail, &String.capitalize/1)
-      [] -> key
     end
   end
 

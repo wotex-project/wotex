@@ -2,16 +2,25 @@ Code.require_file("support/subject.exs", __DIR__)
 
 alias Wotex.Lab.Bench.Subject
 alias Wotex.Lab.Graph
+alias Wotex.Lab.Graph.{Interfaces, Render}
 
 subject = Subject.input()
 nodes = length(subject.graph["nodes"])
 edges = length(subject.graph["edges"])
 questions = length(subject.answers)
+jsonld = Render.jsonld(subject.graph)
+openapi = Interfaces.openapi(subject.graph)
 
 Benchee.run(
   %{
     "generate" => fn %{options: options, graph: graph} ->
       {:ok, ^graph} = Graph.generate(options)
+    end,
+    "project manifest.jsonld" => fn %{graph: graph} ->
+      ^jsonld = Render.jsonld(graph)
+    end,
+    "project openapi.json" => fn %{graph: graph} ->
+      ^openapi = Interfaces.openapi(graph)
     end,
     "render ecosystem.ttl (Turtle)" => fn %{graph: graph, turtle: turtle} ->
       {:ok, ^turtle} = Graph.render(graph, :ecosystem_ttl)
@@ -55,8 +64,10 @@ Benchee.run(
      `Wotex.Lab.Graph.render/2` for the representations the Lab serializes
      itself: RDF 1.1 Turtle, the AsyncAPI document through the block YAML
      emitter, and `llms.txt`. Turtle and YAML quote string literals with
-     `Wotex.JSON.encode/1`. The representations that are a projection passed
-     whole to `Wotex.JSON.encode/1` are left out.
+     `Wotex.JSON.encode/1`. The JSON-LD and OpenAPI jobs build maps and
+     compare them with the expected projection before JSON encoding.
+     This measures how edges are grouped by source and how paths,
+     responses and schemas are assembled.
      `answer every ownership question` is `Wotex.Lab.Graph.answer/2` for each
      of the #{questions} ownership questions. Every job compares its
      result with the value computed before the run.
