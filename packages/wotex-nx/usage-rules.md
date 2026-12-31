@@ -7,6 +7,8 @@ says which parts are implemented.
 ## Input
 
 - Give every observation its Thing, affordance, time, value, unit and quality.
+- Give different reports at the same time distinct IDs. Within one series the
+  lowest ID wins. If the time and ID both match, the first report wins.
 - Use only number, integer, boolean and fixed-size array DataSchemas that the package
   accepts.
 - List the features in the order that the model expects. The order is never guessed.

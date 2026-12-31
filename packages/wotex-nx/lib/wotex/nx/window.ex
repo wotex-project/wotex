@@ -5,8 +5,8 @@ defmodule Wotex.Nx.Window do
   You give the start, the step, the number of rows, how to choose, and optionally how old a value
   may be. No clock is read, so you can repeat a calculation with old data.
 
-  If two observations have the same time, their ID decides. The same data therefore always gives
-  the same rows, in whatever order it arrives.
+  At the same time in one series, the lowest observation ID wins. If the time and ID both
+  match, the first report in the input wins. Use distinct IDs to make order irrelevant.
 
   The observations are sorted once and each row uses a binary search. The time needed is
   `O(n log n + rows * features * log n)`.
@@ -208,28 +208,37 @@ defmodule Wotex.Nx.Window do
 
   defp index(observations) do
     observations
-    |> Enum.group_by(&{&1.thing_id, &1.affordance_type, &1.affordance_name})
-    |> Map.new(fn {key, values} ->
-      sorted = List.to_tuple(Enum.sort_by(values, &{&1.observed_at, &1.id}))
-      {key, sorted}
-    end)
+    |> Enum.group_by(&series_key/1)
+    |> Map.new(fn {key, values} -> {key, timeline(values)} end)
   end
 
+  defp series_key(item), do: {item.thing_id, item.affordance_type, item.affordance_name}
+
+  # All strategies break timestamp ties the same way. Keep the lowest
+  # identifier once, preserving input order when both fields agree.
+  defp timeline(values) do
+    values
+    |> Enum.sort(&before?/2)
+    |> Enum.dedup_by(& &1.observed_at)
+    |> List.to_tuple()
+  end
+
+  defp before?(%{observed_at: time, id: left}, %{observed_at: time, id: right}), do: left <= right
+  defp before?(left, right), do: left.observed_at < right.observed_at
+
   defp build_rows(index, features, window) do
+    series =
+      Enum.map(features, fn feature ->
+        {feature.name, Map.get(index, series_key(feature), {})}
+      end)
+
     rows =
       for offset <- 0..(window.count - 1) do
         timestamp = window.start + offset * window.step
 
         observations =
-          Map.new(features, fn feature ->
-            candidates =
-              Map.get(
-                index,
-                {feature.thing_id, feature.affordance_type, feature.affordance_name},
-                {}
-              )
-
-            {feature.name, select(candidates, timestamp, window.strategy, window.max_age)}
+          Map.new(series, fn {name, candidates} ->
+            {name, select(candidates, timestamp, window.strategy, window.max_age)}
           end)
 
         {:ok, row} = Row.new(timestamp, observations)
@@ -239,71 +248,37 @@ defmodule Wotex.Nx.Window do
     {:ok, rows}
   end
 
-  # `sorted` is a tuple ordered by {observed_at, id}. `lower_bound/2` returns
-  # the first index whose observed_at is >= timestamp, so the element before it
-  # is the newest observation at or before the timestamp, and the element at it
-  # (when it matches) is the lowest id among exact matches.
   defp select({}, _, _, _), do: nil
 
-  defp select(sorted, timestamp, :exact, max_age) do
-    at = lower_bound(sorted, timestamp)
-
-    if at < tuple_size(sorted) and elem(sorted, at).observed_at == timestamp,
-      do: enforce_age(elem(sorted, at), timestamp, max_age),
-      else: nil
-  end
-
-  defp select(sorted, timestamp, :latest, max_age) do
-    upper = upper_bound(sorted, timestamp)
-
-    if upper == 0 do
-      nil
-    else
-      newest = elem(sorted, upper - 1)
-      first = lower_bound(sorted, newest.observed_at)
-      enforce_age(elem(sorted, first), timestamp, max_age)
-    end
-  end
-
-  defp select(sorted, timestamp, :nearest, max_age) do
-    at = lower_bound(sorted, timestamp)
+  defp select(sorted, timestamp, strategy, max_age) do
     size = tuple_size(sorted)
+    at = lower_bound(sorted, timestamp, 0, size)
+    left = if at > 0, do: elem(sorted, at - 1)
+    right = if at < size, do: elem(sorted, at)
 
-    before =
-      if at > 0 do
-        previous = elem(sorted, at - 1)
-        elem(sorted, lower_bound(sorted, previous.observed_at))
-      end
-
-    after_or_at = if at < size, do: elem(sorted, at)
-
-    [before, after_or_at]
-    |> Enum.reject(&is_nil/1)
-    |> Enum.min_by(&{abs(&1.observed_at - timestamp), &1.observed_at, &1.id}, fn -> nil end)
+    choose(strategy, timestamp, left, right)
     |> enforce_age(timestamp, max_age)
   end
 
-  # First index with observed_at >= timestamp.
-  defp lower_bound(sorted, timestamp), do: search(sorted, timestamp, 0, tuple_size(sorted), :lower)
+  defp choose(_, time, _, %{observed_at: time} = exact), do: exact
+  defp choose(:exact, _, _, _), do: nil
+  defp choose(:latest, _, left, _), do: left
+  defp choose(:nearest, _, nil, right), do: right
+  defp choose(:nearest, _, left, nil), do: left
 
-  # First index with observed_at > timestamp.
-  defp upper_bound(sorted, timestamp), do: search(sorted, timestamp, 0, tuple_size(sorted), :upper)
+  defp choose(:nearest, time, left, right) do
+    if time - left.observed_at <= right.observed_at - time, do: left, else: right
+  end
 
-  defp search(_, _, low, high, _) when low >= high, do: low
+  # First index with observed_at >= timestamp, or the end of the series.
+  defp lower_bound(_, _, low, high) when low >= high, do: low
 
-  defp search(sorted, timestamp, low, high, bound) do
+  defp lower_bound(sorted, timestamp, low, high) do
     middle = div(low + high, 2)
-    observed_at = elem(sorted, middle).observed_at
 
-    go_right? =
-      case bound do
-        :lower -> observed_at < timestamp
-        :upper -> observed_at <= timestamp
-      end
-
-    if go_right?,
-      do: search(sorted, timestamp, middle + 1, high, bound),
-      else: search(sorted, timestamp, low, middle, bound)
+    if elem(sorted, middle).observed_at < timestamp,
+      do: lower_bound(sorted, timestamp, middle + 1, high),
+      else: lower_bound(sorted, timestamp, low, middle)
   end
 
   defp enforce_age(nil, _, _), do: nil

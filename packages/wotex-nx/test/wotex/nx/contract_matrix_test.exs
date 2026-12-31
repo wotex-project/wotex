@@ -149,6 +149,37 @@ defmodule Wotex.Nx.ContractMatrixTest do
     )
   end
 
+  test "a valid first report cannot hide a malformed duplicate or displaced field" do
+    valid = TestFactory.observation()
+    schema = TestFactory.schema()
+    {:ok, window} = Window.new(start: 100, step: 1, count: 1)
+
+    displaced =
+      for key <- Map.keys(Map.from_struct(valid)) do
+        valid
+        |> Map.delete(key)
+        |> Map.put(:extra, key)
+      end
+
+    for forged <- [%{valid | metadata: []}, Map.put(valid, :extra, true) | displaced] do
+      refute Observation.valid?(forged)
+
+      assert_error(
+        Row.new(100, %{"temperature" => forged}),
+        :invalid_row_observations,
+        :construction,
+        :row
+      )
+
+      assert_error(
+        Window.resample([valid, forged], schema, window),
+        :invalid_observations,
+        :window,
+        :resample_observation
+      )
+    end
+  end
+
   test "Thing identity and affordance category are exact at selection and encoding" do
     schema = TestFactory.schema()
     {:ok, window} = Window.new(start: 100, step: 1, count: 1, strategy: :exact)

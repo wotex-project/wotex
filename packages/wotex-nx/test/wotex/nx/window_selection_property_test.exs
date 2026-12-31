@@ -129,6 +129,68 @@ defmodule Wotex.Nx.WindowSelectionPropertyTest do
     end
   end
 
+  test "a repeated time and ID select the first full observation and charge all inputs" do
+    first = TestFactory.observation(id: "a", observed_at: -1, metadata: %{"n" => 1})
+    second = %{first | value: 18.0, quality: :uncertain, metadata: %{"n" => 2}}
+    larger = %{first | id: "z"}
+    later = %{first | id: "0", observed_at: 1}
+    other = %{first | id: "0", thing_id: "urn:example:thing:2"}
+    schema = TestFactory.schema()
+
+    # Five observations, two rows and one feature give 5 + 2 * 1 * 3.
+    for strategy <- [:exact, :latest, :nearest],
+        {winner, duplicate} <- [{first, second}, {second, first}] do
+      reports = [other, larger, winner, later, duplicate]
+      {:ok, window} = Window.new(start: -1, step: 1, count: 2, strategy: strategy, max_age: 1)
+
+      assert {:ok, [exact, between]} = Window.resample(reports, schema, window, max_work: 11)
+      assert exact.observations == %{"temperature" => winner}
+      expected = if strategy == :exact, do: nil, else: winner
+      assert between.observations == %{"temperature" => expected}
+
+      assert {:error, %Error{code: :window_work_limit_exceeded, details: %{work: 11}}} =
+               Window.resample(reports, schema, window, max_work: 10)
+    end
+  end
+
+  test "features can share a series without merging another Thing, Event or Property" do
+    other_id = "urn:example:thing:2"
+
+    schema =
+      TestFactory.schema([
+        TestFactory.feature(),
+        TestFactory.feature(name: "second"),
+        TestFactory.feature(name: "event", affordance_type: :event),
+        TestFactory.feature(name: "other", thing_id: other_id),
+        TestFactory.feature(name: "absent", affordance_name: "empty")
+      ])
+
+    reading = TestFactory.observation(observed_at: -5)
+    event = %{reading | affordance_type: :event, value: 20.0}
+    other = %{reading | thing_id: other_id, value: 19.0}
+    reports = [event, other, reading]
+
+    for strategy <- [:exact, :latest, :nearest] do
+      {:ok, window} = Window.new(start: -5, step: 1, count: 3, strategy: strategy, max_age: 1)
+      assert {:ok, [exact, next, expired]} = Window.resample(reports, schema, window)
+
+      assert {:ok, [^exact, ^next, ^expired]} =
+               Window.resample(Enum.reverse(reports), schema, window)
+
+      assert exact.observations == %{
+               "temperature" => reading,
+               "second" => reading,
+               "event" => event,
+               "other" => other,
+               "absent" => nil
+             }
+
+      missing = Map.new(exact.observations, fn {name, _} -> {name, nil} end)
+      assert next.observations == if(strategy == :exact, do: missing, else: exact.observations)
+      assert expired.observations == missing
+    end
+  end
+
   defp permutations([]), do: [[]]
 
   defp permutations(values) do

@@ -44,18 +44,7 @@ defmodule Wotex.Nx.Observation do
             metadata: map()
           }
 
-  @enforce_keys [
-    :id,
-    :thing_id,
-    :affordance_type,
-    :affordance_name,
-    :observed_at,
-    :value,
-    :unit,
-    :quality,
-    :source,
-    :metadata
-  ]
+  @enforce_keys @options
   defstruct @enforce_keys
 
   @doc """
@@ -121,11 +110,24 @@ defmodule Wotex.Nx.Observation do
 
   @doc false
   @spec valid?(term()) :: boolean()
-  def valid?(%__MODULE__{} = observation) do
-    # A forged struct can lack a field or carry another one.
-    map_size(observation) == length(@enforce_keys) + 1 and
-      Enum.all?(@enforce_keys, &is_map_key(observation, &1)) and fields(observation) == :ok
-  end
+  # Check the whole shape in one match. A forged struct can replace a
+  # required key with an extra field without changing its size.
+  def valid?(
+        %__MODULE__{
+          id: _,
+          thing_id: _,
+          affordance_type: _,
+          affordance_name: _,
+          observed_at: _,
+          value: _,
+          unit: _,
+          quality: _,
+          source: _,
+          metadata: _
+        } = observation
+      )
+      when map_size(observation) == length(@enforce_keys) + 1,
+      do: fields(observation) == :ok
 
   def valid?(_), do: false
 
