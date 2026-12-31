@@ -125,7 +125,10 @@ serves only Lab catalogue series with approved dimensions on this port.
 The operator chooses and runs the reader. A reader can consume the
 response directly without writing to a database. See the
 [standalone check](plans/qualification.md#external-collection-without-a-dashboard)
-for a working example without dashboard software.
+for a working example without dashboard software. The
+[OpenTelemetry example](provenance/independent-collector-2026-12.md)
+shows how to inspect a local file, compare histogram buckets and
+recognise stale samples when the collector loses access.
 
 #### Example with a Prometheus agent
 
