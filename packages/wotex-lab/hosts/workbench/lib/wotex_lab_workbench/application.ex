@@ -3,7 +3,8 @@ defmodule WotexLabWorkbench.Application do
   Starts the Workbench.
 
   These processes always start, in this order: PubSub, the sessions, the Lab, the list of recent
-  measurements, the formal engine if there is one, and the web server. No experiment starts. If the
+  measurements, the formal engine if there is one, and the web server. When built-in Pagefind
+  documentation is available, a final child shares its reader index. No experiment starts. If the
   process with the sessions fails, the Lab and all rooms restart too.
 
   The rest starts only if the configuration says so. A wrong value stops the start.
@@ -67,7 +68,7 @@ defmodule WotexLabWorkbench.Application do
           List.flatten(children),
           control,
           otlp,
-          [WotexLabWorkbenchWeb.Endpoint]
+          [WotexLabWorkbenchWeb.Endpoint, WotexLabWorkbench.Documentation.index_child()]
         ]),
         strategy: :rest_for_one,
         name: WotexLabWorkbench.Supervisor

@@ -29,6 +29,7 @@ defmodule WotexLabWorkbench.Test.DocumentationBrowser do
     end)
 
     Application.put_all_env(wotex_lab_workbench: settings)
+    start_supervised!(WotexLabWorkbench.Documentation.index_child())
 
     [live: "http://127.0.0.1:#{live_port}", static: serve_static!(directory)]
   end

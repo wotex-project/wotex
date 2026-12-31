@@ -6,6 +6,9 @@ defmodule WotexLabWorkbench.Documentation do
   downloaded while the Workbench runs.
   """
 
+  alias WotexLabWorkbench.Documentation.{Index, Reader}
+
+  @maximum_route_bytes 2_048
   @maximum_site_bytes 256 * 1_024 * 1_024
   @maximum_search_asset_bytes 32 * 1_024 * 1_024
   @site_modules [
@@ -33,33 +36,69 @@ defmodule WotexLabWorkbench.Documentation do
   @doc "Returns the configured built-in site without starting any service."
   @spec site() :: {:ok, struct()} | {:error, term()}
   def site do
-    case Application.get_env(:wotex_lab_workbench, :documentation_site) do
-      nil -> load(site_path())
-      configured -> validate(configured)
+    case configured() do
+      nil -> with {:ok, bytes} <- read(), do: decode_site(bytes)
+      site -> validate(site)
     end
   end
 
   @doc "Finds one canonical route or explicit redirect in the built-in site."
   @spec fetch_route(String.t()) ::
           {:ok, struct(), struct(), map()} | {:redirect, String.t()} | {:error, term()}
-  def fetch_route(route) when is_binary(route) and byte_size(route) <= 2_048 do
-    with {:ok, site} <- site() do
-      case site.redirects do
-        %{^route => target} ->
-          {:redirect, target}
-
-        _ ->
-          with {:ok, page_id} <- Map.fetch(site.routes, route),
-               {:ok, page} <- Map.fetch(site.pages, page_id) do
-            {:ok, site, page, context(site, page)}
-          else
-            :error -> {:error, :documentation_not_found}
-          end
-      end
+  def fetch_route(route) when is_binary(route) and byte_size(route) <= @maximum_route_bytes do
+    with {:ok, site} <- site(),
+         {:page, page} <- resolve(site, route) do
+      if page,
+        do: {:ok, site, page, context(site, page)},
+        else: {:error, :documentation_not_found}
     end
   end
 
   def fetch_route(_), do: {:error, :documentation_not_found}
+
+  @doc "Returns the optional built-in index child for the Workbench supervisor."
+  @spec index_child() :: {module(), {Index.loader(), pos_integer()}}
+  def index_child, do: {Index, {&load_index/0, @maximum_site_bytes}}
+
+  @doc "Finds a page or the site's missing-page shell without retaining the whole site."
+  @spec for_reader(String.t()) :: Index.result() | {:error, term()}
+  def for_reader(route) do
+    route = if is_binary(route) and byte_size(route) <= @maximum_route_bytes, do: route
+
+    case configured() do
+      nil ->
+        with {:ok, bytes} <- read(),
+             :miss <- Index.lookup(bytes, route),
+             {:ok, site} <- decode_site(bytes) do
+          present(site, route)
+        end
+
+      site ->
+        with {:ok, site} <- validate(site), do: present(site, route)
+    end
+  end
+
+  defp present(site, route) do
+    with {:page, page} <- resolve(site, route), do: {:ok, Reader.new(site), page}
+  rescue
+    _ -> {:error, :invalid_documentation_site}
+  end
+
+  defp resolve(_, nil), do: {:page, nil}
+
+  defp resolve(site, route) do
+    case site.redirects do
+      %{^route => target} -> {:redirect, target}
+      _ -> {:page, page(site, route)}
+    end
+  end
+
+  defp page(site, route) do
+    case site.routes do
+      %{^route => id} -> Map.get(site.pages, id)
+      _ -> nil
+    end
+  end
 
   @doc "Returns one local Phoenix Assets documentation asset."
   @spec asset(String.t()) :: {:ok, String.t(), binary(), String.t()} | {:error, term()}
@@ -130,40 +169,75 @@ defmodule WotexLabWorkbench.Documentation do
     }
   end
 
-  defp load(path) do
+  defp configured, do: Application.get_env(:wotex_lab_workbench, :documentation_site)
+
+  defp load_index do
+    with nil <- configured(),
+         {:ok, bytes} <- read(),
+         true <- within_budget?(bytes),
+         {:ok, %{metadata: %{"search_contract" => %{"algorithm" => "pagefind/v1"}}} = site} <-
+           decode_site(bytes) do
+      {:ok, bytes, site}
+    else
+      _ -> :ignore
+    end
+  end
+
+  # Compressed external terms declare their expanded size before the zlib payload.
+  defp within_budget?(<<131, 80, size::32, _::binary>>), do: size <= @maximum_site_bytes
+  defp within_budget?(_), do: true
+
+  defp read do
+    path = site_path()
+
     with {:ok, stat} <- File.lstat(path),
          true <- stat.type == :regular and stat.size <= @maximum_site_bytes,
          {:ok, bytes} <- File.read(path),
-         {:ok, site} <- decode(bytes) do
-      validate(site)
+         true <- byte_size(bytes) <= @maximum_site_bytes do
+      {:ok, bytes}
     else
       false -> {:error, :invalid_documentation_site_artifact}
       {:error, reason} -> {:error, {:documentation_site_unavailable, reason}}
     end
   end
 
-  defp decode(bytes) do
+  defp decode_site(bytes) do
     if Enum.all?(@site_modules, &match?({:module, _}, Code.ensure_loaded(&1))) and
          Enum.all?(@site_atoms, &is_atom/1) do
-      {:ok, :erlang.binary_to_term(bytes, [:safe])}
+      {site, size} = :erlang.binary_to_term(bytes, [:safe, :used])
+
+      if size == byte_size(bytes),
+        do: validate(site),
+        else: {:error, {:documentation_site_unavailable, :invalid_documentation_site_artifact}}
     else
-      {:error, :documentation_renderer_unavailable}
+      {:error, {:documentation_site_unavailable, :documentation_renderer_unavailable}}
     end
   rescue
-    ArgumentError -> {:error, :invalid_documentation_site_artifact}
+    ArgumentError ->
+      {:error, {:documentation_site_unavailable, :invalid_documentation_site_artifact}}
   end
 
-  defp validate(%{__struct__: module} = site) do
-    expected = DocShell.Presentation.Site
-
-    if Code.ensure_loaded?(expected) and module == expected and
-         site.schema_version == "doc-shell-site/v1" and digest?(site.cohort_digest) and
-         is_map(site.pages) and map_size(site.pages) > 0 and is_map(site.routes) and
-         is_map(site.redirects) and is_list(site.navigation) and is_list(site.search) do
-      {:ok, site}
-    else
-      {:error, :invalid_documentation_site}
-    end
+  defp validate(
+         %{
+           __struct__: DocShell.Presentation.Site,
+           schema_version: "doc-shell-site/v1",
+           title: title,
+           base_path: base,
+           cohort_digest: digest,
+           pages: pages,
+           routes: routes,
+           redirects: redirects,
+           navigation: navigation,
+           search: search,
+           metadata: metadata
+         } = site
+       )
+       when is_binary(title) and is_binary(base) and map_size(pages) > 0 and
+              is_map(routes) and is_map(redirects) and is_list(navigation) and
+              is_list(search) and is_map(metadata) do
+    if Code.ensure_loaded?(DocShell.Presentation.Site) and digest?(digest),
+      do: {:ok, site},
+      else: {:error, :invalid_documentation_site}
   end
 
   defp validate(_), do: {:error, :invalid_documentation_site}

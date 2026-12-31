@@ -3,6 +3,8 @@ defmodule WotexLabWorkbenchWeb.DocumentationLiveTest do
 
   use WotexLabWorkbenchWeb.ConnCase, async: false
 
+  import WotexLabWorkbench.Test.DocumentationFixture
+
   describe "the installed documentation renderer" do
     alias WotexLabWorkbench.{Documentation, Sessions}
     alias WotexLabWorkbenchWeb.Plugs.SessionToken
@@ -124,6 +126,30 @@ defmodule WotexLabWorkbenchWeb.DocumentationLiveTest do
                Documentation.PageHead.build(%{page | locale: "ar-EG"}, site)
     end
 
+    test "a mounted page leaves other pages and build inputs out of the socket" do
+      site = site_fixture()
+      site = put_in(site.metadata["search_contract"]["digests"], %{"large-file" => "build-only"})
+      Application.put_env(:wotex_lab_workbench, :documentation_site, site)
+
+      for {path, page} <- [{"start", site.pages["family_docs:start"]}, {"absent", nil}] do
+        assert {:ok, socket} =
+                 WotexLabWorkbenchWeb.DocumentationLive.mount(
+                   %{"path" => [path]},
+                   %{},
+                   %Phoenix.LiveView.Socket{}
+                 )
+
+        assert socket.assigns.page == page
+        refute Map.has_key?(socket.assigns, :context)
+        reader = socket.assigns.site
+        refute Map.has_key?(reader, :pages)
+        refute Map.has_key?(reader, :routes)
+        assert reader.search["records"] == []
+        assert reader.search["contract"]["algorithm"] == "pagefind/v1"
+        refute Map.has_key?(reader.search["contract"], "digests")
+      end
+    end
+
     test "reader titles escape article and site text once in both documents", %{conn: conn} do
       site =
         site_fixture()
@@ -216,86 +242,6 @@ defmodule WotexLabWorkbenchWeb.DocumentationLiveTest do
       assert get_resp_header(pagefind, "cache-control") == ["public, max-age=0, must-revalidate"]
 
       assert get(recycle(pagefind), "/docs-search/../site.etf").status == 404
-    end
-
-    defp site_fixture do
-      content = [
-        %{
-          "tag" => "p",
-          "attrs" => %{},
-          "content" => ["Portable documentation from the release artifact."],
-          "meta" => %{}
-        }
-      ]
-
-      {:ok, content_digest} = DocShell.Json.Canonical.digest(content)
-
-      page =
-        struct!(DocShell.Presentation.Page,
-          id: "family_docs:start",
-          collection_id: "family_docs",
-          document_id: "start",
-          kind: "guide",
-          route: "/docs/start/",
-          title: "Start",
-          locale: "en",
-          template: :document,
-          content: content,
-          content_digest: content_digest,
-          source_revision: String.duplicate("a", 40),
-          source_path: "docs/README.md",
-          source_url:
-            "https://github.com/wotex-project/wotex/tree/#{String.duplicate("a", 40)}/docs/README.md",
-          edit_url: "https://github.com/wotex-project/wotex/edit/main/docs/README.md",
-          package_version: "0.1.0",
-          status: "stable",
-          tags: ["start"]
-        )
-
-      navigation =
-        struct!(DocShell.Presentation.NavigationItem,
-          id: page.id,
-          title: page.title,
-          path: page.route
-        )
-
-      search =
-        struct!(DocShell.Presentation.SiteSearchEntry,
-          id: "family_docs:start:page",
-          page_id: page.id,
-          route: page.route,
-          title: page.title,
-          text: "Portable documentation from the release artifact.",
-          locale: "en",
-          kind: "guide",
-          collection: "family_docs",
-          version: "0.1.0",
-          status: "stable",
-          tags: ["start"]
-        )
-
-      struct!(DocShell.Presentation.Site,
-        schema_version: "doc-shell-site/v1",
-        generation_id: "workbench-test",
-        cohort_digest: "sha256:" <> String.duplicate("b", 64),
-        profile: "release",
-        title: "Wotex documentation",
-        base_path: "/docs/",
-        default_locale: "en",
-        locales: ["en"],
-        pages: %{page.id => page},
-        routes: %{page.route => page.id},
-        navigation: [navigation],
-        search: [search],
-        redirects: %{"/docs/" => page.route},
-        metadata: %{
-          "search_contract" => %{
-            "schema_version" => "doc-shell-search-query/v1",
-            "algorithm" => "pagefind/v1",
-            "path" => "/docs-search/pagefind/pagefind.js"
-          }
-        }
-      )
     end
 
     defp temporary_search_root do

@@ -1,7 +1,7 @@
 # Unified documentation implementation plan
 
 This plan follows [WLB.12](../specs/WLB.12-unified-documentation.md) version
-0.14.0. Its explicit cohort contains all twenty-one registered packages, each
+0.14.1. Its explicit cohort contains all twenty-one registered packages, each
 extracted in isolation, the family documentation and the separate
 `wotex-dot` governance source. HexDocs remains each package's reference.
 
@@ -58,7 +58,7 @@ Storybook bytes through the manifests before adopting either artifact.
 | WLB-D02 | implemented | Isolated package and documentation-only extraction, immutable checkout and source admission | Actual collection extraction renews each locked source digest; WLB-V12-02/V12-03. Runtime dependency closures are unchanged. |
 | WLB-D03 | implemented | Site taxonomy, qualified routes, cross-collection links, API-member projection and provenance | The expanded cohort has 2,977 unique routes at both bases. Every served route matches its file. See WLB-V12-04 and WLB-V12-05. |
 | WLB-D04 | implemented | Pagefind index, canonical search records, seven facets, scope filters and machine documents | Real-index browser cases cover member search and all facets. Repeated bilingual builds and reordered filter fixtures exercise WLB-V12-04, WLB-V12-07 and WLB-V12-11. |
-| WLB-D05 | partial | Inert Workbench routes and a shared built-in reader | WLB-V12-15 adds exact source identity, bounded reuse, fallback and cleanup. The [revised reader checks](../provenance/revised-reader-2026-12.md) cover the previous version. |
+| WLB-D05 | implemented | Inert Workbench routes and a shared built-in reader | WLB-V12-15 maps to `documentation_index_test.exs` and `documentation_live_test.exs`. They check exact source identity, bounded reuse, fallback and cleanup. The [revised reader checks](../provenance/revised-reader-2026-12.md) cover the previous version. |
 | WLB-D06 | implemented | Shared root/subpath static export and manifested machine outputs | The [repeated build and archive checks](../provenance/reproduced-publication-2026-12.md) cover three identical release payloads, a fresh extraction and both base paths. See WLB-V12-05/V12-06/V12-09/V12-12. |
 | WLB-D07 | implemented | Browser, accessibility, visual, fallback and semantic parity acceptance | The fixture suite covers all three browser engines. The [revised reader checks](../provenance/revised-reader-2026-12.md) compared every route and full page height in both publication profiles. The [earlier publication comparison](../provenance/reader-comparison-2026-12.md) remains specific to its original inputs. Repeat the full comparisons after another reader change. |
 | WLB-D08 | implemented | Lab-owned static Storybook and collision-free publication composition | Loopback checks cover the combined archive, the Storybook index and shared design identities at both base paths. See WLB-V12-13/V12-14. |

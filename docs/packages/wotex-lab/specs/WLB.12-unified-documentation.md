@@ -1,7 +1,13 @@
 # WLB.12: Unified ecosystem documentation
 
-Specification version: 0.14.0. Contract: accepted. Implementation status:
-partial. Evidence status: partial. Adoption status: reference_available.
+Specification version: 0.14.1. Contract: accepted. Implementation status:
+implemented. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.14.1 implements the shared reader in the Workbench host.
+`Documentation.Reader` selects the presentation fields for both
+renderers. `Documentation.Index` owns the optional local table.
+The [source checks](../plans/unified-documentation.md#reader-work-for-wlb-d05-and-wlb-d06)
+and archive qualification have separate evidence.
 
 Version 0.14.0 adds [bounded reuse of the built-in site](#reading-the-built-in-site)
 and limits what each LiveView retains. WLB-S12-13 and WLB-V12-15 extend

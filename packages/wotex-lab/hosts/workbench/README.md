@@ -53,6 +53,11 @@ and the board stays as it was.
 To find something on the board, use **Search board** or Command/Control K. **Save layout** keeps
 positions and pins for this session. Restored pins are paused until you choose **Resume**.
 
+Opening `/docs` does not start a room. When the built-in Pagefind site is present at startup,
+the Workbench shares one index across readers. Each new view checks the local file. If you
+replace it, the reader loads the replacement directly until the next start. A missing or
+damaged file leaves the Workbench available and shows a message on the documentation page.
+
 ### Approve an Action
 
 Running an experiment never approves an Action. The smart-room experiment stops and shows the
