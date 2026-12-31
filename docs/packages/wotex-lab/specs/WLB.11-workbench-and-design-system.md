@@ -1,7 +1,11 @@
 # WLB.11: Lean workbench and Lab design system
 
-Specification version: 0.38.0. Contract: accepted. Implementation status:
+Specification version: 0.39.0. Contract: accepted. Implementation status:
 partial. Evidence status: partial. Adoption status: reference_available.
+
+Version 0.39.0 extends WLB-S11-07 and WLB-V11-07 to cover native
+SVG scales for closely spaced readings. Keep the existing chart inputs,
+units and preview bounds. The additional checks belong to WLB-C13.
 
 Version 0.38.0 adds a board link to `/rehearsal` for the
 [capability rehearsal](WLB.15-capability-rehearsal.md). It uses the
@@ -1204,6 +1208,22 @@ Line/area/point marks preserve missing-value gaps. SVG includes axis labels,
 ticks, legend, title/description and an explicit zero area baseline. Tables are
 at most 100 rows and disclose truncation rather than embedding every point.
 
+For each native SVG axis, compare the admitted numbers before rounding.
+A timestamp can be an integer next to a floating-point timestamp that
+would have the same value after conversion. For a varying domain, place
+its endpoints at opposite plot edges. Position intermediate readings by
+their difference from the lower endpoint. Preserve order up to display
+resolution. Distinct readings may share a pixel. An empty or constant
+domain still gets a finite extent. Include zero in the area domain.
+Use these rules for compact and full charts.
+
+Ticks must stay inside the plot and increase in value from left to right
+or bottom to top. If the requested steps or their labels would coincide,
+use fewer ticks or show more precision. Keep the endpoint values
+available when a label needs an abbreviation. Never replace a nonzero
+endpoint with a zero label. Preserve the original numbers in the table
+and leave the chart descriptor and evidence unchanged.
+
 Browser previews are at most 100 rows, 32 columns and 2,000 points per series,
 eight visible series per panel. The server limits queries before transferring
 data. Downsampling identifies its method and interval and preserves visible
@@ -1627,7 +1647,7 @@ This bounded suite does not close the wider acceptance matrix above.
 | WLB-V11-04 | Socket loss disables server-backed island commands; reconnect sends a full current snapshot and does not repeat a run, export, prompt, approval or Action. |
 | WLB-V11-05 | Two sessions and two rooms cannot substitute island instance, revision, query, run, evidence or command identity. |
 | WLB-V11-06 | Props and client events reject credentials, socket assigns, PIDs, functions, unrestricted structs, full tensors, unbounded telemetry and unknown fields before transport. |
-| WLB-V11-07 | Enhanced charts preserve gaps, units, labels, evidence/query identity, accessible description and the bounded table fallback across themes and updates. |
+| WLB-V11-07 | Enhanced charts preserve gaps, units, labels, evidence/query identity, accessible description and the bounded table fallback across themes and updates. Native SVG keeps ordered ticks, finite positions and distinct labels for adjacent readings. |
 | WLB-V11-08 | JavaScript-disabled, blocked-chunk, mount-failure and invalid-snapshot cohorts retain shell, fallback, ordinary navigation and every declared safe server action. |
 | WLB-V11-09 | The static Storybook imports the same component chunks, CSS and fixture digests as the Workbench; mocks are visibly distinct from real server operation. Every emitted story renders in Light, Dark, High contrast and both System appearances without accessibility-addon violations. The full frontend lock audit passes without suppressed advisories. |
 | WLB-V11-10 | The Workbench application and its Phoenix Storybook route browser cohorts cover keyboard/pointer interaction, focus recovery, 320-pixel reflow, 400% zoom, themes, high contrast, reduced motion, loading/error/disconnected states and assistive-content handoff. |

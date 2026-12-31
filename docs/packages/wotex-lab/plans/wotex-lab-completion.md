@@ -1,6 +1,6 @@
 # Wotex Lab completion contract
 
-Plan version: 1.55.1. Package baseline: 0.1.0. Normative Lab owners:
+Plan version: 1.56.0. Package baseline: 0.1.0. Normative Lab owners:
 [specification catalogue](../specs/catalogue.yaml).
 
 ## Software extensions
@@ -18,6 +18,17 @@ Use the [qualification runbook](qualification.md) for recording results.
 The new browser cases run explicitly in Chromium only. They add no CI
 matrix or deployment prerequisite. Hardware qualification is reserved
 for M8.
+
+## Native chart scales
+
+Version 1.56.0 extends WLB-C13 for WLB-S11-07 and WLB-V11-07.
+Check line, area and point charts at both sizes. Exercise adjacent
+integer and floating-point timestamps on either axis and both sides of
+zero, the smallest positive float, a flat series, empty input and gaps.
+Compare positions with exact differences. Check the axis labels, zero
+baseline, original table values and truncation at the largest series
+and point counts. Compare ordinary charts with the existing renderer.
+Use Chromium for the Workbench journeys and keep C15 and C16 separate.
 
 ## Built-in reader
 
