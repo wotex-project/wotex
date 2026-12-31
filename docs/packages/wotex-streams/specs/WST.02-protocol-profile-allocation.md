@@ -193,9 +193,9 @@ control pairs and exercises refusals. The [control record](../provenance/rtsp-co
 identifies the messages, installed inputs and observed refusals.
 The supplied Media2 observation is synthetic. No ONVIF device or discovery service took part.
 
-## Selected receiver contract, version 1.0.1
+## Selected receiver contract
 
-This additive profile accepts **offline, plain, opaque RTP** for one
+Version 1.0.1 accepts **offline, plain, opaque RTP** for one
 consumer-supplied media track. It implements a restricted packet reader
 using [RFC 3550 sections 5.1, 6.4.1 and 6.5](https://www.rfc-editor.org/rfc/rfc3550.html).
 It does not join an RTP network session or emit control traffic. No socket,

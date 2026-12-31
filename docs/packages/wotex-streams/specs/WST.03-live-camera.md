@@ -11,7 +11,7 @@ IPv4 loopback. Use one RTSP 1.0 TCP connection, one video track and
 interleaved RTP and RTCP. Deliver one opaque payload per packet. Do not
 decode, display, record or infer a complete picture. Preserve the
 [offline control reviewer](rtsp-control-v1.md) and
-[offline packet reader](WST.02-protocol-profile-allocation.md#selected-receiver-contract-version-101).
+[offline packet reader](WST.02-protocol-profile-allocation.md#selected-receiver-contract).
 Neither registration accepts a live connection.
 
 ## Inputs and public results
