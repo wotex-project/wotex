@@ -53,7 +53,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 32,
+  "attempt": 33,
   "budgets": {
     "children_per_role": 128,
     "cleanup_ms": 5000,
@@ -103,7 +103,7 @@
     }
   ],
   "durations": {
-    "run_ms": 1300
+    "run_ms": 1700
   },
   "fixtures": {
     "loopback/thing-description.json": "sha256:59da3c2a80403a794cbc38bb8a4a91d0d671df481fa2dd441004b4f3c99d90ec"
@@ -125,11 +125,11 @@
     "test_count": 31,
     "workbench_test_count": 2
   },
-  "revision": "3e13c013e87120a3ddd07af4e414a51223d35289",
+  "revision": "a554d1de05d0bac574c942b22d488a6855dc64c9",
   "scenario_id": "WLB.02-scenarios-and-reference-components",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:8a92d1551785c82e1a7caa43a9ecc4295ea9d6593bf3ba16d384ff0b3fbcd8a8",
+  "source_tree_digest": "sha256:2d455c3aeb4ce0d1cba0215a9ba0bb5a7cec1cff0ecabe63fe6ffa4c42f817f0",
   "toolchain": {
     "backend": "BEAM-supervision",
     "elixir": "1.20.2",

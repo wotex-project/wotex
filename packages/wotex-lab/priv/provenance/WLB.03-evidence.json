@@ -33,7 +33,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 38,
+  "attempt": 39,
   "budgets": {
     "deadline_ms": 60000,
     "max_samples": 4096,
@@ -81,7 +81,7 @@
     }
   ],
   "durations": {
-    "run_ms": 27200
+    "run_ms": 32300
   },
   "fixtures": {
     "expected-output.json": "sha256:ae6f8b18388457d6f8b279ad8dfc0ee49dc7a9a142fe5ca235b5cca6886d56aa",
@@ -102,11 +102,11 @@
     "required_lanes": 6,
     "test_count": 52
   },
-  "revision": "3e13c013e87120a3ddd07af4e414a51223d35289",
+  "revision": "a554d1de05d0bac574c942b22d488a6855dc64c9",
   "scenario_id": "WLB.03-nx-experiments",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:02b78d170726cbbba1fbd48e0be77b36e917fa8db6fb74d9e6870d13e221be96",
+  "source_tree_digest": "sha256:31cf8e1931138ab6aae8ba6f98b430b9cb4d83dad6a4d69be7929ce96684e427",
   "toolchain": {
     "backend": "Nx.BinaryBackend-Evaluator-and-EXLA-CPU",
     "elixir": "1.20.2",

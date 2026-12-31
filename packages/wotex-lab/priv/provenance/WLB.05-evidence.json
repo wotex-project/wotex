@@ -41,7 +41,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 23,
+  "attempt": 24,
   "budgets": {
     "capacity": 64,
     "deadline_ms": 60000,
@@ -130,7 +130,7 @@
     }
   ],
   "durations": {
-    "run_ms": 28300
+    "run_ms": 37100
   },
   "fixtures": {
     "loopback/thing-description.json": "sha256:59da3c2a80403a794cbc38bb8a4a91d0d671df481fa2dd441004b4f3c99d90ec"
@@ -149,7 +149,7 @@
     "excluded_count": 0,
     "test_count": 63
   },
-  "revision": "3e13c013e87120a3ddd07af4e414a51223d35289",
+  "revision": "a554d1de05d0bac574c942b22d488a6855dc64c9",
   "scenario_id": "WLB.05-directory-continuum-and-smart-room",
   "schema_version": "1.0.0",
   "seed": 1,

@@ -45,7 +45,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 16,
+  "attempt": 17,
   "budgets": {
     "deadline_ms": 60000,
     "max_inflight": 2,
@@ -134,7 +134,7 @@
     }
   ],
   "durations": {
-    "run_ms": 7700
+    "run_ms": 9600
   },
   "fixtures": {
     "tls/ca-cert.pem": "sha256:f8fa6c43f51909fd87f28bae9fd227ffd10df539261c26accf62bb09611457b6",
@@ -156,7 +156,7 @@
     "broker_enabled": true,
     "test_count": 84
   },
-  "revision": "3e13c013e87120a3ddd07af4e414a51223d35289",
+  "revision": "a554d1de05d0bac574c942b22d488a6855dc64c9",
   "scenario_id": "WLB.04-runtime-and-network-adapters",
   "schema_version": "1.0.0",
   "seed": 1,

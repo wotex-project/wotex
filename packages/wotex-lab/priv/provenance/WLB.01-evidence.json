@@ -25,7 +25,7 @@
       "status": "pass"
     }
   ],
-  "attempt": 39,
+  "attempt": 40,
   "budgets": {
     "default_children_per_role": 128,
     "max_children_per_role": 10000,
@@ -61,7 +61,7 @@
     }
   ],
   "durations": {
-    "run_ms": 70
+    "run_ms": 100
   },
   "fixtures": {},
   "inputs": [
@@ -75,11 +75,11 @@
   "outcomes": {
     "test_count": 12
   },
-  "revision": "3e13c013e87120a3ddd07af4e414a51223d35289",
+  "revision": "a554d1de05d0bac574c942b22d488a6855dc64c9",
   "scenario_id": "WLB.01-library-foundation",
   "schema_version": "1.0.0",
   "seed": 1,
-  "source_tree_digest": "sha256:4609baa888bf9a1ec7ebf0c808b4b0fd85262f9fdd0b93f02f73d3af4a37d377",
+  "source_tree_digest": "sha256:0a2a5c76f1a0697f0db25dfee57171a123f89451082c20f8ce854d3a2444f2c1",
   "toolchain": {
     "backend": "BEAM-supervision",
     "elixir": "1.20.2",
