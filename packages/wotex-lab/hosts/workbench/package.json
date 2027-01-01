@@ -29,7 +29,7 @@
     "@storybook/svelte-vite": "10.6.3",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "26.6.5",
-    "axe-core": "4.13.0",
+    "axe-core": "4.14.1",
     "pagefind": "1.5.2",
     "playwright": "1.66.1",
     "storybook": "10.6.3",
