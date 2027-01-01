@@ -33,7 +33,7 @@
     "pagefind": "1.5.2",
     "playwright": "1.66.1",
     "storybook": "10.6.3",
-    "svelte-check": "4.7.7",
+    "svelte-check": "4.8.2",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.3.7"
   },
