@@ -404,7 +404,7 @@ jobs:
         run: env MIX_ENV=test mix test test/wotex/lab/modbus_simulator_test.exs
       - name: Retain package diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package-diagnostics-${{ matrix.package }}-${{ matrix.lane }}
           retention-days: 7
@@ -552,7 +552,7 @@ jobs:
         run: mix wotex.native.advisories --package "${{ matrix.package }}"
       - name: Retain native diagnostics
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: native-diagnostics-${{ matrix.package }}
           retention-days: 7
